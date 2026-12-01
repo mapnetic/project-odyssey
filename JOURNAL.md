@@ -87,6 +87,17 @@ How (painted-map, branch `decay`: `map3d/diorama/tile.py`, `tile_mosaic.py`):
   download, not the browser); renders from players' computers must be checked before others see them (a second render
   of a sample, or the server's own); the same Blender version everywhere (diorama.py's pinned portable one).
 
+## Field photographs (1 Dec 2026, Adrian: "can the team take photographs on the ground? one of them has a camera")
+
+A team member takes a photograph where they stand, in a direction: a realistic render from the ground's level, made
+with Blender by the same engine (painted-map `map3d/diorama/ground_photo.py <x> <y> <bearing>`: 1.7 m high, 60
+degrees wide, the tiles' light, the decay's years). The first one, at the Arad landing at 30 years: 1.5 min at 960 px
+on this machine. In the game: the photographer's order "photograph that way", the picture arriving over the radio
+after the render's time; it tells what the orbit cannot (a roof's holes, a door, a street grown over) but costs time;
+kept on the server like the tiles. To improve for the ground's level: the buildings' detail (broken windows, missing
+doors, plants on the walls, rubble), a fallen-in roof's broken wall tops (from the ground it reads whole), more
+bushes and young trees round the houses.
+
 ## Ideas under discussion (not decided)
 
 **All of Romania, and a shared world (1 Dec 2026, Adrian):** other players are coordinators too, each with a team.
