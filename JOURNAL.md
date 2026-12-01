@@ -9,6 +9,20 @@ conversation may be in Romanian.
 A **post-apocalyptic exploration and survival game in the browser**, set on real places: the maps come from the
 painted-map engine (mapnetic/painted-map), rendered as they would look years after the people left.
 
+**The idea (1 Dec 2026):** humanity lives in orbit. The player is the coordinator of a field team that lands on Earth
+with a mission: cross Romania from west to east and reach the sea (the story is to come). The player has a suite of
+tools to guide the team safely: 2D maps, relief (DEM) maps, the rendered orbital photos, later weather and wind maps.
+The player recommends where to go: someone is hurt, so the coordinator finds a former pharmacy on the old map and
+tells the team where to get supplies; something needs repairing, so a former factory or industrial zone for tools;
+and so on.
+
+- **Real time, like an RTS, but no direct control:** the team acts on its own (its members pick their way, rest,
+  search); the player gives orders (move there, search that place, hold, rest) and receives the team's data live.
+- **Beacons, not people in the photo:** the team shows as its radio beacons over the map, always visible (no hiding
+  behind trees or houses); the rendered photo is only one of the coordinator's tools.
+- **The old map against the new photo:** the old map says what a place was; the decayed photo shows what is left
+  (is the roof still on? has the road grown over?); the team learns the truth when it gets there.
+
 ## Decisions
 
 | Date | Decision |
@@ -18,6 +32,8 @@ painted-map engine (mapnetic/painted-map), rendered as they would look years aft
 | 1 Dec 2026 | Genre: exploration and survival. |
 | 1 Dec 2026 | How the engine's diorama is used (a rendered picture as the map, or a real-time 3D scene) is not decided: a first prototype, then we choose. |
 | 1 Dec 2026 | Small steps, one at a time; each step ends with something to play or look at. |
+| 1 Dec 2026 | The concept: the coordinator in orbit, a field team crossing Romania west to east to the sea; real time, orders not direct control; the team as beacons always visible; the photo one tool among several. |
+| 1 Dec 2026 | First, a test on the renders we already have, to see whether such a game holds up. |
 
 ## The engine's side: decay over time
 
@@ -40,17 +56,33 @@ Open on the engine's side: t = 0 not yet verified byte-identical with the engine
 far from forests (at Cluj's edge most wild ground lies ~370 m from one); the test on poster_128 (Cluj's edge,
 46.779, 23.558) to be rendered on the laptop. Details: painted-map's ROADMAP.md, item 13 of "Now".
 
-## Next step (proposed, not started)
+## Prototype 1 (1 Dec 2026, on `main`)
 
-Step 1, a playable prototype in one HTML page, opened straight in the browser:
+`game/index.html`, opened straight in the browser. One area: `cluj-west` (painted-map's test project decay_near,
+Cluj's western edge, 2.6 x 1.9 km, rendered at 30 years of decay, 1920 px), exported by `tools/export_area.py`.
 
-- the map: the decayed diorama of Cluj's edge at 30 years, as a picture;
-- a character moved with WASD, kept out of the water;
-- the fallen and damaged houses as places to search: food, water, tools by chance;
-- hunger and thirst falling with time; day and night darkening the map;
-- a small script that takes the data from painted-map: the picture, the houses with their state, the water.
+- **The map:** the orbital photo; pan and zoom; a night falls over it (dawn 05:30-07:00, dusk 19:30-21:00).
+- **The team:** four beacons (VEGA scout, OKAFOR medic, IONESCU mechanic, LIND engineer), always visible, a trail
+  behind them. It walks by the best route it finds itself (A* over a 5 m walking grid: roads 1, meadows 1.6, woods
+  2.4-2.6, scrub 3, slopes 1 + (slope/15 deg)^2, no way through water, buildings or slopes over 40 deg; the local
+  roads 1.3 times harder after 20 years), 1.3 m/s on a road, slower when tired, by night, with a wounded man, without
+  water. Fatigue rises with the ground's cost; at 95 the team makes camp by itself.
+- **The old map's places** (OpenStreetMap): 27 medical, 7 tools and industry, 45 food shops, 13 water, 2 fuel. Each
+  knows the state of the building it stood in (the render's roofs: intact, damaged, collapsed; or open ground), but
+  the game only says it when the team arrives. Searching takes 15 / 25 / 40 / 10 min and finds something with a
+  chance of 85 / 55 / 15 / 35%, the same for the same place every time.
+- **The orders:** click the map (move there), click a place (search it), Hold, Rest, Find team; the clock 1-90x,
+  space pauses. **The tools:** the orbital photo on or off, the terrain's difficulty (the walking grid in colours),
+  the old map's kinds of places.
+- **The first mission:** LIND is bleeding (a point of health every 5 min, from 55) and the team has no medkit; a
+  medkit and the medic stop it. Food (a ration a day each) and water (2 L a day each) run down meanwhile.
+- **Tried** (headless browser): the team walks to the nearest intact clinic, 0.3 km in 10 min, finds 2 medkits,
+  LIND treated by 08:35; the dentist on open ground before it: nothing. No errors.
 
-Open before starting: which branch the first commits go on (`main`, the repository being new, or `prototype`).
+**Open (for the next steps):** does it feel good to follow and guide the team (Adrian's play on the laptop)? Then:
+the 2D old map as its own tool (top-down, the names), the relief tool, the photo older or cloudy against what the
+team sees; the scale of the crossing (~600 km: a 2D overview for the route, the detailed renders only at key places);
+communication windows (the station sees an area only while it passes over); the story and the events.
 
 ## Log
 
@@ -61,3 +93,6 @@ Open before starting: which branch the first commits go on (`main`, the reposito
   decay_near) at 0 and 30 years. Pushed as a work-in-progress commit; the ROADMAP note added.
 - Decided to build the game from scratch as its own application: browser, exploration and survival, this
   repository. This journal started.
+- The concept settled (the coordinator in orbit, the team crossing Romania; real time, orders, beacons), and
+  prototype 1 built on decay_near's render at 30 years: `tools/export_area.py`, `game/` (index.html, game.js,
+  style.css, data/cluj-west). README added.

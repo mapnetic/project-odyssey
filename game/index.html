@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Odyssey</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<div id="tools" class="panel">
+  <h2>Orbital tools</h2>
+  <label><input type="checkbox" id="lyr-photo" checked> Orbital photo</label>
+  <label><input type="checkbox" id="lyr-terrain"> Terrain difficulty</label>
+  <div class="sub">Old map (before the fall)</div>
+  <label><input type="checkbox" class="lyr-place" value="medical" checked> <span class="dot medical"></span>Medical</label>
+  <label><input type="checkbox" class="lyr-place" value="tools" checked> <span class="dot tools"></span>Tools, industry</label>
+  <label><input type="checkbox" class="lyr-place" value="food"> <span class="dot food"></span>Food shops</label>
+  <label><input type="checkbox" class="lyr-place" value="water"> <span class="dot water"></span>Water</label>
+  <label><input type="checkbox" class="lyr-place" value="fuel"> <span class="dot fuel"></span>Fuel</label>
+  <div class="sub">Click the map: move there. Click a place: search it. Drag: pan. Wheel: zoom.</div>
+</div>
+
+<div id="status" class="panel">
+  <div id="clock"></div>
+  <div id="speed">
+    <button data-speed="0" title="Pause (space)">❚❚</button>
+    <button data-speed="1">1×</button>
+    <button data-speed="10">10×</button>
+    <button data-speed="30" class="on">30×</button>
+    <button data-speed="90">90×</button>
+  </div>
+  <div id="mission"></div>
+  <div id="team"></div>
+  <div id="supplies"></div>
+  <div id="order"></div>
+  <div id="orders">
+    <button id="btn-hold" title="Stop where you are">Hold</button>
+    <button id="btn-rest" title="Make camp and rest">Rest</button>
+    <button id="btn-center" title="Center the view on the team">Find team</button>
+  </div>
+</div>
+
+<div id="radio" class="panel"></div>
+<div id="tip"></div>
+<div id="credit"></div>
+
+<script src="data/cluj-west/area.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
