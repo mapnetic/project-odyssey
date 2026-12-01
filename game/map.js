@@ -231,7 +231,7 @@ function tileMap(T, D) {
       if (!st) return;
       clk = st.clk || 0;
       for (const k of st.ready || []) if (tiles[k] && tiles[k].photo) load(tiles[k]);
-      for (const k of st.failed || []) if (tiles[k]) tiles[k].state = 'failed';
+      for (const k of st.failed || []) if (tiles[k] && !tiles[k].photo) tiles[k].state = 'failed';   // (a photo that has come since: asked for again)
     },
     drawBase(ctx, photos) {
       built = 0;

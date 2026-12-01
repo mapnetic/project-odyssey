@@ -84,3 +84,5 @@ label.rule { display: flex; align-items: center; gap: 6px; margin-top: 8px; curs
 #overlay-btn { margin-top: 14px; padding: 7px 18px; font-size: 14px; background: rgba(127, 224, 168, 0.25); }
 .report { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; max-height: 40vh; overflow: auto; font-size: 12px; }
 .report .t { color: var(--dim); } .report .ops { color: var(--accent); } .report .alert { color: var(--warn); } .report .bad { color: var(--bad); }
+
+#tools { overflow-x: hidden; }
