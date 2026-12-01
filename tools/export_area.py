@@ -235,18 +235,18 @@ def main():
         places.append(dict(kind=kind, what=what, name=nm, x=round(x_, 1), y=round(y_, 1), state=st))
 
     # the landing point: open, gentle ground (a meadow) in the picture, at least LANDING_FAR m from every medical
-    # place (the first mission is to find one), the nearest to the photo's lower middle
+    # place (the first mission is to find one), the nearest to a point below the photo's middle
     ui, vi = np.clip(((X - box[0]) / VIEW_M).round().astype(int), 0, vx - 1), \
         np.clip(((box[3] - Y) / VIEW_M).round().astype(int), 0, vy - 1)
     U, V = pu[vi, ui] / 4.0, pv[vi, ui] / 4.0
-    good = (code > 0) & (code <= round(2.0 * COST_SCALE)) & (U > 0.1 * W) & (U < 0.9 * W) & (V > 0.1 * H) & (V < 0.95 * H)
+    good = (code > 0) & (code <= round(2.0 * COST_SCALE)) & (U > 0.1 * W) & (U < 0.9 * W) & (V > 0.1 * H) & (V < 0.85 * H)
     good &= ndi.binary_erosion(good, iterations=3)
     med = np.array([(p['x'], p['y']) for p in places if p['kind'] == 'medical'])
     if len(med):
         dmed = cKDTree(med).query(np.c_[X.ravel(), Y.ravel()])[0].reshape(X.shape)
         far = min(LANDING_FAR, 0.8 * float(dmed[good].max())) if good.any() else 0.0   # (a small area: its farthest)
         good &= dmed >= far
-    d2 = np.where(good, (U - 0.5 * W) ** 2 + (V - 0.85 * H) ** 2, np.inf)
+    d2 = np.where(good, (U - 0.5 * W) ** 2 + (V - 0.75 * H) ** 2, np.inf)
     li, lj = np.unravel_index(int(np.argmin(d2)), d2.shape)
     landing = dict(x=round(float(X[li, lj]), 1), y=round(float(Y[li, lj]), 1))
 

@@ -25,6 +25,7 @@ install, no server needed).
   2x or 5x at most, space pauses; the layers: the orbital photo, the terrain's
   difficulty, the old map's kinds of places.
 - The first mission: one of the team is bleeding, and there is no medkit.
+- **The areas** (the menu at the top left): Arad by the Mureș (the default) and Cluj's western edge, both at 30 years.
 
 ## Make an area from painted-map
 
@@ -35,7 +36,8 @@ should use, then:
 python tools/export_area.py ../painted-map <project> <area name> 1920 30
 ```
 
-It writes `game/data/<area name>/` (the photo and `area.js`); `game/index.html` loads one area by name.
+It writes `game/data/<area name>/` (the photo and `area.js`); add the area to `game/data/areas.js` (the first one opens
+by default; `index.html?area=<name>` opens another).
 
 ## Notes
 

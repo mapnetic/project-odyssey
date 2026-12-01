@@ -185,7 +185,9 @@ const WHAT = { pharmacy: 'pharmacy', hospital: 'hospital', clinic: 'clinic', doc
                trade: 'trade supplies', works: 'works', industrial: 'industrial zone', fuel: 'fuel station',
                supermarket: 'supermarket', convenience: 'corner shop', greengrocer: 'greengrocer', bakery: 'bakery',
                butcher: 'butcher', general: 'general store', drinking_water: 'drinking water', water_point: 'water point',
-               water_tower: 'water tower', water_well: 'well', spring: 'spring' };
+               water_tower: 'water tower', water_well: 'well', spring: 'spring', laboratory: 'medical laboratory',
+               physiotherapist: 'physiotherapy', optometrist: 'optician', blood_donation: 'blood bank',
+               rehabilitation: 'rehabilitation clinic', alternative: 'clinic' };
 const COLOURS = { medical: '#ff5d6c', tools: '#ffb347', food: '#b6e36b', water: '#5cc8ff', fuel: '#d78cff' };
 
 const G = {
@@ -374,16 +376,18 @@ function resize() {
   if (V.s < V.fit) { V.s = V.fit; }
   clampView();
 }
+const PAN_MARGIN = { left: 250, right: 320, top: 20, bottom: 190 };   // (the photo's edges may come out from under the panels)
 function clampView() {
-  const W = AREA.photo.W * V.s, H = AREA.photo.H * V.s;
-  V.ox = Math.min(0, Math.max(innerWidth - W, V.ox));
-  V.oy = Math.min(0, Math.max(innerHeight - H, V.oy));
+  const W = AREA.photo.W * V.s, H = AREA.photo.H * V.s, M = PAN_MARGIN;
+  V.ox = Math.min(M.left, Math.max(innerWidth - W - M.right, V.ox));
+  V.oy = Math.min(M.top, Math.max(innerHeight - H - M.bottom, V.oy));
 }
 const toScreen = (p) => [p[0] * V.s + V.ox, p[1] * V.s + V.oy];
 const fromScreen = (x, y) => [(x - V.ox) / V.s, (y - V.oy) / V.s];
 function centreOn(x, y) {
   const p = toPhoto(x, y); if (!p) return;
-  V.ox = innerWidth / 2 - p[0] * V.s; V.oy = innerHeight / 2 - p[1] * V.s; clampView();
+  V.ox = (innerWidth + PAN_MARGIN.left - PAN_MARGIN.right) / 2 - p[0] * V.s;   // (the middle of the free space)
+  V.oy = (innerHeight + PAN_MARGIN.top - PAN_MARGIN.bottom) / 2 - p[1] * V.s; clampView();
 }
 
 function buildTerrain() {                      // the walking cost as colours, warped into the photo once
@@ -556,6 +560,11 @@ $('btn-hold').addEventListener('click', hold);
 $('btn-rest').addEventListener('click', rest);
 $('btn-center').addEventListener('click', () => centreOn(G.team.x, G.team.y));
 addEventListener('resize', resize);
+for (const a of window.AREAS) {               // the areas: another one reloads the page with it
+  const o = document.createElement('option'); o.value = a.name; o.textContent = a.title; o.selected = a.name === AREA.name;
+  $('area').append(o);
+}
+$('area').addEventListener('change', e => { location.search = '?area=' + encodeURIComponent(e.target.value); });
 
 // --- the loop --------------------------------------------------------------------------------------------------
 function follow(dt) {                          // each beacon after the team's leader, its place in the file

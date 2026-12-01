@@ -11,6 +11,7 @@
 
 <div id="tools" class="panel">
   <h2>Orbital tools</h2>
+  <label class="area">Area <select id="area"></select></label>
   <label><input type="checkbox" id="lyr-photo" checked> Orbital photo</label>
   <label><input type="checkbox" id="lyr-terrain"> Terrain difficulty</label>
   <div class="sub">Old map (before the fall)</div>
@@ -45,7 +46,17 @@
 <div id="tip"></div>
 <div id="credit"></div>
 
-<script src="data/cluj-west/area.js"></script>
-<script src="game.js"></script>
+<script src="data/areas.js"></script>
+<script>
+  // the area: ?area=<name> in the address, else the first of data/areas.js; its data, then the game
+  (function () {
+    const want = new URLSearchParams(location.search).get('area');
+    const area = (window.AREAS.find(a => a.name === want) || window.AREAS[0]).name;
+    const s = document.createElement('script');
+    s.src = 'data/' + area + '/area.js';
+    s.onload = () => { const g = document.createElement('script'); g.src = 'game.js'; document.body.append(g); };
+    document.body.append(s);
+  })();
+</script>
 </body>
 </html>

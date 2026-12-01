@@ -100,3 +100,11 @@ communication windows (the station sees an area only while it passes over); the 
 - `odyssey.bat` (as the poster studio's studio.bat: gets the latest version, opens the game): works on the laptop.
 - The clock real time by default (was 30x, up to 90x: too fast), 2x and 5x at most; a vehicle for the team noted
   for later.
+- A second area, **Arad by the Mureș** (painted-map project odyssey_arad_m: 3 x 2.4 km round 46.172, 21.310, from
+  the south, tilt 40, framing 0.6; rendered at 30 years, 1920 px, 16 samples, 7 min here): Aradul Nou on the south
+  bank, the Mureș and its bridges to the old centre at the top right; 4078 buildings (1642 damaged, 1822 fallen in),
+  99 places (32 medical, only 7 of them intact; 22 tools and industry). The landing ~580 m from the nearest medical
+  place: the nearest pharmacy (640 m on foot) is damaged, the nearest intact one a laboratory at 1.0 km. A first try
+  (odyssey_arad, round 46.1775, 21.305) framed only dense houses, no river, no forest: dropped.
+- The game takes several areas: `game/data/areas.js` and the menu (Arad the default); the map may be panned out from
+  under the panels; the landing lower in the middle of the photo, never under the radio.
