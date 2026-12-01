@@ -76,8 +76,8 @@ Cluj's western edge, 2.6 x 1.9 km, rendered at 30 years of decay, 1920 px), expo
   the old map's kinds of places.
 - **The first mission:** LIND is bleeding (a point of health every 5 min, from 55) and the team has no medkit; a
   medkit and the medic stop it. Food (a ration a day each) and water (2 L a day each) run down meanwhile.
-- **Tried** (headless browser): the team walks to the nearest intact clinic, 0.3 km in 10 min, finds 2 medkits,
-  LIND treated by 08:35; the dentist on open ground before it: nothing. No errors.
+- **Tried** (headless browser): the team walks to the nearest medical place with an intact roof (a dentist), 0.3 km in 10 min, finds 2 medkits,
+  LIND treated by 08:35; in an earlier run a dentist on open ground (no building near): nothing. No errors.
 
 **Open (for the next steps):** does it feel good to follow and guide the team (Adrian's play on the laptop)? Then:
 the 2D old map as its own tool (top-down, the names), the relief tool, the photo older or cloudy against what the
