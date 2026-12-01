@@ -52,3 +52,14 @@ button.on { background: rgba(127, 224, 168, 0.35); color: #fff; }
   #radio { right: 12px; height: 110px; }
 }
 .mapstatus { margin-top: 6px; color: #8fc8b0; }
+
+.cam { display: inline-block; width: 11px; height: 8px; border: 1.5px solid #e8f2ec; border-radius: 2px; position: relative; }
+.cam::after { content: ''; position: absolute; left: 2.5px; top: 1px; width: 3px; height: 3px; border: 1px solid #e8f2ec; border-radius: 50%; }
+#gallery { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; max-height: 160px; overflow: auto; }
+#gallery img { width: 64px; height: 43px; object-fit: cover; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
+#viewer { position: fixed; inset: 0; background: rgba(2, 5, 4, 0.82); display: flex; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
+#viewer[hidden] { display: none; }
+#viewer figure { margin: 0; max-width: 92vw; }
+#viewer img { display: block; max-width: 92vw; max-height: 80vh; border: 1px solid var(--line); border-radius: 4px; }
+#viewer figcaption { margin-top: 8px; color: var(--ink); font-size: 13px; }
+button.aim { background: rgba(255, 207, 90, 0.35); }

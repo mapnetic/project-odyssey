@@ -21,6 +21,10 @@ install, no server needed).
 - **Click a place of the old map** (pharmacies, hospitals, hardware, industry, food shops, water, fuel): the team goes
   and searches it. What is left there is only known when it arrives, or by reading the orbital photo: is the roof
   still on?
+- **Photograph:** then click the direction on the map; the scout frames and shoots (2 game minutes) and the picture
+  comes up over the radio after the render's time (~1.5 min): a realistic view from the ground's level (painted-map's
+  `ground_photo.py`), kept in the gallery (top left). In the prototype only at the camera spots (the camera symbols:
+  the landing and three clinics: intact, damaged, fallen in), where the photographs were rendered beforehand.
 - **Hold, Rest, Find team;** the clock: real time by default (the team walks as people walk, ~1.3 m/s on a road),
   2x or 5x at most, space pauses; the layers: the orbital photo, the terrain's
   difficulty, the old map's kinds of places.
@@ -42,6 +46,11 @@ python tools/export_tiles.py ../painted-map <name> <i0> <j0> <i1> <j1> <start i>
 
 It writes `game/data/<name>/` (`tileset.js`; per tile `t_<i>_<j>.js`, its ground's data, and `p_<i>_<j>.jpg`, its
 photo when rendered); add it to `game/data/areas.js` with `type: 'tiles'`.
+
+## Field photographs from painted-map
+
+Render them with painted-map's `map3d/diorama/ground_photo.py <x> <y> <bearing,bearing,...> 960 30` (the country's
+metres), then `python tools/export_photos.py ../painted-map <name>`: `game/data/<name>/photos/` and `photos.js`.
 
 ## Make an area from painted-map
 

@@ -160,6 +160,71 @@ const G = {
 };
 for (const m of G.members) { m.x = G.team.x + (Math.random() - 0.5) * 6; m.y = G.team.y + (Math.random() - 0.5) * 6; }
 
+// --- field photographs ------------------------------------------------------------------------------------------
+// The photographer (the scout) photographs from where the team stands, the way the coordinator clicks: a render from
+// the ground's level (painted-map's ground_photo.py), sent up after the render's time. In the prototype only at the
+// camera spots, where the photographs were rendered beforehand (data/<map>/photos.js); a render client will make them
+// anywhere.
+const PHOTOS = window.PHOTOS || [];
+const PHOTO_SPOT_M = 60;                       // m: the team this near a camera spot can photograph there
+const SHOOT_S = 120;                           // game seconds the photographer takes to frame and shoot
+const PHOTO_SEND_S = +(new URLSearchParams(location.search).get('photo') || 90);   // real seconds the render takes
+const SPOTS = [...new Map(PHOTOS.map(p => [p.x + '_' + p.y, p])).values()];
+G.photos = []; G.pending = []; G.aim = false; G.mouse = null;
+const compass = b => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((b % 360) + 360) % 360) / 45) % 8];
+const sectorOf = (x, y) => window.TILESET ? `${Math.floor(x / TILESET.S)}/${Math.floor(y / TILESET.S)}` : '';
+function nearPlace(x, y, r = 80) {
+  let best = null, bd = r;
+  for (const p of G.places) { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+function aim() {
+  if (G.over) return;
+  if (!PHOTOS.length) { radio('No camera link on this map.', 'team', 'alert'); return; }
+  G.aim = !G.aim;
+  $('btn-photo').classList.toggle('aim', G.aim);
+}
+function shoot(bearing) {
+  const T = G.team, cam = G.members.find(m => m.role === 'scout' && m.health > 0) || G.members.find(m => m.health > 0);
+  radio(`Photograph facing ${compass(bearing)}.`, 'ops', 'ops');
+  let spot = null, bd = Infinity;
+  for (const p of SPOTS) { const d = Math.hypot(p.x - T.x, p.y - T.y); if (d < bd) { bd = d; spot = p; } }
+  if (!spot || bd > PHOTO_SPOT_M) {
+    radio(`${cam.call}: picture taken, but it will not go up from here. (Prototype: photographs only at the camera spots on the map.)`, 'team', 'alert');
+    return;
+  }
+  const diff = p => Math.abs(((p.bearing - bearing) % 360 + 540) % 360 - 180);
+  const photo = PHOTOS.filter(p => p.x === spot.x && p.y === spot.y).sort((a, b) => diff(a) - diff(b))[0];
+  T.shot = { photo, by: cam.call, resume: T.state === 'moving' ? 'moving' : 'holding' };
+  T.state = 'photographing'; T.timer = SHOOT_S;
+  radio(`${cam.call}: framing it, facing ${compass(photo.bearing)}.`);
+}
+function shot() {                              // the picture taken: on its way up (the render's time)
+  const T = G.team, sh = T.shot;
+  G.pending.push({ ...sh, t: G.t, due: performance.now() / 1000 + PHOTO_SEND_S, t0: performance.now() / 1000 });
+  radio(`${sh.by}: picture taken, sending it up. It takes a few minutes.`);
+  T.state = sh.resume === 'moving' && T.path ? 'moving' : 'holding'; T.shot = null;
+}
+function received(p) {
+  G.photos.push(p);
+  radio(`Photograph from ${p.by} received: facing ${compass(p.photo.bearing)}, sector ${sectorOf(p.photo.x, p.photo.y)}.`, 'ops', 'ops');
+  const img = document.createElement('img');
+  img.src = 'data/' + MAP.name + '/' + p.photo.file; img.title = caption(p);
+  img.addEventListener('click', () => view(p));
+  $('gallery').append(img); $('gallery-box').hidden = false;
+  view(p);
+}
+function caption(p) {
+  const pl = nearPlace(p.photo.x, p.photo.y);
+  return `${p.by} · ${clock(p.t)} · sector ${sectorOf(p.photo.x, p.photo.y)} · facing ${compass(p.photo.bearing)} (${Math.round(p.photo.bearing)}°)`
+    + (pl ? ` · by the ${WHAT[pl.what] || pl.what}${pl.name ? ' ' + pl.name : ''}` : '');
+}
+function view(p) {
+  $('viewer-img').src = 'data/' + MAP.name + '/' + p.photo.file;
+  $('viewer-cap').textContent = caption(p) + '   (click to close)';
+  $('viewer').hidden = false;
+}
+
 function hash01(a, b) {
   let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663);
   h ^= h >>> 13; h = Math.imul(h, 1274126177); h ^= h >>> 16;
@@ -281,6 +346,10 @@ function step(dt) {
     rested(dt, 0.2);
     T.timer -= dt;
     if (T.timer <= 0) searched();
+  } else if (T.state === 'photographing') {
+    rested(dt, 0.3);
+    T.timer -= dt;
+    if (T.timer <= 0) shot();
   } else rested(dt, 0.4);
 }
 function rested(dt, k) {
@@ -380,6 +449,30 @@ function draw() {
     if (pl.searched) { ctx.strokeStyle = COLOURS[pl.kind]; ctx.lineWidth = 2; ctx.stroke(); }
     else { ctx.fillStyle = COLOURS[pl.kind]; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1; ctx.stroke(); }
   }
+  // the camera spots, the photographs taken (a wedge their way), and the aim while choosing a direction
+  if (G.layers.spots) for (const p of SPOTS) {
+    const q = toPhoto(p.x, p.y); if (!q) continue;
+    const [x, y] = toScreen(q);
+    ctx.fillStyle = 'rgba(10,15,13,0.8)'; ctx.fillRect(x - 8, y - 6, 16, 12);
+    ctx.strokeStyle = '#e8f2ec'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 7, y - 5, 14, 10);
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.stroke();
+  }
+  for (const p of G.photos) {
+    const q = toPhoto(p.photo.x, p.photo.y); if (!q) continue;
+    const [x, y] = toScreen(q), b = p.photo.bearing * Math.PI / 180, h = (p.photo.hfov || 60) * Math.PI / 360, r = 40;
+    ctx.fillStyle = 'rgba(232,242,236,0.18)'; ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(x + r * Math.sin(b - h), y - r * Math.cos(b - h)); ctx.lineTo(x + r * Math.sin(b + h), y - r * Math.cos(b + h));
+    ctx.closePath(); ctx.fill();
+  }
+  if (G.aim && G.mouse) {
+    const q = toPhoto(T.x, T.y);
+    if (q) {
+      const [x, y] = toScreen(q), [mx, my] = G.mouse, b = Math.atan2(mx - x, -(my - y)), h = Math.PI / 6, r = 120;
+      ctx.fillStyle = 'rgba(255,207,90,0.18)'; ctx.strokeStyle = 'rgba(255,207,90,0.9)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + r * Math.sin(b - h), y - r * Math.cos(b - h));
+      ctx.lineTo(x + r * Math.sin(b + h), y - r * Math.cos(b + h)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
   // the trail and the beacons (always seen: they are radio beacons, not people in the photo)
   ctx.fillStyle = 'rgba(127,224,168,0.5)';
   for (const tp of T.trail) { const p = toPhoto(...tp); if (p) { const [x, y] = toScreen(p); ctx.fillRect(x - 1, y - 1, 2, 2); } }
@@ -403,7 +496,7 @@ function draw() {
 
 // --- the panels ------------------------------------------------------------------------------------------------
 const STATE_TEXT = { landed: 'landed, awaiting orders', moving: 'moving', holding: 'holding', resting: 'resting in camp',
-                     searching: 'searching', treating: 'treating the wounded' };
+                     searching: 'searching', treating: 'treating the wounded', photographing: 'photographing' };
 function eta() {
   const T = G.team; if (!T.path) return null;
   let t = 0;
@@ -423,7 +516,8 @@ function panels() {
   $('supplies').innerHTML = `Food ${S.food.toFixed(1)} days · Water ${S.water.toFixed(1)} L<br>Medkits ${S.medkits} · Tools ${S.tools} · Fuel ${S.fuel} L`;
   const T = G.team, e = eta();
   let o = `Team: ${STATE_TEXT[T.state] || T.state}`;
-  if (T.state === 'searching' || T.state === 'treating') o += `, ${Math.ceil(T.timer / 60)} min left`;
+  if (T.state === 'searching' || T.state === 'treating' || T.state === 'photographing') o += `, ${Math.ceil(T.timer / 60)} min left`;
+  for (const q of G.pending) o += `<br>Photograph on its way up: ${Math.min(99, Math.floor(100 * (performance.now() / 1000 - q.t0) / PHOTO_SEND_S))}%`;
   if (T.path) o += `<br>${((T.path[T.path.length - 1].s - T.s) / 1000).toFixed(2)} km to go, about ${Math.round(e / 60)} min`;
   o += `<br>Ground ${Math.round(heightAt(T.x, T.y))} m · ${groundName(costAt(T.x, T.y))}`;
   const ms = MAP.status();
@@ -440,12 +534,19 @@ addEventListener('mouseup', e => {
   if (!drag) return;
   const was = drag; drag = null;
   if (was.moved || e.target !== cv) return;
+  if (G.aim) {                                 // the photograph's direction: from the team towards the click, on the ground
+    const w = toWorld(...fromScreen(e.clientX, e.clientY));
+    G.aim = false; $('btn-photo').classList.remove('aim');
+    if (w) shoot((Math.atan2(w[0] - G.team.x, w[1] - G.team.y) * 180 / Math.PI + 360) % 360);
+    return;
+  }
   const pl = placeAt(e.clientX, e.clientY);
   if (pl) { order('search', pl.x, pl.y, pl); return; }
   const w = toWorld(...fromScreen(e.clientX, e.clientY));
   if (w) order('move', w[0], w[1]);
 });
 cv.addEventListener('mousemove', e => {
+  G.mouse = [e.clientX, e.clientY];
   if (drag) {
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
     if (drag.moved) { V.ox = drag.ox + e.clientX - drag.x; V.oy = drag.oy + e.clientY - drag.y; clampView(); }
@@ -482,8 +583,14 @@ function setSpeed(s) {
 let lastSpeed = 1;
 addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); if (G.speed) { lastSpeed = G.speed; setSpeed(0); } else setSpeed(lastSpeed); }
+  if (e.code === 'Escape') { $('viewer').hidden = true; G.aim = false; $('btn-photo').classList.remove('aim'); }
 });
 $('lyr-photo').addEventListener('change', e => { G.layers.photo = e.target.checked; });
+G.layers.spots = true;
+$('lyr-spots').addEventListener('change', e => { G.layers.spots = e.target.checked; });
+$('btn-photo').addEventListener('click', aim);
+$('viewer').addEventListener('click', () => { $('viewer').hidden = true; });
+if (!PHOTOS.length) $('lyr-spots').parentElement.hidden = true;
 $('lyr-terrain').addEventListener('change', e => { G.layers.terrain = e.target.checked; });
 document.querySelectorAll('.lyr-place').forEach(c => c.addEventListener('change', () => { G.layers.places[c.value] = c.checked; }));
 $('btn-hold').addEventListener('click', hold);
@@ -514,6 +621,7 @@ function frame(now) {
   let gdt = real * G.speed;
   while (gdt > 0) { const d = Math.min(gdt, 5); step(d); gdt -= d; }
   MAP.tick(real, G.team);
+  for (const q of G.pending.filter(q => performance.now() / 1000 >= q.due)) { G.pending.splice(G.pending.indexOf(q), 1); received(q); }
   follow(real * Math.max(G.speed, 1));
   draw(); panels();
   requestAnimationFrame(frame);

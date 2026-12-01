@@ -35,6 +35,10 @@ and so on.
 | 1 Dec 2026 | The concept: the coordinator in orbit, a field team crossing Romania west to east to the sea; real time, orders not direct control; the team as beacons always visible; the photo one tool among several. |
 | 1 Dec 2026 | First, a test on the renders we already have, to see whether such a game holds up. |
 | 1 Dec 2026 | The game runs in real time by default: the team walks as people walk (~1.3 m/s on a road); 2x and 5x at most (Adrian: not so fast). Later the team gets a vehicle, its own way to go faster (on the roads that are left). |
+| 1 Dec 2026 | Other players: the teams of two players never meet; each sees only the traces the others left (asynchronous). |
+| 1 Dec 2026 | A lost member, or a lost team: in principle nobody new is sent down from orbit; still to be seen. |
+| 1 Dec 2026 | The game goes on while the player is away: the team keeps to its orders, and the player reads what happened on coming back. |
+| 1 Dec 2026 | For now the only enemy is the world (distance, hunger, weather, ruins); random encounters later. |
 
 ## The engine's side: decay over time
 
@@ -185,3 +189,12 @@ communication windows (the station sees an area only while it passes over); the 
   tile when the team comes within 600 m of it or its route enters it, one at a time, 3 min each (as long as a real
   render), "rendering 63%" and a scan line on the tile meanwhile. The team walks across the tiles on one walking
   grid. The renders are pre-made here and only revealed in the game; a real render client is still to come.
+- **The Photograph button:** click it, then the direction on the map (a yellow cone); the scout frames and shoots
+  (2 game minutes, the team stopped), the picture comes up after the render's time (90 real seconds) and opens with
+  its caption (who, when, the sector, the direction, the clinic by it), kept in a gallery. Prototype: at 4 camera
+  spots only (the landing, 8 directions; before the clinics Catena (intact), Policlinica cu Plată (fallen in) and
+  City Med (damaged), 4 directions each, one of them towards the clinic), rendered here beforehand
+  (`ground_photo.py` now one project per place, any number of directions; `tools/export_photos.py`).
+- Adrian's answers on the design: the teams only see each other's traces; no replacements in principle; the game runs
+  while the player is away; the world the only enemy for now (the decisions' table). Next idea: the game saved and
+  caught up on return (what happened while away), orders in a queue (waypoints, standing rules).

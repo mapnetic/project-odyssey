@@ -20,7 +20,9 @@
   <label><input type="checkbox" class="lyr-place" value="food"> <span class="dot food"></span>Food shops</label>
   <label><input type="checkbox" class="lyr-place" value="water"> <span class="dot water"></span>Water</label>
   <label><input type="checkbox" class="lyr-place" value="fuel"> <span class="dot fuel"></span>Fuel</label>
+  <label><input type="checkbox" id="lyr-spots" checked> <span class="cam"></span>Camera spots</label>
   <div class="sub">Click the map: move there. Click a place: search it. Drag: pan. Wheel: zoom.</div>
+  <div id="gallery-box" hidden><div class="sub">Field photographs</div><div id="gallery"></div></div>
 </div>
 
 <div id="status" class="panel">
@@ -39,11 +41,13 @@
     <button id="btn-hold" title="Stop where you are">Hold</button>
     <button id="btn-rest" title="Make camp and rest">Rest</button>
     <button id="btn-center" title="Center the view on the team">Find team</button>
+    <button id="btn-photo" title="Photograph from where the team stands: then click the direction on the map">Photograph</button>
   </div>
 </div>
 
 <div id="radio" class="panel"></div>
 <div id="tip"></div>
+<div id="viewer" hidden><figure><img id="viewer-img" alt="field photograph"><figcaption id="viewer-cap"></figcaption></figure></div>
 <div id="credit"></div>
 
 <script src="data/areas.js"></script>
@@ -55,10 +59,14 @@
     const a = window.AREAS.find(x => x.name === want) || window.AREAS[0];
     const load = (src, then) => { const s = document.createElement('script'); s.src = src; s.onload = then; document.body.append(s); };
     const game = () => load('map.js', () => load('game.js'));
+    const photos = then => {                     // (the field photographs, when the map has any)
+      const s = document.createElement('script'); s.src = 'data/' + a.name + '/photos.js';
+      s.onload = then; s.onerror = then; document.body.append(s);
+    };
     if (a.type !== 'tiles') { load('data/' + a.name + '/area.js', game); return; }
     load('data/' + a.name + '/tileset.js', () => {
       const ts = window.TILESET.tiles.slice();
-      const next = () => ts.length ? load(`data/${a.name}/t_${ts[0].i}_${ts[0].j}.js`, () => { ts.shift(); next(); }) : game();
+      const next = () => ts.length ? load(`data/${a.name}/t_${ts[0].i}_${ts[0].j}.js`, () => { ts.shift(); next(); }) : photos(game);
       next();
     });
   })();
