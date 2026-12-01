@@ -22,11 +22,27 @@ from export_area import (GROUND_COST, ROAD_COST, OVERGROWN, WILD_KINDS, SLOPE_DE
                          PLACE_M, ZONE_M, LANDING_FAR, STATES, CREDIT, b64, osm_places)
 
 WALK_M, VIEW_M = 5.0, 10.0
+LOCALITIES = ('city', 'town', 'village', 'hamlet', 'suburb', 'quarter', 'neighbourhood')
 KINDS = dict(open=0, road=1, water=2, building=3, forest=4, scrub=5, rock=6)   # the old map's kinds (map.js OLD_MAP)
 
 
 def tile_name(i, j):
     return 'tile_' + '_'.join(('m%d' % -k) if k < 0 else str(k) for k in (i, j))
+
+
+def osm_localities(pdir, loc, box):
+    """The old map's names in the box: OSM's place nodes (towns, villages, quarters): (name, kind, x, y)."""
+    out, seen = [], set()
+    for f in sorted((pdir / 'osm').glob('api_*.json')):
+        for e in json.loads(f.read_text(encoding='utf-8')).get('elements', []):
+            tg = e.get('tags') or {}
+            if e['type'] != 'node' or tg.get('place') not in LOCALITIES or not tg.get('name') or e['id'] in seen:
+                continue
+            seen.add(e['id'])
+            x, y = (float(v) for v in loc.xy(e['lat'], e['lon']))
+            if box[0] <= x < box[2] and box[1] <= y < box[3]:
+                out.append(dict(name=tg['name'], kind=tg['place'], x=round(x, 1), y=round(y, 1)))
+    return out
 
 
 def main():
@@ -170,7 +186,8 @@ def main():
             all_places += [(p['x'], p['y'], p['kind']) for p in places]
             key = f'{i}_{j}'
             doc = dict(i=i, j=j, walk=dict(n=n, cell=WALK_M, scale=COST_SCALE, cost=b64(code), kind=b64(okind)),
-                       h=dict(n=m, cell=VIEW_M, h=b64(hv)), places=places)
+                       h=dict(n=m, cell=VIEW_M, h=b64(hv)), places=places,
+                       names=osm_localities(pdir, loc, (x0, y0, x1, y1)))
             (out / f't_{key}.js').write_text(f"window.TILE_DATA = window.TILE_DATA || {{}}; window.TILE_DATA['{key}'] = "
                                             + json.dumps(doc, ensure_ascii=False, separators=(',', ':')) + ';\n',
                                             encoding='utf-8')

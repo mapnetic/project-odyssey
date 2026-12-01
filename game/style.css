@@ -63,3 +63,24 @@ button.on { background: rgba(127, 224, 168, 0.35); color: #fff; }
 #viewer img { display: block; max-width: 92vw; max-height: 80vh; border: 1px solid var(--line); border-radius: 4px; }
 #viewer figcaption { margin-top: 8px; color: var(--ink); font-size: 13px; }
 button.aim { background: rgba(255, 207, 90, 0.35); }
+
+.crate { display: inline-block; width: 9px; height: 9px; background: #ffbe5a; border: 1px solid rgba(0,0,0,0.6); }
+#tools { max-height: calc(100% - 210px); overflow: auto; width: 250px; }
+#tools select#find-kind { width: 100%; margin: 4px 0; }
+.find { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 0; font-size: 12px; }
+.find span { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.find span:hover { color: #fff; }
+.find i { color: var(--dim); font-style: normal; }
+.find button { padding: 1px 6px; font-size: 11px; }
+#mission { color: var(--ink); }
+#mission .done { color: var(--dim); } #mission .now { color: var(--warn); } #mission .todo { color: var(--dim); opacity: 0.7; }
+label.rule { display: flex; align-items: center; gap: 6px; margin-top: 8px; cursor: pointer; }
+.dim { color: var(--dim); }
+#overlay { position: fixed; inset: 0; background: rgba(2, 5, 4, 0.78); display: flex; align-items: center; justify-content: center; z-index: 20; }
+#overlay[hidden] { display: none; }
+#overlay-box { background: #0b1411; border: 1px solid var(--line); border-radius: 8px; padding: 22px 26px; max-width: 640px; max-height: 84vh; overflow: auto; }
+#overlay-box h1 { margin: 0 0 10px; font-size: 20px; letter-spacing: 0.06em; color: var(--accent); font-weight: normal; }
+#overlay-text p { margin: 8px 0; line-height: 1.5; }
+#overlay-btn { margin-top: 14px; padding: 7px 18px; font-size: 14px; background: rgba(127, 224, 168, 0.25); }
+.report { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; max-height: 40vh; overflow: auto; font-size: 12px; }
+.report .t { color: var(--dim); } .report .ops { color: var(--accent); } .report .alert { color: var(--warn); } .report .bad { color: var(--bad); }

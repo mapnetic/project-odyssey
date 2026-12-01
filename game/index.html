@@ -11,17 +11,21 @@
 
 <div id="tools" class="panel">
   <h2>Orbital tools</h2>
-  <label class="area">Area <select id="area"></select></label>
-  <label><input type="checkbox" id="lyr-photo" checked> Orbital photo</label>
+  <label class="area">Map <select id="area"></select></label>
+  <label><input type="checkbox" id="lyr-photo" checked> Orbital photos</label>
+  <label><input type="checkbox" id="lyr-old"> Old map over the photos</label>
   <label><input type="checkbox" id="lyr-terrain"> Terrain difficulty</label>
-  <div class="sub">Old map (before the fall)</div>
-  <label><input type="checkbox" class="lyr-place" value="medical" checked> <span class="dot medical"></span>Medical</label>
-  <label><input type="checkbox" class="lyr-place" value="tools" checked> <span class="dot tools"></span>Tools, industry</label>
-  <label><input type="checkbox" class="lyr-place" value="food"> <span class="dot food"></span>Food shops</label>
-  <label><input type="checkbox" class="lyr-place" value="water"> <span class="dot water"></span>Water</label>
-  <label><input type="checkbox" class="lyr-place" value="fuel"> <span class="dot fuel"></span>Fuel</label>
+  <label><input type="checkbox" id="lyr-traces" checked> <span class="crate"></span>Traces left behind</label>
   <label><input type="checkbox" id="lyr-spots" checked> <span class="cam"></span>Camera spots</label>
-  <div class="sub">Click the map: move there. Click a place: search it. Drag: pan. Wheel: zoom.</div>
+  <div class="sub">Places of the old map</div>
+  <label><input type="checkbox" class="lyr-place" value="medical" checked> <span class="dot medical"></span>Medical</label>
+  <label><input type="checkbox" class="lyr-place" value="food" checked> <span class="dot food"></span>Food shops</label>
+  <label><input type="checkbox" class="lyr-place" value="water" checked> <span class="dot water"></span>Water</label>
+  <label><input type="checkbox" class="lyr-place" value="tools" checked> <span class="dot tools"></span>Tools, industry</label>
+  <label><input type="checkbox" class="lyr-place" value="fuel"> <span class="dot fuel"></span>Fuel</label>
+  <div class="sub">Find the nearest</div>
+  <select id="find-kind"><option value="medical">medical</option><option value="food">food</option><option value="water">water</option><option value="tools">tools, industry</option><option value="fuel">fuel</option></select>
+  <div id="find-list"></div>
   <div id="gallery-box" hidden><div class="sub">Field photographs</div><div id="gallery"></div></div>
 </div>
 
@@ -37,17 +41,22 @@
   <div id="team"></div>
   <div id="supplies"></div>
   <div id="order"></div>
+  <label class="rule" title="At nightfall the team makes camp by itself and goes on at dawn (never with a wounded member to save)"><input type="checkbox" id="rule-camp" checked> Camp at night</label>
   <div id="orders">
-    <button id="btn-hold" title="Stop where you are">Hold</button>
+    <button id="btn-hold" title="Stop where you are; the queued orders are dropped">Hold</button>
     <button id="btn-rest" title="Make camp and rest">Rest</button>
-    <button id="btn-center" title="Center the view on the team">Find team</button>
     <button id="btn-photo" title="Photograph from where the team stands: then click the direction on the map">Photograph</button>
+    <button id="btn-cache" title="Leave half of the food and the water here, for whoever comes after">Leave cache</button>
+    <button id="btn-center" title="Center the view on the team">Find team</button>
+    <button id="btn-new" title="Give this expedition up and land a new team">New expedition</button>
   </div>
+  <div class="sub">Click: move, search, take. Shift+click: queue. Drag: pan. Wheel: zoom.</div>
 </div>
 
 <div id="radio" class="panel"></div>
 <div id="tip"></div>
 <div id="viewer" hidden><figure><img id="viewer-img" alt="field photograph"><figcaption id="viewer-cap"></figcaption></figure></div>
+<div id="overlay" hidden><div id="overlay-box"><h1 id="overlay-title"></h1><div id="overlay-text"></div><button id="overlay-btn"></button></div></div>
 <div id="credit"></div>
 
 <script src="data/areas.js"></script>

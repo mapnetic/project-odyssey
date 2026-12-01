@@ -102,6 +102,34 @@ kept on the server like the tiles. To improve for the ground's level: the buildi
 doors, plants on the walls, rubble), a fallen-in roof's broken wall tops (from the ground it reads whole), more
 bushes and young trees round the houses.
 
+## The game, version 1 (1 Dec 2026: "make the game end to end, tell me when it works")
+
+Chapter 1, **Arad to the east**: a block of 8 x 3 tiles (16 x 5.2 km; tiles -143..-136, 11..13; 24 orbital photos at
+960 px, 363 places of the old map, 17 names), from the landing in Arad (tile -142/12) to a drop zone 15 km east by
+the best way. In `game/game.js` (the simulation and the console) and `game/map.js` (the map):
+
+- **Missions:** stop LIND's bleeding (a medkit); stock up (8 rations, 12 L of water); march east to the drop zone:
+  within 300 m of it the supply pod (with a vehicle: the next chapter) comes down, the chapter is won. Lost when the
+  last beacon goes silent. A briefing at the start, an ending either way, "New expedition" to start over.
+- **Orders and a queue:** move, search a place, take a cache; shift+click queues an order; Hold drops them.
+- **The team looks after itself:** rests when spent (fatigue 95, until 25), camps at night until dawn (a rule that can
+  be turned off; never with a bleeding member), treats a wound when there is a medkit (10 min).
+- **The world as the enemy:** food a ration a day each, water 2 L; none left: health falls (water faster). A search
+  can hurt someone: 3% in an intact building, 12% damaged, 30% fallen in. The start: 3 rations, 6 L, no medkit.
+- **Traces:** the team's trail; a sign at every place it searched; caches it leaves (half its food and water).
+  Expedition KEPLER's, pre-placed at the start: its trail over the first 60% of the way, two caches (at 30% and 58%),
+  three signs (a good water point, two fallen-in clinics). With a server these become other players' traces.
+- **The game goes on while the player is away:** saved in the browser (localStorage, every 10 s and on leaving); on
+  return the absence (7 days at most) is lived through in 5 s steps (the walking, the renders, the photographs), and a
+  report lists what happened. Tried: orders queued, 9 hours away: the team searched, treated, marched and won.
+- **Tools:** the orbital photos tile by tile, the old map (under the dark tiles, or over the photos), its names, the
+  places' finder (the nearest of a kind), the terrain's difficulty, the camera spots and field photographs.
+- **Tried** (headless, 600 times faster): a whole chapter played by a script: medkit at 08:59, stocked by 10:11, the
+  drop zone at 17:55 of day 1, all four alive, one rest on the way; loading 1.8 s, the 15 km route found in 0.9 s.
+- **Not yet, or simulated:** the renders are pre-made and only revealed (no render client); the traces of others are
+  pre-placed (no server); photographs at 4 spots only; the fields' colour differs a little from tile to tile in the
+  open country (the satellite's colour is still normalised per tile); weather, relief tool, the vehicle, encounters.
+
 ## Ideas under discussion (not decided)
 
 **All of Romania, and a shared world (1 Dec 2026, Adrian):** other players are coordinators too, each with a team.
@@ -198,3 +226,5 @@ communication windows (the station sees an area only while it passes over); the 
 - Adrian's answers on the design: the teams only see each other's traces; no replacements in principle; the game runs
   while the player is away; the world the only enemy for now (the decisions' table). Next idea: the game saved and
   caught up on return (what happened while away), orders in a queue (waypoints, standing rules).
+- **Free hand to build the game end to end** (Adrian): version 1 made and played through by a script (the section
+  "The game, version 1"); the map extended east to 8 x 3 tiles; the first 3 x 3 block's data folded into it.
