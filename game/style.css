@@ -86,3 +86,6 @@ label.rule { display: flex; align-items: center; gap: 6px; margin-top: 8px; curs
 .report .t { color: var(--dim); } .report .ops { color: var(--accent); } .report .alert { color: var(--warn); } .report .bad { color: var(--bad); }
 
 #tools { overflow-x: hidden; }
+
+#speed { flex-wrap: wrap; }
+#speed button { padding: 3px 7px; }

@@ -38,7 +38,7 @@ supply pod with a vehicle comes down. The chapter is lost when the last beacon g
   KEPLER, which came this way before (pre-placed in this version; with a server they will be other players').
 - **The game goes on while you are away:** it is saved in the browser; when you open it again the team has kept to
   its orders, and a report says what happened. "New expedition" starts over.
-- The clock: real time (the team walks as people walk, ~1.3 m/s on a road); 2x and 5x at most; space pauses.
+- The clock: real time (the team walks as people walk, ~1.3 m/s on a road), or 2x, 5x, 100x, 300x; space pauses.
 - Other maps in the menu: two single photos (Arad by the Mureș, Cluj's western edge).
 - For testing: `index.html?speed=300&render=20&photo=5` (the game 300 times faster, renders of 20 s, photographs of 5 s).
 
