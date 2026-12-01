@@ -194,7 +194,7 @@ def main():
             ph = pdir / f'diorama_{W}px.png'
             photo = ph.exists() and Image.open(ph).size == (W, meta['H'])
             if photo:
-                Image.open(ph).convert('RGB').save(out / f'p_{key}.jpg', quality=88)
+                Image.open(ph).convert('RGB').save(out / f'p_{key}.jpg', quality=85)
             tiles.append(dict(i=i, j=j, photo=photo, cells=dict(code=code, X=X, Y=Y)))
             print(f'  {tile_name(i, j)}: {len(places)} places, {100 * (code == 0).mean():.0f}% no way through, '
                   f'{"photo" if photo else "no photo yet"}')

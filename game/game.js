@@ -884,7 +884,7 @@ if (QS.get('speed')) G.speed = +QS.get('speed');
 $('rule-camp').checked = G.rules.camp;
 setSpeed(G.speed);
 MAP.onReady(() => {
-  V.s = MAP.kind === 'tiles' ? Math.max(V.fit, Math.min(innerWidth, innerHeight) / 960 * 0.8) : V.fit * 1.6;
+  V.s = MAP.kind === 'tiles' ? Math.max(V.fit, Math.min(innerWidth, innerHeight) / window.TILESET.W * 0.8) : V.fit * 1.6;   // (a tile and a bit)
   centreOn(G.team.x, G.team.y);
 }, (text, cls = 'ops') => radio(text, 'ops', cls));
 if (G.started) {                               // an expedition under way: its radio, its photographs, the time away

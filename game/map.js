@@ -169,8 +169,10 @@ function tileMap(T, D) {
   function paint(t, colour) {
     const X0 = t.i * W, Y0 = Math.floor(-((t.j + 1) * S * sp + (zhi + 50) * cp) / (S * sp) * H);
     const Y1 = Math.ceil(-(t.j * S * sp + (zlo - 50) * cp) / (S * sp) * H);
-    const c = document.createElement('canvas'); c.width = W; c.height = Y1 - Y0;
+    const k = Math.min(1, 960 / W);              // (painted at 960 px a tile at most: its cells are 10 m)
+    const c = document.createElement('canvas'); c.width = Math.ceil(W * k); c.height = Math.ceil((Y1 - Y0) * k);
     const g = c.getContext('2d');
+    g.scale(k, k);
     const step = cell * 2, q4 = step / 4, offs = [[q4, q4], [3 * q4, q4], [q4, 3 * q4], [3 * q4, 3 * q4]];
     for (let y = t.j * S; y < (t.j + 1) * S; y += step) for (let x = t.i * S; x < (t.i + 1) * S; x += step) {
       const col = colour(offs.map(([a, b]) => [x + a, y + b]));
@@ -181,7 +183,7 @@ function tileMap(T, D) {
       ps.forEach(([a, b], k) => k ? g.lineTo(a - X0, b - Y0) : g.moveTo(a - X0, b - Y0));
       g.closePath(); g.fill();
     }
-    return { c, X0, Y0 };
+    return { c, X0, Y0, w: W, h: Y1 - Y0 };
   }
   const oldColour = pts => {
     const ks = pts.map(([x, y]) => at(kindG, x, y));
@@ -237,7 +239,7 @@ function tileMap(T, D) {
       built = 0;
       for (const t of list) { ctx.fillStyle = '#0a0f0d'; ctx.fillRect(t.i * W, -(t.j + 1) * H, W, H); }
       ctx.globalAlpha = 0.85;                    // the old map under all (the photos cover it where they are)
-      for (const t of list) if (!(photos && t.state === 'ready')) { const o = layer(t, 'old'); if (o) ctx.drawImage(o.c, o.X0, o.Y0); }
+      for (const t of list) if (!(photos && t.state === 'ready')) { const o = layer(t, 'old'); if (o) ctx.drawImage(o.c, o.X0, o.Y0, o.w, o.h); }
       ctx.globalAlpha = 1;
       for (const t of list) {
         const x = t.i * W, y = -(t.j + 1) * H;
@@ -255,10 +257,10 @@ function tileMap(T, D) {
     },
     drawOld(ctx) {                               // the old map over the photos
       ctx.globalAlpha = 0.7;
-      for (const t of list) if (t.state === 'ready') { const o = layer(t, 'old'); if (o) ctx.drawImage(o.c, o.X0, o.Y0); }
+      for (const t of list) if (t.state === 'ready') { const o = layer(t, 'old'); if (o) ctx.drawImage(o.c, o.X0, o.Y0, o.w, o.h); }
       ctx.globalAlpha = 1;
     },
-    drawTerrain(ctx) { for (const t of list) { const o = layer(t, 'canvas'); if (o) ctx.drawImage(o.c, o.X0, o.Y0); } },
+    drawTerrain(ctx) { for (const t of list) { const o = layer(t, 'canvas'); if (o) ctx.drawImage(o.c, o.X0, o.Y0, o.w, o.h); } },
     route(path) {                                // the tiles the planned route enters, in its order
       routeTiles = [];
       for (const p of path || []) { const t = tileOf(p.x !== undefined ? p.x : p[0], p.y !== undefined ? p.y : p[1]); if (t && !routeTiles.includes(t)) routeTiles.push(t); }
