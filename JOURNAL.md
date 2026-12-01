@@ -234,3 +234,9 @@ communication windows (the station sees an area only while it passes over); the 
   with one gain. Now `tile.py` renders in the realistic look (no air of its own, one levels' stretch for every tile);
   two neighbours join without a visible seam; the 24 tiles being rendered again at 1920 px (1 m a pixel, ~4.5 min a
   city tile here), then the field photographs in the same look.
+- The whole block in the **realistic look at 1920 px** (1 m a pixel; ~3 min a tile here), the field photographs
+  too. On the way, mended in painted-map: the wild ground's colour was each tile's own median (a tone's step at every
+  edge on the plain; a tile with no meadow kept its crops' colours): one meadow colour for every tile now; the hay
+  parcels' invented hedges (dark worms all over a plain gone wild): none on wild ground; from the ground, the air
+  laid a grey band on the trees before a far bank: the field camera takes the mist's own distance. The 16 km mosaic
+  is even from end to end; four tiles meeting in a village show no seam. The clock got 100x and 300x (Adrian).
