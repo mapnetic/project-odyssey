@@ -11,7 +11,10 @@ look years after the people left (its diorama's decay option).
 
 ## Play the prototype
 
-Open `game/index.html` in a browser (double-click it; nothing to install, no server needed).
+The easy way on Windows: put `odyssey.bat` in a new, empty folder (e.g. `Documents\odyssey`) and double-click it.
+The first time it downloads the game; every time after, it updates it to the latest version and opens it in the
+browser (it needs Git, as the poster studio does). Or open `game/index.html` in a browser yourself (nothing to
+install, no server needed).
 
 - **Click the map:** the team walks there by the best way it finds (roads, meadows, woods, slopes; no way through
   water, walls or cliffs).
