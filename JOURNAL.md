@@ -57,6 +57,36 @@ Open on the engine's side: t = 0 not yet verified byte-identical with the engine
 far from forests (at Cluj's edge most wild ground lies ~370 m from one); the test on poster_128 (Cluj's edge,
 46.779, 23.558) to be rendered on the laptop. Details: painted-map's ROADMAP.md, item 13 of "Now".
 
+## The map: tiles rendered where the players are (decided 1 Dec 2026)
+
+Adrian: renders only where needed, on a grid; all of them from the south looking north, a little oblique (not
+straight from above). A team lands in a tile: that tile is rendered; around it nothing is seen (no renders yet);
+while the team explores its tile, the next one is rendered, and so on. Every render is kept on the server: the map
+grows where the players go. The rendering is done on the player's computer and the picture is sent to our server.
+In the end: one seamless post-apocalyptic map, and one with the real data, over the whole of Romania.
+
+How (painted-map, branch `decay`: `map3d/diorama/tile.py`, `tile_mosaic.py`):
+
+- **One origin for the country** (45.94 N, 24.97 E: every place has the same metres in every tile, so a house keeps
+  its roof, its colours and its fate whichever tile shows it; `panorama.py area --origin`).
+- **One orthographic camera for all the tiles:** looking north, 60 degrees down; its picture plane u = x,
+  v = y sin 60 + z cos 60 (no exaggeration, no earth's curve: a flat map). Tile (i, j) is the window
+  u in [2000 i, 2000 (i+1)], v in [2000 j sin 60, 2000 (j+1) sin 60]: 2 km wide, 1.73 km tall on the picture,
+  neighbours share their edges exactly whatever the relief (a hill shows a little south of its ground).
+  Tile (i, j)'s picture: px = (x - u0) / S W, py = (v0 + S sin - v) / (S sin) H.
+- **The same light in every tile:** the sun at 16:00 of the same summer day, the satellite's real colour with one gain,
+  no vignette, no haze (the air can come in the game, over the mosaic).
+- **The next tile:** the one the team's route enters next, or the nearest edge it heads for; the render takes minutes
+  (here 4-5 min at 960 px on 4 processor cores), the team walks 2 km in ~30 min: there is time.
+- **Two maps from the same tiles:** the decayed one for the game (30 years) and the real one (0 years), the same
+  camera: a seamless map of Romania for painted-map's posters too.
+- **Data tiles apart from photo tiles:** the walking grid, the heights, the old map's places and the buildings' fates
+  come from OSM and the relief alone, no render needed: they can cover all of Romania; the photos come where the
+  players are.
+- **Open:** a player's computer must have the render client (Blender and the engine, as the poster studio: a
+  download, not the browser); renders from players' computers must be checked before others see them (a second render
+  of a sample, or the server's own); the same Blender version everywhere (diorama.py's pinned portable one).
+
 ## Ideas under discussion (not decided)
 
 **All of Romania, and a shared world (1 Dec 2026, Adrian):** other players are coordinators too, each with a team.
@@ -132,3 +162,7 @@ communication windows (the station sees an area only while it passes over); the 
   under the panels; the landing lower in the middle of the photo, never under the radio.
 - The time left as it is for now (real time). The idea of all Romania and a shared world (traces, resources left
   for others) noted under "Ideas under discussion".
+- The map as tiles rendered where the players are (Adrian's design, section "The map: tiles"): in painted-map
+  (branch `decay`) `tile.py` and `tile_mosaic.py`; a first 2 x 2 block over Arad (tiles -142..-141, 12..13, 960 px,
+  ~4 min each here) joins without visible seams (the Mureș runs on across every edge). Next: the game on tiles (the
+  mosaic as the map, the next tile's render), the colours calibrated (the real colour with one gain reads pale).
