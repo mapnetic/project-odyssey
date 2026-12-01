@@ -57,6 +57,28 @@ Open on the engine's side: t = 0 not yet verified byte-identical with the engine
 far from forests (at Cluj's edge most wild ground lies ~370 m from one); the test on poster_128 (Cluj's edge,
 46.779, 23.558) to be rendered on the laptop. Details: painted-map's ROADMAP.md, item 13 of "Now".
 
+## Ideas under discussion (not decided)
+
+**All of Romania, and a shared world (1 Dec 2026, Adrian):** other players are coordinators too, each with a team.
+The teams leave traces where they walk (paths, other marks) that those who come later can see; they can leave
+resources for others (an asynchronous shared world, the kind of social links Death Stranding made known: taken as an
+idea, not copied).
+
+- **Why it fits:** the world is the same for everyone by construction (OSM, the relief, each building's fate drawn from
+  where it stands); only what the players change needs storing: small.
+- **What it could hold:** the trails (a path walked often becomes a beaten track, easier for the next team); caches of
+  supplies left at a place; marks from a fixed set of signs (bridge out, pharmacy empty, water here: no free text, so
+  no moderation); places searched empty for everyone for a while (scarcity, a reason to share).
+- **What it needs:** a server and a database (accounts, the shared marks), so the game is hosted, not only a file
+  on the laptop; the walking grid and the old map in tiles for the whole country, loaded round the team (5 m cells
+  over Romania would be ~9.5 GB: tiles, coarser in the open country); the orbital photos not pre-rendered everywhere
+  (at the prototypes' detail ~33,000 renders, ~3,900 hours on this machine's processor) but where needed: the cities,
+  the passes, the Danube, the routes the players take, rendered on request and kept for everyone (the station asks
+  for a satellite pass, and the photo comes some time later); a 2D map and the relief for the whole country (cheap).
+- **Steps, if we go on:** a corridor first (e.g. Arad up the Mureș towards Deva: the walking grid and the old map over
+  the whole corridor, photos at a few places); then the shared marks between two browsers on a small server; then the
+  whole country with photos on request.
+
 ## Prototype 1 (1 Dec 2026, on `main`)
 
 `game/index.html`, opened straight in the browser. One area: `cluj-west` (painted-map's test project decay_near,
@@ -108,3 +130,5 @@ communication windows (the station sees an area only while it passes over); the 
   (odyssey_arad, round 46.1775, 21.305) framed only dense houses, no river, no forest: dropped.
 - The game takes several areas: `game/data/areas.js` and the menu (Arad the default); the map may be panned out from
   under the panels; the landing lower in the middle of the photo, never under the radio.
+- The time left as it is for now (real time). The idea of all Romania and a shared world (traces, resources left
+  for others) noted under "Ideas under discussion".
