@@ -6,59 +6,11 @@
 // only known when the team gets there (or by reading the photo: is the roof still on?).
 'use strict';
 
-const AREA = window.AREA;
 const $ = id => document.getElementById(id);
-
-// --- the area's data -------------------------------------------------------------------------------------------
-function decode(s, Type) {
-  const bin = atob(s);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Type(bytes.buffer);
-}
-const WALK = { ...AREA.walk, cost: decode(AREA.walk.cost, Uint8Array) };
-const VIEW = { ...AREA.view, u: decode(AREA.view.u, Int16Array), v: decode(AREA.view.v, Int16Array),
-               h: decode(AREA.view.h, Int16Array) };
-const NONE = -32768;
-
-// world (m) -> photo (px), bilinear over the view grid; null where the camera does not see
-function toPhoto(x, y) {
-  const fx = (x - VIEW.x0) / VIEW.cell, fy = (VIEW.y1 - y) / VIEW.cell;
-  const j = Math.min(Math.max(Math.floor(fx), 0), VIEW.nx - 2), i = Math.min(Math.max(Math.floor(fy), 0), VIEW.ny - 2);
-  const s = fx - j, t = fy - i, k = i * VIEW.nx + j;
-  const u00 = VIEW.u[k], u01 = VIEW.u[k + 1], u10 = VIEW.u[k + VIEW.nx], u11 = VIEW.u[k + VIEW.nx + 1];
-  if (u00 === NONE || u01 === NONE || u10 === NONE || u11 === NONE) return null;
-  const v00 = VIEW.v[k], v01 = VIEW.v[k + 1], v10 = VIEW.v[k + VIEW.nx], v11 = VIEW.v[k + VIEW.nx + 1];
-  const u = (u00 * (1 - s) + u01 * s) * (1 - t) + (u10 * (1 - s) + u11 * s) * t;
-  const v = (v00 * (1 - s) + v01 * s) * (1 - t) + (v10 * (1 - s) + v11 * s) * t;
-  return [u / 4, v / 4];
-}
-function heightAt(x, y) {
-  const j = Math.min(Math.max(Math.round((x - VIEW.x0) / VIEW.cell), 0), VIEW.nx - 1);
-  const i = Math.min(Math.max(Math.round((VIEW.y1 - y) / VIEW.cell), 0), VIEW.ny - 1);
-  return VIEW.h[i * VIEW.nx + j];
-}
-// photo (px) -> world (m): the nearest node of the view grid, then a few Newton steps on toPhoto
-function toWorld(px, py) {
-  let best = Infinity, bk = -1;
-  for (let k = 0; k < VIEW.u.length; k++) {
-    if (VIEW.u[k] === NONE) continue;
-    const du = VIEW.u[k] / 4 - px, dv = VIEW.v[k] / 4 - py, d = du * du + dv * dv;
-    if (d < best) { best = d; bk = k; }
-  }
-  if (bk < 0) return null;
-  let x = VIEW.x0 + (bk % VIEW.nx) * VIEW.cell, y = VIEW.y1 - Math.floor(bk / VIEW.nx) * VIEW.cell;
-  for (let it = 0; it < 5; it++) {
-    const p = toPhoto(x, y), px1 = toPhoto(x + 1, y), py1 = toPhoto(x, y + 1);
-    if (!p || !px1 || !py1) break;
-    const a = px1[0] - p[0], b = py1[0] - p[0], c = px1[1] - p[1], d = py1[1] - p[1];
-    const det = a * d - b * c;
-    if (Math.abs(det) < 1e-9) break;
-    const ex = px - p[0], ey = py - p[1];
-    x += (d * ex - b * ey) / det; y += (-c * ex + a * ey) / det;
-  }
-  return [x, y];
-}
+// the map (map.js: an area's perspective photo, or the tiles' seamless orthographic map rendered as the team goes)
+const MAP = window.MAP;
+const WALK = MAP.walk;
+const toPhoto = MAP.toPhoto, toWorld = MAP.toWorld, heightAt = MAP.heightAt;
 
 // --- walking ---------------------------------------------------------------------------------------------------
 const cellOf = (x, y) => [Math.floor((WALK.y1 - y) / WALK.cell), Math.floor((x - WALK.x0) / WALK.cell)];
@@ -193,8 +145,8 @@ const COLOURS = { medical: '#ff5d6c', tools: '#ffb347', food: '#b6e36b', water: 
 const G = {
   t: DAY0, speed: 1, over: false,               // (1: real time, the default; 2x and 5x at most)
   team: {
-    x: AREA.landing.x, y: AREA.landing.y, path: null, s: 0, order: null, state: 'landed', timer: 0, resumeAfterRest: false,
-    trail: [[AREA.landing.x, AREA.landing.y]],
+    x: MAP.landing.x, y: MAP.landing.y, path: null, s: 0, order: null, state: 'landed', timer: 0, resumeAfterRest: false,
+    trail: [[MAP.landing.x, MAP.landing.y]],
   },
   members: [
     { call: 'VEGA', role: 'scout', health: 100, fatigue: 10, lag: 0 },
@@ -203,7 +155,7 @@ const G = {
     { call: 'LIND', role: 'engineer', health: 55, fatigue: 25, lag: 18, bleeding: true },
   ],
   supplies: { food: 8, water: 10, medkits: 0, tools: 0, fuel: 0 },
-  places: AREA.places.map((p, k) => ({ ...p, id: k, searched: false })),
+  places: MAP.places.map((p, k) => ({ ...p, id: k, searched: false })),
   layers: { photo: true, terrain: false, places: { medical: true, tools: true, food: false, water: false, fuel: false } },
 };
 for (const m of G.members) { m.x = G.team.x + (Math.random() - 0.5) * 6; m.y = G.team.y + (Math.random() - 0.5) * 6; }
@@ -239,6 +191,7 @@ function order(kind, x, y, place = null) {
   if (!path) { radio('Orbit, we see no way through to there. Water, walls or cliffs.', 'team', 'alert'); return; }
   G.team.path = withLengths(path);
   G.team.s = 0;
+  MAP.route(path);
   G.team.order = { kind, x, y, place };
   if (G.team.state !== 'resting') G.team.state = 'moving';
   else G.team.resumeAfterRest = true;
@@ -249,7 +202,7 @@ function order(kind, x, y, place = null) {
 }
 function hold() {
   if (G.over) return;
-  G.team.path = null; G.team.order = null; G.team.state = 'holding';
+  G.team.path = null; G.team.order = null; G.team.state = 'holding'; MAP.route(null);
   radio('Hold your position.', 'ops', 'ops'); radio('Holding.');
 }
 function rest() {
@@ -342,7 +295,7 @@ function arrive() {
     radio(`At the ${WHAT[p.what] || p.what}. ${STATE_SAYS[p.state] || STATE_SAYS['open ground']}`);
     T.state = 'searching'; T.timer = SEARCH_S[p.state] || SEARCH_S['open ground'];
   } else {
-    radio(`At the point. Ground height ${heightAt(T.x, T.y)} m. Awaiting orders.`);
+    radio(`At the point. Ground height ${Math.round(heightAt(T.x, T.y))} m. Awaiting orders.`);
     T.state = 'holding'; T.order = null;
   }
 }
@@ -363,24 +316,25 @@ function searched() {
 
 // --- drawing ---------------------------------------------------------------------------------------------------
 const cv = $('map'), ctx = cv.getContext('2d');
-const photo = new Image();
-photo.src = 'data/' + AREA.name + '/' + AREA.photo.file;
 const V = { s: 1, ox: 0, oy: 0, fit: 1 };
-let terrainLayer = null, hover = null;
+let hover = null;
+const B = MAP.bounds, BW = B.X1 - B.X0, BH = B.Y1 - B.Y0;
 
 function resize() {
   const dpr = window.devicePixelRatio || 1;
   cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  V.fit = Math.max(innerWidth / AREA.photo.W, innerHeight / AREA.photo.H);
+  V.fit = MAP.kind === 'tiles' ? Math.min(innerWidth / BW, innerHeight / BH) : Math.max(innerWidth / BW, innerHeight / BH);
   if (V.s < V.fit) { V.s = V.fit; }
   clampView();
 }
 const PAN_MARGIN = { left: 250, right: 320, top: 20, bottom: 190 };   // (the photo's edges may come out from under the panels)
 function clampView() {
-  const W = AREA.photo.W * V.s, H = AREA.photo.H * V.s, M = PAN_MARGIN;
-  V.ox = Math.min(M.left, Math.max(innerWidth - W - M.right, V.ox));
-  V.oy = Math.min(M.top, Math.max(innerHeight - H - M.bottom, V.oy));
+  const W = BW * V.s, H = BH * V.s, M = PAN_MARGIN;
+  const lo = innerWidth - W - M.right - B.X0 * V.s, hi = M.left - B.X0 * V.s;
+  V.ox = lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, V.ox));
+  const lo2 = innerHeight - H - M.bottom - B.Y0 * V.s, hi2 = M.top - B.Y0 * V.s;
+  V.oy = lo2 > hi2 ? (lo2 + hi2) / 2 : Math.min(hi2, Math.max(lo2, V.oy));
 }
 const toScreen = (p) => [p[0] * V.s + V.ox, p[1] * V.s + V.oy];
 const fromScreen = (x, y) => [(x - V.ox) / V.s, (y - V.oy) / V.s];
@@ -390,38 +344,13 @@ function centreOn(x, y) {
   V.oy = (innerHeight + PAN_MARGIN.top - PAN_MARGIN.bottom) / 2 - p[1] * V.s; clampView();
 }
 
-function buildTerrain() {                      // the walking cost as colours, warped into the photo once
-  const c = document.createElement('canvas');
-  c.width = AREA.photo.W; c.height = AREA.photo.H;
-  const g = c.getContext('2d');
-  for (let i = 0; i < VIEW.ny - 1; i++) for (let j = 0; j < VIEW.nx - 1; j++) {
-    const k = i * VIEW.nx + j, ks = [k, k + 1, k + VIEW.nx + 1, k + VIEW.nx];
-    if (ks.some(q => VIEW.u[q] === NONE)) continue;
-    // the walking cells inside: no way through where most are; else the easiest (a road through it shows)
-    const x = VIEW.x0 + (j + 0.5) * VIEW.cell, y = VIEW.y1 - (i + 0.5) * VIEW.cell, q4 = VIEW.cell / 4;
-    const cs = [[-q4, -q4], [q4, -q4], [-q4, q4], [q4, q4]].map(([a, b]) => costAt(x + a, y + b));
-    const open = cs.filter(c => c > 0), cst = open.length < 2 ? 0 : Math.min(...open);
-    g.fillStyle = cst === 0 ? 'rgba(255,60,60,0.50)' : cst < 1.3 ? 'rgba(90,255,200,0.55)' : cst < 2 ? 'rgba(200,255,120,0.12)'
-      : cst < 3 ? 'rgba(255,200,80,0.40)' : 'rgba(255,120,60,0.50)';
-    g.beginPath();
-    ks.forEach((q, n) => n ? g.lineTo(VIEW.u[q] / 4, VIEW.v[q] / 4) : g.moveTo(VIEW.u[q] / 4, VIEW.v[q] / 4));
-    g.closePath(); g.fill();
-  }
-  return c;
-}
-
 function draw() {
   ctx.fillStyle = '#050807'; ctx.fillRect(0, 0, innerWidth, innerHeight);
   ctx.save(); ctx.translate(V.ox, V.oy); ctx.scale(V.s, V.s);
-  if (G.layers.photo && photo.complete) ctx.drawImage(photo, 0, 0);
-  else {                                       // no photo: a dark plotting grid
-    ctx.strokeStyle = 'rgba(120,200,160,0.12)'; ctx.lineWidth = 1 / V.s;
-    for (let x = 0; x <= AREA.photo.W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, AREA.photo.H); ctx.stroke(); }
-    for (let y = 0; y <= AREA.photo.H; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(AREA.photo.W, y); ctx.stroke(); }
-  }
-  const dl = daylight(G.t);                    // the night over the photo
-  if (G.layers.photo && dl < 1) { ctx.fillStyle = `rgba(4,10,30,${0.62 * (1 - dl)})`; ctx.fillRect(0, 0, AREA.photo.W, AREA.photo.H); }
-  if (G.layers.terrain) { terrainLayer = terrainLayer || buildTerrain(); ctx.drawImage(terrainLayer, 0, 0); }
+  MAP.drawBase(ctx, G.layers.photo);
+  const dl = daylight(G.t);                    // the night over the map
+  if (G.layers.photo && dl < 1) { ctx.fillStyle = `rgba(4,10,30,${0.62 * (1 - dl)})`; ctx.fillRect(B.X0, B.Y0, BW, BH); }
+  if (G.layers.terrain) MAP.drawTerrain(ctx);
   ctx.restore();
 
   // the route and the target
@@ -496,8 +425,9 @@ function panels() {
   let o = `Team: ${STATE_TEXT[T.state] || T.state}`;
   if (T.state === 'searching' || T.state === 'treating') o += `, ${Math.ceil(T.timer / 60)} min left`;
   if (T.path) o += `<br>${((T.path[T.path.length - 1].s - T.s) / 1000).toFixed(2)} km to go, about ${Math.round(e / 60)} min`;
-  o += `<br>Ground ${heightAt(T.x, T.y)} m · ${groundName(costAt(T.x, T.y))}`;
-  $('order').innerHTML = o;
+  o += `<br>Ground ${Math.round(heightAt(T.x, T.y))} m · ${groundName(costAt(T.x, T.y))}`;
+  const ms = MAP.status();
+  $('order').innerHTML = o + (ms ? `<div class="mapstatus">${ms}</div>` : '');
 }
 function groundName(c) {
   return c === 0 ? 'no way' : c < 1.3 ? 'road' : c < 2 ? 'open ground' : c < 3 ? 'rough: woods or slope' : 'very rough';
@@ -561,7 +491,7 @@ $('btn-rest').addEventListener('click', rest);
 $('btn-center').addEventListener('click', () => centreOn(G.team.x, G.team.y));
 addEventListener('resize', resize);
 for (const a of window.AREAS) {               // the areas: another one reloads the page with it
-  const o = document.createElement('option'); o.value = a.name; o.textContent = a.title; o.selected = a.name === AREA.name;
+  const o = document.createElement('option'); o.value = a.name; o.textContent = a.title; o.selected = a.name === MAP.name;
   $('area').append(o);
 }
 $('area').addEventListener('change', e => { location.search = '?area=' + encodeURIComponent(e.target.value); });
@@ -583,14 +513,18 @@ function frame(now) {
   const real = Math.min((now - last) / 1000, 0.1); last = now;
   let gdt = real * G.speed;
   while (gdt > 0) { const d = Math.min(gdt, 5); step(d); gdt -= d; }
+  MAP.tick(real, G.team);
   follow(real * Math.max(G.speed, 1));
   draw(); panels();
   requestAnimationFrame(frame);
 }
-$('credit').textContent = AREA.credit + ' · Orbital photo: painted-map diorama, ' + AREA.years + ' years after.';
+$('credit').textContent = MAP.credit + ' · Orbital photos: painted-map diorama, ' + MAP.years + ' years after.';
 $('mission').textContent = 'LIND is bleeding. Find medical supplies before it is too late.';
 resize();
-photo.onload = () => { V.s = V.fit * 1.6; centreOn(G.team.x, G.team.y); };
+MAP.onReady(() => {
+  V.s = MAP.kind === 'tiles' ? Math.max(V.fit, Math.min(innerWidth, innerHeight) / (MAP.bounds.X1 - MAP.bounds.X0) * 3 * 0.8) : V.fit * 1.6;
+  centreOn(G.team.x, G.team.y);
+}, (text, cls = 'ops') => radio(text, 'ops', cls));
 radio('Touchdown. Team of four on the ground, all beacons live.');
 radio('LIND took a bad cut on landing, bleeding. We have no medkits. Orbit, where do we find some?', 'team', 'alert');
 requestAnimationFrame(frame);

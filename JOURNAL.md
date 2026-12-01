@@ -166,3 +166,11 @@ communication windows (the station sees an area only while it passes over); the 
   (branch `decay`) `tile.py` and `tile_mosaic.py`; a first 2 x 2 block over Arad (tiles -142..-141, 12..13, 960 px,
   ~4 min each here) joins without visible seams (the Mureș runs on across every edge). Next: the game on tiles (the
   mosaic as the map, the next tile's render), the colours calibrated (the real colour with one gain reads pale).
+- **The game on tiles** (step 1 of the tiles): `game/map.js` (the map behind one interface: an area's single photo, or
+  a block of tiles), `tools/export_tiles.py` (per tile its ground's data: the walking grid, the old map's kinds of
+  ground, the heights, the places and their buildings' state; its photo when rendered). The map **Arad, tiles** (the
+  default): a 3 x 3 block over Arad (tiles -143..-141, 11..13; 6 x 5.2 km); the landing tile's photo at once, the
+  others dark with the old map (roads, water, buildings, woods) and the places on it; the station renders the next
+  tile when the team comes within 600 m of it or its route enters it, one at a time, 3 min each (as long as a real
+  render), "rendering 63%" and a scan line on the tile meanwhile. The team walks across the tiles on one walking
+  grid. The renders are pre-made here and only revealed in the game; a real render client is still to come.

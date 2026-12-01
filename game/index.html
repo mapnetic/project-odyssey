@@ -48,14 +48,19 @@
 
 <script src="data/areas.js"></script>
 <script>
-  // the area: ?area=<name> in the address, else the first of data/areas.js; its data, then the game
+  // the map: ?area=<name> in the address, else the first of data/areas.js; its data (an area's area.js, or a block of
+  // tiles' tileset.js and each tile's t_<i>_<j>.js), then map.js and game.js, one after another
   (function () {
     const want = new URLSearchParams(location.search).get('area');
-    const area = (window.AREAS.find(a => a.name === want) || window.AREAS[0]).name;
-    const s = document.createElement('script');
-    s.src = 'data/' + area + '/area.js';
-    s.onload = () => { const g = document.createElement('script'); g.src = 'game.js'; document.body.append(g); };
-    document.body.append(s);
+    const a = window.AREAS.find(x => x.name === want) || window.AREAS[0];
+    const load = (src, then) => { const s = document.createElement('script'); s.src = src; s.onload = then; document.body.append(s); };
+    const game = () => load('map.js', () => load('game.js'));
+    if (a.type !== 'tiles') { load('data/' + a.name + '/area.js', game); return; }
+    load('data/' + a.name + '/tileset.js', () => {
+      const ts = window.TILESET.tiles.slice();
+      const next = () => ts.length ? load(`data/${a.name}/t_${ts[0].i}_${ts[0].j}.js`, () => { ts.shift(); next(); }) : game();
+      next();
+    });
   })();
 </script>
 </body>

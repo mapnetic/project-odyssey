@@ -25,7 +25,23 @@ install, no server needed).
   2x or 5x at most, space pauses; the layers: the orbital photo, the terrain's
   difficulty, the old map's kinds of places.
 - The first mission: one of the team is bleeding, and there is no medkit.
-- **The areas** (the menu at the top left): Arad by the Mureș (the default) and Cluj's western edge, both at 30 years.
+- **The maps** (the menu at the top left): **Arad, tiles** (the default): the seamless map made of 2 km tiles, each
+  tile's orbital photo appearing only once the station has rendered it: the landing tile at once, the next ones as
+  the team comes within 600 m of them or its route enters them, one at a time, about 3 minutes each (as long as a
+  render takes); the tiles without a photo show the old map (roads, water, buildings, woods). And two single photos:
+  Arad by the Mureș, Cluj's western edge; all at 30 years. (`index.html?render=10`: renders of 10 s, for testing.)
+
+## Make a block of tiles from painted-map
+
+Render the tiles with painted-map's `map3d/diorama/tile.py <i> <j> [width] [years]` (one origin for the country, one
+orthographic camera looking north: the tiles join without seams), then:
+
+```
+python tools/export_tiles.py ../painted-map <name> <i0> <j0> <i1> <j1> <start i> <start j> 960
+```
+
+It writes `game/data/<name>/` (`tileset.js`; per tile `t_<i>_<j>.js`, its ground's data, and `p_<i>_<j>.jpg`, its
+photo when rendered); add it to `game/data/areas.js` with `type: 'tiles'`.
 
 ## Make an area from painted-map
 

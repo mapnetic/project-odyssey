@@ -51,3 +51,4 @@ button.on { background: rgba(127, 224, 168, 0.35); color: #fff; }
   #status { width: 220px; }
   #radio { right: 12px; height: 110px; }
 }
+.mapstatus { margin-top: 6px; color: #8fc8b0; }
