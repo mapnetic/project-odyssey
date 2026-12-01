@@ -189,7 +189,7 @@ const WHAT = { pharmacy: 'pharmacy', hospital: 'hospital', clinic: 'clinic', doc
 const COLOURS = { medical: '#ff5d6c', tools: '#ffb347', food: '#b6e36b', water: '#5cc8ff', fuel: '#d78cff' };
 
 const G = {
-  t: DAY0, speed: 30, over: false,
+  t: DAY0, speed: 1, over: false,               // (1: real time, the default; 2x and 5x at most)
   team: {
     x: AREA.landing.x, y: AREA.landing.y, path: null, s: 0, order: null, state: 'landed', timer: 0, resumeAfterRest: false,
     trail: [[AREA.landing.x, AREA.landing.y]],
@@ -545,7 +545,7 @@ function setSpeed(s) {
   G.speed = s;
   document.querySelectorAll('#speed button').forEach(b => b.classList.toggle('on', +b.dataset.speed === s));
 }
-let lastSpeed = 30;
+let lastSpeed = 1;
 addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); if (G.speed) { lastSpeed = G.speed; setSpeed(0); } else setSpeed(lastSpeed); }
 });

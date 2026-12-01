@@ -21,7 +21,8 @@ install, no server needed).
 - **Click a place of the old map** (pharmacies, hospitals, hardware, industry, food shops, water, fuel): the team goes
   and searches it. What is left there is only known when it arrives, or by reading the orbital photo: is the roof
   still on?
-- **Hold, Rest, Find team;** the clock's speed (space pauses); the layers: the orbital photo, the terrain's
+- **Hold, Rest, Find team;** the clock: real time by default (the team walks as people walk, ~1.3 m/s on a road),
+  2x or 5x at most, space pauses; the layers: the orbital photo, the terrain's
   difficulty, the old map's kinds of places.
 - The first mission: one of the team is bleeding, and there is no medkit.
 

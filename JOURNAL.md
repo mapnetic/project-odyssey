@@ -34,6 +34,7 @@ and so on.
 | 1 Dec 2026 | Small steps, one at a time; each step ends with something to play or look at. |
 | 1 Dec 2026 | The concept: the coordinator in orbit, a field team crossing Romania west to east to the sea; real time, orders not direct control; the team as beacons always visible; the photo one tool among several. |
 | 1 Dec 2026 | First, a test on the renders we already have, to see whether such a game holds up. |
+| 1 Dec 2026 | The game runs in real time by default: the team walks as people walk (~1.3 m/s on a road); 2x and 5x at most (Adrian: not so fast). Later the team gets a vehicle, its own way to go faster (on the roads that are left). |
 
 ## The engine's side: decay over time
 
@@ -71,8 +72,8 @@ Cluj's western edge, 2.6 x 1.9 km, rendered at 30 years of decay, 1920 px), expo
   knows the state of the building it stood in (the render's roofs: intact, damaged, collapsed; or open ground), but
   the game only says it when the team arrives. Searching takes 15 / 25 / 40 / 10 min and finds something with a
   chance of 85 / 55 / 15 / 35%, the same for the same place every time.
-- **The orders:** click the map (move there), click a place (search it), Hold, Rest, Find team; the clock 1-90x,
-  space pauses. **The tools:** the orbital photo on or off, the terrain's difficulty (the walking grid in colours),
+- **The orders:** click the map (move there), click a place (search it), Hold, Rest, Find team; the clock real time
+  by default, 2x or 5x, space pauses. **The tools:** the orbital photo on or off, the terrain's difficulty (the walking grid in colours),
   the old map's kinds of places.
 - **The first mission:** LIND is bleeding (a point of health every 5 min, from 55) and the team has no medkit; a
   medkit and the medic stop it. Food (a ration a day each) and water (2 L a day each) run down meanwhile.
@@ -97,3 +98,5 @@ communication windows (the station sees an area only while it passes over); the 
   prototype 1 built on decay_near's render at 30 years: `tools/export_area.py`, `game/` (index.html, game.js,
   style.css, data/cluj-west). README added.
 - `odyssey.bat` (as the poster studio's studio.bat: gets the latest version, opens the game): works on the laptop.
+- The clock real time by default (was 30x, up to 90x: too fast), 2x and 5x at most; a vehicle for the team noted
+  for later.
