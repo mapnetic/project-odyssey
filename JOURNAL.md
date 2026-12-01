@@ -96,3 +96,4 @@ communication windows (the station sees an area only while it passes over); the 
 - The concept settled (the coordinator in orbit, the team crossing Romania; real time, orders, beacons), and
   prototype 1 built on decay_near's render at 30 years: `tools/export_area.py`, `game/` (index.html, game.js,
   style.css, data/cluj-west). README added.
+- `odyssey.bat` (as the poster studio's studio.bat: gets the latest version, opens the game): works on the laptop.
