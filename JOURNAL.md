@@ -39,6 +39,7 @@ and so on.
 | 1 Dec 2026 | A lost member, or a lost team: in principle nobody new is sent down from orbit; still to be seen. |
 | 1 Dec 2026 | The game goes on while the player is away: the team keeps to its orders, and the player reads what happened on coming back. |
 | 1 Dec 2026 | For now the only enemy is the world (distance, hunger, weather, ruins); random encounters later. |
+| 1 Dec 2026 | Always render with the latest version of painted-map (its main merged into `decay` before every batch of renders), in its **Realistic** look: the game must look good. |
 
 ## The engine's side: decay over time
 
@@ -228,3 +229,8 @@ communication windows (the station sees an area only while it passes over); the 
   caught up on return (what happened while away), orders in a queue (waypoints, standing rules).
 - **Free hand to build the game end to end** (Adrian): version 1 made and played through by a script (the section
   "The game, version 1"); the map extended east to 8 x 3 tiles; the first 3 x 3 block's data folded into it.
+- Adrian, after the first play: always the latest painted-map, and of its looks the **Realistic** one. painted-map's
+  main had not moved (decay = main + today's work); the tiles were pale because they used the satellite's raw colour
+  with one gain. Now `tile.py` renders in the realistic look (no air of its own, one levels' stretch for every tile);
+  two neighbours join without a visible seam; the 24 tiles being rendered again at 1920 px (1 m a pixel, ~4.5 min a
+  city tile here), then the field photographs in the same look.
