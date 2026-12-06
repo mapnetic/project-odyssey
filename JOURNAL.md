@@ -4,7 +4,48 @@ The running notes of the game: what was decided, what was done, what is open. Re
 then add to the log at the end of each one (newest last). Everything in this repository is in English; the
 conversation may be in Romanian.
 
-## What we are building
+## Where we are (6 Dec 2026): a line drawn, starting again
+
+Adrian, 6 Dec: the first prototype (the field team on the tiles round Arad, everything below dated 1 Dec) "does not
+quite fit what I actually want to make": a line is drawn under it and we start again from zero. It stays in the
+repository, set aside (`game/v1.html`), and nothing more is built on it. What holds from now on:
+
+- **No tiles.** The map as a grid of renders is dropped.
+- **The world is not decayed.** The scenes are painted-map's own renders of the land as it is today, with the realism
+  at its most (the studio's diorama: Realistic, Fields: parcels from the satellite, Quality Best). The engine's decay
+  option stays where it is (painted-map, branch `decay`), unused.
+- **Always the latest painted-map**, which is the branch where its realism is being worked on (on 6 Dec `orbit`,
+  86 commits ahead of `main`), not `main`: check which branch moved last before every render.
+- **Flying will be part of the game.** The first thing built after the line is a test of that: a small 2.5D glider
+  simulator (section "The flight test").
+
+## The flight test (6 Dec 2026)
+
+Adrian: "part of the game will be that you can fly. So we make a test: a glider simulator. A pre-rendered scene of
+Piatra Craiului in which the heights read correctly, a map of the thermals, and a glider with an engine; but the fuel
+runs down, so it has to rely on the thermals to fly. It takes off and lands. A mini 2.5D flight simulator."
+
+How (`flight/`, `tools/export_flight.py`):
+
+- **One pre-rendered scene:** a painted-map diorama (project `glider_craiului`: 14 x 15 km round 45.54 N, 25.25 E,
+  the camera from the north-west, 33 degrees down, 30 degrees wide, the real heights; the north-western wall across
+  the picture, the Bârsa valley before it, Zărnești's plain on the left). The classic camera (a vertical picture
+  plane), set by hand: `panorama.py lock` framed the area into the picture's top corner.
+- **2.5D:** beside the picture the scene keeps, for every pixel, how far what it shows is (the render's mist pass),
+  the ground's heights as rendered (the mesh), the camera and the sun. The glider flies in real metres and is drawn
+  by the same camera: faint where the picture's ground is nearer than it (behind a crest), its shadow laid on the
+  ground where the sun's ray from it lands, a plumb line down to the ground under it (upright in the picture, as the
+  picture plane is), its height above the ground beside it. The ground's height under the pointer; a heights' map
+  (colours, a line every 100 m) over the picture.
+- **The glider is drawn larger than life** (18 m of wing would be 2-4 pixels): at least 52 px of wing on the screen.
+- **Trade-offs:** the camera is fixed (the scene is a picture): no chase camera; flying across the picture reads
+  better than towards the camera or away from it; the zoom ends at the render's pixels.
+- **Steps:** 1. the scene and the glider in it, steered freely (this one); 2. the flight model (speed against sink,
+  the turn's cost), the engine and its fuel, take-off and landing on a grass strip; 3. the thermals (from the relief,
+  the sun and the land cover: sunlit slopes, rock and fields warm the air, woods and water do not; the wind rising on
+  the wall) and their map as a tool.
+
+## What we were building (the first prototype, 1 Dec 2026, set aside)
 
 A **post-apocalyptic exploration and survival game in the browser**, set on real places: the maps come from the
 painted-map engine (mapnetic/painted-map), rendered as they would look years after the people left.
@@ -40,6 +81,10 @@ and so on.
 | 1 Dec 2026 | The game goes on while the player is away: the team keeps to its orders, and the player reads what happened on coming back. |
 | 1 Dec 2026 | For now the only enemy is the world (distance, hunger, weather, ruins); random encounters later. |
 | 1 Dec 2026 | Always render with the latest version of painted-map (its main merged into `decay` before every batch of renders), in its **Realistic** look: the game must look good. |
+| 6 Dec 2026 | A line under the first prototype: it does not fit what Adrian wants to make. We start again from zero; no tiles. |
+| 6 Dec 2026 | The world is not shown decayed: only painted-map's own renders of today's land, the realism at its most. |
+| 6 Dec 2026 | The latest painted-map is its newest working branch (`orbit` on 6 Dec), not `main`; renders are made from it. |
+| 6 Dec 2026 | Flying will be part of the game; first a test: a 2.5D glider simulator over Piatra Craiului (engine, fuel, thermals, take-off, landing). |
 
 ## The engine's side: decay over time
 

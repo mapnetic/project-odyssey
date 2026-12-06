@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight test</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="panel">
+  <h1>Flight test <span id="title"></span></h1>
+  <table>
+    <tr><td>Altitude</td><td id="alt"></td></tr>
+    <tr><td>Above the ground</td><td id="agl"></td></tr>
+    <tr><td>Speed</td><td id="spd"></td></tr>
+    <tr><td>Heading</td><td id="hdg"></td></tr>
+    <tr><td>Glider</td><td id="seen"></td></tr>
+  </table>
+  <div class="row">
+    <button data-time="1" class="on">1×</button><button data-time="2">2×</button><button data-time="4">4×</button>
+    <button id="reset" title="Back to the start (R)">Reset</button>
+  </div>
+  <label><input type="checkbox" id="follow" checked> Follow the glider (F)</label>
+  <label><input type="checkbox" id="heights"> Heights map (H)</label>
+  <div class="help">← → turn · ↑ ↓ climb, descend · Shift faster<br>Wheel: zoom · Drag: pan</div>
+</div>
+<div id="tip"></div>
+<div id="credit"></div>
+
+<script src="data/craiului/scene.js"></script>
+<script src="flight.js"></script>
+</body>
+</html>
