@@ -5,7 +5,10 @@
 // from it meets the ground.
 // Step 2: the flight model (a speed is set with the nose; the sink comes from the glider's polar, more in a turn, more
 // with the airbrakes), the engine and its fuel, take-off from the grass strip and landing (on the strip or on any
-// ground flat enough). Step 3 (to come): the air's own rise and fall (airAt), the thermals and their map.
+// ground flat enough).
+// Step 3: the air moves (the scene's 'air', made by the exporter from the ground, the sun, what covers the ground and
+// the wind): thermals over the warmest ground, the wind rising on the slopes it meets and falling behind them, the air
+// between the thermals coming down. Their map is drawn into the picture: rings up each thermal, colour on the slopes.
 'use strict';
 const S = window.SCENE, C = S.cam, W = S.W, H = S.H, D = S.depth, G = S.ground;
 const $ = id => document.getElementById(id);
@@ -68,13 +71,35 @@ const BRAKE_A = 6.5;                                  // the airbrakes out: this
 const ENG_CLIMB = 3.4;                                // m/s: the engine at full throttle, as a climb (about 2.7 net)
 const FUEL_L = 20, FUEL_FULL_MIN = 14;                // litres in the tank; minutes of full throttle they last
 const ENG_ACC = 2.3, ROLL_DRAG = 0.35, WHEEL_BRAKE = 2.8, ROUGH_DRAG = 0.7;   // m/s2 on the ground (rough: off the strip)
-const BANK_MAX = 50 * RAD, BANK_RATE = 55 * RAD, LEVEL_RATE = 45 * RAD;
+const BANK_MAX = 50 * RAD, BANK_RATE = 45 * RAD;
 const GEAR_M = 0.7;                                   // m: the glider above the ground when it stands on its wheel
 const LAND = { sink: 3.5, bank: 15 * RAD, v: 40, slope: 9, roll: 14 };   // a touchdown holds within these: m/s onto the
 //                                                       ground, the bank, m/s of speed, the ground's slope (degrees); rolling
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sinkAt = (v, n = 1, brake = false) => POLAR_A * v * v * v * (brake ? BRAKE_A : 1) + n * n * POLAR_B / v;
-const airAt = () => 0;                                // (step 3: the air's own rise and fall at a place, m/s)
+
+// --- the air: its own rise and fall at a place (m/s) -------------------------------------------------------------
+const AIR = S.air || null, RIDGE = AIR ? u16(AIR.ridge.data) : null;
+const TH = AIR ? AIR.thermals.map(([x, y, z, w, r, top]) => ({ x, y, z, w, r, top })) : [];   // a foot, the core's rise, a radius, a top
+const TH_FOOT = 150, TH_CAP = 300;                    // m: a thermal gathers over its first 150 m, fades over its last 300
+function ridgeAt(x, y) {                              // the wind's rise at the ground: up the slope it meets, down in its lee
+  const A = AIR.ridge, gj = clamp((x - A.x0) / A.cell, 0, A.nx - 1.001), gi = clamp((A.y1 - y) / A.cell, 0, A.ny - 1.001);
+  const j = gj | 0, i = gi | 0, fx = gj - j, fy = gi - i, k = i * A.nx + j;
+  return ((RIDGE[k] * (1 - fx) + RIDGE[k + 1] * fx) * (1 - fy) + (RIDGE[k + A.nx] * (1 - fx) + RIDGE[k + A.nx + 1] * fx) * fy - A.zero) * A.unit;
+}
+function airParts(x, y, z) {                          // the thermals', the wind's and the sinking air's share, and their sum
+  if (!AIR) return { thermal: 0, ridge: 0, sink: 0, w: 0 };
+  const agl = Math.max(0, z - groundAt(x, y)), low = clamp(agl / TH_FOOT, 0, 1);
+  let thermal = 0;
+  for (const t of TH) {
+    const d2 = (x - t.x) * (x - t.x) + (y - t.y) * (y - t.y);
+    if (d2 < 9 * t.r * t.r && z < t.top) thermal += t.w * Math.exp(-d2 / (t.r * t.r)) * low * clamp((t.top - z) / TH_CAP, 0, 1);
+  }
+  const ridge = ridgeAt(x, y) * Math.exp(-agl / AIR.ridge.scale);
+  const sink = z < AIR.base ? -AIR.sink * low * clamp(1 - thermal / (2 * AIR.sink), 0, 1) : 0;   // (none inside a thermal)
+  return { thermal, ridge, sink, w: thermal + ridge + sink };
+}
+const airAt = (x, y, z) => airParts(x, y, z).w;
 function slopeAt(x, y) {                              // the ground's gradient (east, north) and its slope in degrees
   const e = 15, gx = (groundAt(x + e, y) - groundAt(x - e, y)) / (2 * e), gy = (groundAt(x, y + e) - groundAt(x, y - e)) / (2 * e);
   return { gx, gy, deg: Math.atan(Math.hypot(gx, gy)) / RAD };
@@ -87,8 +112,8 @@ function onStrip(x, y, pad = 0) {
 }
 
 const P = { x: 0, y: 0, z: 0, hdg: 0, bank: 0, pitch: 0, v: 0, vz: 0, vset: 29, throttle: 0, fuel: FUEL_L, brake: false,
-  state: 'ground', why: '', t: 0, air: 0, top: 0, dist: 0, flights: 0 };
-let banner = { text: '', until: 0, keep: false };
+  state: 'ground', why: '', t: 0, air: 0, top: 0, dist: 0, flights: 0, wair: { thermal: 0, ridge: 0, sink: 0, w: 0 } };
+let banner = { text: '', until: 0, keep: false }, roll = { key: 0, stop: false };
 function say(text, keep = false) { banner = { text, until: performance.now() + 6000, keep }; }
 function reset(inAir = false) {
   Object.assign(P, { bank: 0, pitch: 0, vz: 0, throttle: 0, fuel: FUEL_L, brake: false, why: '', t: 0, air: 0, top: 0, dist: 0, flights: 0 });
@@ -100,7 +125,7 @@ function reset(inAir = false) {
   } else {                                            // in the air before the wall, the engine off
     const g = unproject(W * 0.46, H * 0.66) || { x: 0, y: 0, z: 1000 };
     Object.assign(P, { x: g.x, y: g.y, z: g.z + 700, hdg: ((C.from_deg ?? 315) - 90) * RAD, v: 29, vset: 29, state: 'air', flights: 1 });
-    say('In the air before the wall, the engine off: it glides.');
+    say('In the air before the wall, the engine off. ← → bank it: it stays banked; the other arrow levels it.');
   }
   P.top = P.z;
   if (V.fit) { V.s = Math.max(V.fit, ZOOM_MAX * 0.5); follow = true; $('follow').checked = true; centre(); }
@@ -121,13 +146,14 @@ function axes() {                                     // the glider's forward, r
 // --- the keys and the clock ---------------------------------------------------------------------------------------
 const keys = new Set();
 const key = (...ks) => ks.some(k => keys.has(k));
-let timeX = 1, follow = true, showHeights = false;
+let timeX = 1, follow = true, showHeights = false, showAir = !!AIR;
 addEventListener('keydown', e => {
   if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
   keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
   const k = e.key.toLowerCase();
   if (k === 'f') { follow = !follow; $('follow').checked = follow; }
   if (k === 'h') { showHeights = !showHeights; $('heights').checked = showHeights; }
+  if (k === 't' && AIR) { showAir = !showAir; $('air').checked = showAir; }
   if (k === 'r') reset();
   if (k === 'a') reset(true);
   if (k === 'x') P.throttle = 0;
@@ -136,6 +162,8 @@ addEventListener('keyup', e => keys.delete(e.key.length === 1 ? e.key.toLowerCas
 addEventListener('blur', () => keys.clear());
 $('follow').onchange = e => { follow = e.target.checked; };
 $('heights').onchange = e => { showHeights = e.target.checked; };
+$('air').checked = showAir; $('air').disabled = !AIR;
+$('air').onchange = e => { showAir = e.target.checked; };
 $('reset').onclick = () => reset();
 $('airstart').onclick = () => reset(true);
 addEventListener('click', e => { if (e.target.closest && e.target.closest('button, input')) e.target.blur(); });   // (Space is the airbrakes, not the button last clicked)
@@ -163,7 +191,7 @@ function step(dt) {
     P.v = Math.max(0, P.v + a * dt);
     P.hdg = (P.hdg + turn * 16 * RAD * clamp(P.v / 6, 0, 1) * dt + 2 * Math.PI) % (2 * Math.PI);
     P.x += Math.sin(P.hdg) * P.v * dt; P.y += Math.cos(P.hdg) * P.v * dt;
-    P.z = groundAt(P.x, P.y) + GEAR_M; P.vz = 0; P.bank = 0; P.pitch = Math.atan(up);
+    P.z = groundAt(P.x, P.y) + GEAR_M; P.vz = 0; P.bank = 0; P.pitch = Math.atan(up); P.wair = airParts(P.x, P.y, P.z);
     if (sl.deg > LAND.roll && P.v > 8) return crash('the ground is too steep to roll on');
     if (was > 0.5 && P.v <= 0.5 && power < 0.05 && P.flights) {
       const d = ST ? Math.hypot(P.x - ST.x, P.y - ST.y) : 0;
@@ -172,18 +200,29 @@ function step(dt) {
     }
     if (P.v >= V_LIFT && power > 0.3) {                // it flies (and holds the speed it left the ground at: its best climb)
       P.state = 'air'; P.vset = P.v; P.flights++;
-      say('Airborne. ↑ nose up (slower), ↓ nose down (faster); X cuts the engine.');
+      say('Airborne. ← → bank it: it stays banked and circles; the other arrow levels it. X cuts the engine.');
     }
     return;
   }
-  // in the air: the bank (level again when the keys are let go), the turn it makes
-  const db = turn * BANK_MAX - P.bank;
-  P.bank += Math.sign(db) * Math.min(Math.abs(db), (turn ? BANK_RATE : LEVEL_RATE) * dt);
+  // in the air: the bank stays where it is left (a circle is flown hands off); an arrow rolls it, and on the way
+  // across it stops level: let the arrow go and press again to roll on
+  if (turn) {
+    if (turn !== roll.key) roll = { key: turn, stop: false };
+    if (!roll.stop) {
+      const was = P.bank;
+      P.bank = clamp(P.bank + turn * BANK_RATE * dt, -BANK_MAX, BANK_MAX);
+      if (was * turn < 0 && P.bank * turn >= 0) { P.bank = 0; roll.stop = true; }
+    }
+  } else {
+    roll = { key: 0, stop: false };
+    if (Math.abs(P.bank) < 4 * RAD) P.bank = 0;
+  }
   const n = 1 / Math.cos(P.bank), vmin = V_STALL * Math.sqrt(n) * 1.04;
   // the nose sets a speed; the glider goes to it, trading height for speed and back (its energy is kept)
   P.vset = clamp(P.vset + ((key('ArrowDown') ? 1 : 0) - (key('ArrowUp') ? 1 : 0)) * 9 * dt, V_STALL * 1.06, V_NE);
   const acc = clamp((Math.max(P.vset, vmin) - P.v) / 1.8, -3.5, 3.5);
-  const energy = -sinkAt(P.v, n, P.brake) + power * ENG_CLIMB + airAt(P.x, P.y, P.z);   // m/s of height, were the speed held
+  P.wair = airParts(P.x, P.y, P.z);
+  const energy = -sinkAt(P.v, n, P.brake) + power * ENG_CLIMB + P.wair.w;   // m/s of height, were the speed held
   P.vz = energy - P.v * acc / GRAV;
   P.v += acc * dt;
   P.hdg = (P.hdg + GRAV * Math.tan(P.bank) / P.v * dt + 2 * Math.PI) % (2 * Math.PI);
@@ -293,6 +332,87 @@ function makeHeights() {
   c.putImageData(im, 0, 0);
 }
 
+// --- the air's map: the wind's rise and fall on the slopes in colours, rings up each thermal ----------------------
+let airCv = null;
+const AIR_MAP_AGL = 150;                              // m over the ground: the wind's rise shown at this height
+function makeAirMap() {
+  const nx = D.nx, ny = D.ny, k = Math.exp(-AIR_MAP_AGL / AIR.ridge.scale);
+  airCv = document.createElement('canvas'); airCv.width = nx; airCv.height = ny;
+  const c = airCv.getContext('2d'), im = c.createImageData(nx, ny), px = im.data;
+  for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) {
+    const g = unproject((j + 0.5) * D.step, (i + 0.5) * D.step);
+    if (!g) continue;
+    const w = ridgeAt(g.x, g.y) * k, a = clamp((Math.abs(w) - 0.25) / 2.2, 0, 1), q = 4 * (i * nx + j);
+    if (w > 0) { px[q] = 255; px[q + 1] = 132; px[q + 2] = 38; } else { px[q] = 52; px[q + 1] = 120; px[q + 2] = 255; }
+    px[q + 3] = 150 * Math.sqrt(a);
+  }
+  c.putImageData(im, 0, 0);
+}
+const TH_RGB = '255,232,130';                         // the thermals' yellow (the wind's rise on the slopes is orange)
+function ring(t, z, r) {                              // a circle round a thermal's axis at a height, as the picture shows it
+  ctx.beginPath();
+  for (let n = 0; n < 24; n++) {
+    const a = n / 24 * 2 * Math.PI, q = toScreen(project(t.x + r * Math.cos(a), t.y + r * Math.sin(a), z));
+    n ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+  }
+  ctx.closePath();
+}
+function drawThermals() {
+  const far = TH.map(t => ({ t, p: project(t.x, t.y, t.z) })).sort((a, b) => b.p.L - a.p.L);   // the far ones first
+  ctx.textAlign = 'center'; ctx.font = `${Math.round(10 * dpr)}px ui-monospace, Consolas, monospace`;
+  for (const { t, p } of far) {
+    const [fx, fy] = toScreen(p), top = project(t.x, t.y, t.top), [tx, ty] = toScreen(top);
+    if (fx < -200 || fx > cv.width + 200 || ty > cv.height + 100 || fy < -100) continue;
+    const strong = clamp((t.w - 1.2) / 3, 0, 1), behind = hidden(p, 60);
+    if (!behind) {                                    // its foot, laid on the ground
+      ctx.beginPath();
+      for (let n = 0; n < 24; n++) {
+        const a = n / 24 * 2 * Math.PI, x = t.x + t.r * Math.cos(a), y = t.y + t.r * Math.sin(a), q = toScreen(project(x, y, groundAt(x, y)));
+        n ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+      }
+      ctx.closePath(); ctx.fillStyle = `rgba(${TH_RGB},${(0.16 + 0.14 * strong).toFixed(2)})`; ctx.fill();
+    }
+    // its two sides (upright in the picture, as all that is upright), and a faint ring every 500 m
+    ctx.lineWidth = (1 + strong) * dpr; ctx.strokeStyle = `rgba(${TH_RGB},${(0.4 + 0.3 * strong).toFixed(2)})`;
+    for (const e of [-1, 1]) {
+      const a = toScreen(project(t.x + e * t.r * C.rx, t.y + e * t.r * C.ry, t.z + (behind ? TH_FOOT : 0)));
+      const b = toScreen(project(t.x + e * t.r * C.rx, t.y + e * t.r * C.ry, t.top));
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    ctx.lineWidth = dpr;
+    for (let z = t.z + 500; z < t.top - 200; z += 500) {
+      ctx.strokeStyle = `rgba(${TH_RGB},${hidden(project(t.x, t.y, z), 60) ? 0.1 : 0.3})`;
+      ring(t, z, t.r); ctx.stroke();
+    }
+    if (!hidden(top, 60)) {                           // its top, and the rise in its core
+      ctx.lineWidth = (1 + strong) * dpr; ctx.strokeStyle = `rgba(${TH_RGB},0.9)`; ring(t, t.top, t.r); ctx.stroke();
+      ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.fillStyle = `rgb(${TH_RGB})`;
+      const label = `+${t.w.toFixed(1)}`;
+      ctx.strokeText(label, tx, ty + 3.5 * dpr); ctx.fillText(label, tx, ty + 3.5 * dpr);
+    }
+  }
+  // the thermals near the glider, at its own height: inside the white ring it rises
+  if (P.state === 'air') for (const t of TH) {
+    if (P.z <= t.z || P.z >= t.top || Math.hypot(P.x - t.x, P.y - t.y) > 2500) continue;
+    ctx.lineWidth = 2 * dpr; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ring(t, P.z, t.r); ctx.stroke();
+  }
+  // the wind, as it lies on the picture's ground
+  const g = unproject(W / 2, H * 0.6) || { x: 0, y: 0, z: 1000 }, a = AIR.wind.frm * RAD;
+  const q0 = toScreen(project(g.x, g.y, g.z)), q1 = toScreen(project(g.x - Math.sin(a) * 800, g.y - Math.cos(a) * 800, g.z));
+  const an = Math.atan2(q1[1] - q0[1], q1[0] - q0[0]), ax = cv.width - 64 * dpr, ay = 52 * dpr, L = 22 * dpr;
+  ctx.save(); ctx.translate(ax, ay); ctx.rotate(an);
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.fillStyle = '#fff';
+  for (const pass of [0, 1]) {
+    ctx.lineWidth = (pass ? 2 : 5) * dpr; if (pass) ctx.strokeStyle = '#fff';
+    ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(L, 0); ctx.moveTo(L - 9 * dpr, -6 * dpr); ctx.lineTo(L, 0); ctx.lineTo(L - 9 * dpr, 6 * dpr); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.font = `${Math.round(11 * dpr)}px ui-monospace, Consolas, monospace`; ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.fillStyle = '#fff';
+  const text = `wind ${Math.round(AIR.wind.speed * KMH)} km/h`;
+  ctx.strokeText(text, ax, ay + 30 * dpr); ctx.fillText(text, ax, ay + 30 * dpr);
+}
+
 // --- drawing ------------------------------------------------------------------------------------------------------
 const spr = document.createElement('canvas'), sctx = spr.getContext('2d', { willReadFrequently: true });
 function shade(hex, k) {
@@ -340,8 +460,10 @@ function draw() {
   ctx.imageSmoothingQuality = 'high';
   if (img.complete && img.naturalWidth) ctx.drawImage(img, V.ox, V.oy, W * V.s, H * V.s);
   if (showHeights) { if (!heightsCv) makeHeights(); ctx.drawImage(heightsCv, V.ox, V.oy, W * V.s, H * V.s); }
+  if (showAir && AIR) { if (!airCv) makeAirMap(); ctx.drawImage(airCv, V.ox, V.oy, W * V.s, H * V.s); }
 
   if (ST) drawStrip();
+  if (showAir && AIR) drawThermals();
   // the glider's size on the screen: at least WING_PX of wing, its true size when that is larger
   const pxm = C.f / me.L * V.s, K = Math.max(1, WING_PX * dpr / (SPAN * pxm));
   const { F, R, U } = axes(), [sx, sy] = toScreen(me);
@@ -423,10 +545,16 @@ function draw() {
   $('vario').textContent = `${P.vz >= 0 ? '+' : '−'}${Math.abs(P.vz).toFixed(1)} m/s`;
   $('vario').className = P.vz > 0.05 ? 'up' : P.vz < -0.05 ? 'down' : '';
   $('variobar').style.cssText = `left:${P.vz >= 0 ? 50 : 50 - Math.min(50, -P.vz * 10)}%;width:${Math.min(50, Math.abs(P.vz) * 10)}%;background:${P.vz >= 0 ? '#7fe0a8' : '#ff8a6a'}`;
+  const wa = P.wair, what = Math.abs(wa.w) < 0.15 ? 'still' : wa.thermal > Math.max(Math.abs(wa.ridge), 0.3) ? 'thermal'
+    : Math.abs(wa.ridge) > 0.2 ? (wa.ridge > 0 ? 'slope wind' : 'lee') : 'sink';
+  $('airw').textContent = what === 'still' ? 'still' : `${what} ${wa.w >= 0 ? '+' : '−'}${Math.abs(wa.w).toFixed(1)} m/s`;
+  $('airw').className = wa.w > 0.15 ? 'up' : wa.w < -0.15 ? 'down' : '';
   $('alt').textContent = `${Math.round(P.z)} m`;
   $('agl').textContent = `${Math.round(agl)} m`;
   $('glide').textContent = flying && P.vz < -0.05 ? `1:${Math.min(99, Math.round(Math.sqrt(Math.max(P.v * P.v - P.vz * P.vz, 0)) / -P.vz))}` : '–';
   $('hdg').textContent = `${String(Math.round(P.hdg / RAD) % 360).padStart(3, '0')}°`;
+  const bk = Math.round(Math.abs(P.bank) / RAD);
+  $('bank').textContent = bk ? `${bk}° ${P.bank > 0 ? 'right' : 'left'}` : 'level';
   $('thr').textContent = `${Math.round(P.throttle * 100)}%${P.brake ? (flying ? ' · airbrakes' : ' · brake') : ''}`;
   $('thrbar').style.width = `${P.throttle * 100}%`;
   const left = power > 0.02 ? P.fuel / (power * FUEL_L / FUEL_FULL_MIN) : Infinity;
@@ -455,5 +583,5 @@ $('title').textContent = '· ' + S.title;
 $('credit').textContent = S.credit;
 if (ST) ST.width = ST.width || 30;
 resize(); reset();
-window.FLIGHT = { P, V, keys, project, unproject, groundAt, sceneL, hidden, reset, step, draw, sinkAt, onStrip };   // (for tests)
+window.FLIGHT = { P, V, keys, project, unproject, groundAt, sceneL, hidden, reset, step, draw, sinkAt, onStrip, airAt, airParts, TH, AIR };   // (for tests)
 requestAnimationFrame(frame);

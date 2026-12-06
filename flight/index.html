@@ -17,10 +17,12 @@
   </table>
   <div class="bar mid"><i id="variobar"></i></div>
   <table>
+    <tr><td>Air</td><td id="airw"></td></tr>
     <tr><td>Altitude</td><td id="alt"></td></tr>
     <tr><td>Above the ground</td><td id="agl"></td></tr>
     <tr><td>Glide</td><td id="glide"></td></tr>
     <tr><td>Heading</td><td id="hdg"></td></tr>
+    <tr><td>Bank</td><td id="bank"></td></tr>
     <tr><td>Throttle</td><td id="thr"></td></tr>
   </table>
   <div class="bar"><i id="thrbar"></i></div>
@@ -28,19 +30,20 @@
   <div class="bar"><i id="fuelbar"></i></div>
   <table><tr><td>Glider</td><td id="seen"></td></tr></table>
   <div class="row">
-    <button data-time="1" class="on">1×</button><button data-time="2">2×</button><button data-time="4">4×</button>
+    <button data-time="1" class="on">1×</button><button data-time="2">2×</button><button data-time="4">4×</button><button data-time="8">8×</button>
     <button id="reset" title="Back to the strip, the tank full (R)">Strip</button><button id="airstart" title="Start in the air before the wall (A)">Air</button>
   </div>
   <label><input type="checkbox" id="follow" checked> Follow the glider (F)</label>
+  <label><input type="checkbox" id="air"> Air map (T): thermals, wind</label>
+  <div class="legend">Columns: thermals (their rise in m/s on top); the white ring: at the glider's height.
+    <i class="sw up"></i> wind rising on a slope <i class="sw down"></i> falling</div>
   <label><input type="checkbox" id="heights"> Heights map (H)</label>
   <div class="help">
-    <b>W S</b><span>throttle up, down</span>
-    <b>X</b><span>engine off</span>
-    <b>↑ ↓</b><span>nose up: slower; nose down: faster</span>
-    <b>← →</b><span>bank and turn (steer on the ground)</span>
-    <b>Space</b><span>airbrakes (the wheel brake on the ground)</span>
-    <b>R</b><span>back to the strip, the tank full</span>
-    <b>A</b><span>start in the air</span>
+    <b>W S</b><span>throttle; <b>X</b> engine off</span>
+    <b>↑ ↓</b><span>nose up: slower; down: faster</span>
+    <b>← →</b><span>bank (it stays banked and circles); the other arrow levels it</span>
+    <b>Space</b><span>airbrakes; on the ground, the brake</span>
+    <b>R A</b><span>to the strip; start in the air</span>
     <b>Mouse</b><span>wheel: zoom; drag: pan</span>
   </div>
 </div>

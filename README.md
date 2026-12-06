@@ -17,23 +17,32 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   now (seconds to make).
 - **Step 2 (done):** the flight model, the engine and its fuel, take-off and landing. It starts on a grass strip on
   Zărnești's plain. W, S: the throttle (X: the engine off); it lifts off by itself at 77 km/h. Up, down: the nose
-  (up: slower, down: faster; the glider trades height for speed and back); left, right: bank and turn (a turn costs
-  height); Space: the airbrakes (on the ground: the wheel brake). The glider: best glide 1:38 at 105 km/h, least
+  (up: slower, down: faster; the glider trades height for speed and back); left, right: the bank (it stays banked
+  and circles, a turn costs height; the other arrow levels it); Space: the airbrakes (on the ground: the wheel
+  brake). The glider: best glide 1:38 at 105 km/h, least
   sink 0.67 m/s at 80 km/h; the engine climbs about 2.7 m/s and its 20 litres last 14 minutes at full throttle (one
   climb to the ridge, not two). A landing holds when it is gentle, level, slow and on ground flat enough, on the
   strip or on any field (and it can take off again from there); otherwise it is a crash. R: back to the strip; A: a
-  start in the air; 1x, 2x, 4x: the clock.
-- **Step 3:** the thermals and their map.
+  start in the air; 1x, 2x, 4x, 8x: the clock.
+- **Step 3 (done):** the air moves, and its map. The exporter works the scene's air out of what makes it move: the
+  sun in the picture on each slope, what covers the ground (rock, scree, houses and fields warm the air; woods
+  little; water not at all) and the wind. **Thermals** stand over the warmest ground (42 in this scene, 1.4 to
+  4.2 m/s in the core, up to 3000 m); **the wind** (from 300 degrees, 25 km/h) rises on the slopes it meets (up to
+  3 m/s 150 m over the north-western wall) and falls behind them; the air between the thermals comes down a little.
+  **The air map** (T) draws them into the picture: a yellow column up each thermal with the rise in its core on
+  top, a white ring where a thermal is at the glider's own height (inside it, it rises), orange where the wind
+  rises on a slope, blue where it falls. The panel says what the air does where the glider is. From the strip: two
+  minutes of engine to the thermal beside it, the engine off, and the circle climbs 1.4 m/s on no fuel.
 
 A scene from painted-map (a project with the classic camera and the real heights):
 
 ```
-python tools/export_flight.py ../painted-map <project> <name> 3840 --relief --strip 7000,2300,60,800
+python tools/export_flight.py ../painted-map <project> <name> 3840 --relief --strip 7000,2300,60,800 --wind 300,7
 ```
 
 `--relief`: the relief alone, drawn by the engine in seconds; without it, the project's diorama (its picture, its
 mist pass's distances, its mesh, its sun). `--strip x,y,heading,length`: the grass strip (metres from the area's
-centre, degrees, metres). It writes `flight/data/<name>/` (`scene.jpg`, `scene.js`).
+centre, degrees, metres). `--wind from,speed`: the wind (degrees it blows from, m/s). It writes `flight/data/<name>/` (`scene.jpg`, `scene.js`).
 
 # The first prototype (1 Dec 2026, set aside)
 

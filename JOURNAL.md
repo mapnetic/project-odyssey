@@ -47,7 +47,7 @@ How (`flight/`, `tools/export_flight.py`):
 - **Steps:** 1. the scene and the glider in it, steered freely (done); 2. the flight model (speed against sink,
   the turn's cost), the engine and its fuel, take-off and landing on a grass strip (done, below); 3. the thermals
   (from the relief, the sun and the land cover: sunlit slopes, rock and fields warm the air, woods and water do not;
-  the wind rising on the wall) and their map as a tool.
+  the wind rising on the wall) and their map as a tool (done, below).
 - **The flight model (step 2):** the player sets a speed with the nose (up: slower, down: faster) and the glider goes
   to it trading height for speed and back (its energy is kept: a pull-up climbs, a dive sinks); the sink in still air
   is the polar's, `A v^3 + n^2 B / v` (A = 1.543e-5, B = 11.22, n the turn's load): best glide 1:38 at 105 km/h,
@@ -66,6 +66,31 @@ How (`flight/`, `tools/export_flight.py`):
   under 9 degrees: on the strip or on any ground (a landing out; it can take off again from there). Otherwise it is
   a crash, and R puts it back on the strip. Landing up a slope with the airbrakes out needs the nose pulled up at
   the end. When it stops the flight is summed up (time in the air, the highest, the distance, the fuel).
+- **The air (step 3)** is part of the scene: the exporter (`air_of` in `tools/export_flight.py`) works it out of what
+  makes it move, and the game only reads it (`air` in `scene.js`; `airParts` in `flight.js`).
+  - *The thermals:* the sun in the picture (245 degrees, 28 high) on each piece of ground (its slope against the
+    sun, nothing in a cast shadow) times what that ground gives to the air (the project's `vegetation.npz`: rock
+    wall 1, scree 0.95, settlement 0.9, farmland 0.8, meadow 0.6, dwarf pine 0.45, conifers 0.3, beech and oak
+    0.22, wetland 0.1, water 0), gathered over 250 m. A thermal stands at each place warmer than all within 900 m,
+    moved up the slope to the spur's top (where warm air breaks off), only where the picture shows the ground. Its
+    core rises 1.2 to 4.2 m/s by its warmth; its radius is 160 m and 50 m more per m/s; it gathers over its first
+    150 m and ends 900 m and 450 m per m/s over its foot, 3000 m above the sea at most. Here: 42 thermals; about
+    3 m/s over Zărnești's plain (two within 1.2 km of the strip), 3.8 and 4.2 m/s on the wall's sunlit rock. The
+    air between them comes down 0.3 m/s.
+  - *The wind on the slopes:* 7 m/s from 300 degrees (square on the north-western wall), weaker on the valley's
+    floor (30%; all of it from 60% of the relief up); its rise is 0.7 of its speed times the slope it meets (the
+    ground smoothed over 150 m), fading with the height above the ground (to 1/e in 350 m): up to 2.9 m/s 150 m
+    over the wall, down to -2.3 m/s in its lee.
+  - *Kept simple on purpose:* the thermals stand still and do not change (no birth and death, no lean in the
+    wind), and the wind lifts and sinks but does not carry the glider sideways (no drift, no crosswind on landing).
+- **The air's map (T, on at the start)** is drawn into the picture, as the heights' map is: a yellow column up each
+  thermal (its foot laid on the ground, its two sides, its top with the core's rise in m/s), a white ring where a
+  thermal near the glider is at the glider's own height (the glider inside the ring: it rises), orange on the
+  slopes where the wind rises (as it is 150 m over them), blue where it falls, an arrow for the wind as it lies on
+  the picture's ground. The panel's "Air" says what the air does where the glider is (thermal, slope wind, lee,
+  sink) and how much.
+- **The bank stays where it is left** (changed with step 3: a thermal is ten minutes of circling, not ten minutes of
+  holding a key): an arrow rolls it, the other arrow rolls it back and stops it level; pressed again it rolls on.
 - **The instruments stand beside the picture** (a panel on the left, not over it: over it they hid the strip): speed
   and the speed set, climb, altitude, height above the ground, glide, heading, throttle, fuel and the minutes it
   lasts, the glider's state.
@@ -111,6 +136,7 @@ and so on.
 | 6 Dec 2026 | The latest painted-map is its newest working branch (`orbit` on 6 Dec), not `main`; renders are made from it. |
 | 6 Dec 2026 | Flying will be part of the game; first a test: a 2.5D glider simulator over Piatra Craiului (engine, fuel, thermals, take-off, landing). |
 | 6 Dec 2026 | The game: Romania crossed from one end to the other, by ways as creative as can be. Flying is made first and made well; ground vehicles and boats may follow. |
+| 6 Dec 2026 | A scene carries its own air (thermals, the wind on its slopes), worked out by the exporter from the ground, the sun, what covers the ground and the wind; the game only reads it. |
 
 ## The engine's side: decay over time
 
@@ -342,5 +368,13 @@ communication windows (the station sees an area only while it passes over); the 
   and the panel are written again). The signs that it is time: sound, shaders (hiding behind a crest per pixel,
   cloud shadows, haze, water), many scenes joined along the way, saves, a gamepad, a packaged game. Not decided by
   him yet.
-- Next: step 3, the thermals and their map; then Godot is asked again.
+- Adrian: "ok, go on with step 3, the thermals".
+- **The flight test, step 3** (section "The flight test": the air, its map): the thermals from the sun, the slopes
+  and what covers the ground; the wind rising on the slopes; the air's map; the bank that stays; an 8x clock. Tried
+  in a headless browser: the air in a thermal (2.96 m/s in the core from 150 m up, half at 200 m from the axis,
+  -0.3 outside, nothing over its top); from the strip by the keys: full throttle, 109 s to the thermal beside the
+  strip (975 m, 2.6 L used), the engine off, 842 m gained in 10 minutes of circling on no fuel; a run along the
+  wall on the wind (+2.2 m/s at 200 m over the slope); all of step 2's trials again; no errors. Not yet tried by
+  Adrian.
+- Next: Adrian flies it; then Godot is asked again (the test's three steps are whole).
 

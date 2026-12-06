@@ -4,6 +4,7 @@ and the sun, so a glider flying in real metres is drawn into the picture where i
 behind it, its shadow on the slope under it).
 
   python tools/export_flight.py <painted-map> <project> <name> [width] [--relief] [--strip x,y,heading,length]
+                                [--wind from,speed]
 
   <painted-map>/projects/<project>: camera.json (the classic camera: a vertical picture plane, the real heights), and
   - the diorama (the default): diorama_<W>px.png, diorama_depth_<W>px.npy (editor_files.py's, from the render's mist
@@ -22,6 +23,11 @@ behind it, its shadow on the slope under it).
                    heights drawn (rows from the north)
      sun           az, alt (degrees: where the sun stands in the picture)
      strip         the airstrip, when given: x, y (its middle), heading (degrees), length (m), z
+     air           the air over the scene (air_of below; --wind from,speed: degrees it blows from, m/s; 300,7 unless
+                   given): wind, base (m: no thermal rises over it), sink (m/s: the air between the thermals),
+                   thermals ([x, y, the foot's height, the core's rise in m/s, the radius, the top] each), ridge (the
+                   wind's rise at the ground on a grid as the ground's: x0, y1, cell, nx, ny, unit, zero, data, and
+                   scale: the height in m over which it fades)
 """
 import base64
 import json
@@ -38,9 +44,106 @@ GROUND_UNIT = 0.1         # m: the heights' step
 GROUND_CELL = 30.0        # m: the heights' grid at least this coarse (the mesh's own cell when coarser)
 DEPTH_W = 960             # px: the depth kept about this wide
 
+# the air (air_of)
+AIR_CELL = 60.0           # m: the air's grid
+WARM = {                  # how much of the sun on it a ground gives to the air over it (dry, bare, dark: much)
+    'water': 0.0, 'wetland': 0.1, 'alder, willow': 0.15, 'sessile oak': 0.22, 'beech': 0.22, 'fir': 0.3, 'spruce': 0.3,
+    'dwarf pine': 0.45, 'shrubs': 0.5, 'orchard, vineyard': 0.5, 'meadow': 0.6, 'alpine meadow': 0.65, 'farmland': 0.8,
+    'settlement': 0.9, 'scree': 0.95, 'rock wall': 1.0}
+WARM_OTHER = 0.4          # a ground not in the list
+THERMAL_CATCH = 250.0     # m: a thermal gathers the warmth of about this far round it
+THERMAL_APART = 900.0     # m: two thermals at least this far apart
+THERMAL_W = (1.2, 4.2)    # m/s: the rise in a thermal's core, the weakest kept and the strongest
+THERMAL_R = (160.0, 50.0)  # m: a thermal's radius, and more per m/s of its rise
+THERMAL_TOP = (900.0, 450.0)   # m: a thermal's height over its foot, and more per m/s of its rise
+AIR_BASE = 3000.0         # m above the sea: no thermal rises over it
+AIR_SINK = 0.3            # m/s: the air between the thermals comes down
+RIDGE_SMOOTH = 150.0      # m: the slopes the wind feels
+RIDGE_EFF = 0.7           # of the wind's own climb along the slope
+RIDGE_W = (-3.5, 4.5)     # m/s: the wind's fall in the lee and its rise on the windward slope, at most
+RIDGE_SCALE = 350.0       # m: the height above the ground over which the wind's rise fades (to 1/e)
+VALLEY_WIND = 0.3         # of the wind, on the valley's floor (all of it from 60% of the relief up)
+
 
 def b64(a):
     return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode('ascii')
+
+
+def air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind_from, wind_speed, shown):
+    """The air over the scene, from what makes it move: the ground drawn (hh on xs, ys: rows from the north), the sun
+    in the picture, what covers the ground (the project's vegetation.npz) and the wind.
+    - The thermals: the sun on each piece of ground (its slope against the sun; nothing in a cast shadow) times how
+      much of it that ground gives to the air (WARM: rock, scree, houses and fields much; woods little; water none),
+      gathered over THERMAL_CATCH: a thermal stands at each place warmer than all within THERMAL_APART, moved up the
+      slope to the spur's top (where the warm air breaks off), the stronger the warmer. Only where the picture shows
+      the ground (shown(x, y, z) -> bool).
+    - The wind on the slopes: its speed times the slope it meets (rising on the windward side, falling in the lee),
+      weaker on the valley's floor.
+    -> the 'air' of scene.js."""
+    from scipy import ndimage as ndi
+    sys.path.insert(0, str(pm / 'engine'))
+    import panorama as pa
+    import rules
+    k = max(1, int(round(AIR_CELL / cell)))
+    h = ndi.gaussian_filter(hh, 0.5 * k)[::k, ::k]
+    xa, ya, ca = xs[::k], ys[::k], cell * k
+    X, Y = np.meshgrid(xa, ya)
+    d_row, d_col = np.gradient(h, ca)
+    gx, gy = d_col, -d_row                                  # to the east, to the north
+    # the sun on the slope, nothing where a mountain stands between
+    az, alt = math.radians(sun_az), math.radians(sun_alt)
+    sx, sy, sz = math.sin(az) * math.cos(alt), math.cos(az) * math.cos(alt), math.sin(alt)
+    lit = np.clip((-gx * sx - gy * sy + sz) / np.sqrt(1 + gx * gx + gy * gy), 0, None)
+    shade = np.zeros(h.shape, bool)
+    for t in np.arange(ca, 5000.0, ca):
+        over = ndi.map_coordinates(h, [(ya[0] - (Y + math.cos(az) * t)) / ca, (X + math.sin(az) * t - xa[0]) / ca],
+                                   order=1, mode='nearest')
+        shade |= over > h + t * math.tan(alt) + 10
+    lit[shade] = 0
+    # what the ground gives to the air
+    warm = np.full(h.shape, WARM_OTHER)
+    if (pdir / 'vegetation.npz').exists():
+        cls = pa.Layer(pdir / 'vegetation.npz').sample(X.ravel(), Y.ravel(), 0).reshape(h.shape).astype(int)
+        table = np.array([WARM.get(name, WARM_OTHER) for name, _ in rules.VEG])
+        ok = (cls > 0) & (cls < len(table))
+        warm[ok] = table[cls[ok]]
+    heat = ndi.gaussian_filter(lit * warm, THERMAL_CATCH / ca)
+    # the thermals
+    n = int(round(THERMAL_APART / ca))
+    seen = shown(X, Y, h)
+    peak = (heat == ndi.maximum_filter(heat, size=2 * n + 1)) & seen
+    lo, hi = np.percentile(heat[seen], 55), heat[peak].max()
+    hs = ndi.gaussian_filter(h, 2)
+    thermals = []
+    for i, j in zip(*np.nonzero(peak & (heat > lo))):
+        w = THERMAL_W[0] + (THERMAL_W[1] - THERMAL_W[0]) * ((heat[i, j] - lo) / (hi - lo)) ** 0.8
+        for _ in range(5):                                  # up the slope to the spur's top, 300 m at most
+            a, b = max(i - 1, 0), max(j - 1, 0)
+            win = hs[a:i + 2, b:j + 2]
+            q = np.unravel_index(win.argmax(), win.shape)
+            if win[q] < hs[i, j] + 3:
+                break
+            i, j = a + q[0], b + q[1]
+        thermals.append([round(float(xa[j])), round(float(ya[i])), round(float(h[i, j])), round(float(w), 2),
+                         round(THERMAL_R[0] + THERMAL_R[1] * w),
+                         round(min(AIR_BASE, h[i, j] + THERMAL_TOP[0] + THERMAL_TOP[1] * w))])
+    thermals.sort(key=lambda t: -t[3])
+    # the wind on the slopes
+    hs = ndi.gaussian_filter(h, RIDGE_SMOOTH / ca)
+    d_row, d_col = np.gradient(hs, ca)
+    wf = math.radians(wind_from)
+    valley, crest = np.percentile(hs, 10), np.percentile(hs, 99)
+    speed = wind_speed * np.clip(VALLEY_WIND + (1 - VALLEY_WIND) * (hs - valley) / (0.6 * (crest - valley)), VALLEY_WIND, 1)
+    ridge = np.clip(RIDGE_EFF * speed * (-math.sin(wf) * d_col + math.cos(wf) * d_row), *RIDGE_W)
+    #                                    (it blows to (-sin, -cos); to the north is -d_row)
+    print(f'  the air: {len(thermals)} thermals ({sum(t[3] >= 3 for t in thermals)} of 3 m/s or more; the strongest '
+          f'{thermals[0][3]:.1f} m/s at {thermals[0][:3]}), the ground in the sun {np.mean(lit[seen] > 0) * 100:.0f}% of '
+          f'what is shown; the wind from {wind_from:g} degrees, {wind_speed:g} m/s: rising up to {ridge[seen].max():.1f} m/s, '
+          f'falling to {ridge[seen].min():.1f} m/s')
+    return dict(wind=dict(frm=wind_from, speed=wind_speed), base=AIR_BASE, sink=AIR_SINK, thermals=thermals,
+                ridge=dict(x0=float(xa[0]), y1=float(ya[0]), cell=ca, nx=int(ridge.shape[1]), ny=int(ridge.shape[0]),
+                           unit=0.01, zero=32768, scale=RIDGE_SCALE,
+                           data=b64(np.clip(np.round(ridge / 0.01) + 32768, 0, 65535).astype('<u2'))))
 
 
 def main():
@@ -48,10 +151,13 @@ def main():
     if len(args) < 3:
         raise SystemExit(__doc__)
     pm, project, name = Path(args[0]).resolve(), args[1], args[2]
-    strip = None
+    strip, wind = None, [300.0, 7.0]
     if '--strip' in sys.argv:
         strip = [float(v) for v in sys.argv[sys.argv.index('--strip') + 1].split(',')]
         args = [a for a in args if a != sys.argv[sys.argv.index('--strip') + 1]]
+    if '--wind' in sys.argv:
+        wind = [float(v) for v in sys.argv[sys.argv.index('--wind') + 1].split(',')]
+        args = [a for a in args if a != sys.argv[sys.argv.index('--wind') + 1]]
     sys.path.insert(0, str(pm / 'engine'))
     import panorama as pa
     pdir = pm / 'projects' / project
@@ -157,6 +263,14 @@ def main():
         sx, sy, hd, ln = strip
         sz = float(ndi.map_coordinates(hh, [[(ys[0] - sy) / cell], [(sx - xs[0]) / cell]], order=1)[0])
         scene['strip'] = dict(x=sx, y=sy, heading=hd, length=ln, z=round(sz, 1))
+
+    def shown(x, y, z):                                     # the picture shows the ground there (in its frame)
+        px, py = x - cam.x, y - cam.y
+        dd = px * cam.fx + py * cam.fy
+        u = W / 2 + f * (px * cam.rx + py * cam.ry) / dd
+        v = H * (0.5 + cam.shift) + f * ((cam.z - (z - (px * px + py * py) / (2 * pa.R_EFF))) / dd - cam.tan_t)
+        return (dd > 0) & (u > 0.02 * W) & (u < 0.98 * W) & (v > 0.02 * H) & (v < 0.98 * H)
+    scene['air'] = air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind[0], wind[1], shown)
     (out / 'scene.js').write_text('window.SCENE = ' + json.dumps(scene, separators=(',', ':')) + ';\n', encoding='utf-8')
     print(f'  {out}: scene.jpg {W} x {H}, scene.js {(out / "scene.js").stat().st_size / 1e6:.1f} MB (the depth '
           f'{q.shape[1]} x {q.shape[0]}, the ground {g.shape[1]} x {g.shape[0]} at {cell:g} m; the sun from '
