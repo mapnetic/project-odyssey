@@ -456,6 +456,6 @@ communication windows (the station sees an area only while it passes over); the 
   game, the big picture staying the 2.5D map.
 - **The cockpit view** (section "The game in Godot"): `godot/scripts/cockpit.gd`; `tools/export_flight.py` writes
   what covers the ground (`cover.u8`); two more moments in `tools/trials/look.gd` (on final, along the wall) and
-  the cockpit's own picture saved at each. Not yet tried by Adrian.
+  the cockpit's own picture saved at each. Adrian on it: "this is really nice that we can have this".
 - Next: his word on the cockpit view (its size, its look); then the two maps as shaders and the pointer's height.
 
