@@ -133,7 +133,31 @@ project (`godot/`); its first content is the flight test, moved as it is.
   `look.gd` saves pictures of six moments (the strip, the whole scene, the climb, circling in a thermal, the glider
   behind the mountain, half over the crest).
 - **Not tried here (it cannot be):** `start.bat` on Windows and the screen scaling on a real laptop: Adrian's first
-  start is that trial.
+  start is that trial. (6 Dec, after it: "it is fine like this".)
+- **The cockpit view** (6 Dec; Adrian, with a screenshot of a 1988 DOS flight simulator: "could we make a first
+  person window like this, basic, that looks like a DOS game, but showing in real time what the glider sees?";
+  then: "so the big real picture stays the 2.5D map, and there is also a first person window"). So: the picture
+  is the map, and a small window in its lower right corner is the eye (`scripts/cockpit.gd`; C or the panel's
+  box turns it off).
+  - *The look is the period's, the content is ours:* nothing of that game is copied (no cockpit art, no layout);
+    what is taken is how such games drew: flat-coloured facets, few pixels shown large, no textures, a head-up
+    display in green lines.
+  - *The world in it is the scene's own:* the ground's heights, every 4th (facets of 120 m; 143 000 triangles,
+    built in 0.2 s at the start), in a 3D world of its own drawn into 240 x 150 pixels and shown at a whole number
+    of screen pixels per pixel (2 at 100% and 125%, 3 at 150%). A facet's colour is what covers the ground at its
+    middle (`cover.u8`, a new grid of the scene: painted-map's vegetation classes at 60 m; farmland as a patchwork
+    of two colours; where the scene says nothing, by the slope and the height), its shade the sun in the picture
+    on its slope in four steps (no cast shadows). Beyond the scene's edge: flat land to the horizon. The far land
+    pales into the horizon's colour (6 to 70 km): distance reads, and the far facets flicker less.
+  - *In it:* the airstrip (a pale band laid on the facets), the thermals within 6 km as columns of yellow hoops
+    300 m apart (shown with T, as on the map), the head-up display: a heading tape, the speed, the height above
+    the sea, the climb, the nose's mark.
+  - *The eye* is the glider's place and its heading, pitch and bank; at least 2.4 m over the facets (they are
+    coarser than the ground the glider stands on).
+  - Tried here in eight moments (on the strip, the climb, circling at 50 degrees of bank, behind the mountain, on
+    final 1.5 km before the strip, along the wall), at 1600 x 900 and at 1366 x 720 scaled 125%.
+  - *Open:* its size (a larger window, or the whole screen with the map small: not asked yet); the far facets
+    still flicker a little near the horizon; no sound.
 - **Next in Godot** (when it runs on his laptop): the two maps as shaders and the pointer's height; then what Godot
   was chosen for: sound (wind, the vario's beep, the engine), haze and cloud shadows, more scenes joined along the
   way, saves, a gamepad.
@@ -428,4 +452,10 @@ communication windows (the station sees an area only while it passes over); the 
   window sizes. The start page in the browser (`game/index.html`), which the old `odyssey.bat` still opens, says
   where the game went and how to start it.
 - Next: Adrian starts it on the laptop (the Windows launcher and the screen scaling could not be tried here).
+- Adrian started it: "it is fine like this". Then asked for a first person window in the manner of a DOS flight
+  game, the big picture staying the 2.5D map.
+- **The cockpit view** (section "The game in Godot"): `godot/scripts/cockpit.gd`; `tools/export_flight.py` writes
+  what covers the ground (`cover.u8`); two more moments in `tools/trials/look.gd` (on final, along the wall) and
+  the cockpit's own picture saved at each. Not yet tried by Adrian.
+- Next: his word on the cockpit view (its size, its look); then the two maps as shaders and the pointer's height.
 

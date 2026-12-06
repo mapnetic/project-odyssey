@@ -65,6 +65,21 @@ func start(game: Node) -> void:
 			while game._seen_part(sc.project(g.x, g.y, g.z)) < 0.4 and g.z < 4000.0:
 				g.z += 5.0
 			print("half over the crest at %d m: seen %.2f" % [roundi(g.z), game._seen_part(sc.project(g.x, g.y, g.z))])],
+		["7_final", func() -> void:                 # on the way down to the strip, 1.5 km before it: the seat's view of it
+			var st: Dictionary = sc.strip
+			var h := deg_to_rad(st.heading + 180.0)
+			game._reset(true)
+			g.x = st.x - sin(h) * (st.length / 2.0 + 1500.0); g.y = st.y - cos(h) * (st.length / 2.0 + 1500.0)
+			g.z = st.z + 130.0; g.hdg = h; g.v = 26.0; g.vset = 26.0
+			for i in 25:
+				g.step(0.02, 0, 0, 0, true)
+			game._centre()],
+		["8_wall", func() -> void:                  # along the north-western wall, under its crest
+			game._reset(true)
+			g.x = -4700.0; g.y = -2200.0; g.z = 1750.0; g.hdg = deg_to_rad(215.0)
+			for i in 25:
+				g.step(0.02, 0, 0, 0, false)
+			game._centre()],
 	]
 
 
@@ -74,6 +89,8 @@ func tick(game: Node, _delta: float) -> bool:
 		if wait == 0:
 			var img: Image = game.get_viewport().get_texture().get_image()
 			img.save_png(out.path_join(shots[n][0] + ".png"))
+			if game.cockpit.visible:        # and the view from the seat alone, pixel for pixel
+				game.cockpit.sub.get_texture().get_image().save_png(out.path_join(shots[n][0] + "_seat.png"))
 		return true
 	n += 1
 	if n >= shots.size():

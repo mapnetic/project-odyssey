@@ -404,5 +404,31 @@
    "zero": 32768,
    "scale": 350.0
   }
+ },
+ "cover": {
+  "x0": -11400.0,
+  "y1": 11130.0,
+  "cell": 60.0,
+  "nx": 539,
+  "ny": 526,
+  "names": [
+   "none",
+   "water",
+   "sessile oak",
+   "beech",
+   "fir",
+   "spruce",
+   "alder, willow",
+   "dwarf pine",
+   "shrubs",
+   "meadow",
+   "alpine meadow",
+   "rock wall",
+   "scree",
+   "farmland",
+   "orchard, vineyard",
+   "settlement",
+   "wetland"
+  ]
  }
 }

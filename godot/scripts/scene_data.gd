@@ -62,6 +62,13 @@ var r_ny := 0
 var r_unit := 0.01
 var r_zero := 32768.0
 var r_scale := 350.0                # m above the ground over which it fades (to 1/e)
+var cover: PackedByteArray          # what covers the ground: a class number per cell (rows from the north)
+var cover_names: Array = []         # the classes' names by their number ("beech", "meadow", "rock wall"...)
+var c_x0 := 0.0
+var c_y1 := 0.0
+var c_cell := 60.0
+var c_nx := 0
+var c_ny := 0
 
 
 ## Reads the scene in a folder; "" when all went well, else what went wrong.
@@ -109,6 +116,13 @@ func open(dir: String) -> String:
 		for t: Array in a.thermals:
 			thermals.append({x = t[0], y = t[1], z = t[2], w = t[3], r = t[4], top = t[5]})
 		has_air = true
+	if s.has("cover"):
+		var c2: Dictionary = s.cover
+		var bytes := FileAccess.get_file_as_bytes(dir.path_join("cover.u8"))
+		if bytes.size() == int(c2.nx) * int(c2.ny):
+			cover = bytes
+			cover_names = c2.names
+			c_x0 = c2.x0; c_y1 = c2.y1; c_cell = c2.cell; c_nx = int(c2.nx); c_ny = int(c2.ny)
 	# the picture (read as a file: nothing for the editor to import), its smaller copies for when it is shown small
 	var img := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join("scene.jpg")))
 	if img == null or img.is_empty():
@@ -177,6 +191,16 @@ func unproject(u: float, v: float) -> Variant:
 	var x := cx + d * (fwx + rx * a)
 	var y := cy + d * (fwy + ry * a)
 	return Vector3(x, y, ground_at(x, y))
+
+
+## What covers the ground at a place ("beech", "meadow", "rock wall"...); "" when the scene does not say.
+func cover_at(x: float, y: float) -> String:
+	if cover.is_empty():
+		return ""
+	var j := clampi(roundi((x - c_x0) / c_cell), 0, c_nx - 1)
+	var i := clampi(roundi((c_y1 - y) / c_cell), 0, c_ny - 1)
+	var n := cover[i * c_nx + j]
+	return cover_names[n] if n < cover_names.size() else ""
 
 
 ## Is a place on the airstrip (pad: this much round it too)?

@@ -30,8 +30,15 @@ number for number.
   crashes).
 - `scripts/main.gd`: the drawing (the picture, the strip, the thermals, the shadow, the plumb line, the glider),
   the view (zoom, pan, follow), the keys, the instruments' panel.
+- `scripts/cockpit.gd`: **the cockpit view** (C), a small window in the picture's corner with what the glider sees
+  from its seat, as it flies. Drawn the plain way the flight games of the late 1980s drew their worlds: the scene's
+  ground as flat-coloured facets of 120 m (143 000 triangles), 240 x 150 pixels shown large, no textures. A facet's
+  colour is what covers the ground there (woods, meadow, rock, fields, houses), its shade the sun in the picture
+  on its slope, in four steps; the far land pales into the horizon. In it: the airstrip, the thermals within 6 km
+  as columns of yellow hoops (with T), and a head-up display (heading, speed, height, climb, the nose's mark). The
+  big picture stays the map; this is the eye.
 - `shaders/behind.gdshader`: the glider goes faint, pixel by pixel, where the picture's ground is nearer than it.
-- `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16` (written by
+- `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16`, `cover.u8` (written by
   `tools/export_flight.py`; read as plain files, `.gdignore` keeps Godot from importing them).
 - A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
 - Not moved yet: the two colour maps (the wind on the slopes, the heights) and the ground's height under the
@@ -46,7 +53,8 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
-off. `look.gd` saves pictures of six moments (on a machine without a screen: under `xvfb-run`).
+off. `look.gd` saves pictures of eight moments, and of the cockpit view alone at each (on a machine without a screen:
+under `xvfb-run`).
 
 ## The flight test (what is being built now)
 
@@ -86,7 +94,8 @@ python tools/export_flight.py ../painted-map <project> <name> 3840 --relief --st
 
 `--relief`: the relief alone, drawn by the engine in seconds; without it, the project's diorama (its picture, its
 mist pass's distances, its mesh, its sun). `--strip x,y,heading,length`: the grass strip (metres from the area's
-centre, degrees, metres). `--wind from,speed`: the wind (degrees it blows from, m/s). It writes the scene twice:
+centre, degrees, metres). `--wind from,speed`: the wind (degrees it blows from, m/s). What covers the ground comes
+from the project's `vegetation.npz` (for the cockpit view's colours). It writes the scene twice:
 `godot/data/<name>/` for the game and `flight/data/<name>/` (`scene.jpg`, `scene.js`) for the browser version.
 
 # The first prototype (1 Dec 2026, set aside)

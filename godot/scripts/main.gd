@@ -7,6 +7,7 @@ extends Control
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
+const Cockpit := preload("res://scripts/cockpit.gd")
 
 const SCENE_DIR := "res://data/craiului"
 const SIDE := 300.0                 # px: the instruments' panel, beside the picture (it hides none of it)
@@ -50,6 +51,8 @@ var fit := 1.0
 var zoom_max := ZOOM_MAX
 var follow := true
 var show_air := true
+var show_cockpit := true
+var ui_scale := 1.0                 # a screen with scaled text: everything drawn this much larger
 var time_x := 1.0
 var seen_part := 1.0                # how much of the glider the picture's ground does not hide
 var _drag := false
@@ -71,6 +74,8 @@ var banner: PanelContainer
 var banner_label: Label
 var follow_box: CheckBox
 var air_box: CheckBox
+var cockpit: Cockpit                # the view from the glider's seat, in its small window
+var cockpit_box: CheckBox
 var vario_bar: Control
 
 
@@ -82,6 +87,7 @@ func _ready() -> void:
 	if args.find("--ui") >= 0 and args.find("--ui") + 1 < args.size():
 		ui = clampf(float(args[args.find("--ui") + 1]), 0.5, 4.0)
 	get_window().content_scale_factor = ui
+	ui_scale = ui
 	zoom_max = ZOOM_MAX / ui
 	scene = SceneData.new()
 	var err := scene.open(SCENE_DIR)
@@ -116,6 +122,9 @@ func _ready() -> void:
 	top_layer = Node2D.new()
 	top_layer.draw.connect(_draw_top)
 	add_child(top_layer)
+	cockpit = Cockpit.new()
+	add_child(cockpit)
+	cockpit.setup(scene, glider, font)
 	_build_hud()
 	_build_thermal_art()
 	resized.connect(_on_resized)
@@ -163,6 +172,7 @@ func refresh(delta := 0.016) -> void:
 	ground_layer.queue_redraw()
 	glider_layer.queue_redraw()
 	top_layer.queue_redraw()
+	cockpit.refresh(show_air)
 
 
 # --- the view ----------------------------------------------------------------------------------------------------
@@ -189,6 +199,7 @@ func _on_resized() -> void:
 	if is_equal_approx(view_s, was) or view_s < fit:
 		view_s = fit
 	_clamp_view()
+	cockpit.place(a, ui_scale)
 
 
 func _zoom(k: float, at: Vector2) -> void:  # about the pointer
@@ -233,6 +244,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			_set_follow(not follow)
 		KEY_T:
 			_set_air(not show_air)
+		KEY_C:
+			_set_cockpit(not show_cockpit)
 		KEY_R:
 			_reset(false)
 		KEY_A:
@@ -249,6 +262,12 @@ func _set_follow(on: bool) -> void:
 func _set_air(on: bool) -> void:
 	show_air = on and scene.has_air
 	air_box.set_pressed_no_signal(show_air)
+
+
+func _set_cockpit(on: bool) -> void:
+	show_cockpit = on
+	cockpit.show_view(on)
+	cockpit_box.set_pressed_no_signal(on)
 
 
 func _reset(in_air: bool) -> void:
@@ -647,6 +666,12 @@ func _build_hud() -> void:
 	air_box.toggled.connect(func(on: bool) -> void: show_air = on)
 	box.add_child(air_box)
 	show_air = scene.has_air
+	cockpit_box = CheckBox.new()
+	cockpit_box.text = "Cockpit view (C)"
+	cockpit_box.button_pressed = true
+	cockpit_box.focus_mode = Control.FOCUS_NONE
+	cockpit_box.toggled.connect(_set_cockpit)
+	box.add_child(cockpit_box)
 	var legend := _label("Yellow columns: thermals, their rise in m/s on top. The white ring: a thermal at the glider's height; inside it, it rises.", DIM, 12)
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(legend)

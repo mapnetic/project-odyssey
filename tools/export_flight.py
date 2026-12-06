@@ -12,7 +12,9 @@ behind it, its shadow on the slope under it).
   - --relief: the relief alone (the DEM), drawn here by the engine's own quick render (panorama.render: seconds; no
     diorama needed), 3840 px wide unless given: to try a scene before its diorama is made.
   -> for the game (godot/): godot/data/<name>/scene.jpg, scene.json (all below but the grids' data) and the grids
-     as raw little-endian uint16: depth.u16, ground.u16, ridge.u16;
+     as raw little-endian uint16: depth.u16, ground.u16, ridge.u16; and cover.u8 (cover_of below: what covers the
+     ground, a class number per COVER_CELL; scene.json's cover: x0, y1, cell, nx, ny, names), when the project has
+     a vegetation.npz;
      for the browser's flight test (flight/, the first one): flight/data/<name>/scene.jpg and scene.js (window.SCENE,
      the grids' data in it as base64 of the same uint16):
      W, H          the picture
@@ -46,6 +48,8 @@ DEPTH_UNIT = 2.0          # m: the depth's step (65534 units: 131 km)
 GROUND_UNIT = 0.1         # m: the heights' step
 GROUND_CELL = 30.0        # m: the heights' grid at least this coarse (the mesh's own cell when coarser)
 DEPTH_W = 960             # px: the depth kept about this wide
+
+COVER_CELL = 60.0         # m: the grid of what covers the ground (for the cockpit view's colours)
 
 # the air (air_of)
 AIR_CELL = 60.0           # m: the air's grid
@@ -147,6 +151,24 @@ def air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind_from, wind_speed, s
                 ridge=dict(x0=float(xa[0]), y1=float(ya[0]), cell=ca, nx=int(ridge.shape[1]), ny=int(ridge.shape[0]),
                            unit=0.01, zero=32768, scale=RIDGE_SCALE)), \
         np.clip(np.round(ridge / 0.01) + 32768, 0, 65535).astype('<u2')
+
+
+def cover_of(pm, pdir, xs, ys, cell):
+    """What covers the ground (the project's vegetation.npz: wood, meadow, rock, farmland, houses, water...), on a
+    grid of COVER_CELL (rows from the north) -> its description (the classes' names by their number) and the grid
+    (uint8); (None, None) for a project without one."""
+    if not (pdir / 'vegetation.npz').exists():
+        return None, None
+    sys.path.insert(0, str(pm / 'engine'))
+    import panorama as pa
+    import rules
+    k = max(1, int(round(COVER_CELL / cell)))
+    xa, ya = xs[::k], ys[::k]
+    X, Y = np.meshgrid(xa, ya)
+    cls = pa.Layer(pdir / 'vegetation.npz').sample(X.ravel(), Y.ravel(), 0).reshape(X.shape)
+    cls = np.where((cls >= 0) & (cls < len(rules.VEG)), cls, 0).astype(np.uint8)
+    return dict(x0=float(xa[0]), y1=float(ya[0]), cell=cell * k, nx=int(cls.shape[1]), ny=int(cls.shape[0]),
+                names=[name for name, _ in rules.VEG]), cls
 
 
 def main():
@@ -277,13 +299,18 @@ def main():
         return (dd > 0) & (u > 0.02 * W) & (u < 0.98 * W) & (v > 0.02 * H) & (v < 0.98 * H)
     scene['air'], ridge = air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind[0], wind[1], shown)
     # the game's: the scene without the grids' data, the grids beside it
+    cover, cover_grid = cover_of(pm, pdir, xs, ys, cell)
+    if cover:
+        scene['cover'] = cover
+        np.ascontiguousarray(cover_grid).tofile(gd / 'cover.u8')
     (gd / 'scene.json').write_text(json.dumps(scene, indent=1), encoding='utf-8')
     for file, grid in (('depth.u16', q), ('ground.u16', g), ('ridge.u16', ridge)):
         np.ascontiguousarray(grid).tofile(gd / file)
+    scene.pop('cover', None)                                # (the browser's scene does not use it)
     # the browser's: the grids' data in the scene
     scene['depth']['data'], scene['ground']['data'], scene['air']['ridge']['data'] = b64(q), b64(g), b64(ridge)
     (out / 'scene.js').write_text('window.SCENE = ' + json.dumps(scene, separators=(',', ':')) + ';\n', encoding='utf-8')
-    print(f'  {gd}: scene.jpg, scene.json, depth.u16, ground.u16, ridge.u16 '
+    print(f'  {gd}: scene.jpg, scene.json, depth.u16, ground.u16, ridge.u16{", cover.u8" if cover else ""} '
           f'({sum(f.stat().st_size for f in gd.iterdir()) / 1e6:.1f} MB)')
     print(f'  {out}: scene.jpg {W} x {H}, scene.js {(out / "scene.js").stat().st_size / 1e6:.1f} MB (the depth '
           f'{q.shape[1]} x {q.shape[0]}, the ground {g.shape[1]} x {g.shape[0]} at {cell:g} m; the sun from '
