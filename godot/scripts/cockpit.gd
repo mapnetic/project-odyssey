@@ -4,11 +4,25 @@ extends Control
 ## engine paints it seen from straight above (the scene's land.jpg: what covers the ground in the engine's colours,
 ## lit by the sun in the picture, the cast shadows in it). So the seat's view and the big picture show one land.
 ## Over it: heading, speed, height, climb.
+## The window is handled as a desktop's windows are: dragged by its title bar (or anywhere in it), resized by its
+## edges and corners, filled over the picture and back by a double click on the title or its square button,
+## closed by its cross. Where it was left is remembered for the next start.
+
+signal closed                       # its cross was clicked
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
 
-const WIDE := 480.0                 # px: the window's width (at most 0.6 of the picture's), 16:10
+const WIDE := 480.0                 # px: the window's width at first (at most 0.6 of the picture's), 16:10
+const TITLE := 22.0                 # px: its title bar
+const GRIP := 7.0                   # px: this near an edge, a drag resizes
+const SMALLEST := Vector2(220.0, 160.0)
+const MEMORY := "user://cockpit_window.cfg"
+const MOVE := 1                     # what a drag does: moves it, or pulls these edges
+const LEFT := 2
+const RIGHT := 4
+const TOP := 8
+const BOTTOM := 16
 const STEP := 2                     # the surface's corners: every STEP-th of the ground's heights (2 x 30 m: 60 m)
 const FOV := 60.0                   # degrees, top to bottom
 const NEAR := 5.0                   # m: nothing nearer is drawn (less when the eye is close over the ground)
@@ -27,6 +41,8 @@ const THERMAL := Color(1.0, 0.9, 0.4)
 const INK := Color(0.95, 0.97, 0.98)
 const DOWN := Color(1.0, 0.62, 0.48)
 const FRAME := Color(0.63, 0.78, 0.86, 0.45)
+const BAR := Color(0.055, 0.078, 0.094)
+const DIM := Color(0.62, 0.69, 0.72)
 
 var scene: SceneData
 var glider: Glider
@@ -35,8 +51,18 @@ var sub: SubViewport
 var camera: Camera3D
 var ready_to_show := false          # false: the scene has no land.jpg, there is nothing to lay on the ground
 var thermals_3d: Array[Node3D] = [] # one per thermal, as the scene lists them
+var remember := true                # its place kept between starts (off for trials)
+var full := false                   # filling the picture
 var _view: TextureRect
 var _overlay: Control
+var _frame: Control
+var _area := Rect2()                # the picture's part of the window: it stays inside
+var _ui := 1.0
+var _placed := false                # put somewhere by hand (or remembered): it stays there
+var _before := Rect2()              # where it was before it filled the picture
+var _grab := 0
+var _grab_from := Vector2.ZERO
+var _grab_rect := Rect2()
 var _h: PackedFloat32Array          # the surface's corners' heights (rows from the north)
 var _nx := 0
 var _ny := 0
@@ -47,7 +73,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	scene = a_scene
 	glider = a_glider
 	font = a_font
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	var land := _land_texture()
 	if land == null:
 		visible = false
@@ -111,22 +137,181 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_view.stretch_mode = TextureRect.STRETCH_SCALE
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_view.offset_top = TITLE
 	add_child(_view)
 	_overlay = Control.new()
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.offset_top = TITLE
 	_overlay.draw.connect(_draw_hud)
 	add_child(_overlay)
+	_frame = Control.new()
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_frame.draw.connect(_draw_frame)
+	add_child(_frame)
+	_recall()
 
 
-## Its place: the picture's lower right corner; drawn at the screen's own pixels.
+## Kept inside the picture's part of the window (area); until it is put somewhere by hand, in its lower right corner.
 func place(area: Rect2, ui: float) -> void:
 	if not ready_to_show:
 		return
-	var w := minf(WIDE, area.size.x * 0.6)
-	size = Vector2(w, w * 0.625)
-	position = ((area.end - size - Vector2(12, 12)) * ui).round() / ui
-	sub.size = Vector2i((size * ui).round())
+	_area = area
+	_ui = ui
+	if full:
+		_set_rect(area)
+	elif _placed:
+		_set_rect(Rect2(position, size))
+	else:
+		var w := minf(WIDE, area.size.x * 0.6)
+		var s := Vector2(w, w * 0.625 + TITLE)
+		_set_rect(Rect2(area.end - s - Vector2(12, 12), s))
+
+
+func _set_rect(r: Rect2) -> void:       # inside the picture, on whole screen pixels; the view drawn at that size
+	var s := r.size.clamp(SMALLEST.min(_area.size), _area.size)
+	var p := r.position.clamp(_area.position, _area.end - s)
+	position = (p * _ui).round() / _ui
+	size = (s * _ui).round() / _ui
+	sub.size = Vector2i(((size - Vector2(0, TITLE)) * _ui).round()).max(Vector2i(2, 2))
+	_frame.queue_redraw()
+
+
+## Filling the picture, or back where it was.
+func set_full(on: bool) -> void:
+	if on == full or not ready_to_show:
+		return
+	full = on
+	if on:
+		_before = Rect2(position, size)
+		_set_rect(_area)
+	else:
+		_placed = true
+		_set_rect(_before)
+	_remember()
+
+
+func _recall() -> void:                 # where it was left at the last start
+	var cfg := ConfigFile.new()
+	if not remember or cfg.load(MEMORY) != OK:
+		return
+	var r: Variant = cfg.get_value("window", "rect", null)
+	if r is Rect2 and r.size.x > 1.0:
+		position = r.position
+		size = r.size
+		_before = r
+		_placed = true
+		full = bool(cfg.get_value("window", "full", false))
+
+
+func _remember() -> void:
+	if not remember:
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("window", "rect", _before if full else Rect2(position, size))
+	cfg.set_value("window", "full", full)
+	cfg.save(MEMORY)
+
+
+# --- the window in the hand: moved, resized, filled, closed --------------------------------------------------------
+
+func _edges_at(p: Vector2) -> int:      # the edges a press here would pull
+	if full:
+		return 0
+	var e := 0
+	if p.x < GRIP:
+		e |= LEFT
+	elif p.x > size.x - GRIP:
+		e |= RIGHT
+	if p.y < GRIP * 0.6:
+		e |= TOP
+	elif p.y > size.y - GRIP:
+		e |= BOTTOM
+	return e
+
+
+func _button_at(p: Vector2) -> String:  # the title bar's buttons: "close", "full" or ""
+	if p.y > TITLE or p.y < GRIP * 0.6:
+		return ""
+	if p.x > size.x - 26.0 and p.x < size.x - GRIP:
+		return "close"
+	if p.x > size.x - 50.0 and p.x <= size.x - 26.0:
+		return "full"
+	return ""
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		if e.button_index != MOUSE_BUTTON_LEFT:
+			accept_event()              # (the wheel over it does nothing: it is not the map)
+			return
+		if not e.pressed:
+			if _grab != 0:
+				_grab = 0
+				_remember()
+		elif _button_at(e.position) == "close":
+			closed.emit()
+		elif _button_at(e.position) == "full" or (e.double_click and e.position.y <= TITLE):
+			set_full(not full)
+		elif not full:
+			var edges := _edges_at(e.position)
+			_grab = edges if edges != 0 else MOVE
+			_grab_from = e.global_position
+			_grab_rect = Rect2(position, size)
+		accept_event()
+	elif e is InputEventMouseMotion:
+		if _grab == 0:
+			var edges := _edges_at(e.position)
+			var shape := Control.CURSOR_ARROW
+			if edges in [LEFT | TOP, RIGHT | BOTTOM]:
+				shape = Control.CURSOR_FDIAGSIZE
+			elif edges in [RIGHT | TOP, LEFT | BOTTOM]:
+				shape = Control.CURSOR_BDIAGSIZE
+			elif edges & (LEFT | RIGHT):
+				shape = Control.CURSOR_HSIZE
+			elif edges & (TOP | BOTTOM):
+				shape = Control.CURSOR_VSIZE
+			elif _button_at(e.position) != "":
+				shape = Control.CURSOR_POINTING_HAND
+			mouse_default_cursor_shape = shape
+			return
+		var d: Vector2 = e.global_position - _grab_from
+		var r := _grab_rect
+		if _grab == MOVE:
+			r.position += d
+		else:                           # an edge follows the pointer; the opposite one stays
+			var smallest := SMALLEST.min(_area.size)
+			if _grab & LEFT:
+				var x := clampf(r.position.x + d.x, _area.position.x, r.end.x - smallest.x)
+				r = Rect2(x, r.position.y, r.end.x - x, r.size.y)
+			elif _grab & RIGHT:
+				r.size.x = clampf(r.size.x + d.x, smallest.x, _area.end.x - r.position.x)
+			if _grab & TOP:
+				var y := clampf(r.position.y + d.y, _area.position.y, r.end.y - smallest.y)
+				r = Rect2(r.position.x, y, r.size.x, r.end.y - y)
+			elif _grab & BOTTOM:
+				r.size.y = clampf(r.size.y + d.y, smallest.y, _area.end.y - r.position.y)
+		_placed = true
+		_set_rect(r)
+		accept_event()
+
+
+func _draw_frame() -> void:             # the title bar with its two buttons, the line round the window
+	var w := size.x
+	_frame.draw_rect(Rect2(0, 0, w, TITLE), BAR)
+	_frame.draw_string(font, Vector2(9, 15.5), "Cockpit view", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
+	var c := Vector2(w - 16.0, TITLE / 2.0)                 # the cross: close
+	_frame.draw_line(c + Vector2(-4, -4), c + Vector2(4, 4), DIM, 1.5, true)
+	_frame.draw_line(c + Vector2(-4, 4), c + Vector2(4, -4), DIM, 1.5, true)
+	var m := Vector2(w - 39.0, TITLE / 2.0)                 # the square: fill the picture, or back
+	if full:
+		_frame.draw_rect(Rect2(m + Vector2(-4.5, -2.5), Vector2(7, 7)), DIM, false, 1.5)
+		_frame.draw_line(m + Vector2(-2, -4.5), m + Vector2(4.5, -4.5), DIM, 1.5)
+		_frame.draw_line(m + Vector2(4.5, -4.5), m + Vector2(4.5, 2), DIM, 1.5)
+	else:
+		_frame.draw_rect(Rect2(m + Vector2(-4.5, -4.5), Vector2(9, 9)), DIM, false, 1.5)
+	_frame.draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2(1, 1)), FRAME, false, 1.0)
 
 
 func show_view(on: bool) -> void:
@@ -343,8 +528,8 @@ func _line(a: Vector2, b: Vector2, col := INK) -> void:
 
 
 func _draw_hud() -> void:
-	var w := size.x
-	var h := size.y
+	var w := _overlay.size.x
+	var h := _overlay.size.y
 	var g := glider
 	# the heading: a tape across the top, 60 degrees of it, the glider's own in the middle
 	var hdg := fposmod(rad_to_deg(g.hdg), 360.0)
@@ -379,6 +564,3 @@ func _draw_hud() -> void:
 				INK if up else DOWN)
 	elif g.state == Glider.CRASHED:
 		_write(Vector2(w / 2.0, h * 0.72), "CRASHED", 15, HORIZONTAL_ALIGNMENT_CENTER, DOWN)
-	# the window's frame
-	_overlay.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.06), false, 4.0)
-	_overlay.draw_rect(Rect2(Vector2(1, 1), size - Vector2(2, 2)), FRAME, false, 1.0)

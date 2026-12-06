@@ -123,8 +123,10 @@ func _ready() -> void:
 	top_layer.draw.connect(_draw_top)
 	add_child(top_layer)
 	cockpit = Cockpit.new()
+	cockpit.remember = args.find("--trial") < 0     # (a trial leaves the window's remembered place alone)
 	add_child(cockpit)
 	cockpit.setup(scene, glider, font)
+	cockpit.closed.connect(_set_cockpit.bind(false))
 	_build_hud()
 	_build_thermal_art()
 	resized.connect(_on_resized)
@@ -684,7 +686,8 @@ func _build_hud() -> void:
 	for item: Array in [["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
 			["Space", "airbrakes; on the ground, the brake"], ["R  A", "to the strip; start in the air"],
-			["Mouse", "wheel: zoom; drag: pan"]]:
+			["Mouse", "wheel: zoom; drag: pan"],
+			["Window", "the cockpit view: drag it; pull its edges; double click its title: large"]]:
 		help.add_child(_label(item[0], INK, 12))
 		var d := _label(item[1], DIM, 12)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -795,3 +798,5 @@ func _update_hud() -> void:
 			banner_label.custom_minimum_size.x = (wide - 20.0) if wrap else 0.0
 		banner.reset_size()
 		banner.position = Vector2(a.position.x + (a.size.x - banner.size.x) / 2.0, 12.0)
+		if cockpit.visible and cockpit.get_rect().intersects(banner.get_rect()):   # not over the cockpit view's top
+			banner.position.y = a.end.y - banner.size.y - 12.0

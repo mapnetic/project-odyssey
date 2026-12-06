@@ -36,7 +36,9 @@ number for number.
   pixel: what covers the ground in the engine's colours, lit by the sun in the picture, the cast shadows in it).
   A sky paling to the horizon, the far land paling into it. In it: the airstrip, the thermals within 6 km as
   columns of yellow hoops (with T), and over it the heading, the speed, the height and the climb. The big picture
-  stays the map; this is the eye.
+  stays the map; this is the eye. The window is handled as a desktop's windows are: drag it by its title (or
+  anywhere in it), pull its edges and corners to resize it, double click its title (or its square button) to fill
+  the picture and back, its cross closes it (C opens it again). Where it was left is remembered for the next start.
 - `shaders/behind.gdshader`: the glider goes faint, pixel by pixel, where the picture's ground is nearer than it.
 - `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16`, `land.jpg` (written by
   `tools/export_flight.py`; read as plain files, `.gdignore` keeps Godot from importing them).
@@ -53,8 +55,9 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
-off. `look.gd` saves pictures of eight moments, and of the cockpit view alone at each (on a machine without a screen:
-under `xvfb-run`).
+off. `look.gd` saves pictures of nine moments, and of the cockpit view alone at each. `window.gd` handles the cockpit
+view's window with a mouse that is not there (moved, resized, filled, closed) and checks where it ends up. The last
+two need a screen (on a machine without one: under `xvfb-run`, as the second line with `xvfb-run -a` before it).
 
 ## The flight test (what is being built now)
 

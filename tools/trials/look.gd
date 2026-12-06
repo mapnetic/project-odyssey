@@ -80,6 +80,8 @@ func start(game: Node) -> void:
 			for i in 25:
 				g.step(0.02, 0, 0, 0, false)
 			game._centre()],
+		["9_seat_full", func() -> void:             # the same moment, the cockpit view filling the picture
+			game.cockpit.set_full(true)],
 	]
 
 

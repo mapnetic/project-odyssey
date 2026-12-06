@@ -160,9 +160,17 @@ project (`godot/`); its first content is the flight test, moved as it is.
     coarser than the ground the glider stands on).
   - Tried here in eight moments (on the strip, the climb, circling at 50 degrees of bank, behind the mountain, on
     final 1.5 km before the strip, along the wall), at 1600 x 900 and at 1366 x 720 scaled 125%.
-  - *Open:* its size (a larger window, or the whole screen with the map small: not asked yet); close to the
-    ground the land is soft (10 m per pixel: no grass, no trees, no houses standing); the settlements are flat
-    red; no sound.
+  - *A window as a desktop's windows are* (Adrian: "make the first person window so that I can resize it and move
+    it around, like Windows windows"): a title bar ("Cockpit view", a square button, a cross); dragged by the
+    title or anywhere in it; resized by its edges and corners (the pointer shows which), no smaller than
+    220 x 160; a double click on the title or the square fills the picture and back; the cross closes it (C or
+    the panel's box opens it again); it stays inside the picture; the wheel over it does not zoom the map under
+    it. The view is drawn at whatever size the window has (the eye's angle top to bottom stays 60 degrees). Where
+    it was left is remembered between starts (`user://cockpit_window.cfg`; not under a trial). The banner moves to
+    the picture's foot when the window covers its place. Tried by `tools/trials/window.gd` with a mouse that is
+    not there, at 100%, 125% and 150%.
+  - *Open:* close to the ground the land is soft (10 m per pixel: no grass, no trees, no houses standing); the
+    settlements are flat red; the display over a large view stays small; no sound.
 - **Next in Godot** (when it runs on his laptop): the two maps as shaders and the pointer's height; then what Godot
   was chosen for: sound (wind, the vario's beep, the engine), haze and cloud shadows, more scenes joined along the
   way, saves, a gamepad.
@@ -466,6 +474,8 @@ communication windows (the station sees an area only while it passes over); the 
   should be". **The cockpit view made smooth** (section "The game in Godot"): the land painted from above by the
   exporter (`land.jpg`) and laid on a smooth surface, the screen's own pixels, a sky, haze; the facets, the large
   pixels, the green display and `cover.u8` are gone. Not yet tried by Adrian.
-- Next: his word on it (its size, its look close to the ground); then the two maps as shaders and the pointer's
-  height.
+- Adrian: "make the first person window so that I can resize it and move it around, like Windows windows". Done
+  (section "The game in Godot": a window as a desktop's windows are); `tools/trials/window.gd`. Not yet tried by
+  Adrian.
+- Next: his word on it (its look close to the ground); then the two maps as shaders and the pointer's height.
 
