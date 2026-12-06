@@ -405,30 +405,12 @@
    "scale": 350.0
   }
  },
- "cover": {
+ "land": {
+  "file": "land.jpg",
   "x0": -11400.0,
   "y1": 11130.0,
-  "cell": 60.0,
-  "nx": 539,
-  "ny": 526,
-  "names": [
-   "none",
-   "water",
-   "sessile oak",
-   "beech",
-   "fir",
-   "spruce",
-   "alder, willow",
-   "dwarf pine",
-   "shrubs",
-   "meadow",
-   "alpine meadow",
-   "rock wall",
-   "scree",
-   "farmland",
-   "orchard, vineyard",
-   "settlement",
-   "wetland"
-  ]
+  "px": 10.0,
+  "nx": 3232,
+  "ny": 3151
  }
 }

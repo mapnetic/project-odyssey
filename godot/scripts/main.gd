@@ -265,9 +265,9 @@ func _set_air(on: bool) -> void:
 
 
 func _set_cockpit(on: bool) -> void:
-	show_cockpit = on
-	cockpit.show_view(on)
-	cockpit_box.set_pressed_no_signal(on)
+	show_cockpit = on and cockpit.ready_to_show
+	cockpit.show_view(show_cockpit)
+	cockpit_box.set_pressed_no_signal(show_cockpit)
 
 
 func _reset(in_air: bool) -> void:
@@ -668,7 +668,8 @@ func _build_hud() -> void:
 	show_air = scene.has_air
 	cockpit_box = CheckBox.new()
 	cockpit_box.text = "Cockpit view (C)"
-	cockpit_box.button_pressed = true
+	cockpit_box.button_pressed = cockpit.ready_to_show
+	cockpit_box.disabled = not cockpit.ready_to_show
 	cockpit_box.focus_mode = Control.FOCUS_NONE
 	cockpit_box.toggled.connect(_set_cockpit)
 	box.add_child(cockpit_box)

@@ -12,9 +12,8 @@ behind it, its shadow on the slope under it).
   - --relief: the relief alone (the DEM), drawn here by the engine's own quick render (panorama.render: seconds; no
     diorama needed), 3840 px wide unless given: to try a scene before its diorama is made.
   -> for the game (godot/): godot/data/<name>/scene.jpg, scene.json (all below but the grids' data) and the grids
-     as raw little-endian uint16: depth.u16, ground.u16, ridge.u16; and cover.u8 (cover_of below: what covers the
-     ground, a class number per COVER_CELL; scene.json's cover: x0, y1, cell, nx, ny, names), when the project has
-     a vegetation.npz;
+     as raw little-endian uint16: depth.u16, ground.u16, ridge.u16; and land.jpg (land_of below: the land seen
+     from straight above, for the cockpit view; scene.json's land: file, x0, y1, px, nx, ny);
      for the browser's flight test (flight/, the first one): flight/data/<name>/scene.jpg and scene.js (window.SCENE,
      the grids' data in it as base64 of the same uint16):
      W, H          the picture
@@ -49,7 +48,7 @@ GROUND_UNIT = 0.1         # m: the heights' step
 GROUND_CELL = 30.0        # m: the heights' grid at least this coarse (the mesh's own cell when coarser)
 DEPTH_W = 960             # px: the depth kept about this wide
 
-COVER_CELL = 60.0         # m: the grid of what covers the ground (for the cockpit view's colours)
+LAND_PX = 10.0            # m per pixel: the land seen from straight above (the cockpit view lays it on the ground)
 
 # the air (air_of)
 AIR_CELL = 60.0           # m: the air's grid
@@ -153,22 +152,49 @@ def air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind_from, wind_speed, s
         np.clip(np.round(ridge / 0.01) + 32768, 0, 65535).astype('<u2')
 
 
-def cover_of(pm, pdir, xs, ys, cell):
-    """What covers the ground (the project's vegetation.npz: wood, meadow, rock, farmland, houses, water...), on a
-    grid of COVER_CELL (rows from the north) -> its description (the classes' names by their number) and the grid
-    (uint8); (None, None) for a project without one."""
-    if not (pdir / 'vegetation.npz').exists():
-        return None, None
+def land_of(pm, pdir, relief, xs, ys, sun_az, sun_alt):
+    """The land seen from straight above, over the ground's grid (xs, ys: rows from the north): every place in the
+    colour of what covers it (the project's vegetation.npz in the engine's own class colours, the classes' edges
+    wavy as the engine reads them; the relief's colours by height, rock where steep, where it says nothing) and lit
+    as the engine lights the relief (the sun in the picture on the slope, the cast shadows). The cockpit view lays
+    it on the ground: from the seat the land looks as the engine paints it.
+    -> its description (x0, y1: the first pixel's middle; px: metres per pixel; nx, ny) and the picture."""
+    from PIL import Image
+    from scipy import ndimage as ndi
     sys.path.insert(0, str(pm / 'engine'))
     import panorama as pa
+    import landcover as lc
     import rules
-    k = max(1, int(round(COVER_CELL / cell)))
-    xa, ya = xs[::k], ys[::k]
-    X, Y = np.meshgrid(xa, ya)
-    cls = pa.Layer(pdir / 'vegetation.npz').sample(X.ravel(), Y.ravel(), 0).reshape(X.shape)
-    cls = np.where((cls >= 0) & (cls < len(rules.VEG)), cls, 0).astype(np.uint8)
-    return dict(x0=float(xa[0]), y1=float(ya[0]), cell=cell * k, nx=int(cls.shape[1]), ny=int(cls.shape[0]),
-                names=[name for name, _ in rules.VEG]), cls
+    az, alt = math.radians(sun_az), math.radians(sun_alt)
+    L = np.array([math.sin(az) * math.cos(alt), math.cos(az) * math.cos(alt), math.sin(alt)], np.float32)
+    for g in (relief.det, relief.wide):
+        g.cast_shadow(L, 1.0, cell=max(30.0, g.res * 2))
+    xa = np.arange(xs[0], xs[-1] + LAND_PX / 2, LAND_PX)
+    ya = np.arange(ys[0], ys[-1] - LAND_PX / 2, -LAND_PX)
+    layer = pa.Layer(pdir / 'vegetation.npz') if (pdir / 'vegetation.npz').exists() else None
+    warp = pa.class_warp(layer) if layer is not None else None
+    elev = np.array([p[0] for p in pa.PALETTE], np.float32)
+    cols = np.array([p[1] for p in pa.PALETTE], np.float32)
+    base = np.empty((len(ya), len(xa), 3), np.float32)
+    shade = np.empty((len(ya), len(xa)), np.float32)
+    for r in range(0, len(ya), 256):
+        X, Y = np.meshgrid(xa, ya[r:r + 256])
+        px, py = X.ravel(), Y.ravel()
+        th, gx, gy, sh = (np.nan_to_num(v) for v in relief.fields(px, py, ('h', 'gx', 'gy', 'sh')))
+        nrm = 1 / np.sqrt(gx * gx + gy * gy + 1)
+        lam = np.clip((-gx * L[0] - gy * L[1] + L[2]) * nrm, 0, 1) * (1 - pa.SHADOW_DEPTH * sh)
+        col = np.stack([np.interp(th, elev, cols[:, k]) for k in range(3)], 1)
+        rock = 1 / (1 + np.exp(-(np.degrees(np.arctan(np.hypot(gx, gy))) - 38) / 4))
+        col = col * (1 - rock[:, None]) + pa.ROCK * rock[:, None]
+        if layer is not None:
+            cls = layer.sample(*warp(px, py), lc.OUTSIDE)
+            known = (cls != lc.OUTSIDE) & (cls > 0) & (cls < len(rules.VEG))
+            col[known] = rules.colours(cls[known])
+        base[r:r + 256] = col.reshape(X.shape + (3,))
+        shade[r:r + 256] = (0.42 + 0.78 * lam + 0.10 * (nrm - 0.7)).reshape(X.shape)
+    base = ndi.gaussian_filter(base, (0.8, 0.8, 0))         # the classes' edges a little soft, as paint is
+    im = Image.fromarray(np.clip(base * shade[..., None], 0, 255).astype(np.uint8))
+    return dict(file='land.jpg', x0=float(xa[0]), y1=float(ya[0]), px=LAND_PX, nx=len(xa), ny=len(ya)), im
 
 
 def main():
@@ -299,18 +325,16 @@ def main():
         return (dd > 0) & (u > 0.02 * W) & (u < 0.98 * W) & (v > 0.02 * H) & (v < 0.98 * H)
     scene['air'], ridge = air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind[0], wind[1], shown)
     # the game's: the scene without the grids' data, the grids beside it
-    cover, cover_grid = cover_of(pm, pdir, xs, ys, cell)
-    if cover:
-        scene['cover'] = cover
-        np.ascontiguousarray(cover_grid).tofile(gd / 'cover.u8')
+    scene['land'], land = land_of(pm, pdir, relief, xs, ys, sun_az, sun_alt)
+    land.save(gd / 'land.jpg', quality=88)
     (gd / 'scene.json').write_text(json.dumps(scene, indent=1), encoding='utf-8')
     for file, grid in (('depth.u16', q), ('ground.u16', g), ('ridge.u16', ridge)):
         np.ascontiguousarray(grid).tofile(gd / file)
-    scene.pop('cover', None)                                # (the browser's scene does not use it)
+    scene.pop('land')                                       # (the browser's scene does not use it)
     # the browser's: the grids' data in the scene
     scene['depth']['data'], scene['ground']['data'], scene['air']['ridge']['data'] = b64(q), b64(g), b64(ridge)
     (out / 'scene.js').write_text('window.SCENE = ' + json.dumps(scene, separators=(',', ':')) + ';\n', encoding='utf-8')
-    print(f'  {gd}: scene.jpg, scene.json, depth.u16, ground.u16, ridge.u16{", cover.u8" if cover else ""} '
+    print(f'  {gd}: scene.jpg, scene.json, depth.u16, ground.u16, ridge.u16, land.jpg '
           f'({sum(f.stat().st_size for f in gd.iterdir()) / 1e6:.1f} MB)')
     print(f'  {out}: scene.jpg {W} x {H}, scene.js {(out / "scene.js").stat().st_size / 1e6:.1f} MB (the depth '
           f'{q.shape[1]} x {q.shape[0]}, the ground {g.shape[1]} x {g.shape[0]} at {cell:g} m; the sun from '

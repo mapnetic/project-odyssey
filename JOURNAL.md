@@ -139,25 +139,30 @@ project (`godot/`); its first content is the flight test, moved as it is.
   then: "so the big real picture stays the 2.5D map, and there is also a first person window"). So: the picture
   is the map, and a small window in its lower right corner is the eye (`scripts/cockpit.gd`; C or the panel's
   box turns it off).
-  - *The look is the period's, the content is ours:* nothing of that game is copied (no cockpit art, no layout);
-    what is taken is how such games drew: flat-coloured facets, few pixels shown large, no textures, a head-up
-    display in green lines.
-  - *The world in it is the scene's own:* the ground's heights, every 4th (facets of 120 m; 143 000 triangles,
-    built in 0.2 s at the start), in a 3D world of its own drawn into 240 x 150 pixels and shown at a whole number
-    of screen pixels per pixel (2 at 100% and 125%, 3 at 150%). A facet's colour is what covers the ground at its
-    middle (`cover.u8`, a new grid of the scene: painted-map's vegetation classes at 60 m; farmland as a patchwork
-    of two colours; where the scene says nothing, by the slope and the height), its shade the sun in the picture
-    on its slope in four steps (no cast shadows). Beyond the scene's edge: flat land to the horizon. The far land
-    pales into the horizon's colour (6 to 70 km): distance reads, and the far facets flicker less.
-  - *In it:* the airstrip (a pale band laid on the facets), the thermals within 6 km as columns of yellow hoops
-    300 m apart (shown with T, as on the map), the head-up display: a heading tape, the speed, the height above
-    the sea, the climb, the nose's mark.
-  - *The eye* is the glider's place and its heading, pitch and bank; at least 2.4 m over the facets (they are
+  - *First made in the manner of those games* (flat-coloured facets of 120 m, 240 x 150 pixels shown large, a
+    green head-up display; nothing of that game copied). Adrian liked having it ("this is really nice that we can
+    have this"), then: "can we make the first person view less pixelated... maybe a 90s game is not what it should
+    be". So the manner was dropped the same day; what follows is what stands.
+  - *One land in both views:* the exporter paints the land seen from straight above (`land_of` in
+    `tools/export_flight.py` -> `land.jpg`, 10 m per pixel over the whole ground grid, 3232 x 3151): every place in
+    the colour of what covers it (the project's `vegetation.npz` in the engine's own class colours, the classes'
+    edges wavy as the engine reads them; the relief's colours by height where it says nothing), lit as the engine
+    lights the relief (the sun in the picture on the slope, the cast shadows). The cockpit view lays it on the
+    ground: nothing is lit in Godot, the light is in the paint, the same as in the big picture.
+  - *The ground* is one smooth surface, every 2nd of the ground's heights (60 m; 565 000 triangles, built in
+    0.2 s at the start), each square cut along the diagonal that climbs less (crests stay whole). Beyond the
+    scene's edge: flat land to the horizon. Drawn at the screen's own pixels, edges smoothed (MSAA 4x).
+  - *The air:* a sky paling to the horizon; the land paling into the horizon's colour from 5 to 70 km.
+  - *In it:* the airstrip (pale, mown in bands: the roll reads by them), the thermals within 6 km as columns of
+    yellow hoops 300 m apart (shown with T, as on the map), and over the view in white: a heading tape, the
+    speed, the height above the sea, the climb, the nose's mark.
+  - *The eye* is the glider's place and its heading, pitch and bank; at least 2 m over the surface (it is
     coarser than the ground the glider stands on).
   - Tried here in eight moments (on the strip, the climb, circling at 50 degrees of bank, behind the mountain, on
     final 1.5 km before the strip, along the wall), at 1600 x 900 and at 1366 x 720 scaled 125%.
-  - *Open:* its size (a larger window, or the whole screen with the map small: not asked yet); the far facets
-    still flicker a little near the horizon; no sound.
+  - *Open:* its size (a larger window, or the whole screen with the map small: not asked yet); close to the
+    ground the land is soft (10 m per pixel: no grass, no trees, no houses standing); the settlements are flat
+    red; no sound.
 - **Next in Godot** (when it runs on his laptop): the two maps as shaders and the pointer's height; then what Godot
   was chosen for: sound (wind, the vario's beep, the engine), haze and cloud shadows, more scenes joined along the
   way, saves, a gamepad.
@@ -457,5 +462,10 @@ communication windows (the station sees an area only while it passes over); the 
 - **The cockpit view** (section "The game in Godot"): `godot/scripts/cockpit.gd`; `tools/export_flight.py` writes
   what covers the ground (`cover.u8`); two more moments in `tools/trials/look.gd` (on final, along the wall) and
   the cockpit's own picture saved at each. Adrian on it: "this is really nice that we can have this".
-- Next: his word on the cockpit view (its size, its look); then the two maps as shaders and the pointer's height.
+- Adrian: "can we actually make the first person view look less pixelated... maybe a 90s game is not what it
+  should be". **The cockpit view made smooth** (section "The game in Godot"): the land painted from above by the
+  exporter (`land.jpg`) and laid on a smooth surface, the screen's own pixels, a sky, haze; the facets, the large
+  pixels, the green display and `cover.u8` are gone. Not yet tried by Adrian.
+- Next: his word on it (its size, its look close to the ground); then the two maps as shaders and the pointer's
+  height.
 
