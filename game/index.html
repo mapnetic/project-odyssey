@@ -4,83 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project Odyssey</title>
-<link rel="stylesheet" href="style.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0d0f; color: #e8eef0;
+    font: 14px/1.5 ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; }
+  main { max-width: 640px; margin: 0 auto; padding: 12vh 24px 0; }
+  h1 { font-size: 15px; font-weight: normal; letter-spacing: 0.12em; text-transform: uppercase; color: #9ad8ff; margin: 0 0 24px; }
+  a { display: block; margin: 0 0 14px; padding: 16px 18px; border: 1px solid rgba(160, 200, 220, 0.35); border-radius: 8px;
+    color: inherit; text-decoration: none; background: rgba(154, 216, 255, 0.06); }
+  a:hover { background: rgba(154, 216, 255, 0.16); }
+  a b { display: block; color: #fff; font-weight: normal; font-size: 16px; }
+  a span { color: #9fb0b8; font-size: 13px; }
+  a.old { opacity: 0.7; }
+</style>
 </head>
 <body>
-<canvas id="map"></canvas>
-
-<div id="tools" class="panel">
-  <h2>Orbital tools</h2>
-  <label class="area">Map <select id="area"></select></label>
-  <label><input type="checkbox" id="lyr-photo" checked> Orbital photos</label>
-  <label><input type="checkbox" id="lyr-old"> Old map over the photos</label>
-  <label><input type="checkbox" id="lyr-terrain"> Terrain difficulty</label>
-  <label><input type="checkbox" id="lyr-traces" checked> <span class="crate"></span>Traces left behind</label>
-  <label><input type="checkbox" id="lyr-spots" checked> <span class="cam"></span>Camera spots</label>
-  <div class="sub">Places of the old map</div>
-  <label><input type="checkbox" class="lyr-place" value="medical" checked> <span class="dot medical"></span>Medical</label>
-  <label><input type="checkbox" class="lyr-place" value="food" checked> <span class="dot food"></span>Food shops</label>
-  <label><input type="checkbox" class="lyr-place" value="water" checked> <span class="dot water"></span>Water</label>
-  <label><input type="checkbox" class="lyr-place" value="tools" checked> <span class="dot tools"></span>Tools, industry</label>
-  <label><input type="checkbox" class="lyr-place" value="fuel"> <span class="dot fuel"></span>Fuel</label>
-  <div class="sub">Find the nearest</div>
-  <select id="find-kind"><option value="medical">medical</option><option value="food">food</option><option value="water">water</option><option value="tools">tools, industry</option><option value="fuel">fuel</option></select>
-  <div id="find-list"></div>
-  <div id="gallery-box" hidden><div class="sub">Field photographs</div><div id="gallery"></div></div>
-</div>
-
-<div id="status" class="panel">
-  <div id="clock"></div>
-  <div id="speed">
-    <button data-speed="0" title="Pause (space)">❚❚</button>
-    <button data-speed="1" class="on" title="Real time: the team walks as fast as people walk">1×</button>
-    <button data-speed="2">2×</button>
-    <button data-speed="5">5×</button>
-    <button data-speed="100" title="100 times faster: an hour in 36 seconds">100×</button>
-    <button data-speed="300" title="300 times faster: an hour in 12 seconds">300×</button>
-  </div>
-  <div id="mission"></div>
-  <div id="team"></div>
-  <div id="supplies"></div>
-  <div id="order"></div>
-  <label class="rule" title="At nightfall the team makes camp by itself and goes on at dawn (never with a wounded member to save)"><input type="checkbox" id="rule-camp" checked> Camp at night</label>
-  <div id="orders">
-    <button id="btn-hold" title="Stop where you are; the queued orders are dropped">Hold</button>
-    <button id="btn-rest" title="Make camp and rest">Rest</button>
-    <button id="btn-photo" title="Photograph from where the team stands: then click the direction on the map">Photograph</button>
-    <button id="btn-cache" title="Leave half of the food and the water here, for whoever comes after">Leave cache</button>
-    <button id="btn-center" title="Center the view on the team">Find team</button>
-    <button id="btn-new" title="Give this expedition up and land a new team">New expedition</button>
-  </div>
-  <div class="sub">Click: move, search, take. Shift+click: queue. Drag: pan. Wheel: zoom.</div>
-</div>
-
-<div id="radio" class="panel"></div>
-<div id="tip"></div>
-<div id="viewer" hidden><figure><img id="viewer-img" alt="field photograph"><figcaption id="viewer-cap"></figcaption></figure></div>
-<div id="overlay" hidden><div id="overlay-box"><h1 id="overlay-title"></h1><div id="overlay-text"></div><button id="overlay-btn"></button></div></div>
-<div id="credit"></div>
-
-<script src="data/areas.js"></script>
-<script>
-  // the map: ?area=<name> in the address, else the first of data/areas.js; its data (an area's area.js, or a block of
-  // tiles' tileset.js and each tile's t_<i>_<j>.js), then map.js and game.js, one after another
-  (function () {
-    const want = new URLSearchParams(location.search).get('area');
-    const a = window.AREAS.find(x => x.name === want) || window.AREAS[0];
-    const load = (src, then) => { const s = document.createElement('script'); s.src = src; s.onload = then; document.body.append(s); };
-    const game = () => load('map.js', () => load('game.js'));
-    const photos = then => {                     // (the field photographs, when the map has any)
-      const s = document.createElement('script'); s.src = 'data/' + a.name + '/photos.js';
-      s.onload = then; s.onerror = then; document.body.append(s);
-    };
-    if (a.type !== 'tiles') { load('data/' + a.name + '/area.js', game); return; }
-    load('data/' + a.name + '/tileset.js', () => {
-      const ts = window.TILESET.tiles.slice();
-      const next = () => ts.length ? load(`data/${a.name}/t_${ts[0].i}_${ts[0].j}.js`, () => { ts.shift(); next(); }) : photos(game);
-      next();
-    });
-  })();
-</script>
+<main>
+  <h1>Project Odyssey</h1>
+  <a href="../flight/index.html"><b>Flight test: Piatra Craiului</b>
+    <span>A glider in a pre-rendered scene, at its real heights. Step 1: the scene (the relief alone, for now) and the glider in it.</span></a>
+  <a class="old" href="v1.html"><b>The first prototype (set aside)</b>
+    <span>The field team on the tiles round Arad, 1 Dec 2026.</span></a>
+</main>
 </body>
 </html>

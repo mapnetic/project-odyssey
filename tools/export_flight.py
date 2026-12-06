@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""A painted-map diorama as a flight scene (flight/): the rendered picture, each pixel's distance, the ground's heights,
-the camera and the sun, so a glider flying in real metres is drawn into the picture where it truly is (behind a crest
-when it is behind it, its shadow on the slope under it).
+"""A painted-map view as a flight scene (flight/): the picture, each pixel's distance, the ground's heights, the camera
+and the sun, so a glider flying in real metres is drawn into the picture where it truly is (behind a crest when it is
+behind it, its shadow on the slope under it).
 
-  python tools/export_flight.py <painted-map> <project> <name> [width] [--strip x,y,heading,length]
+  python tools/export_flight.py <painted-map> <project> <name> [width] [--relief] [--strip x,y,heading,length]
 
-  <painted-map>/projects/<project>: camera.json (the classic camera: a vertical picture plane), diorama_<W>px.png,
-  diorama_depth_<W>px.npy (editor_files.py's, from the render's mist pass), diorama/scene.npz (the mesh rendered, the
-  sun). The largest diorama unless a width is given.
+  <painted-map>/projects/<project>: camera.json (the classic camera: a vertical picture plane, the real heights), and
+  - the diorama (the default): diorama_<W>px.png, diorama_depth_<W>px.npy (editor_files.py's, from the render's mist
+    pass), diorama/scene.npz (the mesh rendered, the sun); the largest diorama unless a width is given;
+  - --relief: the relief alone (the DEM), drawn here by the engine's own quick render (panorama.render: seconds; no
+    diorama needed), 3840 px wide unless given: to try a scene before its diorama is made.
   -> flight/data/<name>/scene.jpg and scene.js (window.SCENE):
      W, H          the picture
      cam           x, y, z (m, the project's local metres, z above the sea), fx, fy (forward), rx, ry (right), tanT,
@@ -17,8 +19,8 @@ when it is behind it, its shadow on the slope under it).
      depth         step (px), nx, ny, unit (m), data: base64 of uint16, the ray's length from the camera to what the
                    picture shows at every step-th pixel (65535: the sky)
      ground        x0, y1 (the first row's north-west corner), cell (m), nx, ny, unit (m), data: base64 of uint16, the
-                   heights rendered (rows from the north)
-     sun           az, alt (degrees: where the sun stands in the render)
+                   heights drawn (rows from the north)
+     sun           az, alt (degrees: where the sun stands in the picture)
      strip         the airstrip, when given: x, y (its middle), heading (degrees), length (m), z
 """
 import base64
@@ -56,41 +58,71 @@ def main():
     cj = json.loads((pdir / 'camera.json').read_text(encoding='utf-8'))
     if cj.get('photo') or cj.get('ground_view'):
         raise SystemExit('the flight scene takes the classic camera (panorama.py lock), not the photo camera')
-    area, loc, _ = pa.load_relief(pdir)
+    area, loc, relief = pa.load_relief(pdir)
     cam = pa.Camera(cj, loc)
     if abs(cam.exag - 1) > 1e-6:
         raise SystemExit('the flight scene needs the real heights (vertical_exaggeration 1)')
-    sizes = sorted(int(p.name.split('_')[1][:-6]) for p in pdir.glob('diorama_*px.png') if p.name.split('_')[1][:-6].isdigit())
-    W = int(args[3]) if len(args) > 3 else (sizes[-1] if sizes else 0)
-    pic = pdir / f'diorama_{W}px.png'
-    if not pic.exists():
-        raise SystemExit(f'no {pic}: make the diorama first')
-    im = Image.open(pic).convert('RGB')
-    W, H = im.size
-    f = cam.f(W)
     out = HERE.parent / 'flight' / 'data' / name
     out.mkdir(parents=True, exist_ok=True)
+    from scipy import ndimage as ndi
+    if '--relief' in sys.argv:
+        # the relief alone: the engine's quick render and its own depth (the forward distance), its side light
+        W = int(args[3]) if len(args) > 3 else 3840
+        heading = cj.get('from_deg', 0) + 180
+        sun_az = min(((heading - 110) % 360, (heading + 110) % 360), key=lambda v: abs(((v - 180 + 180) % 360) - 180))
+        sun_alt, source = 28.0, 'the relief alone (painted-map\'s engine)'
+        im, d = pa.render(cam, relief, W, ss=2, sun=sun_az, sun_alt=sun_alt, haze_from=pa.area_far_depth(cam, area))
+        im = im.convert('RGB')
+        W, H = im.size
+        f = cam.f(W)
+        d = np.asarray(d, np.float64)
+        if d.shape != (H, W):
+            raise SystemExit(f'the relief\'s depth is {d.shape}, the picture {(H, W)}')
+        vv, uu = np.mgrid[0:H, 0:W].astype(np.float64)
+        a = (uu + 0.5 - W / 2) / f
+        L = d * np.sqrt(1 + a * a + ((vv + 0.5 - H * (0.5 + cam.shift)) / f + cam.tan_t) ** 2)
+        # the ground: the relief's heights on a grid over what the picture shows, a margin round it
+        fin = np.isfinite(d)
+        X = cam.x + d[fin] * (cam.fx + cam.rx * a[fin])
+        Y = cam.y + d[fin] * (cam.fy + cam.ry * a[fin])
+        cell = GROUND_CELL
+        xs = np.arange(math.floor(X.min() / cell) * cell - 1500, X.max() + 1500 + cell, cell)
+        ys = np.arange(math.ceil(Y.max() / cell) * cell + 1500, Y.min() - 1500 - cell, -cell)
+        gx, gy = np.meshgrid(xs, ys)
+        hh = relief.h(gx.ravel(), gy.ravel()).reshape(gx.shape)
+        bad = ~np.isfinite(hh)
+        if bad.any():
+            hh = hh[tuple(ndi.distance_transform_edt(bad, return_distances=False, return_indices=True))]
+        del vv, uu, gx, gy
+    else:
+        sizes = sorted(int(p.name.split('_')[1][:-6]) for p in pdir.glob('diorama_*px.png') if p.name.split('_')[1][:-6].isdigit())
+        W = int(args[3]) if len(args) > 3 else (sizes[-1] if sizes else 0)
+        pic = pdir / f'diorama_{W}px.png'
+        if not pic.exists():
+            raise SystemExit(f'no {pic}: make the diorama first (or --relief: the relief alone)')
+        im = Image.open(pic).convert('RGB')
+        W, H = im.size
+        f = cam.f(W)
+        # each pixel's distance: the ray's length (editor_files.py keeps the length over sqrt(1 + a^2), a the column's)
+        d = np.load(pdir / f'diorama_depth_{W}px.npy').astype(np.float64)
+        if d.shape != (H, W):
+            raise SystemExit(f'diorama_depth_{W}px.npy is {d.shape}, the picture {(H, W)}')
+        a = (np.arange(W)[None, :] + 0.5 - W / 2) / (W / 2) * cam.tan_half
+        L = d * np.sqrt(1 + a * a)
+        # the ground as rendered: scene.npz's mesh (drawn heights relative to the camera: the earth's curve put back)
+        z = np.load(pdir / 'diorama' / 'scene.npz', allow_pickle=True)
+        mx, my, mz = (z[k].astype(np.float64) for k in ('mesh_x', 'mesh_y', 'mesh_z'))
+        hh = mz + (mx * mx + my * my) / (2 * pa.R_EFF)
+        xs, ys = mx[0] + cam.x, my[:, 0] + cam.y              # (columns to the east, rows to the south)
+        cell = float(xs[1] - xs[0])
+        k = max(1, int(round(GROUND_CELL / cell)))
+        hh, xs, ys = hh[::k, ::k], xs[::k], ys[::k]
+        cell *= k
+        sun_az, sun_alt, source = float(z['sun_az']), float(z['sun_alt']), 'painted-map diorama'
     im.save(out / 'scene.jpg', quality=90)
-
-    # each pixel's distance: the ray's length (editor_files.py keeps the length over sqrt(1 + a^2), a the column's)
-    d = np.load(pdir / f'diorama_depth_{W}px.npy').astype(np.float64)
-    if d.shape != (H, W):
-        raise SystemExit(f'diorama_depth_{W}px.npy is {d.shape}, the picture {(H, W)}')
-    a = (np.arange(W)[None, :] + 0.5 - W / 2) / (W / 2) * cam.tan_half
-    L = d * np.sqrt(1 + a * a)
     step = max(1, int(round(W / DEPTH_W)))
     Ls = L[step // 2::step, step // 2::step]
     q = np.where(np.isfinite(Ls), np.clip(np.round(Ls / DEPTH_UNIT), 0, 65534), 65535).astype('<u2')
-
-    # the ground as rendered: scene.npz's mesh (drawn heights relative to the camera: the earth's curve put back)
-    z = np.load(pdir / 'diorama' / 'scene.npz', allow_pickle=True)
-    mx, my, mz = (z[k].astype(np.float64) for k in ('mesh_x', 'mesh_y', 'mesh_z'))
-    hh = mz + (mx * mx + my * my) / (2 * pa.R_EFF)
-    xs, ys = mx[0] + cam.x, my[:, 0] + cam.y              # (columns to the east, rows to the south)
-    cell = float(xs[1] - xs[0])
-    k = max(1, int(round(GROUND_CELL / cell)))
-    hh, xs, ys = hh[::k, ::k], xs[::k], ys[::k]
-    cell *= k
     g = np.clip(np.round(hh / GROUND_UNIT), 0, 65535).astype('<u2')
 
     # the check: the ground's height read from the picture's own distance against the mesh's, where the picture shows
@@ -105,7 +137,6 @@ def main():
     ok = np.isfinite(Ls)
     gi, gj = (ys[0] - Y[ok]) / cell, (X[ok] - xs[0]) / cell
     inside = (gi >= 0) & (gi <= hh.shape[0] - 1) & (gj >= 0) & (gj <= hh.shape[1] - 1)
-    from scipy import ndimage as ndi
     hm = ndi.map_coordinates(hh, [gi[inside], gj[inside]], order=1)
     diff = Z[ok][inside] - hm
     print(f'  the picture\'s distance against the ground\'s heights: the difference\'s median {np.median(diff):.1f} m, '
@@ -119,8 +150,8 @@ def main():
                  depth=dict(step=step, nx=int(q.shape[1]), ny=int(q.shape[0]), unit=DEPTH_UNIT, data=b64(q)),
                  ground=dict(x0=float(xs[0]), y1=float(ys[0]), cell=cell, nx=int(g.shape[1]), ny=int(g.shape[0]),
                              unit=GROUND_UNIT, data=b64(g)),
-                 sun=dict(az=float(z['sun_az']), alt=float(z['sun_alt'])),
-                 credit='Scene: painted-map diorama. Map data © OpenStreetMap contributors (ODbL); relief and colours '
+                 sun=dict(az=sun_az, alt=sun_alt), source=source,
+                 credit='Scene: ' + source + '. Map data © OpenStreetMap contributors (ODbL); relief and colours '
                         'contain modified Copernicus data; canopy height © Meta and World Resources Institute (CC BY 4.0).')
     if strip:
         sx, sy, hd, ln = strip

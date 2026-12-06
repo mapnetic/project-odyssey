@@ -27,12 +27,16 @@ runs down, so it has to rely on the thermals to fly. It takes off and lands. A m
 
 How (`flight/`, `tools/export_flight.py`):
 
-- **One pre-rendered scene:** a painted-map diorama (project `glider_craiului`: 14 x 15 km round 45.54 N, 25.25 E,
+- **One pre-rendered scene** of painted-map (project `glider_craiului`: 14 x 15 km round 45.54 N, 25.25 E,
   the camera from the north-west, 33 degrees down, 30 degrees wide, the real heights; the north-western wall across
   the picture, the Bârsa valley before it, Zărnești's plain on the left). The classic camera (a vertical picture
   plane), set by hand: `panorama.py lock` framed the area into the picture's top corner.
-- **2.5D:** beside the picture the scene keeps, for every pixel, how far what it shows is (the render's mist pass),
-  the ground's heights as rendered (the mesh), the camera and the sun. The glider flies in real metres and is drawn
+  **For now the relief alone** (Adrian, 6 Dec: "only the DEM for now, do not render everything: we only want to see
+  the concept"): the engine's own quick relief render, 3840 px in 14 s (`export_flight.py --relief`). The full
+  diorama (Realistic, parcels from the satellite) was started and stopped; the exporter takes it when it is made.
+- **2.5D:** beside the picture the scene keeps, for every pixel, how far what it shows is, the ground's heights as
+  drawn, the camera and the sun (checked at export: the heights read back from the picture's distances agree with the
+  ground's within about a metre). The glider flies in real metres and is drawn
   by the same camera: faint where the picture's ground is nearer than it (behind a crest), its shadow laid on the
   ground where the sun's ray from it lands, a plumb line down to the ground under it (upright in the picture, as the
   picture plane is), its height above the ground beside it. The ground's height under the pointer; a heights' map
@@ -285,3 +289,22 @@ communication windows (the station sees an area only while it passes over); the 
   parcels' invented hedges (dark worms all over a plain gone wild): none on wild ground; from the ground, the air
   laid a grey band on the trees before a far bank: the field camera takes the mist's own distance. The 16 km mosaic
   is even from end to end; four tiles meeting in a village show no seam. The clock got 100x and 300x (Adrian).
+
+### 6 Dec 2026
+
+- Adrian drew a line under the first prototype ("it does not quite fit what I actually want to make"; then, when the
+  tiles were being rendered again: "I said we draw a line and start from zero, no more tiles"). Asked about Godot
+  (it can be run here headless; Blender renders can be combined with a real-time layer through depth passes) and
+  about a deeper zoom; nothing decided there.
+- His rules for every render from now on: the latest painted-map, the world not decayed, only painted-map's renders
+  with the realism at its most. The latest painted-map turned out to be branch `orbit` (86 commits ahead of `main`,
+  the realistic look's rounds 8-20), not `main`: the earlier tiles looked pale beside his own renders for that
+  reason. In painted-map `orbit` was merged into `decay` and `tile.py` set to today's land before the tiles were
+  dropped; `orbit` and `main` untouched.
+- **The flight test, step 1** (section "The flight test"): `flight/` and `tools/export_flight.py`; the scene of
+  Piatra Craiului from the relief alone; tried in a headless browser (the glider half faint exactly at the wall's
+  edge when just behind it, its shadow on the rock, the heights' map, no errors). `odyssey.bat` now opens a start
+  page (`game/index.html`): the flight test first, the first prototype (`game/v1.html`) under it.
+- Next, when Adrian has looked at step 1: the flight model, the engine and the fuel, take-off and landing (a grass
+  strip on Zărnești's plain, at the picture's left); then the thermals and their map.
+

@@ -112,6 +112,7 @@ const cv = $('view'), ctx = cv.getContext('2d');
 const img = new Image();
 img.src = 'data/' + S.name + '/scene.jpg';
 const V = { s: 1, ox: 0, oy: 0, fit: 1 };             // screen px = picture px * s + o (device pixels)
+const ZOOM_MAX = 1.6;                                 // screen px per picture px at most: the zoom ends at the render's pixels
 let dpr = 1;
 function resize() {
   dpr = window.devicePixelRatio || 1;
@@ -122,7 +123,7 @@ function resize() {
   clampView();
 }
 function clampView() {
-  V.s = Math.max(V.fit, Math.min(V.s, 4 * dpr));
+  V.s = Math.max(V.fit, Math.min(V.s, Math.max(V.fit, ZOOM_MAX)));
   V.ox = Math.min(0, Math.max(cv.width - W * V.s, V.ox));
   V.oy = Math.min(0, Math.max(cv.height - H * V.s, V.oy));
 }
@@ -130,7 +131,7 @@ addEventListener('resize', resize);
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   const mx = e.clientX * dpr, my = e.clientY * dpr, k = Math.exp(-e.deltaY * 0.0015), s0 = V.s;
-  V.s = Math.max(V.fit, Math.min(V.s * k, 4 * dpr));
+  V.s = Math.max(V.fit, Math.min(V.s * k, Math.max(V.fit, ZOOM_MAX)));
   V.ox = mx - (mx - V.ox) * V.s / s0; V.oy = my - (my - V.oy) * V.s / s0;
   clampView();
 }, { passive: false });
@@ -156,17 +157,35 @@ const toScreen = p => [p.u * V.s + V.ox, p.v * V.s + V.oy];
 let heightsCv = null;
 const RAMP = [[400, [70, 120, 90]], [800, [120, 160, 90]], [1100, [190, 190, 100]], [1400, [215, 160, 80]], [1700, [200, 110, 70]],
   [2000, [160, 90, 110]], [2300, [235, 235, 245]]];
+function smoothL(u, v) {                              // the picture's distance between the depth's samples (not across a crest)
+  const gj = u / D.step - 0.5, gi = v / D.step - 0.5, j = Math.max(0, Math.min(D.nx - 2, Math.floor(gj))), i = Math.max(0, Math.min(D.ny - 2, Math.floor(gi)));
+  const k = i * D.nx + j, a = DEPTH[k], b = DEPTH[k + 1], c = DEPTH[k + D.nx], d = DEPTH[k + D.nx + 1];
+  const lo = Math.min(a, b, c, d), hi = Math.max(a, b, c, d);
+  if (hi === 65535 || hi - lo > 150 / D.unit) return sceneL(u, v);
+  const fx = Math.max(0, Math.min(1, gj - j)), fy = Math.max(0, Math.min(1, gi - i));
+  return ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy) * D.unit;
+}
 function makeHeights() {
-  heightsCv = document.createElement('canvas'); heightsCv.width = D.nx; heightsCv.height = D.ny;
-  const c = heightsCv.getContext('2d'), im = c.createImageData(D.nx, D.ny), px = im.data;
-  for (let i = 0; i < D.ny; i++) for (let j = 0; j < D.nx; j++) {
-    const g = unproject((j + 0.5) * D.step, (i + 0.5) * D.step), k = 4 * (i * D.nx + j);
-    if (!g) continue;
-    let n = 0; while (n < RAMP.length - 2 && g.z > RAMP[n + 1][0]) n++;
-    const t = Math.max(0, Math.min(1, (g.z - RAMP[n][0]) / (RAMP[n + 1][0] - RAMP[n][0])));
-    const line = (g.z % 100) < 6 ? 0.55 : 1;
+  const nx = D.nx * 2, ny = D.ny * 2, st = D.step / 2, zs = new Float32Array(nx * ny);
+  for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) {
+    const u = (j + 0.5) * st, v = (i + 0.5) * st, L = smoothL(u, v);
+    if (!isFinite(L)) { zs[i * nx + j] = -1; continue; }
+    const a = (u - W / 2) / C.f, b = (v - H * (0.5 + C.shift)) / C.f + C.tanT, d = L / Math.sqrt(1 + a * a + b * b);
+    zs[i * nx + j] = groundAt(C.x + d * (C.fx + C.rx * a), C.y + d * (C.fy + C.ry * a));
+  }
+  heightsCv = document.createElement('canvas'); heightsCv.width = nx; heightsCv.height = ny;
+  const c = heightsCv.getContext('2d'), im = c.createImageData(nx, ny), px = im.data;
+  for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) {
+    const z = zs[i * nx + j], k = 4 * (i * nx + j);
+    if (z < 0) continue;
+    let n = 0; while (n < RAMP.length - 2 && z > RAMP[n + 1][0]) n++;
+    const t = Math.max(0, Math.min(1, (z - RAMP[n][0]) / (RAMP[n + 1][0] - RAMP[n][0])));
+    const zr = j + 1 < nx ? zs[i * nx + j + 1] : z, zd = i + 1 < ny ? zs[(i + 1) * nx + j] : z;   // a line where the 100 m band changes
+    const b1 = Math.floor(z / 100), cut = (zr >= 0 && Math.floor(zr / 100) !== b1) || (zd >= 0 && Math.floor(zd / 100) !== b1);
+    const five = cut && ((zr >= 0 && Math.floor(zr / 500) !== Math.floor(z / 500)) || (zd >= 0 && Math.floor(zd / 500) !== Math.floor(z / 500)));
+    const line = five ? 0.3 : cut ? 0.6 : 1;
     for (let q = 0; q < 3; q++) px[k + q] = (RAMP[n][1][q] * (1 - t) + RAMP[n + 1][1][q] * t) * line;
-    px[k + 3] = 165;
+    px[k + 3] = cut ? 215 : 150;
   }
   c.putImageData(im, 0, 0);
 }
@@ -265,7 +284,7 @@ function draw() {
   ctx.font = `${Math.round(11 * dpr)}px ui-monospace, Consolas, monospace`; ctx.textAlign = 'center';
   ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.fillStyle = '#fff';
   const label = `${Math.round(P.z - gz)} m`;
-  ctx.strokeText(label, sx, sy - 22 * dpr); ctx.fillText(label, sx, sy - 22 * dpr);
+  ctx.strokeText(label, sx, sy - 30 * dpr); ctx.fillText(label, sx, sy - 30 * dpr);
   if (sx < 0 || sy < 0 || sx > cv.width || sy > cv.height) {
     const ex = Math.max(18 * dpr, Math.min(cv.width - 18 * dpr, sx)), ey = Math.max(18 * dpr, Math.min(cv.height - 18 * dpr, sy));
     const an = Math.atan2(sy - ey, sx - ex);

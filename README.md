@@ -1,20 +1,43 @@
 # Project Odyssey
 
-A post-apocalyptic exploration and survival game in the browser. Humanity lives in orbit; the player is the
-coordinator of a field team that has landed on Earth with a mission: to cross Romania from west to east and reach the
-sea. The player never moves the team's people directly. The team walks on its own, in real time, and the player
-watches its beacons and radio and guides it with the tools the station has: orbital photos, the old maps from before
-the fall, relief, and later weather and wind.
+A game in the browser, on real places drawn by the [painted-map](https://github.com/mapnetic/painted-map) engine.
+On 6 Dec 2026 a line was drawn under the first prototype and the game started again from zero (JOURNAL.md, "Where we
+are"): the world as it is today, only painted-map's own renders, and flying as a part of it.
 
-The maps are real places, drawn by the [painted-map](https://github.com/mapnetic/painted-map) engine as they would
-look years after the people left (its diorama's decay option).
+## The flight test (what is being built now)
+
+A small 2.5D glider simulator over Piatra Craiului: a pre-rendered scene in which the heights read correctly, a
+glider with an engine whose fuel runs down, thermals to stay up on, take-off and landing. Open it with `odyssey.bat`
+(below: the start page, then "Flight test"), or `flight/index.html` in a browser.
+
+- **Step 1 (done):** the scene and the glider in it. The glider flies in real metres and is drawn by the camera that
+  rendered the scene: it goes faint behind a crest, its shadow lies on the slope where the sun's ray from it lands, a
+  plumb line shows the ground under it and its height above it. Arrows: turn, climb, descend (steered freely, no
+  flight model yet); Shift: faster; wheel: zoom; drag: pan; F: follow the glider; H: the heights' map (colours, a
+  line every 100 m); the ground's height under the pointer. The scene is the relief alone for now (seconds to make).
+- **Step 2:** the flight model, the engine and its fuel, take-off and landing on a grass strip.
+- **Step 3:** the thermals and their map.
+
+A scene from painted-map (a project with the classic camera and the real heights):
+
+```
+python tools/export_flight.py ../painted-map <project> <name> 3840 --relief
+```
+
+`--relief`: the relief alone, drawn by the engine in seconds; without it, the project's diorama (its picture, its
+mist pass's distances, its mesh, its sun). It writes `flight/data/<name>/` (`scene.jpg`, `scene.js`).
+
+# The first prototype (1 Dec 2026, set aside)
+
+Everything below describes the first prototype (`game/v1.html`, reached from the start page): the coordinator of a
+field team on a grid of tiles round Arad, thirty years after the people left. Nothing more is built on it.
 
 ## Play
 
 The easy way on Windows: put `odyssey.bat` in a new, empty folder (e.g. `Documents\odyssey`) and double-click it.
 The first time it downloads the game; every time after, it updates it to the latest version and opens it in the
-browser (it needs Git, as the poster studio does). Or open `game/index.html` in a browser yourself (nothing to
-install, no server needed).
+browser (it needs Git, as the poster studio does): a start page with the flight test and this prototype. Or open
+`game/v1.html` in a browser yourself (nothing to install, no server needed).
 
 **Chapter 1** (the map "Arad to the east"): the team of four has landed at the edge of Arad, thirty years after the
 people left. Stop LIND's bleeding (a medkit), stock up on food and water, then march east to the drop zone, where a
@@ -40,7 +63,7 @@ supply pod with a vehicle comes down. The chapter is lost when the last beacon g
   its orders, and a report says what happened. "New expedition" starts over.
 - The clock: real time (the team walks as people walk, ~1.3 m/s on a road), or 2x, 5x, 100x, 300x; space pauses.
 - Other maps in the menu: two single photos (Arad by the Mureș, Cluj's western edge).
-- For testing: `index.html?speed=300&render=20&photo=5` (the game 300 times faster, renders of 20 s, photographs of 5 s).
+- For testing: `v1.html?speed=300&render=20&photo=5` (the game 300 times faster, renders of 20 s, photographs of 5 s).
 
 ## Make a block of tiles from painted-map
 
@@ -69,7 +92,7 @@ python tools/export_area.py ../painted-map <project> <area name> 1920 30
 ```
 
 It writes `game/data/<area name>/` (the photo and `area.js`); add the area to `game/data/areas.js` (the first one opens
-by default; `index.html?area=<name>` opens another).
+by default; `v1.html?area=<name>` opens another).
 
 ## Notes
 
