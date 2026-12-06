@@ -11,7 +11,10 @@ behind it, its shadow on the slope under it).
     pass), diorama/scene.npz (the mesh rendered, the sun); the largest diorama unless a width is given;
   - --relief: the relief alone (the DEM), drawn here by the engine's own quick render (panorama.render: seconds; no
     diorama needed), 3840 px wide unless given: to try a scene before its diorama is made.
-  -> flight/data/<name>/scene.jpg and scene.js (window.SCENE):
+  -> for the game (godot/): godot/data/<name>/scene.jpg, scene.json (all below but the grids' data) and the grids
+     as raw little-endian uint16: depth.u16, ground.u16, ridge.u16;
+     for the browser's flight test (flight/, the first one): flight/data/<name>/scene.jpg and scene.js (window.SCENE,
+     the grids' data in it as base64 of the same uint16):
      W, H          the picture
      cam           x, y, z (m, the project's local metres, z above the sea), fx, fy (forward), rx, ry (right), tanT,
                    f (px), shift, R (the earth's radius with refraction): a point (x, y, z) is drawn at
@@ -79,7 +82,7 @@ def air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind_from, wind_speed, s
       the ground (shown(x, y, z) -> bool).
     - The wind on the slopes: its speed times the slope it meets (rising on the windward side, falling in the lee),
       weaker on the valley's floor.
-    -> the 'air' of scene.js."""
+    -> the scene's 'air' (without its ridge's data) and the ridge's grid (uint16)."""
     from scipy import ndimage as ndi
     sys.path.insert(0, str(pm / 'engine'))
     import panorama as pa
@@ -142,8 +145,8 @@ def air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind_from, wind_speed, s
           f'falling to {ridge[seen].min():.1f} m/s')
     return dict(wind=dict(frm=wind_from, speed=wind_speed), base=AIR_BASE, sink=AIR_SINK, thermals=thermals,
                 ridge=dict(x0=float(xa[0]), y1=float(ya[0]), cell=ca, nx=int(ridge.shape[1]), ny=int(ridge.shape[0]),
-                           unit=0.01, zero=32768, scale=RIDGE_SCALE,
-                           data=b64(np.clip(np.round(ridge / 0.01) + 32768, 0, 65535).astype('<u2'))))
+                           unit=0.01, zero=32768, scale=RIDGE_SCALE)), \
+        np.clip(np.round(ridge / 0.01) + 32768, 0, 65535).astype('<u2')
 
 
 def main():
@@ -168,8 +171,9 @@ def main():
     cam = pa.Camera(cj, loc)
     if abs(cam.exag - 1) > 1e-6:
         raise SystemExit('the flight scene needs the real heights (vertical_exaggeration 1)')
-    out = HERE.parent / 'flight' / 'data' / name
+    out, gd = HERE.parent / 'flight' / 'data' / name, HERE.parent / 'godot' / 'data' / name
     out.mkdir(parents=True, exist_ok=True)
+    gd.mkdir(parents=True, exist_ok=True)
     from scipy import ndimage as ndi
     if '--relief' in sys.argv:
         # the relief alone: the engine's quick render and its own depth (the forward distance), its side light
@@ -226,6 +230,7 @@ def main():
         cell *= k
         sun_az, sun_alt, source = float(z['sun_az']), float(z['sun_alt']), 'painted-map diorama'
     im.save(out / 'scene.jpg', quality=90)
+    im.save(gd / 'scene.jpg', quality=90)
     step = max(1, int(round(W / DEPTH_W)))
     Ls = L[step // 2::step, step // 2::step]
     q = np.where(np.isfinite(Ls), np.clip(np.round(Ls / DEPTH_UNIT), 0, 65534), 65535).astype('<u2')
@@ -253,9 +258,9 @@ def main():
                  cam=dict(x=cam.x, y=cam.y, z=cam.z, fx=cam.fx, fy=cam.fy, rx=cam.rx, ry=cam.ry, tanT=cam.tan_t, f=f,
                           shift=cam.shift, R=pa.R_EFF, from_deg=cj.get('from_deg'), tilt_deg=cj.get('tilt_deg')),
                  origin=[float(area['center'][0]), float(area['center'][1])] if 'center' in area else None,
-                 depth=dict(step=step, nx=int(q.shape[1]), ny=int(q.shape[0]), unit=DEPTH_UNIT, data=b64(q)),
+                 depth=dict(step=step, nx=int(q.shape[1]), ny=int(q.shape[0]), unit=DEPTH_UNIT),
                  ground=dict(x0=float(xs[0]), y1=float(ys[0]), cell=cell, nx=int(g.shape[1]), ny=int(g.shape[0]),
-                             unit=GROUND_UNIT, data=b64(g)),
+                             unit=GROUND_UNIT),
                  sun=dict(az=sun_az, alt=sun_alt), source=source,
                  credit='Scene: ' + source + '. Map data © OpenStreetMap contributors (ODbL); relief and colours '
                         'contain modified Copernicus data; canopy height © Meta and World Resources Institute (CC BY 4.0).')
@@ -270,8 +275,16 @@ def main():
         u = W / 2 + f * (px * cam.rx + py * cam.ry) / dd
         v = H * (0.5 + cam.shift) + f * ((cam.z - (z - (px * px + py * py) / (2 * pa.R_EFF))) / dd - cam.tan_t)
         return (dd > 0) & (u > 0.02 * W) & (u < 0.98 * W) & (v > 0.02 * H) & (v < 0.98 * H)
-    scene['air'] = air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind[0], wind[1], shown)
+    scene['air'], ridge = air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind[0], wind[1], shown)
+    # the game's: the scene without the grids' data, the grids beside it
+    (gd / 'scene.json').write_text(json.dumps(scene, indent=1), encoding='utf-8')
+    for file, grid in (('depth.u16', q), ('ground.u16', g), ('ridge.u16', ridge)):
+        np.ascontiguousarray(grid).tofile(gd / file)
+    # the browser's: the grids' data in the scene
+    scene['depth']['data'], scene['ground']['data'], scene['air']['ridge']['data'] = b64(q), b64(g), b64(ridge)
     (out / 'scene.js').write_text('window.SCENE = ' + json.dumps(scene, separators=(',', ':')) + ';\n', encoding='utf-8')
+    print(f'  {gd}: scene.jpg, scene.json, depth.u16, ground.u16, ridge.u16 '
+          f'({sum(f.stat().st_size for f in gd.iterdir()) / 1e6:.1f} MB)')
     print(f'  {out}: scene.jpg {W} x {H}, scene.js {(out / "scene.js").stat().st_size / 1e6:.1f} MB (the depth '
           f'{q.shape[1]} x {q.shape[0]}, the ground {g.shape[1]} x {g.shape[0]} at {cell:g} m; the sun from '
           f'{scene["sun"]["az"]:.0f} degrees, {scene["sun"]["alt"]:.0f} high)')

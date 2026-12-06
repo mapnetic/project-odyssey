@@ -15,13 +15,21 @@
   a b { display: block; color: #fff; font-weight: normal; font-size: 16px; }
   a span { color: #9fb0b8; font-size: 13px; }
   a.old { opacity: 0.7; }
+  .note { margin: 0 0 18px; padding: 14px 18px; border-left: 3px solid #ffcf5a; background: rgba(255, 207, 90, 0.08); color: #c9d4d8; }
+  .note b { color: #fff; font-weight: normal; }
+  .note i { color: #9ad8ff; font-style: normal; }
 </style>
 </head>
 <body>
 <main>
   <h1>Project Odyssey</h1>
-  <a href="../flight/index.html"><b>Flight test: Piatra Craiului</b>
-    <span>A glider in a pre-rendered scene, at its real heights. Step 1: the scene (the relief alone, for now) and the glider in it.</span></a>
+  <p class="note"><b>The game now runs in Godot, in its own window.</b> To start it: in the folder where your odyssey.bat
+    is, open <i>project-odyssey</i> and double-click <i>start.bat</i> (the first time it downloads Godot, about 85 MB).
+    Better: copy the new <i>odyssey.bat</i> from <i>project-odyssey</i> over the one you start; from then on it updates
+    the game and opens it as before.</p>
+  <a class="old" href="../flight/index.html"><b>Flight test in the browser: Piatra Craiului (the first one)</b>
+    <span>The glider, its engine and fuel, take-off and landing, the thermals and the wind on the slopes. Kept as it was;
+      the game goes on in Godot.</span></a>
   <a class="old" href="v1.html"><b>The first prototype (set aside)</b>
     <span>The field team on the tiles round Arad, 1 Dec 2026.</span></a>
 </main>

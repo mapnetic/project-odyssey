@@ -1,0 +1,3 @@
+# Godot's own cache (made when the game or the editor first runs)
+.godot/
+*.translation

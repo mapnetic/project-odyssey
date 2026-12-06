@@ -1,0 +1,235 @@
+extends RefCounted
+## The motor glider and how it flies, in real metres in a scene (scene_data.gd).
+## The nose sets a speed; the glider goes to it trading height for speed and back (its energy is kept). In still air
+## it sinks by its polar, more in a turn, more with the airbrakes; the engine adds climb while there is fuel; the air's
+## own rise and fall (the scene's) is added. It takes off from the strip and lands on any ground flat enough.
+
+signal said(text: String, keep: bool)      # something to tell the player (keep: until the next thing is said)
+
+const SceneData := preload("res://scripts/scene_data.gd")
+
+const GRAV := 9.81
+const KMH := 3.6
+const POLAR_A := 1.543e-5           # the sink (m/s) in still air: A v^3 + n^2 B / v, n the turn's load
+const POLAR_B := 11.22              # (best glide 1:38 at 105 km/h, least sink 0.67 m/s at 80 km/h)
+const V_STALL := 18.0               # m/s: it stalls under 65 km/h,
+const V_NE := 61.0                  # never over 220,
+const V_LIFT := 21.5                # leaves the ground at 77
+const BRAKE_A := 6.5                # the airbrakes out: this many times the form drag (1:12 at 95 km/h)
+const ENG_CLIMB := 3.4              # m/s: the engine at full throttle, as a climb (about 2.7 net)
+const FUEL_L := 20.0                # litres in the tank
+const FUEL_FULL_MIN := 14.0         # minutes of full throttle they last
+const ENG_ACC := 2.3                # m/s2 on the ground: the engine's push,
+const ROLL_DRAG := 0.35             # the wheel's drag,
+const WHEEL_BRAKE := 2.8            # the brake,
+const ROUGH_DRAG := 0.7             # the rough ground off the strip
+const BANK_MAX := deg_to_rad(50.0)
+const BANK_RATE := deg_to_rad(45.0)
+const GEAR_M := 0.7                 # m: the glider above the ground when it stands on its wheel
+# a touchdown holds within these
+const LAND_SINK := 3.5              # m/s onto the ground
+const LAND_BANK := deg_to_rad(15.0)
+const LAND_V := 40.0                # m/s
+const LAND_SLOPE := 9.0             # degrees
+const ROLL_SLOPE := 14.0            # degrees: steeper than this it cannot roll
+
+enum {GROUND, AIR, CRASHED}
+
+var scene: SceneData
+var x := 0.0
+var y := 0.0
+var z := 0.0
+var hdg := 0.0                      # radians from the north, clockwise
+var bank := 0.0                     # radians, to the right
+var pitch := 0.0
+var v := 0.0                        # m/s along its path
+var vz := 0.0                       # m/s up
+var vset := 29.0                    # the speed the nose is set to
+var throttle := 0.0
+var fuel := FUEL_L
+var brake := false
+var state := GROUND
+var why := ""                       # why it crashed
+var air := Vector3.ZERO             # the air's rise where it is (scene.air_at)
+var time_air := 0.0                 # s in the air
+var top := 0.0                      # the highest it has been
+var dist := 0.0                     # m flown
+var flights := 0
+var _roll_key := 0                  # the arrow held, and whether the bank has stopped level under it
+var _roll_stop := false
+
+
+func _init(s: SceneData) -> void:
+	scene = s
+
+
+static func sink_at(speed: float, load := 1.0, brakes := false) -> float:
+	return POLAR_A * speed * speed * speed * (BRAKE_A if brakes else 1.0) + load * load * POLAR_B / speed
+
+
+func power() -> float:
+	return throttle if fuel > 0.0 else 0.0
+
+
+func agl() -> float:
+	return maxf(0.0, z - scene.ground_at(x, y) - GEAR_M)
+
+
+## Back to the strip's end, the tank full; or (in_air, or no strip) in the air before the wall, the engine off.
+func reset(in_air := false) -> void:
+	bank = 0.0; pitch = 0.0; vz = 0.0; throttle = 0.0; fuel = FUEL_L; brake = false; why = ""
+	time_air = 0.0; dist = 0.0; flights = 0; _roll_key = 0; _roll_stop = false
+	if not scene.strip.is_empty() and not in_air:
+		var h := deg_to_rad(scene.strip.heading)
+		var k: float = scene.strip.length / 2.0 - 60.0
+		x = scene.strip.x + k * sin(h)
+		y = scene.strip.y + k * cos(h)
+		hdg = fposmod(h + PI, TAU)
+		v = 0.0
+		state = GROUND
+		z = scene.ground_at(x, y) + GEAR_M
+		said.emit("On the strip. Hold W: the throttle up; it lifts off by itself at 77 km/h.", false)
+	else:
+		var g: Variant = scene.unproject(scene.W * 0.46, scene.H * 0.66)
+		if g == null:
+			g = Vector3(0, 0, 1000)
+		x = g.x; y = g.y; z = g.z + 700.0
+		hdg = deg_to_rad(scene.from_deg - 90.0)
+		v = 29.0; vset = 29.0
+		state = AIR
+		flights = 1
+		said.emit("In the air before the wall, the engine off. ← → bank it: it stays banked; the other arrow levels it.", false)
+	top = z
+	air = scene.air_at(x, y, z)
+
+
+func _crash(reason: String) -> void:
+	state = CRASHED
+	why = reason
+	v = 0.0; vz = 0.0; throttle = 0.0
+	said.emit("Crashed: %s. R: back to the strip." % reason, true)
+
+
+## A step of dt seconds. The controls: throttle (-1, 0, 1: down, up), turn (-1, 0, 1: the left, the right arrow),
+## nose (-1: up, slower; 1: down, faster), brake (the airbrakes; on the ground the wheel brake).
+func step(dt: float, c_throttle: int, c_turn: int, c_nose: int, c_brake: bool) -> void:
+	if state == CRASHED:
+		return
+	throttle = clampf(throttle + c_throttle * dt / 1.2, 0.0, 1.0)
+	var had := fuel > 0.0
+	var pw := power()
+	fuel = maxf(0.0, fuel - pw * FUEL_L / (FUEL_FULL_MIN * 60.0) * dt)
+	if had and fuel <= 0.0:
+		said.emit("The tank is empty: from here on it is a glider.", false)
+	brake = c_brake
+	if state == GROUND:
+		_roll(dt, pw, c_turn)
+	else:
+		_fly(dt, pw, c_turn, c_nose)
+
+
+# rolling: the engine's push against the wheel's drag, the brake, the slope under it; steered with the rudder
+func _roll(dt: float, pw: float, c_turn: int) -> void:
+	var sl := scene.slope_at(x, y)
+	var up := sl.x * sin(hdg) + sl.y * cos(hdg)
+	var strip := scene.on_strip(x, y, 5.0)
+	var a := pw * ENG_ACC - GRAV * up - 0.0009 * v * v
+	if v > 0.05 or a > ROLL_DRAG:
+		a -= ROLL_DRAG + (WHEEL_BRAKE if brake else 0.0) + (0.0 if strip else ROUGH_DRAG)
+	else:
+		a = 0.0
+	var was := v
+	v = maxf(0.0, v + a * dt)
+	hdg = fposmod(hdg + c_turn * deg_to_rad(16.0) * clampf(v / 6.0, 0.0, 1.0) * dt, TAU)
+	x += sin(hdg) * v * dt
+	y += cos(hdg) * v * dt
+	z = scene.ground_at(x, y) + GEAR_M
+	vz = 0.0; bank = 0.0; pitch = atan(up)
+	air = scene.air_at(x, y, z)
+	if sl.z > ROLL_SLOPE and v > 8.0:
+		_crash("the ground is too steep to roll on")
+		return
+	if was > 0.5 and v <= 0.5 and pw < 0.05 and flights > 0:
+		var where := "Landed on the strip"
+		if not strip:
+			var d := 0.0 if scene.strip.is_empty() else Vector2(x - scene.strip.x, y - scene.strip.y).length()
+			where = "Landed out, %.1f km from the strip" % (d / 1000.0)
+		said.emit("%s: %s in the air, the highest %d m, %.1f km flown, %.1f L of fuel used." % [
+				where, fmt_time(time_air), roundi(top), dist / 1000.0, FUEL_L - fuel], true)
+	if v >= V_LIFT and pw > 0.3:        # it flies (and holds the speed it left the ground at: its best climb)
+		state = AIR
+		vset = v
+		flights += 1
+		said.emit("Airborne. ← → bank it: it stays banked and circles; the other arrow levels it. X cuts the engine.", false)
+
+
+func _fly(dt: float, pw: float, c_turn: int, c_nose: int) -> void:
+	# the bank stays where it is left (a circle is flown hands off); an arrow rolls it, and on the way across it
+	# stops level: let the arrow go and press again to roll on
+	if c_turn != 0:
+		if c_turn != _roll_key:
+			_roll_key = c_turn
+			_roll_stop = false
+		if not _roll_stop:
+			var was := bank
+			bank = clampf(bank + c_turn * BANK_RATE * dt, -BANK_MAX, BANK_MAX)
+			if was * c_turn < 0.0 and bank * c_turn >= 0.0:
+				bank = 0.0
+				_roll_stop = true
+	else:
+		_roll_key = 0
+		_roll_stop = false
+		if absf(bank) < deg_to_rad(4.0):
+			bank = 0.0
+	var n := 1.0 / cos(bank)
+	var vmin := V_STALL * sqrt(n) * 1.04
+	# the nose sets a speed; the glider goes to it, trading height for speed and back
+	vset = clampf(vset + c_nose * 9.0 * dt, V_STALL * 1.06, V_NE)
+	var acc := clampf((maxf(vset, vmin) - v) / 1.8, -3.5, 3.5)
+	air = scene.air_at(x, y, z)
+	var energy := -sink_at(v, n, brake) + pw * ENG_CLIMB + air.x + air.y + air.z   # m/s of height, were the speed held
+	vz = energy - v * acc / GRAV
+	v += acc * dt
+	hdg = fposmod(hdg + GRAV * tan(bank) / v * dt, TAU)
+	var vh := sqrt(maxf(v * v - vz * vz, 0.25 * v * v))
+	x += sin(hdg) * vh * dt
+	y += cos(hdg) * vh * dt
+	z += vz * dt
+	pitch += (atan2(vz, vh) + 0.09 * clampf((30.0 - v) / 12.0, -0.5, 1.0) - pitch) * minf(1.0, 4.0 * dt)
+	time_air += dt
+	dist += vh * dt
+	top = maxf(top, z)
+	var g := scene.ground_at(x, y)
+	if z > g + GEAR_M:
+		return
+	# it meets the ground: a landing when gentle, level, slow and on ground flat enough
+	var sl := scene.slope_at(x, y)
+	var onto := -(vz - (sl.x * sin(hdg) + sl.y * cos(hdg)) * vh)
+	z = g + GEAR_M
+	if onto > LAND_SINK:
+		_crash("it met the ground at %d m/s" % roundi(onto))
+	elif absf(bank) > LAND_BANK:
+		_crash("a wing touched the ground first")
+	elif v > LAND_V:
+		_crash("too fast to land (%d km/h)" % roundi(v * KMH))
+	elif sl.z > LAND_SLOPE:
+		_crash("the slope is too steep to land on (%d degrees)" % roundi(sl.z))
+	else:
+		state = GROUND
+		vz = 0.0; bank = 0.0; v = vh
+		said.emit("Touchdown at %d km/h%s. Space: the wheel brake." % [
+				roundi(v * KMH), ", on the strip" if scene.on_strip(x, y, 5.0) else ""], false)
+
+
+## The glider's forward, right and up in the world (east, north, up).
+func axes() -> Array[Vector3]:
+	var fw := Vector3(sin(hdg) * cos(pitch), cos(hdg) * cos(pitch), sin(pitch))
+	var r0 := Vector3(cos(hdg), -sin(hdg), 0.0)
+	var u0 := r0.cross(fw)
+	return [fw, r0 * cos(bank) - u0 * sin(bank), u0 * cos(bank) + r0 * sin(bank)]
+
+
+static func fmt_time(t: float) -> String:
+	var m := int(t / 60.0)
+	var s := int(fmod(t, 60.0))
+	return ("%d min %02d s" % [m, s]) if m > 0 else ("%d s" % s)

@@ -18,6 +18,8 @@ repository, set aside (`game/v1.html`), and nothing more is built on it. What ho
   86 commits ahead of `main`), not `main`: check which branch moved last before every render.
 - **Flying will be part of the game.** The first thing built after the line is a test of that: a small 2.5D glider
   simulator (section "The flight test").
+- **The game runs in Godot** (6 Dec, section "The game in Godot"): the flight test was built in the browser first
+  (its three steps), then moved; the browser version stays as the reference and is not developed further.
 
 ## The flight test (6 Dec 2026)
 
@@ -94,6 +96,47 @@ How (`flight/`, `tools/export_flight.py`):
 - **The instruments stand beside the picture** (a panel on the left, not over it: over it they hid the strip): speed
   and the speed set, climb, altitude, height above the ground, glide, heading, throttle, fuel and the minutes it
   lasts, the glider's state.
+
+## The game in Godot (6 Dec 2026)
+
+Adrian, after the flight test's three steps: "yes, let's move to it... so far so good". The game is now a Godot
+project (`godot/`); its first content is the flight test, moved as it is.
+
+- **Godot 4.7.2** (the latest stable on 6 Dec), the **GL Compatibility** renderer (an old laptop's graphics run
+  it), GDScript.
+- **It starts with a double click and no editor.** `odyssey.bat` updates the repository as before and then calls the
+  game's own `start.bat`, which downloads Godot once (the Windows build from Godot's GitHub releases, about 85 MB,
+  into `godot-engine` beside the repository's folder; the version is pinned in `start.bat`) and runs
+  `godot --path godot`. For that the project needs nothing made by the editor: no `class_name` (the scripts are
+  preloaded), no imported files (the scene's picture and grids are read as plain files; `.gdignore` in
+  `godot/data/`), everything on the screen made in code from one scene with one script. Tried here: it runs from a
+  fresh copy and writes nothing into the project's folder.
+- **The scene's format** for Godot (`godot/data/<name>/`): `scene.jpg`; `scene.json` (the camera, the sun, the
+  strip, the thermals, the wind, the grids' sizes); `depth.u16`, `ground.u16`, `ridge.u16` (raw 16 bit grids: the
+  distance along each picture ray, the ground's heights, the wind's rise on the slopes). `tools/export_flight.py`
+  writes both this and the browser's `scene.js` from the same numbers.
+- **What moved:** the camera's sums, the flight model, the air, the strip, take-off, landing, crashes, the
+  instruments' panel, the thermals' columns, the wind's arrow, the follow view, the clock. The same numbers as in
+  the browser (checked by a trial, below).
+- **The first shader:** the glider behind a crest goes faint pixel by pixel on the graphics card (a shader that
+  reads the picture's distances: `shaders/behind.gdshader`); the browser read the drawn pixels back and rewrote
+  them, every frame.
+- **Not moved yet:** the two colour maps (the wind on the slopes in orange and blue, the heights) and the ground's
+  height under the pointer: they come back as shaders.
+- **Screens:** the window opens maximized; on a screen with scaled text (125%, 150%) everything is drawn that much
+  larger (from the screen's dots per inch; `-- --ui <factor>` sets it by hand); the panel scrolls when the window
+  is short. Tried here at 1600 x 900, 1920 x 1080 at 150% and 1366 x 720 at 125%.
+- **Trials** (`tools/trials/`, run by the game itself with `-- --trial <file>`): `flight.gd` flies the model with
+  no window and checks 29 numbers against their ranges (lift-off after 13.1 s and 139 m, climb 2.68 m/s, glide
+  1:38, the turn's sink 1.33 m/s, the airbrakes 1:11.8, the tank 14.0 min, a thermal's core 2.96 m/s, circling in
+  it +1.5 m/s, the wind on the wall +2.9 and -2.3 m/s, a landing on the strip, two crashes): all as in the browser.
+  `look.gd` saves pictures of six moments (the strip, the whole scene, the climb, circling in a thermal, the glider
+  behind the mountain, half over the crest).
+- **Not tried here (it cannot be):** `start.bat` on Windows and the screen scaling on a real laptop: Adrian's first
+  start is that trial.
+- **Next in Godot** (when it runs on his laptop): the two maps as shaders and the pointer's height; then what Godot
+  was chosen for: sound (wind, the vario's beep, the engine), haze and cloud shadows, more scenes joined along the
+  way, saves, a gamepad.
 
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
@@ -376,5 +419,13 @@ communication windows (the station sees an area only while it passes over); the 
   strip (975 m, 2.6 L used), the engine off, 842 m gained in 10 minutes of circling on no fuel; a run along the
   wall on the wind (+2.2 m/s at 200 m over the slope); all of step 2's trials again; no errors. Not yet tried by
   Adrian.
-- Next: Adrian flies it; then Godot is asked again (the test's three steps are whole).
+- Adrian, asked again about Godot now that the test's three steps are whole: "yes, let's move to it... so far so
+  good".
+- **The game moved to Godot** (section "The game in Godot"): `godot/` (the project), `start.bat` (gets Godot and
+  starts the game), `odyssey.bat` (calls it), `tools/trials/` (the model's numbers checked, pictures saved),
+  `tools/export_flight.py` (writes the scene for Godot too). Run here under a virtual screen: the numbers equal the
+  browser's, the pictures looked at (the panel, the banner, the thermals, the glider faint behind the crest), three
+  window sizes. The start page in the browser (`game/index.html`), which the old `odyssey.bat` still opens, says
+  where the game went and how to start it.
+- Next: Adrian starts it on the laptop (the Windows launcher and the screen scaling could not be tried here).
 

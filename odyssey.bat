@@ -2,8 +2,9 @@
 chcp 65001 >nul
 title Project Odyssey
 rem Project Odyssey in its own folder: put this file in a new, empty folder (e.g. Documents\odyssey) and double-click
-rem it. The first time it gets the game from GitHub; every time it updates it to the latest version and opens it in
-rem the browser. It follows the main branch; to try another version, start it with that version's name, e.g.
+rem it. The first time it gets the game from GitHub; every time it updates it to the latest version and starts it
+rem (the game's own start.bat, which gets Godot the first time and opens the game in its window). It follows the main
+rem branch; to try another version, start it with that version's name, e.g.
 rem   odyssey.bat prototype   (the next normal start goes back to main).
 cd /d "%~dp0"
 set "CODE=%~dp0project-odyssey"
@@ -37,11 +38,16 @@ echo  The version %BRANCH% could not be set up (see above): the game opens as it
 goto start
 
 :start
-if not exist "%CODE%\game\index.html" goto nogame
 git -C "%CODE%" log -1 --format="  Version %%h of %%cd" --date=format:"%%d %%b %%Y, %%H:%%M"
+if exist "%CODE%\start.bat" goto game
+if not exist "%CODE%\game\index.html" goto nogame
 echo  Opening the game in the browser...
 start "" "%CODE%\game\index.html"
 timeout /t 3 >nul
+goto :eof
+
+:game
+call "%CODE%\start.bat"
 goto :eof
 
 :nogame

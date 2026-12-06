@@ -1,14 +1,58 @@
 # Project Odyssey
 
-A game in the browser, on real places drawn by the [painted-map](https://github.com/mapnetic/painted-map) engine.
-On 6 Dec 2026 a line was drawn under the first prototype and the game started again from zero (JOURNAL.md, "Where we
-are"): the world as it is today, only painted-map's own renders, and flying as a part of it.
+A game on real places drawn by the [painted-map](https://github.com/mapnetic/painted-map) engine. On 6 Dec 2026 a
+line was drawn under the first prototype and the game started again from zero (JOURNAL.md, "Where we are"): the
+world as it is today, only painted-map's own renders, and flying as a part of it. Since the same day **the game
+runs in Godot** (`godot/`), in its own window; the browser version of the flight test (`flight/`) is kept as it
+was, as the reference.
+
+## Start it
+
+On Windows: put `odyssey.bat` in a new, empty folder (e.g. `Documents\odyssey`) and double-click it. The first time
+it downloads the game (it needs Git, as the poster studio does); every time after, it updates it to the latest
+version and starts it with the game's own `start.bat`. `start.bat` (it can also be double-clicked as it is)
+downloads Godot the first time (one file of about 85 MB into `godot-engine` beside the game's folder, nothing to
+install; the version is pinned in it: 4.7.2) and opens the game. No Godot editor is needed and nothing is imported:
+the game runs from a fresh clone.
+
+By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
+
+## The game in Godot (`godot/`)
+
+For now it is the flight test (below), moved as it is: the same scene, the same flight model and the same air,
+number for number.
+
+- `project.godot`, `main.tscn`: one scene with one script; everything else is made in code. GL Compatibility
+  renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
+- `scripts/scene_data.gd`: a scene read from `data/<name>/` (the picture, the distances, the ground's heights, the
+  air) and its camera: metres to the picture and back, the ground's height and slope, what hides what, the air.
+- `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
+  crashes).
+- `scripts/main.gd`: the drawing (the picture, the strip, the thermals, the shadow, the plumb line, the glider),
+  the view (zoom, pan, follow), the keys, the instruments' panel.
+- `shaders/behind.gdshader`: the glider goes faint, pixel by pixel, where the picture's ground is nearer than it.
+- `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16` (written by
+  `tools/export_flight.py`; read as plain files, `.gdignore` keeps Godot from importing them).
+- A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
+- Not moved yet: the two colour maps (the wind on the slopes, the heights) and the ground's height under the
+  pointer.
+
+**Trials** (`tools/trials/`; the game takes a script with `-- --trial <its full path>`):
+
+```
+godot --headless --path godot -- --trial "$PWD/tools/trials/flight.gd"
+godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look.gd" --out <folder>
+```
+
+`flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
+airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
+off. `look.gd` saves pictures of six moments (on a machine without a screen: under `xvfb-run`).
 
 ## The flight test (what is being built now)
 
 A small 2.5D glider simulator over Piatra Craiului: a pre-rendered scene in which the heights read correctly, a
-glider with an engine whose fuel runs down, thermals to stay up on, take-off and landing. Open it with `odyssey.bat`
-(below: the start page, then "Flight test"), or `flight/index.html` in a browser.
+glider with an engine whose fuel runs down, thermals to stay up on, take-off and landing. Built in the browser first
+(`flight/index.html`, steps 1 to 3 below), then moved to Godot.
 
 - **Step 1 (done):** the scene and the glider in it. The glider flies in real metres and is drawn by the camera that
   rendered the scene: it goes faint behind a crest, its shadow lies on the slope where the sun's ray from it lands, a
@@ -42,7 +86,8 @@ python tools/export_flight.py ../painted-map <project> <name> 3840 --relief --st
 
 `--relief`: the relief alone, drawn by the engine in seconds; without it, the project's diorama (its picture, its
 mist pass's distances, its mesh, its sun). `--strip x,y,heading,length`: the grass strip (metres from the area's
-centre, degrees, metres). `--wind from,speed`: the wind (degrees it blows from, m/s). It writes `flight/data/<name>/` (`scene.jpg`, `scene.js`).
+centre, degrees, metres). `--wind from,speed`: the wind (degrees it blows from, m/s). It writes the scene twice:
+`godot/data/<name>/` for the game and `flight/data/<name>/` (`scene.jpg`, `scene.js`) for the browser version.
 
 # The first prototype (1 Dec 2026, set aside)
 
@@ -51,10 +96,8 @@ field team on a grid of tiles round Arad, thirty years after the people left. No
 
 ## Play
 
-The easy way on Windows: put `odyssey.bat` in a new, empty folder (e.g. `Documents\odyssey`) and double-click it.
-The first time it downloads the game; every time after, it updates it to the latest version and opens it in the
-browser (it needs Git, as the poster studio does): a start page with the flight test and this prototype. Or open
-`game/v1.html` in a browser yourself (nothing to install, no server needed).
+Open `game/v1.html` in a browser (nothing to install, no server needed); `game/index.html` links to it and to the
+browser version of the flight test.
 
 **Chapter 1** (the map "Arad to the east"): the team of four has landed at the edge of Arad, thirty years after the
 people left. Stop LIND's bleeding (a medkit), stock up on food and water, then march east to the drop zone, where a
