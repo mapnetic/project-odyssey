@@ -12,20 +12,28 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
 
 - **Step 1 (done):** the scene and the glider in it. The glider flies in real metres and is drawn by the camera that
   rendered the scene: it goes faint behind a crest, its shadow lies on the slope where the sun's ray from it lands, a
-  plumb line shows the ground under it and its height above it. Arrows: turn, climb, descend (steered freely, no
-  flight model yet); Shift: faster; wheel: zoom; drag: pan; F: follow the glider; H: the heights' map (colours, a
-  line every 100 m); the ground's height under the pointer. The scene is the relief alone for now (seconds to make).
-- **Step 2:** the flight model, the engine and its fuel, take-off and landing on a grass strip.
+  plumb line shows the ground under it and its height above it. Wheel: zoom; drag: pan; F: follow the glider; H: the
+  heights' map (colours, a line every 100 m); the ground's height under the pointer. The scene is the relief alone for
+  now (seconds to make).
+- **Step 2 (done):** the flight model, the engine and its fuel, take-off and landing. It starts on a grass strip on
+  Zărnești's plain. W, S: the throttle (X: the engine off); it lifts off by itself at 77 km/h. Up, down: the nose
+  (up: slower, down: faster; the glider trades height for speed and back); left, right: bank and turn (a turn costs
+  height); Space: the airbrakes (on the ground: the wheel brake). The glider: best glide 1:38 at 105 km/h, least
+  sink 0.67 m/s at 80 km/h; the engine climbs about 2.7 m/s and its 20 litres last 14 minutes at full throttle (one
+  climb to the ridge, not two). A landing holds when it is gentle, level, slow and on ground flat enough, on the
+  strip or on any field (and it can take off again from there); otherwise it is a crash. R: back to the strip; A: a
+  start in the air; 1x, 2x, 4x: the clock.
 - **Step 3:** the thermals and their map.
 
 A scene from painted-map (a project with the classic camera and the real heights):
 
 ```
-python tools/export_flight.py ../painted-map <project> <name> 3840 --relief
+python tools/export_flight.py ../painted-map <project> <name> 3840 --relief --strip 7000,2300,60,800
 ```
 
 `--relief`: the relief alone, drawn by the engine in seconds; without it, the project's diorama (its picture, its
-mist pass's distances, its mesh, its sun). It writes `flight/data/<name>/` (`scene.jpg`, `scene.js`).
+mist pass's distances, its mesh, its sun). `--strip x,y,heading,length`: the grass strip (metres from the area's
+centre, degrees, metres). It writes `flight/data/<name>/` (`scene.jpg`, `scene.js`).
 
 # The first prototype (1 Dec 2026, set aside)
 

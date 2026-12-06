@@ -44,10 +44,31 @@ How (`flight/`, `tools/export_flight.py`):
 - **The glider is drawn larger than life** (18 m of wing would be 2-4 pixels): at least 52 px of wing on the screen.
 - **Trade-offs:** the camera is fixed (the scene is a picture): no chase camera; flying across the picture reads
   better than towards the camera or away from it; the zoom ends at the render's pixels.
-- **Steps:** 1. the scene and the glider in it, steered freely (this one); 2. the flight model (speed against sink,
-  the turn's cost), the engine and its fuel, take-off and landing on a grass strip; 3. the thermals (from the relief,
-  the sun and the land cover: sunlit slopes, rock and fields warm the air, woods and water do not; the wind rising on
-  the wall) and their map as a tool.
+- **Steps:** 1. the scene and the glider in it, steered freely (done); 2. the flight model (speed against sink,
+  the turn's cost), the engine and its fuel, take-off and landing on a grass strip (done, below); 3. the thermals
+  (from the relief, the sun and the land cover: sunlit slopes, rock and fields warm the air, woods and water do not;
+  the wind rising on the wall) and their map as a tool.
+- **The flight model (step 2):** the player sets a speed with the nose (up: slower, down: faster) and the glider goes
+  to it trading height for speed and back (its energy is kept: a pull-up climbs, a dive sinks); the sink in still air
+  is the polar's, `A v^3 + n^2 B / v` (A = 1.543e-5, B = 11.22, n the turn's load): best glide 1:38 at 105 km/h,
+  least sink 0.67 m/s at 80 km/h, 1.3 m/s in a 50 degree turn (a circle of 49 m radius in 13 s); the airbrakes
+  multiply the form drag by 6.5 (1:12 at 95 km/h). It flies no slower than 4% over the stall (65 km/h, more in a
+  turn): no stall or spin is modelled. The air's own rise and fall is one function (`airAt`, zero for now): step 3
+  fills it.
+- **The engine and the fuel:** full throttle is worth 3.4 m/s of climb (2.7 net at 80 km/h); 20 litres, 14 minutes at
+  full throttle: about 2300 m of climb in all, when the strip is at 693 m and the ridge at 2238 m. One climb to the
+  ridge takes two thirds of the tank: after it the height must come from the air (step 3).
+- **The strip, take-off, landing:** a grass strip 800 x 30 m on Zărnești's plain (x 7000, y 2300 from the area's
+  centre, heading 60/240, 693 m; found as the flattest 800 m of meadow or farmland away from houses, inside the
+  picture; it is not a real airfield). The glider starts on its north-east end; it lifts off by itself at 77 km/h
+  with the throttle over 30% (13 s and 140 m at full throttle; 22 s and 240 m from a field's rougher ground). A
+  touchdown holds when it meets the ground at 3.5 m/s or less, banked under 15 degrees, under 144 km/h, on a slope
+  under 9 degrees: on the strip or on any ground (a landing out; it can take off again from there). Otherwise it is
+  a crash, and R puts it back on the strip. Landing up a slope with the airbrakes out needs the nose pulled up at
+  the end. When it stops the flight is summed up (time in the air, the highest, the distance, the fuel).
+- **The instruments stand beside the picture** (a panel on the left, not over it: over it they hid the strip): speed
+  and the speed set, climb, altitude, height above the ground, glide, heading, throttle, fuel and the minutes it
+  lasts, the glider's state.
 
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
@@ -89,6 +110,7 @@ and so on.
 | 6 Dec 2026 | The world is not shown decayed: only painted-map's own renders of today's land, the realism at its most. |
 | 6 Dec 2026 | The latest painted-map is its newest working branch (`orbit` on 6 Dec), not `main`; renders are made from it. |
 | 6 Dec 2026 | Flying will be part of the game; first a test: a 2.5D glider simulator over Piatra Craiului (engine, fuel, thermals, take-off, landing). |
+| 6 Dec 2026 | The game: Romania crossed from one end to the other, by ways as creative as can be. Flying is made first and made well; ground vehicles and boats may follow. |
 
 ## The engine's side: decay over time
 
@@ -305,6 +327,20 @@ communication windows (the station sees an area only while it passes over); the 
   Piatra Craiului from the relief alone; tried in a headless browser (the glider half faint exactly at the wall's
   edge when just behind it, its shadow on the rock, the heights' map, no errors). `odyssey.bat` now opens a start
   page (`game/index.html`): the flight test first, the first prototype (`game/v1.html`) under it.
-- Next, when Adrian has looked at step 1: the flight model, the engine and the fuel, take-off and landing (a grass
-  strip on Zărnești's plain, at the picture's left); then the thermals and their map.
+- Adrian on where flying leads: "it will not be a flight simulator as such: it goes into our odyssey. I want this
+  flying feature done very well; afterwards we may add ground vehicles or boats. The idea is that Romania must be
+  crossed from one end to the other, and we want the ways of doing it as creative as can be." Other ways of
+  travelling are ideas only for now; flying first.
+- **The flight test, step 2** (section "The flight test"): the flight model, the engine and its fuel, the grass
+  strip, take-off, landing, landing out, crashes. Tried in a headless browser with the model run directly and with
+  real keys: lift-off after 13 s and 139 m, 2.7 m/s of climb, glide 1:38 at 105 km/h, the tank empty after 14 min,
+  a landing on the strip from an approach with the airbrakes, a landing on a field and off again from it, the three
+  crashes (a dive, the wall, a wing down), no errors. Not yet tried by Adrian.
+- Adrian asked when Godot comes in ("do we start now?"). The answer given: not now; right after the flight test is
+  whole (steps 2 and 3), when the test becomes the game. In the browser each step reaches him with one double click
+  and is tried here first; the scene's format and the flight model move to Godot almost unchanged (only the drawing
+  and the panel are written again). The signs that it is time: sound, shaders (hiding behind a crest per pixel,
+  cloud shadows, haze, water), many scenes joined along the way, saves, a gamepad, a packaged game. Not decided by
+  him yet.
+- Next: step 3, the thermals and their map; then Godot is asked again.
 
