@@ -877,7 +877,7 @@ function frame(now) {
 }
 
 // --- the start -------------------------------------------------------------------------------------------------
-$('credit').textContent = MAP.credit + ' · Orbital photos: painted-map diorama, ' + MAP.years + ' years after.';
+$('credit').textContent = MAP.credit + ' · Orbital photos: painted-map diorama' + (MAP.years ? ', ' + MAP.years + ' years after.' : ', the land as it is today.');
 resize();
 const away = load();
 if (QS.get('speed')) G.speed = +QS.get('speed');
@@ -904,7 +904,7 @@ if (G.started) {                               // an expedition under way: its r
   setup();
   const km = G.drop ? G.dropKm.toFixed(0) : 0;
   overlay('Project Odyssey',
-    `<p>Thirty years after the people left. You are the coordinator, in orbit. Your field team of four has just landed${G.drop ? ' at the edge of Arad' : ''}.</p>
+    `<p>${MAP.years ? MAP.years + ' years after the people left. ' : ''}You are the coordinator, in orbit. Your field team of four has just landed${G.drop ? ' at the edge of Arad' : ''}.</p>
      <p>You do not move them: they walk on their own, in real time. You read their beacons and their radio, and you guide them with the station's tools: the <b>orbital photos</b> (sector by sector, as they go), the <b>old map</b> from before the fall, <b>field photographs</b>.</p>
      <p>${G.drop ? `<b>Chapter 1.</b> LIND was hurt on landing. Stop the bleeding, stock up on food and water, then march <b>${km} km east</b> to the drop zone, where a supply pod with a vehicle will come down. Expedition KEPLER came this way before you: its trail, caches and signs are still there.` : 'LIND was hurt on landing: find medical supplies.'}</p>
      <p class="dim">Click the map: move there. Click a place or a cache: search it, take it. Shift+click: queue it after the current order. The game goes on while you are away.</p>`,
