@@ -5,9 +5,14 @@ extends Control
 ## the engine's colours, lit by the sun in the picture, the cast shadows in it). So the seat's view and the big
 ## picture show one land.
 ## Over it: heading, speed, height, climb.
-## The window is handled as a desktop's windows are: dragged by its title bar (or anywhere in it), resized by its
-## edges and corners, filled over the picture and back by a double click on the title or its square button,
-## closed by its cross. Where it was left is remembered for the next start.
+## The eye looks round from the seat: the view dragged turns it (all the way round; up, and down to straight under
+## the glider), as a picture dragged by the hand; a double click in it looks ahead again. While it looks away the
+## heading is the view's, and the nose's mark stands where the glider points.
+## L: the world as the probe's sensors see it (a LiDAR, lidar.gd): the ground's points coloured by their height,
+## the trees as clouds of points, the buildings as their edges, on the dark; no sun, no shadows.
+## The window is handled as a desktop's windows are: dragged by its title bar, resized by its edges and corners,
+## filled over the picture and back by a double click on the title or its square button, closed by its cross.
+## Where it was left is remembered for the next start.
 ## It keeps the game fluid on a weak graphics card (a laptop's own): when its frames come too slowly, it is drawn
 ## a step plainer (its edges smoothed less, then at fewer pixels, stretched over the window), and finer again when
 ## there is room.
@@ -16,6 +21,7 @@ signal closed                       # its cross was clicked
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
+const Lidar := preload("res://scripts/lidar.gd")
 
 const WIDE := 480.0                 # px: the window's width at first (at most 0.6 of the picture's), 16:10
 const TITLE := 22.0                 # px: its title bar
@@ -47,6 +53,7 @@ const DOWN := Color(1.0, 0.62, 0.48)
 const FRAME := Color(0.63, 0.78, 0.86, 0.45)
 const BAR := Color(0.055, 0.078, 0.094)
 const DIM := Color(0.62, 0.69, 0.72)
+const LOOK := Color(0.55, 0.85, 1.0)  # the marks of the glider's own way, while the eye looks away
 const QUALITY := [                  # the view's steps, finest first: its edges smoothed (MSAA), the share of the
 	[Viewport.MSAA_4X, 1.0],        # window's pixels it is drawn at (stretched over the rest)
 	[Viewport.MSAA_2X, 1.0],
@@ -58,6 +65,11 @@ const QUALITY := [                  # the view's steps, finest first: its edges 
 const SLOW := 1.0 / 45.0            # s a frame: slower than this over a second, a step plainer
 const FAST := 1.0 / 56.0            # s a frame: faster than this for RISE seconds, a step finer again
 const RISE := 5.0
+const LOOK_UP := 60.0               # degrees: the eye looks up at most this far, and down to straight under it
+const LOOK_DOWN := -89.0
+const LOOK_BACK := 6.0              # 1/s: how fast it turns ahead again after a double click
+const PULSE_EVERY := 5.0            # s: the LiDAR's sweep runs out from the eye this often
+const PULSE_SPEED := 3000.0         # m/s
 
 var scene: SceneData
 var glider: Glider
@@ -70,6 +82,11 @@ var remember := true                # its place kept between starts (off for tri
 var adaptive := true                # its steps follow the frame rate (off for trials: their frames are not timed)
 var quality := 0                    # the step of QUALITY it is drawn at
 var full := false                   # filling the picture
+var look_yaw := 0.0                 # radians: the eye turned right of the nose (to the left: below 0)
+var look_pitch := 0.0               # radians: and up from it (down: below 0)
+var lidar: Lidar                    # the LiDAR view (L)
+var lidar_on := false
+var _lidar_set := false             # its ground told the surface's heights
 var _view: TextureRect
 var _overlay: Control
 var _frame: Control
@@ -88,6 +105,14 @@ var _slow_at: Array[float] = []     # per step: the window's pixels it was too s
 var _timed := 0.0                   # the frames of the second being timed
 var _frames := 0
 var _fast_for := 0.0                # s: how long its frames have come fast
+var _looking := false               # the view being dragged: the eye turns
+var _look_back := false             # turning ahead again
+var _env: Environment
+var _ground: Array[MeshInstance3D] = []   # the surface's pieces, and the land's picture on each
+var _painted: Array[Material] = []
+var _beyond: MeshInstance3D
+var _strip: MeshInstance3D
+var _strip_lines: MeshInstance3D    # the strip's outline, in the LiDAR view
 
 
 func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
@@ -127,6 +152,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	env.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = env
+	_env = env
 	sub.add_child(world)
 	camera = Camera3D.new()
 	camera.fov = FOV
@@ -141,14 +167,21 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	painted.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_read_heights()
 	_add_ground(land, painted)
+	lidar = Lidar.new()
+	sub.add_child(lidar)
+	lidar.setup(scene.dir, _h, _nx, _ny, scene.g_x0, scene.g_y1, _step)
 	var plain := StandardMaterial3D.new()       # one colour per corner, no light
 	plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	plain.vertex_color_use_as_albedo = true
 	plain.vertex_color_is_srgb = true
 	plain.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add_mesh(_beyond_mesh(), plain)
+	_beyond = _add_mesh(_beyond_mesh(), plain)
 	if not scene.strip.is_empty():
-		_add_mesh(_strip_mesh(), plain)
+		_strip = _add_mesh(_strip_mesh(), plain)
+		var bright: StandardMaterial3D = plain.duplicate()
+		bright.disable_fog = true
+		_strip_lines = _add_mesh(_strip_outline(), bright)
+		_strip_lines.visible = false
 	var lines: StandardMaterial3D = plain.duplicate()   # a thermal: a column of hoops, their colour kept however far
 	lines.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lines.disable_fog = true
@@ -211,6 +244,7 @@ func _pixels() -> float:                # the view's pixels on the screen
 func _draw_at_quality() -> void:
 	sub.msaa_3d = QUALITY[quality][0]
 	sub.size = Vector2i(((size - Vector2(0, TITLE)) * _ui * QUALITY[quality][1]).round()).max(Vector2i(2, 2))
+	lidar.set_resolution(sub.size.y)
 	_timed = 0.0                        # (a change makes a slow frame or two: the timing starts again)
 	_frames = 0
 	_fast_for = 0.0
@@ -315,17 +349,34 @@ func _gui_input(e: InputEvent) -> void:
 			if _grab != 0:
 				_grab = 0
 				_remember()
+			_looking = false
+			mouse_default_cursor_shape = Control.CURSOR_ARROW
 		elif _button_at(e.position) == "close":
 			closed.emit()
 		elif _button_at(e.position) == "full" or (e.double_click and e.position.y <= TITLE):
 			set_full(not full)
-		elif not full:
-			var edges := _edges_at(e.position)
-			_grab = edges if edges != 0 else MOVE
+		elif _edges_at(e.position) != 0:
+			_grab = _edges_at(e.position)
 			_grab_from = e.global_position
 			_grab_rect = Rect2(position, size)
+		elif e.position.y <= TITLE:
+			if not full:
+				_grab = MOVE
+				_grab_from = e.global_position
+				_grab_rect = Rect2(position, size)
+		elif e.double_click:                # in the view: ahead again
+			_looking = false
+			_look_back = true
+		else:                               # in the view: the eye turns as it is dragged
+			_looking = true
+			_look_back = false
+			mouse_default_cursor_shape = Control.CURSOR_DRAG
 		accept_event()
 	elif e is InputEventMouseMotion:
+		if _looking:
+			look_by(e.relative)
+			accept_event()
+			return
 		if _grab == 0:
 			var edges := _edges_at(e.position)
 			var shape := Control.CURSOR_ARROW
@@ -365,7 +416,8 @@ func _gui_input(e: InputEvent) -> void:
 func _draw_frame() -> void:             # the title bar with its two buttons, the line round the window
 	var w := size.x
 	_frame.draw_rect(Rect2(0, 0, w, TITLE), BAR)
-	_frame.draw_string(font, Vector2(9, 15.5), "Cockpit view", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
+	_frame.draw_string(font, Vector2(9, 15.5), "Cockpit view  ·  LiDAR" if lidar_on else "Cockpit view",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
 	var c := Vector2(w - 16.0, TITLE / 2.0)                 # the cross: close
 	_frame.draw_line(c + Vector2(-4, -4), c + Vector2(4, 4), DIM, 1.5, true)
 	_frame.draw_line(c + Vector2(-4, 4), c + Vector2(4, -4), DIM, 1.5, true)
@@ -388,14 +440,66 @@ func show_view(on: bool) -> void:
 	_frames = 0
 
 
-## The eye brought to where the glider is and turned as it is turned.
+## The eye turned by a drag of so many pixels (the window's own, as its size): as if the picture were dragged by the
+## hand, the place under the pointer staying under it (to the right: the eye turns left; down: it looks up).
+func look_by(drag: Vector2) -> void:
+	var per := deg_to_rad(FOV) / maxf(size.y - TITLE, 1.0)   # radians a pixel
+	look_yaw = wrapf(look_yaw - drag.x * per, -PI, PI)
+	look_pitch = clampf(look_pitch + drag.y * per, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+	_look_back = false
+
+
+## The LiDAR view on or off: the ground's points instead of the land's picture, the trees and buildings, the dark.
+## False when the scene has no LiDAR data (tools/export_lidar.py).
+func set_lidar(on: bool) -> bool:
+	if not ready_to_show or (on and not lidar.load_data()):
+		return false
+	if on and not _lidar_set:
+		_lidar_set = true
+		var low := INF
+		var high := -INF
+		for z in _h:
+			low = minf(low, z)
+			high = maxf(high, z)
+		lidar.set_ground(scene.g_x0, scene.g_y1, scene.g_cell, low, high)
+		lidar.set_resolution(sub.size.y)
+	lidar_on = on
+	for k in _ground.size():
+		_ground[k].material_override = lidar.ground_material if on else _painted[k]
+	_beyond.visible = not on            # (beyond the scanned land: nothing)
+	if _strip != null:
+		_strip.visible = not on
+		_strip_lines.visible = on
+	lidar.visible = on
+	_env.background_mode = Environment.BG_COLOR if on else Environment.BG_SKY
+	_env.background_color = Lidar.SKY
+	_env.fog_enabled = not on
+	_frame.queue_redraw()
+	return true
+
+
+## The eye brought to where the glider is and turned as it is turned, then as it looks round.
 func refresh(show_thermals: bool) -> void:
 	if not visible or not ready_to_show:
 		return
+	if _look_back:
+		var k := 1.0 - exp(-LOOK_BACK * get_process_delta_time())
+		look_yaw = lerpf(look_yaw, 0.0, k)
+		look_pitch = lerpf(look_pitch, 0.0, k)
+		if absf(look_yaw) < 0.002 and absf(look_pitch) < 0.002:
+			look_yaw = 0.0
+			look_pitch = 0.0
+			_look_back = false
 	var ax := glider.axes()
 	var eye := Vector3(glider.x, glider.y, maxf(glider.z + 1.0, _surface_height(glider.x, glider.y) + EYE))
-	camera.transform = Transform3D(Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0])), _g(eye))
+	var seat := Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0]))
+	camera.transform = Transform3D(seat * Basis(Vector3.UP, -look_yaw) * Basis(Vector3.RIGHT, look_pitch), _g(eye))
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, NEAR)
+	if lidar_on:
+		lidar.update(eye)
+		var m := lidar.ground_material
+		m.set_shader_parameter("pulse_at", fmod(Time.get_ticks_msec() / 1000.0, PULSE_EVERY) * PULSE_SPEED)
+		m.set_shader_parameter("rings", 1.0 - smoothstep(20.0, 90.0, eye.z - _surface_height(eye.x, eye.y)))
 	for k in thermals_3d.size():
 		var t := scene.thermals[k]
 		thermals_3d[k].visible = (show_thermals
@@ -496,7 +600,8 @@ func _add_ground(textures: Array, painted: StandardMaterial3D) -> void:
 				continue
 			var material: StandardMaterial3D = painted.duplicate()
 			material.albedo_texture = textures[r][c]
-			_add_mesh(_ground_piece(rows[r], rows[r + 1], cols[c], cols[c + 1], land.pieces[r][c]), material)
+			_ground.append(_add_mesh(_ground_piece(rows[r], rows[r + 1], cols[c], cols[c + 1], land.pieces[r][c]), material))
+			_painted.append(material)
 
 
 ## The surface's squares from row ia to ib and column ja to jb (the last ones not in it), under one piece of the land.
@@ -614,6 +719,33 @@ func _strip_mesh() -> ArrayMesh:        # the airstrip laid on the surface, piec
 	return _coloured(verts, cols)
 
 
+func _strip_outline() -> ArrayMesh:     # the strip's edges, its ends and its middle line, laid on the surface
+	var s := scene.strip
+	var h := deg_to_rad(s.heading)
+	var length: float = s.length
+	var along := Vector2(sin(h), cos(h))
+	var across: Vector2 = Vector2(along.y, -along.x) * (float(s.width) / 2.0)
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var pieces := maxi(1, int(length / 40.0))
+	var on := func(p: Vector2) -> Vector3: return _g(Vector3(p.x, p.y, _surface_height(p.x, p.y) + STRIP_UP + 0.3))
+	for side: float in [-1.0, 0.0, 1.0]:
+		for e in pieces:
+			if side == 0.0 and e % 2 == 1:
+				continue                    # the middle line in dashes
+			var a: Vector2 = Vector2(s.x, s.y) + along * (length * (float(e) / pieces - 0.5)) + across * side
+			var b: Vector2 = a + along * (length / pieces)
+			verts.append(on.call(a))
+			verts.append(on.call(b))
+	for end: float in [-0.5, 0.5]:
+		var m: Vector2 = Vector2(s.x, s.y) + along * (length * end)
+		verts.append(on.call(m - across))
+		verts.append(on.call(m + across))
+	for v in verts:
+		cols.append(Color(0.92, 0.97, 1.0))
+	return _coloured(verts, cols, Mesh.PRIMITIVE_LINES)
+
+
 func _thermal_hoops(t: Dictionary) -> ArrayMesh:    # a thermal as a column of hoops, in lines
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -630,6 +762,25 @@ func _thermal_hoops(t: Dictionary) -> ArrayMesh:    # a thermal as a column of h
 
 
 # --- heading, speed, height, climb, over the view --------------------------------------------------------------
+
+## The view's heading, degrees from the north: where its middle looks (looking straight down, where its top is).
+func view_heading() -> float:
+	var f := -camera.basis.z
+	if Vector2(f.x, f.z).length() < 0.25:
+		f = camera.basis.y
+	return fposmod(rad_to_deg(atan2(f.x, -f.z)), 360.0)
+
+
+## Where the glider points, on the view (the overlay's pixels); null when that is not in the view.
+func nose_on_view() -> Variant:
+	if absf(look_yaw) < 0.001 and absf(look_pitch) < 0.001:
+		return _overlay.size / 2.0
+	var at := camera.position + _g(glider.axes()[0]) * 1000.0
+	if camera.is_position_behind(at):
+		return null
+	var p := camera.unproject_position(at) / Vector2(sub.size) * _overlay.size
+	return p if Rect2(Vector2.ZERO, _overlay.size).grow(-20.0).has_point(p) else null
+
 
 func _write(at: Vector2, text: String, px := 12, align := HORIZONTAL_ALIGNMENT_CENTER, col := INK) -> void:
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -651,8 +802,9 @@ func _draw_hud() -> void:
 	var w := _overlay.size.x
 	var h := _overlay.size.y
 	var g := glider
-	# the heading: a tape across the top, 60 degrees of it, the glider's own in the middle
-	var hdg := fposmod(rad_to_deg(g.hdg), 360.0)
+	var away := absf(look_yaw) > 0.01 or absf(look_pitch) > 0.01
+	# the heading: a tape across the top, 60 degrees of it, the view's own in the middle (the glider's: looking ahead)
+	var hdg := view_heading()
 	var per_deg := w * 0.7 / 60.0
 	var first := int(floorf((hdg - 30.0) / 5.0)) * 5
 	for d in range(first, first + 70, 5):
@@ -667,12 +819,33 @@ func _draw_hud() -> void:
 			_write(Vector2(x, 15), names.get(whole, "%03d" % whole), 11)
 	_line(Vector2(w / 2.0 - 5, 35), Vector2(w / 2.0, 29))
 	_line(Vector2(w / 2.0 + 5, 35), Vector2(w / 2.0, 29))
-	# the nose: where the glider points
-	var c := Vector2(w / 2.0, h / 2.0)
-	_line(c + Vector2(-26, 0), c + Vector2(-9, 0))
-	_line(c + Vector2(9, 0), c + Vector2(26, 0))
-	_line(c + Vector2(-9, 0), c + Vector2(0, 7))
-	_line(c + Vector2(9, 0), c + Vector2(0, 7))
+	if away:                            # the glider's own heading on the tape, when it is in the tape's 60 degrees
+		var off := wrapf(fposmod(rad_to_deg(g.hdg), 360.0) - hdg, -180.0, 180.0)
+		if absf(off) < 30.0:
+			var x := w / 2.0 + off * per_deg
+			_line(Vector2(x - 4, 29), Vector2(x, 35), LOOK)
+			_line(Vector2(x + 4, 29), Vector2(x, 35), LOOK)
+	# the nose: where the glider points (looking away, where that is in the view, when it is in it)
+	var nose: Variant = nose_on_view()
+	if nose != null:
+		var c: Vector2 = nose
+		var col := INK if not away else LOOK
+		_line(c + Vector2(-26, 0), c + Vector2(-9, 0), col)
+		_line(c + Vector2(9, 0), c + Vector2(26, 0), col)
+		_line(c + Vector2(-9, 0), c + Vector2(0, 7), col)
+		_line(c + Vector2(9, 0), c + Vector2(0, 7), col)
+	if away:                            # which way the eye looks, and how to look ahead again
+		var yaw := roundi(rad_to_deg(look_yaw))
+		var pitch := roundi(rad_to_deg(look_pitch))
+		var where := []
+		if yaw != 0:
+			where.append("%d° %s" % [absi(yaw), "right" if yaw > 0 else "left"])
+		if pitch != 0:
+			where.append("%d° %s" % [absi(pitch), "up" if pitch > 0 else "down"])
+		if where.is_empty():
+			where.append("nearly ahead")
+		_write(Vector2(w / 2.0, h - 26), "looking " + ", ".join(where), 12, HORIZONTAL_ALIGNMENT_CENTER, LOOK)
+		_write(Vector2(w / 2.0, h - 11), "double click: ahead", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
 	# speed on the left; height and climb on the right
 	_write(Vector2(12, h / 2.0 + 5), "%d" % roundi(g.v * Glider.KMH), 16, HORIZONTAL_ALIGNMENT_LEFT)
 	_write(Vector2(12, h / 2.0 + 19), "km/h", 10, HORIZONTAL_ALIGNMENT_LEFT)

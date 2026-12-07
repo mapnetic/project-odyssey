@@ -570,6 +570,45 @@ It saves the graphics card's work each frame (the frames), not memory: the textu
 by loading only the pieces near the probe (streaming), needed later for the developed places. Hiding what lies
 behind a mountain (occlusion culling) gains little from the air, where most is seen.
 
+**The LiDAR view and the look round, built as a trial** (Adrian: "a LiDAR view trial, and combine it with looking
+round from the cockpit, do both and tell me when they are ready").
+- **Looking round** (`cockpit.gd`): the view dragged turns the eye, as a picture dragged by the hand (the place under
+  the pointer stays under it): all the way round, up to 60 degrees, down to straight under the glider (to follow a
+  point on the ground). A double click in the view turns it ahead again, smoothly. The window now moves by its title
+  only (its edges still resize it). Looking away: the heading tape is the view's, the glider's heading a blue mark
+  on it, the nose's mark where the glider points (gone when that is out of the view), "looking 110° right, 12° down"
+  at the bottom. The eye turns with the glider (it is the probe's camera on its gimbal). Not done: a target lock.
+- **The LiDAR view** (L, or its box in the panel; `lidar.gd`, `shaders/lidar_*.gdshader`): on the dark, no sun, no
+  shadows, no textures.
+  - The ground: points on a grid laid on the ground, coloured by their height (low blue, teal, green, yellow, the
+    summits pale), brighter where the ground faces the eye. The grid's step doubles with the distance, so the
+    points stay about 5 px apart however far (no shimmer; nearer, they fade in between); near, they are larger.
+    Faint lines every 50 m of height. Where crowns cover the ground the points are the forest's green (from far
+    off the forests read). A faint fill under the points, so a ridge stands out against the sky.
+  - The trees: painted-map's own (2.65 million in the scene, the same as in the render), each a cloud of points on
+    its crown (22 near: a cone for a conifer, a dome for a broadleaf, a ball for a bush, two down the trunk), within
+    2 km; farther, fewer of them and fewer points each, dimmer.
+  - The buildings (55 000): their edges as lines (the footprint on the ground, the walls' top, the corners, the
+    ridge, the gables), within 2.6 km, dimmer far off.
+  - The strip as its outline; the thermals as before.
+  - Near the ground (under 90 m) the rings a scanning sensor draws round itself, one every 1.5 degrees under the
+    eye; they bend with a slope: the ground near the probe reads for landing.
+  - A pulse runs out from the eye every 5 s (the sweep). Beyond the scanned land: nothing (the known world).
+  - How it runs: the trees and buildings stay on the graphics card as textures (`tools/export_lidar.py`, 17 MB of
+    gzip files); the land is cut into 500 m chunks and only the near ones are drawn, each by a mesh shared by all
+    chunks of its size that holds nothing but a count of vertices: the shaders read each vertex's tree or building
+    from the textures. A chunk's trees are in a random order, so a far chunk draws its first ones only. Read the
+    first time L is pressed (0.2-0.4 s here). From 250-300 m over the forest and over Zarnesti: about 100 chunks,
+    13 000-25 000 trees, 6 000-8 000 buildings, 0.7-0.9 million vertices a frame. How fluid that is on his Intel UHD
+    is not known here (no graphics card on this machine): his to say; if slow, the trees' reach is the knob.
+- Tried: `tools/trials/lidar.gd` (15 checks, pictures on the strip, looking round, looking down, in the air, over a
+  forest, over Zarnesti) and `window.gd` (dragged by its view the window stays, the eye turns); all trials pass.
+- Seen in the trial pictures and changed: the first ground was too dark and empty near the probe (the low ground's
+  blue on black; points 1 px and far apart): the colours brighter, the points nearer and larger near, the rings
+  added; the buildings out to 6 km made a solid band at the horizon: 2.6 km, dimmer.
+- Open: whether it should be the main view (Adrian's idea) or a mode; the layers to come (thermal, sound, radio,
+  the camera); a target lock; how it runs on his laptop.
+
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
 A **post-apocalyptic exploration and survival game in the browser**, set on real places: the maps come from the
@@ -933,3 +972,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The station's console** built (start, greeting, login, modules, log; Enter: the flight; Esc: back); its trial's
   23 checks and all the others pass. A LiDAR view as the seat's main view, with layers (thermal, sound, radio)
   coming online: Adrian's idea, Claude's view recorded.
+- **The LiDAR view (L) and the look round** (drag the view; double click: ahead) built as a trial (section "The
+  seat's view as the game's view"): `tools/export_lidar.py`, `lidar.gd`, its shaders; the trials pass; pictures
+  sent to Adrian. A trial script with an error in it now ends the game instead of leaving it hanging.

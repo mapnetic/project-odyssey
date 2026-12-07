@@ -1,0 +1,219 @@
+extends Node3D
+## The cockpit view as the probe's sensors see it (a LiDAR): the world's shapes as points and lines on the dark, no
+## sun, no shadows. The ground: points coloured by their height (shaders/lidar_ground.gdshader, laid on the cockpit's
+## own surface instead of the land's picture); the trees: clouds of points on their crowns; the buildings: their
+## edges. The trees and buildings are the painted-map diorama's own (tools/export_lidar.py: data/<name>/lidar.json
+## and its files), kept on the graphics card as textures; the land is cut into chunks (CHUNK m squares), and only the
+## chunks near the eye are drawn, each by a mesh shared by all chunks of its size that holds nothing but a count of
+## vertices: the shaders read each vertex's tree or building from the textures (shaders/lidar_trees.gdshader,
+## lidar_houses.gdshader). Far off, a chunk's trees are drawn fewer (its first ones: they are in a random order).
+## Its data is read the first time the view is asked for: a flight may never ask.
+
+const TREE_POINTS := 22                         # points a tree, near
+const TREES_REACH := Vector2(1100.0, 2000.0)    # m: the trees thin out and dim from here to there
+const HOUSES_REACH := Vector2(800.0, 2600.0)    # m: the buildings dim from here to there
+const TREE_STEP := 128                          # a chunk's trees drawn by a shared mesh for a multiple of so many
+const HOUSE_STEP := 32
+const HOUSE_CORNERS := 34                       # vertices a building (17 lines)
+const SKY := Color(0.012, 0.018, 0.03)
+
+var ready_to_show := false                      # its lidar.json read
+var loaded := false                             # its textures made
+var info := {}
+var ground_material: ShaderMaterial             # for the cockpit's surface
+var trees_shown := 0                            # (for the trials: the chunks drawn now, their trees and buildings)
+var houses_shown := 0
+var chunks_shown := 0
+var vertices_shown := 0                         # (their shared meshes' vertices: what the graphics card runs through)
+var _dir := ""
+var _heights: ImageTexture
+var _surface := Vector3.ZERO                    # the surface's first corner (x0, y1) and step
+var _surface_n := Vector2i.ZERO
+var _tree_material: ShaderMaterial
+var _house_material: ShaderMaterial
+var _meshes := {}                               # [points or lines, vertices] -> its shared mesh
+var _vertices := {}                             # a shared mesh -> its vertices
+var _chunks := {}                               # chunk -> {trees: MeshInstance3D, houses: MeshInstance3D}
+var _size := 500.0
+var _cnx := 0
+var _cny := 0
+var _was := Vector3(INF, INF, INF)              # where the eye was when the chunks were last chosen
+
+
+## The data's description (data/<name>/lidar.json) and the cockpit's surface (its corners' heights, rows from the
+## north: nx x ny, step m apart from x0, y1). False when the scene has no LiDAR data.
+func setup(dir: String, heights: PackedFloat32Array, nx: int, ny: int, x0: float, y1: float, step: float) -> bool:
+	_dir = dir
+	var text := FileAccess.get_file_as_string(dir.path_join("lidar.json"))
+	var data: Variant = JSON.parse_string(text) if text != "" else null
+	if not (data is Dictionary) or not data.has("chunk"):
+		return false
+	info = data
+	_size = info.chunk.size
+	_cnx = int(info.chunk.nx)
+	_cny = int(info.chunk.ny)
+	_heights = ImageTexture.create_from_image(Image.create_from_data(nx, ny, false, Image.FORMAT_RF, heights.to_byte_array()))
+	_surface = Vector3(x0, y1, step)
+	_surface_n = Vector2i(nx, ny)
+	visible = false
+	ready_to_show = true
+	return true
+
+
+func _texture(part: Dictionary, format: Image.Format, w: int, h: int) -> ImageTexture:   # a gzip file as a texture
+	var bytes := FileAccess.get_file_as_bytes(_dir.path_join(part.file)).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	var per := 2 if format == Image.FORMAT_RG8 else 4
+	if bytes.size() != w * h * per:
+		push_error("%s is not the size lidar.json says" % part.file)
+		return null
+	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, format, bytes))
+
+
+## Its textures made and its materials (the first time the view is asked for). False when its files are not right.
+func load_data() -> bool:
+	if loaded or not ready_to_show:
+		return loaded
+	var t := Time.get_ticks_msec()
+	var trees := _texture(info.trees, Image.FORMAT_RGBA8, int(info.trees.width), int(info.trees.rows))
+	var houses := _texture(info.houses, Image.FORMAT_RGBA8, int(info.houses.width), int(info.houses.rows))
+	var canopy := _texture(info.canopy, Image.FORMAT_RG8, int(info.canopy.nx), int(info.canopy.ny))
+	if trees == null or houses == null or canopy == null:
+		ready_to_show = false
+		return false
+	ground_material = ShaderMaterial.new()
+	ground_material.shader = load("res://shaders/lidar_ground.gdshader")
+	ground_material.set_shader_parameter("canopy", canopy)
+	ground_material.set_shader_parameter("canopy_at", Vector4(_surface.x, _surface.y, 0.0, 0.0))
+	ground_material.set_shader_parameter("trees_reach", TREES_REACH)
+	ground_material.set_shader_parameter("sky", Vector3(SKY.r, SKY.g, SKY.b))
+	_tree_material = _records_material("res://shaders/lidar_trees.gdshader", trees)
+	_tree_material.set_shader_parameter("per_tree", TREE_POINTS)
+	_tree_material.set_shader_parameter("reach", TREES_REACH)
+	_house_material = _records_material("res://shaders/lidar_houses.gdshader", houses)
+	_house_material.set_shader_parameter("reach", HOUSES_REACH)
+	loaded = true
+	print("the LiDAR view: %d trees, %d buildings read (%d ms)" % [info.trees.count, info.houses.count, Time.get_ticks_msec() - t])
+	return true
+
+
+## The ground's material told where its canopy lies (the ground's grid) and the heights its colours span.
+func set_ground(g_x0: float, g_y1: float, cell: float, low: float, high: float) -> void:
+	ground_material.set_shader_parameter("canopy_at", Vector4(g_x0, g_y1, cell, 0.0))
+	ground_material.set_shader_parameter("canopy_n", Vector2(info.canopy.nx, info.canopy.ny))
+	ground_material.set_shader_parameter("elevation", Vector2(low, high))
+
+
+func _records_material(path: String, records: ImageTexture) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(path)
+	m.set_shader_parameter("records", records)
+	m.set_shader_parameter("frame", Vector3(info.x0, info.y1, info.unit))
+	m.set_shader_parameter("heights", _heights)
+	m.set_shader_parameter("surface", _surface)
+	m.set_shader_parameter("surface_n", _surface_n)
+	return m
+
+
+## The view's resolution: its points a little larger in a larger view (h: its height in pixels).
+func set_resolution(h: float) -> void:
+	if loaded:
+		_tree_material.set_shader_parameter("point_px", clampf(h / 420.0, 1.0, 3.0))
+		for c: Dictionary in _chunks.values():
+			if c.trees != null:
+				c.trees.material_override.set_shader_parameter("point_px", clampf(h / 420.0, 1.0, 3.0))
+
+
+func _mesh(kind: Mesh.PrimitiveType, vertices: int) -> ArrayMesh:   # a mesh of so many vertices, nothing in them
+	var key := [kind, vertices]
+	if not _meshes.has(key):
+		var v := PackedVector3Array()
+		v.resize(vertices)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = v
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(kind, arrays)
+		_meshes[key] = m
+		_vertices[m] = vertices
+	return _meshes[key]
+
+
+func _share(d: float) -> float:         # the share of a chunk's trees drawn this far off (as the shader thins them)
+	return 1.0 - 0.8 * smoothstep(0.5 * TREES_REACH.x, TREES_REACH.y, d)
+
+
+## The chunks near the eye (the scene's x east, y north, z up) drawn, the far ones dropped (when it has moved).
+func update(eye: Vector3) -> void:
+	if not visible or not loaded or eye.distance_to(_was) < 40.0:
+		return
+	_was = eye
+	var want := {}
+	var reach := HOUSES_REACH.y + _size
+	var j0 := maxi(0, floori((eye.x - reach - info.x0) / _size))
+	var j1 := mini(_cnx - 1, floori((eye.x + reach - info.x0) / _size))
+	var i0 := maxi(0, floori((info.y1 - eye.y - reach) / _size))
+	var i1 := mini(_cny - 1, floori((info.y1 - eye.y + reach) / _size))
+	for i in range(i0, i1 + 1):
+		for j in range(j0, j1 + 1):
+			var c := i * _cnx + j
+			var z: Array = info.chunk.z[c]
+			if z[0] == z[1]:
+				continue                # nothing in it
+			var x0: float = info.x0 + j * _size
+			var y1: float = info.y1 - i * _size
+			var dx := maxf(0.0, maxf(x0 - eye.x, eye.x - x0 - _size))
+			var dy := maxf(0.0, maxf(eye.y - y1, y1 - _size - eye.y))
+			var dz := maxf(0.0, maxf(z[0] - eye.z, eye.z - z[1]))
+			var d := sqrt(dx * dx + dy * dy + dz * dz)   # the chunk's nearest point
+			var t: Array = info.chunk.trees[c]
+			var h: Array = info.chunk.houses[c]
+			var trees := mini(t[1], ceili(t[1] * _share(d)) + 1) if d < TREES_REACH.y and t[1] > 0 else 0
+			var houses: int = h[1] if d < HOUSES_REACH.y and h[1] > 0 else 0
+			if trees > 0 or houses > 0:
+				want[c] = [trees, houses, x0, y1, z]
+	for c: int in _chunks.keys():
+		if not want.has(c):
+			for m: Variant in _chunks[c].values():
+				if m != null:
+					m.queue_free()
+			_chunks.erase(c)
+	trees_shown = 0
+	houses_shown = 0
+	vertices_shown = 0
+	for c: int in want:
+		var w: Array = want[c]
+		if not _chunks.has(c):
+			_chunks[c] = {trees = null, houses = null}
+		var box := AABB(Vector3(w[2], w[4][0], -w[3]), Vector3(_size, w[4][1] - w[4][0], _size))
+		_chunks[c].trees = _drawn(_chunks[c].trees, w[0], TREE_STEP, TREE_POINTS, Mesh.PRIMITIVE_POINTS,
+				_tree_material, info.chunk.trees[c], box)
+		_chunks[c].houses = _drawn(_chunks[c].houses, w[1], HOUSE_STEP, HOUSE_CORNERS, Mesh.PRIMITIVE_LINES,
+				_house_material, info.chunk.houses[c], box)
+		trees_shown += w[0]
+		houses_shown += w[1]
+		for m: Variant in _chunks[c].values():
+			if m != null:
+				vertices_shown += _vertices[m.mesh]
+	chunks_shown = _chunks.size()
+
+
+## A chunk's trees or buildings: n of them drawn (0: none), by the shared mesh for the multiple of step over n.
+func _drawn(m: MeshInstance3D, n: int, step: int, per: int, kind: Mesh.PrimitiveType, template: ShaderMaterial,
+		part: Array, box: AABB) -> MeshInstance3D:
+	if n == 0:
+		if m != null:
+			m.queue_free()
+		return null
+	var mesh := _mesh(kind, ceili(float(n) / step) * step * per)
+	if m == null:
+		m = MeshInstance3D.new()
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.custom_aabb = box
+		var mat: ShaderMaterial = template.duplicate()
+		mat.set_shader_parameter("first", int(part[0]))
+		mat.set_shader_parameter("count", int(part[1]))
+		m.material_override = mat
+		add_child(m)
+	if m.mesh != mesh:
+		m.mesh = mesh
+	return m

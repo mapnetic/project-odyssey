@@ -1,0 +1,218 @@
+extends RefCounted
+## A trial of the cockpit view's LiDAR view (L) and of the eye looking round in it, handled by keys and a mouse that
+## are not there: L on the strip (its data read, the ground's points instead of the land's picture, the trees and
+## buildings near drawn, the far ones not); the view dragged: the eye turns, the window stays; down as far as straight
+## under the glider and no further; a double click: ahead again; in the air, looking down; L again: the land's
+## picture back. It prints the lines, then quits (exit code 1 when something is off). With --out <folder>: pictures
+## of it on the way (the window filling the picture).
+##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
+## (a screen is needed: on a machine without one, under xvfb-run)
+
+var bad := 0
+var game: Node
+var c: Control
+var frames := 0
+var out := ""
+var steps: Array[Callable] = []
+var wait := 0
+
+
+func says(what: String, ok: bool, detail := "") -> void:
+	if not ok:
+		bad += 1
+	print("  %s %s%s" % ["ok  " if ok else "OFF ", what, (": " + detail) if detail != "" else ""])
+
+
+func send(e: InputEvent) -> void:
+	if e is InputEventMouse:        # (the window takes the screen's pixels: the game's times its scale)
+		e.position *= game.ui_scale
+		e.global_position = e.position
+	game.get_viewport().push_input(e)
+
+
+func key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = pressed
+		send(e)
+
+
+func button(at: Vector2, pressed: bool, double := false) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.double_click = double
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	e.position = at
+	send(e)
+
+
+func drag(from: Vector2, by: Vector2) -> void:
+	button(from, true)
+	for k in range(1, 9):
+		var e := InputEventMouseMotion.new()
+		e.relative = by / 8.0 * game.ui_scale
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		e.position = from + by * k / 8.0
+		send(e)
+	button(from + by, false)
+
+
+func shot(name: String, frames_on := 3) -> void:   # (a picture, frames on: once it is drawn)
+	if out != "":
+		steps.push_front(func() -> void:
+			game.get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png")))
+	wait = frames_on
+
+
+func start(a_game: Node) -> void:
+	game = a_game
+	var args := OS.get_cmdline_user_args()
+	var at := args.find("--out")
+	if at >= 0 and at + 1 < args.size():
+		out = args[at + 1]
+	c = game.cockpit
+	steps = [painted, lidar_on, looked_round, looked_down, ahead, in_the_air, air_down, over_forest, over_village, lidar_off]
+
+
+func tick(_game: Node, _delta: float) -> bool:
+	frames += 1
+	if frames < 3:
+		return false
+	if wait > 0:
+		wait -= 1
+		return false
+	if steps.is_empty():
+		print("the trial: %s" % ("all as it should be" if bad == 0 else "%d off" % bad))
+		game.get_tree().quit(1 if bad else 0)
+		return true
+	var s: Callable = steps.pop_front()
+	s.call()
+	return false
+
+
+func view_middle() -> Vector2:
+	return c.position + Vector2(c.size.x / 2.0, c.TITLE + (c.size.y - c.TITLE) / 2.0)
+
+
+func painted() -> void:
+	print("the LiDAR view and the eye looking round (the cockpit's window filling the picture)")
+	game._reset(false)
+	says("the scene has its LiDAR data (lidar.json)", c.lidar.ready_to_show)
+	c.set_full(true)
+	shot("lidar_0_painted", 6)
+
+
+func lidar_on() -> void:
+	key(KEY_L)
+	says("L: the LiDAR view", c.lidar_on and c.lidar.loaded and game.lidar_box.button_pressed)
+	says("the ground drawn by its points, not the land's picture",
+			c._ground.all(func(m: MeshInstance3D) -> bool: return m.material_override == c.lidar.ground_material))
+	says("beyond the scanned land: nothing; the strip as its outline", not c._beyond.visible and not c._strip.visible
+			and c._strip_lines.visible)
+	steps.push_front(func() -> void:
+		var l: Node3D = c.lidar
+		says("the chunks near the strip drawn: their trees and buildings", l.chunks_shown > 0 and l.trees_shown > 0
+				and l.houses_shown > 0, "%d chunks, %d trees, %d buildings, %d vertices" % [l.chunks_shown, l.trees_shown,
+				l.houses_shown, l.vertices_shown])
+		says("far ones not (fewer chunks than the scene's %d)" % (l._cnx * l._cny), l.chunks_shown < l._cnx * l._cny / 10))
+	shot("lidar_1_strip", 6)
+
+
+func looked_round() -> void:
+	var at: Vector2 = c.position
+	drag(view_middle(), Vector2(-300, 0))
+	var want: float = 300.0 * deg_to_rad(c.FOV) / (c.size.y - c.TITLE)
+	says("the view dragged 300 px left: the eye turned right by as much of the view (%.1f degrees)" % rad_to_deg(want),
+			absf(c.look_yaw - want) < 0.001, "%.1f degrees" % rad_to_deg(c.look_yaw))
+	says("the window stayed where it was", c.position == at)
+	drag(view_middle(), Vector2(-2000, 0))
+	says("all the way round: the turn kept between -180 and 180 degrees", absf(c.look_yaw) <= PI,
+			"%.1f degrees" % rad_to_deg(c.look_yaw))
+	c.look_yaw = deg_to_rad(110.0)
+	c.look_pitch = deg_to_rad(-12.0)
+	steps.push_front(func() -> void:
+		says("looking away: the heading is the view's (the glider's %d, the view's %d)" % [
+				roundi(fposmod(rad_to_deg(game.glider.hdg), 360.0)), roundi(c.view_heading())],
+				absf(wrapf(c.view_heading() - rad_to_deg(game.glider.hdg) - 110.0, -180.0, 180.0)) < 3.0)
+		says("the nose not in the view, looking 110 degrees right", c.nose_on_view() == null))
+	shot("lidar_2_right", 4)
+
+
+func looked_down() -> void:
+	c.look_yaw = 0.0
+	c.look_pitch = 0.0
+	drag(view_middle(), Vector2(0, -4000))
+	says("dragged far up: the eye looks down, to straight under the glider and no further",
+			is_equal_approx(c.look_pitch, deg_to_rad(c.LOOK_DOWN)), "%.1f degrees" % rad_to_deg(c.look_pitch))
+	c.look_pitch = deg_to_rad(-35.0)
+	shot("lidar_3_down", 4)
+
+
+func ahead() -> void:
+	button(view_middle(), true, true)
+	button(view_middle(), false)
+	wait = 90
+	steps.push_front(func() -> void:
+		says("a double click in the view: ahead again", c.look_yaw == 0.0 and c.look_pitch == 0.0,
+				"%.2f, %.2f degrees" % [rad_to_deg(c.look_yaw), rad_to_deg(c.look_pitch)])
+		says("the nose's mark back in the middle", c.nose_on_view() == c._overlay.size / 2.0))
+
+
+func in_the_air() -> void:
+	game._reset(true)
+	var g: Object = game.glider
+	print("    in the air: %d m above the ground, %d m above the sea" % [roundi(g.agl()), roundi(g.z)])
+	shot("lidar_4_air", 8)
+
+
+func air_down() -> void:
+	var l: Node3D = c.lidar
+	print("    drawn: %d chunks, %d trees, %d buildings, %d vertices" % [l.chunks_shown, l.trees_shown, l.houses_shown,
+			l.vertices_shown])
+	c.look_yaw = deg_to_rad(-40.0)
+	c.look_pitch = deg_to_rad(-55.0)
+	shot("lidar_5_air_down", 8)
+
+
+func put(x: float, y: float, agl: float, hdg_deg: float) -> void:   # the glider put somewhere, flying
+	var g: Object = game.glider
+	game._reset(true)
+	g.x = x
+	g.y = y
+	g.z = game.scene.ground_at(x, y) + agl
+	g.hdg = deg_to_rad(hdg_deg)
+
+
+func over_forest() -> void:             # 300 m over the forest south of the strip, looking ahead and down
+	put(6487.0, -300.0, 300.0, 180.0)
+	c.look_yaw = 0.0
+	c.look_pitch = deg_to_rad(-30.0)
+	steps.push_front(func() -> void:
+		var l: Node3D = c.lidar
+		print("    over the forest: %d chunks, %d trees, %d buildings, %d vertices" % [l.chunks_shown, l.trees_shown,
+				l.houses_shown, l.vertices_shown]))
+	shot("lidar_6_forest", 8)
+
+
+func over_village() -> void:            # 250 m over Zarnesti's east end, looking at it
+	put(6300.0, 1200.0, 250.0, 300.0)
+	c.look_yaw = 0.0
+	c.look_pitch = deg_to_rad(-28.0)
+	steps.push_front(func() -> void:
+		var l: Node3D = c.lidar
+		print("    over the village: %d chunks, %d trees, %d buildings, %d vertices" % [l.chunks_shown, l.trees_shown,
+				l.houses_shown, l.vertices_shown]))
+	shot("lidar_7_village", 8)
+
+
+func lidar_off() -> void:
+	c.look_yaw = 0.0
+	c.look_pitch = 0.0
+	key(KEY_L)
+	says("L again: the land's picture back, the far land, the strip", not c.lidar_on and not c.lidar.visible
+			and c._beyond.visible and c._strip.visible and not game.lidar_box.button_pressed
+			and c._ground.all(func(m: MeshInstance3D) -> bool: return m.material_override is StandardMaterial3D))
+	c.set_full(false)

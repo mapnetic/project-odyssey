@@ -1,8 +1,8 @@
 extends RefCounted
-## A trial of the cockpit view's window, handled by a mouse that is not there: dragged by its title, pulled by a
-## corner and by an edge, filled over the picture and back, closed and opened again; the map beside it still
-## answering the wheel; its steps plainer and finer as its frames come slow or fast. It prints the lines, then quits
-## (exit code 1 when something is off).
+## A trial of the cockpit view's window, handled by a mouse that is not there: dragged by its title (by its view it
+## stays: the eye turns), pulled by a corner and by an edge, filled over the picture and back, closed and opened
+## again; the map beside it still answering the wheel; its steps plainer and finer as its frames come slow or fast.
+## It prints the lines, then quits (exit code 1 when something is off).
 ##   godot --path godot -- --trial <this file's full path>
 ## (a screen is needed for the mouse: on a machine without one, under xvfb-run with --rendering-driver opengl3)
 
@@ -70,7 +70,10 @@ func tick(_game: Node, _delta: float) -> bool:
 			near.call(c.position, r.position + Vector2(-300, -200)) and near.call(c.size, r.size), str(Rect2(c.position, c.size)))
 	r = Rect2(c.position, c.size)
 	drag(r.position + r.size / 2.0, Vector2(40, 30))
-	says("dragged by its middle: it moves too", near.call(c.position, r.position + Vector2(40, 30)))
+	says("dragged by its view: it stays, the eye turns instead", near.call(c.position, r.position) and c.look_yaw < 0.0,
+			"%s, the eye turned %.1f degrees left" % [str(c.position), -rad_to_deg(c.look_yaw)])
+	c.look_yaw = 0.0
+	c.look_pitch = 0.0
 	r = Rect2(c.position, c.size)
 	drag(r.end - Vector2(2, 2), Vector2(90, 60))
 	says("its lower right corner pulled 90 by 60: that much larger, its upper left corner where it was",

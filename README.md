@@ -42,9 +42,23 @@ Operator 14, flying probe 45 from orbit.
   trees and the houses are in the picture, not in the world (standing ones: not made).
   A sky paling to the horizon, the far land paling into it. In it: the airstrip, the thermals within 6 km as
   columns of yellow hoops (with T), and over it the heading, the speed, the height and the climb. The big picture
-  stays the map; this is the eye. The window is handled as a desktop's windows are: drag it by its title (or
-  anywhere in it), pull its edges and corners to resize it, double click its title (or its square button) to fill
-  the picture and back, its cross closes it (C opens it again). Where it was left is remembered for the next start.
+  stays the map; this is the eye. **It looks round:** drag the view and the eye turns (all the way round, up to 60
+  degrees, down to straight under the glider), as a picture dragged by the hand; a double click in it looks ahead
+  again. While it looks away, the heading tape is the view's (the glider's own a blue mark on it), the nose's mark
+  stands where the glider points, and a line at the bottom says which way it looks.
+  **L: the LiDAR view** (`scripts/lidar.gd`), the world as the probe's sensors see it, on the dark, no sun, no
+  shadows: the ground as points coloured by their height (low blue, teal, green, yellow, the summits pale), on a
+  grid whose step doubles with the distance (always about 5 px apart: no shimmer), faint lines every 50 m of height,
+  the forests' green where crowns cover the ground; the trees within 2 km as clouds of points on their crowns (cones
+  for conifers, domes for broadleaves, balls for bushes; 2.65 million in the scene, painted-map's own); the
+  buildings within 2.6 km as their edges (55 000); the strip as its outline; near the ground the rings a scanning
+  sensor draws round itself (they bend with a slope: for landing); a pulse running out every 5 s. Beyond the scanned
+  land: nothing. Its data stays on the graphics card as textures; the land is cut into 500 m chunks and only the
+  near ones are drawn, each by a shared mesh that holds nothing but a count of vertices (the shaders read each
+  tree and building from the textures). Its data is read the first time L is pressed (0.2 to 0.4 s).
+  The window is handled as a desktop's windows are: drag it by its title, pull its edges and corners to resize it,
+  double click its title (or its square button) to fill the picture and back, its cross closes it (C opens it
+  again). Where it was left is remembered for the next start.
   On a weak graphics card (a laptop's own, Intel UHD) it keeps the game fluid by itself: when its frames come
   slower than 45 a second it is drawn a step plainer (its edges smoothed less, then at 0.8, 0.65 or 0.5 of its
   pixels, stretched over the window), and finer again after 5 s of fast frames, unless that step was too slow at
@@ -62,8 +76,12 @@ Operator 14, flying probe 45 from orbit.
   view's frame, and a click there takes the view to that place. Its pieces are read the first time it opens.
   While it is open the flight waits and the cockpit view is not drawn under it.
 - `shaders/behind.gdshader`: the glider goes faint, pixel by pixel, where the picture's ground is nearer than it.
+- `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
+  the LiDAR view's ground, trees and buildings.
 - `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by
-  `tools/export_flight.py`), `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (by `tools/map_render.py`; read as plain files, `.gdignore` keeps Godot from importing them).
+  `tools/export_flight.py`), `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (by `tools/map_render.py`),
+  `lidar.json`, `lidar_trees.bin.gz`, `lidar_houses.bin.gz`, `lidar_canopy.bin.gz` (by `tools/export_lidar.py`; read
+  as plain files, `.gdignore` keeps Godot from importing them).
 - A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
 - Not moved yet: the two colour maps (the wind on the slopes, the heights) and the ground's height under the
   pointer.
@@ -78,11 +96,14 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
 off. `look.gd` saves pictures of nine moments, and of the cockpit view alone at each. `window.gd` handles the cockpit
-view's window with a mouse that is not there (moved, resized, filled, closed) and checks where it ends up. `console.gd` goes through the station's start, the login, the console and back and forth to the flight and the map.
-`map.gd`
-opens the map as a whole and handles it the same way (the wheel, dragging, its edges, the window's edges, the small
-map, the keys), `--out <folder>` for pictures of it (`console.gd` too). A trial starts in the flight, not on the
-console. The last four need a screen (on a machine without one: under `xvfb-run`, as the second line with `xvfb-run -a` before it).
+view's window with a mouse that is not there (moved, resized, filled, closed; dragged by its view it stays and the
+eye turns) and checks where it ends up. `console.gd` goes through the station's start, the login, the console and
+back and forth to the flight and the map. `map.gd` opens the map as a whole and handles it the same way (the wheel,
+dragging, its edges, the window's edges, the small map, the keys). `lidar.gd` turns the LiDAR view on and off and
+looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
+over a forest and over Zarnesti. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`). A trial starts
+in the flight, not on the console. The last five need a screen (on a machine without one: under `xvfb-run`, as the
+second line with `xvfb-run -a` before it).
 
 ## The flight test (what is being built now)
 
@@ -203,6 +224,17 @@ python ../project-odyssey/tools/map_render.py . glider_craiului rts_map 3900,200
 
 (`<x,y>`: the map's middle in the source project's local metres; then its side in metres and the angle; `--mpp 1`
 the ground in a pixel, `MAP_SUN=HH:MM` another hour.)
+
+### The LiDAR view's data (7 Dec 2026)
+
+The trees and buildings of the diorama the scene was made from, for the cockpit view's LiDAR view (L), in the
+flight scene's own frame: each tree's place (to 0.5 m), height, crown and kind; each building's footprint, walls and
+roof; how much of the ground the crowns cover (for the forests seen from afar). 2 648 329 trees and 55 447
+buildings in 61 x 59 chunks of 500 m; 17 MB in gzip files that the game makes textures of. Five seconds:
+
+```
+python tools/export_lidar.py ../painted-map glider_craiului_top craiului
+```
 
 # The first prototype (1 Dec 2026, set aside)
 

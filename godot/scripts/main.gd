@@ -78,6 +78,7 @@ var follow_box: CheckBox
 var air_box: CheckBox
 var cockpit: Cockpit                # the view from the glider's seat, in its small window
 var cockpit_box: CheckBox
+var lidar_box: CheckBox
 var rts_map: RtsMap                 # the map as a whole (M), over the flight
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
 var _map_from_console := false
@@ -155,7 +156,7 @@ func _ready() -> void:
 	var at := args.find("--trial")
 	if at >= 0 and at + 1 < args.size():
 		var script: Variant = load(args[at + 1])
-		if script == null:
+		if script == null or not script.can_instantiate():   # (a script with an error in it: loaded, but no use)
 			push_error("the trial %s could not be read" % args[at + 1])
 			get_tree().quit(1)
 		else:
@@ -269,6 +270,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			_set_air(not show_air)
 		KEY_C:
 			_set_cockpit(not show_cockpit)
+		KEY_L:
+			_set_lidar(not cockpit.lidar_on)
 		KEY_M:
 			_set_map(true)
 		KEY_ESCAPE:
@@ -296,6 +299,14 @@ func _set_cockpit(on: bool) -> void:
 	show_cockpit = on and cockpit.ready_to_show
 	_view_cockpit()
 	cockpit_box.set_pressed_no_signal(show_cockpit)
+
+
+func _set_lidar(on: bool) -> void:
+	if on and not (cockpit.ready_to_show and cockpit.lidar.ready_to_show):
+		_say("There is no LiDAR data for this scene yet: tools/export_lidar.py makes it (the README).", false)
+	elif cockpit.set_lidar(on) and on and not show_cockpit:
+		_set_cockpit(true)              # (asked for: shown)
+	lidar_box.set_pressed_no_signal(cockpit.lidar_on)
 
 
 func _set_map(on: bool) -> void:
@@ -734,6 +745,12 @@ func _build_hud() -> void:
 	cockpit_box.focus_mode = Control.FOCUS_NONE
 	cockpit_box.toggled.connect(_set_cockpit)
 	box.add_child(cockpit_box)
+	lidar_box = CheckBox.new()
+	lidar_box.text = "LiDAR view (L)"
+	lidar_box.disabled = not (cockpit.ready_to_show and cockpit.lidar.ready_to_show)
+	lidar_box.focus_mode = Control.FOCUS_NONE
+	lidar_box.toggled.connect(_set_lidar)
+	box.add_child(lidar_box)
 	var legend := _label("Yellow columns: thermals, their rise in m/s on top. The white ring: a thermal at the glider's height; inside it, it rises.", DIM, 12)
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(legend)
@@ -746,7 +763,9 @@ func _build_hud() -> void:
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
 			["Space", "airbrakes; on the ground, the brake"], ["R  A", "to the strip; start in the air"],
 			["Mouse", "wheel: zoom; drag: pan"], ["M", "the map as a whole"], ["Esc", "the station's console"],
-			["Window", "the cockpit view: drag it; pull its edges; double click its title: large"]]:
+			["L", "the cockpit view as the probe's sensors see it (LiDAR)"],
+			["View", "drag it: look round; double click it: ahead"],
+			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
 		help.add_child(_label(item[0], INK, 12))
 		var d := _label(item[1], DIM, 12)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
