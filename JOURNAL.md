@@ -399,6 +399,20 @@ probe's nose (flying while looking back is easy to get lost in); then a target l
 on the RTS map and the camera keeps on it as the probe flies, the scan's pass made while keeping it in sight. No
 cost to the graphics card (the same picture, turned). Small: before or with the alien view.
 
+**People, traffic, trains?** (Adrian: "I'm curious how the concept will be... I keep thinking whether to take the
+people out of the equation or simulate the traffic, the trains etc."). Claude's view: keep the people out, but let
+the world move without them. Nature (the wind on the grass and the trees, the clouds and their shadows, the rivers,
+animals left behind: a flock without a shepherd, deer on a road) and **automated life**: what works on by itself
+for no one (traffic lights changing over empty crossings, the street lamps lighting at dusk, the wind turbines,
+perhaps one automatic freight train still running its line, and the one signal from the sea's shore). Movement
+without people is eerier than a still world, cheaper than traffic, and keeps the opening line true ("the planet
+was silent"). The traces as clues for the scans: cars parked in order, a train standing at a platform, the
+departure board stopped at a date and an hour. Simulated traffic with people makes another game (contact,
+watching people; people would have to look right from close up). A third way, as a twist to decide later: the
+people are there but the probe's sensors do not perceive them (too small, too quick: filtered out as noise); the
+player notices odd streaks along the roads, flickers at the crossings, and at the end understands. Waiting for
+Adrian's choice.
+
 **Drawing only what is in view** (Adrian: "can we save memory by rendering strictly what is in the field of view?
 as an optimisation... I saw it is done?"). Yes, it is the usual way (frustum culling), and Godot does it by itself,
 but object by object: an object partly in view is drawn whole. The cockpit view's ground is now four large pieces
@@ -751,3 +765,5 @@ communication windows (the station sees an area only while it passes over); the 
   probe's sensors an alien view of shapes, landing anywhere; the scanned places developed). Drawing only what is in
   view: the ground to be cut into small pieces, the far ones coarser. Nothing built yet.
 - Looking round from the seat by dragging (the probe's camera on a gimbal), and a target lock: proposed.
+- People or traffic: Claude's view, the people out and the world moving without them (nature, automated life); a
+  twist to decide later: the people there but not perceived by the probe's sensors.
