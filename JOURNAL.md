@@ -437,6 +437,23 @@ Claude's proposal, keeping what was decided:
 - Open for Adrian: what the danger was (to say little about it is also an answer), and whether the player stays
   in orbit (the lore of the view holds) or one day comes down.
 
+**Torn** (Adrian: "yeah... but the alien variant seems more interesting too... I'm torn"). Claude laid out three
+ways, each with the same scan as an example (the church in Zarnesti), and noted that the next steps (looking round,
+the sensors' view, the developed places, the RTS map) are the same for all three: the choice changes the texts and
+the ending, so it can wait.
+
+- **Alien:** wonder, a documentary's feel (as Alien Planet); the gap between what the probe understands and what
+  the player knows made the point, not a flaw (the probe names things in its own words, the player recognises
+  them). "Structure 7, on a hill. Tall, narrow, pointing up. Hollow. Inside, rows of seats, all facing the same
+  way. A gathering place? They all face east."
+- **Human:** coming home; personal (your country), stakes (the others' return). "The church in Zarnesti. The door
+  is locked. On the step, dried flowers. Someone came here before leaving."
+- **Both (Claude's leaning):** you are human, and the aliens are the mystery: the world withdrew because something
+  was coming from space; it came; you go down to see what it left (in the spirit of the Strugatskys' Roadside
+  Picnic). Being human, you notice what is wrong: a pattern in a field that was not there, a missing roof, the
+  meadows mown when no one has come back for a year. "The hay meadows by Zarnesti are mown. Who mowed them? No one
+  has come back for a year."
+
 **Drawing only what is in view** (Adrian: "can we save memory by rendering strictly what is in the field of view?
 as an optimisation... I saw it is done?"). Yes, it is the usual way (frustum culling), and Godot does it by itself,
 but object by object: an object partly in view is drawn whole. The cockpit view's ground is now four large pieces
@@ -793,3 +810,5 @@ communication windows (the station sees an area only while it passes over); the 
   twist to decide later: the people there but not perceived by the probe's sensors.
 - Back to humans (Adrian: playing as an alien with human knowledge breaks the immersion; the world beautiful as
   it is, not ruined): a human operator in orbit flying the probe ahead of the return, a short absence; proposed.
+- Adrian torn between alien and human: three ways with an example each (alien, human, human with the aliens as
+  the mystery); the technical steps are the same for all, the choice can wait.
