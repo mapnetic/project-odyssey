@@ -474,6 +474,38 @@ through a terminal), Observation (the station's own system) or Her Story (a data
   frame: a first step could be the start, the login and a console with two modules (the probe's feed: today's
   flight; the map: the RTS map).
 
+**The flight, as real as can be** (Adrian, brainstorming: "I think we'll have to stress the flight's mechanics
+too... as realistic as possible, what do you think? ... manual settings and automatic settings, with an autopilot?
+at the start the automatic part offline... and with gear, maybe the main probe a balloon type as in Alien Planet
+(2005) so it can hold a fixed point... and different kinds of drones, but for now only the fixed wing... and it
+breaks too... and you could send parts from orbit?"). Claude's view, idea by idea:
+
+- **Realism:** yes, the flight is the game (height is energy; where to go for the next climb). Now glider.gd is a
+  point with its energy kept: a real polar (1:38 at 105 km/h, least sink 0.67 m/s at 80), the stall at 65 and
+  never over 220 km/h, the bank, the airbrakes, the engine and its fuel; the nose sets a speed. The real step: a
+  flight model with six degrees of freedom (ailerons, elevator, rudder; adverse yaw; the stall and the spin; the
+  drift with the wind; flaps, trim, the gear's drag). With a keyboard real flight is hard: a gamepad or a joystick
+  supported, or a mouse aim as an assist.
+- **Manual and automatic:** layers of help (keeping it level, coordinated turns, centring in a thermal, flying to a
+  point, the final glide, landing), which are also the difficulty settings. Offline at the start and brought back
+  one by one (repairs, parts, the station's updates): progress that is part of the world. The first minutes must
+  stay learnable: the simplest help on from the start, or the station guiding the first flight.
+- **Instruments:** the vario's sound (the beeping that rises with the climb: what gliding sounds like; cheap, very
+  immersive), netto, the speed to fly (McCready), the final glide computer: also candidates for the systems that
+  come online.
+- **The gear:** retractable; down to land, up for less drag; forgotten, a belly landing and damage (a glider
+  pilot's classic mistake); a warning.
+- **Breaking and parts from orbit:** wear and damage (a hard landing: the gear; overspeed: flutter; the battery
+  ageing; dust on the solar cells). A part ordered from orbit comes in a capsule: a drop zone picked on the RTS
+  map, a launch window (the next pass, not at once), the capsule down under its parachute with its scatter, the
+  probe landed near it: a small loop that uses the map, the sensors' view and the landing. A "Logistics" module of
+  the console.
+- **A balloon as the main probe** (later): a base in the air holding a point (a pure balloon drifts with the wind:
+  holding a point needs engines, an airship), a relay for the signal in the valleys, the glider's charging place,
+  a landmark seen from the glider (home). Other drones later (a small copter for a close look into a village).
+- Suggested order: the console and the look round first; then the flight model planned (real, with the layers of
+  help) and done in steps; the first small step could be the vario's sound, the gear and the drift with the wind.
+
 **Drawing only what is in view** (Adrian: "can we save memory by rendering strictly what is in the field of view?
 as an optimisation... I saw it is done?"). Yes, it is the usual way (frustum culling), and Godot does it by itself,
 but object by object: an object partly in view is drawn whole. The cockpit view's ground is now four large pieces
@@ -834,3 +866,5 @@ communication windows (the station sees an area only while it passes over); the 
   the mystery); the technical steps are the same for all, the choice can wait.
 - The game as the station's console (Adrian: a menu like the ISS's, "good evening, operator 14", a login, the
   cameras): sketched; a first step proposed (start, login, console with the probe's feed and the map).
+- The flight as real as can be (brainstorming: manual and automatic, autopilot offline at first, the gear,
+  breaking, parts from orbit, a balloon probe later, other drones later): Claude's view recorded.
