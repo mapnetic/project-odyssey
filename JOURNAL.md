@@ -345,6 +345,61 @@ not its names or designs.
 **Open:** how the probe meets the places it should look at (Gemini's question: land beside them, or low passes in
 flight; Claude's proposal: both, with different roles, in the log of 7 Dec); the reason; the first chapter.
 
+## The seat's view as the game's view, and the world the ship knows (7 Dec 2026, under discussion)
+
+Adrian, while the RTS map rendered: "does the FPV variant seem ok to you too? honestly it seems more immersive to
+me...". Claude agreed: the view from the seat as the game itself (you are the probe, you see what it sees), the RTS
+map as its tool (M: where you are, what has been scanned, how long the battery lasts), the 2.5D picture for some
+moments. Where the seat's view is weak now: close to the ground it is soft (a pixel is 4 m) and nothing stands (the
+trees and houses are painted on the ground); on Adrian's Intel UHD it stutters with a large window (the adaptive
+quality is in, his test pending).
+
+Adrian: "I don't know how to do it... the lower we go, the less clear the picture? blame it on a lack of signal?
+or how do we make the lore?" Claude advised against the signal for the blur (it spoils the best moments, the low
+pass and the landing: the player goes down to see better and is given less; it would read as a bug) and proposed
+**the world as the ship knows it**; Adrian: **"the variant with the world the ship knows, I like it."** The three
+levels:
+
+1. **High up: the ship's picture from orbit** (what the cockpit view has now: the final render from straight above,
+   4 m a pixel, as a real satellite's): coloured, soft close up, because no one has seen it close yet.
+2. **Low, anywhere: the probe's own sensors, an "alien view"** (Adrian: "if we cannot get such a resolution... can
+   we make an alien view... in which only the shapes are seen? the idea is it would be nice to be able to land
+   almost anywhere"): only shapes, the relief in contour lines, the trees as silhouettes, the houses as clean
+   volumes, the water as a smooth surface; the ship does not know what houses and roads are, only shapes set in
+   order (the mystery). Made by the game itself, at run time, round the probe, from data painted-map already has
+   for the whole scene (the relief; 2.9 million trees with their place, height, crown and kind; 58 319 houses with
+   their outline and height; the roads, the water): no render needed, so landing is possible anywhere. For
+   landing it is better than a photograph: the ground coloured by its slope (green: landable; red: too steep),
+   the trees and houses clearly obstacles; choosing where to land becomes a real decision with an instrument.
+3. **The scanned places: the picture "developed"**, fine and coloured, for a few places only (the places of
+   interest, chosen landing places): a square of about 1 x 1 km rendered from above at 0.5 m a pixel (about 10
+   minutes, 2000 x 2000 px, 2 MB), the relief there finer, and the trees and houses standing (painted-map's own
+   trees and houses exported for the square, drawn as simple shapes all at once, coloured from the render). A low
+   pass develops it: the soft picture turns fine behind a scanning line, the trees and houses rise. 10-15 minutes
+   of rendering a place, once; 10-20 places for a chapter, 2-3 hours made beforehand. Close up it will not look
+   like the 2.5D render (Cycles' light, real 3D trees): a fine game, not a poster. painted-map probably needs a
+   small option for it: the ground rendered without the trees' crowns (not checked).
+
+Also proposed, of the same family: the signal kept as tension, not blur (in the deep valleys the ridge cuts the
+line to the ship for a few seconds: some noise, instruments frozen; the valleys flown with care); the thermals'
+yellow columns as the probe's air sensor (it sees the warm air rising: the drawn help becomes one of its tools).
+On the RTS map the scanned places shown sharp and coloured, the rest as the picture from orbit.
+
+**The order Claude proposed:** first the alien view (it makes landing anywhere possible and needs no render): in
+the cockpit view, under about 150 m above the ground, the picture turns into the shapes view, first round the
+airstrip; pictures of a descent. The developed places after. (Waiting for Adrian's yes.)
+
+**Drawing only what is in view** (Adrian: "can we save memory by rendering strictly what is in the field of view?
+as an optimisation... I saw it is done?"). Yes, it is the usual way (frustum culling), and Godot does it by itself,
+but object by object: an object partly in view is drawn whole. The cockpit view's ground is now four large pieces
+(one for each of the land's textures, about 15 x 15 km each), so most of the time nearly all of it is drawn. What
+would help: the ground cut into small pieces (about 2 km) so the ones behind and beside the probe are left out
+(with a 60 degree view a third of them or less is drawn), the far pieces coarser (level of detail: 120 or 240 m
+between corners instead of 60), and for the alien view the trees in pieces of their own and only within 1-2 km.
+It saves the graphics card's work each frame (the frames), not memory: the textures stay loaded; memory is saved
+by loading only the pieces near the probe (streaming), needed later for the developed places. Hiding what lies
+behind a mountain (occlusion culling) gains little from the air, where most is seen.
+
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
 A **post-apocalyptic exploration and survival game in the browser**, set on real places: the maps come from the
@@ -681,3 +736,7 @@ communication windows (the station sees an area only while it passes over); the 
   the clouds to be left out of the map.
 - **The ridge at 35 degrees** (La Om): it reads in relief; from the south only 8% of the ground round the summit is
   hidden (Claude's guess that the wall would hide was wrong). Picture sent.
+- **The seat's view as the game's view** (section "The seat's view as the game's view, and the world the ship
+  knows"): Adrian finds it more immersive; the lore chosen: the world as the ship knows it (from orbit soft; the
+  probe's sensors an alien view of shapes, landing anywhere; the scanned places developed). Drawing only what is in
+  view: the ground to be cut into small pieces, the far ones coarser. Nothing built yet.
