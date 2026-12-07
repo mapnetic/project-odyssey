@@ -43,6 +43,10 @@ is the same render seen from straight above ("The land from above").
   stays the map; this is the eye. The window is handled as a desktop's windows are: drag it by its title (or
   anywhere in it), pull its edges and corners to resize it, double click its title (or its square button) to fill
   the picture and back, its cross closes it (C opens it again). Where it was left is remembered for the next start.
+  On a weak graphics card (a laptop's own, Intel UHD) it keeps the game fluid by itself: when its frames come
+  slower than 45 a second it is drawn a step plainer (its edges smoothed less, then at 0.8, 0.65 or 0.5 of its
+  pixels, stretched over the window), and finer again after 5 s of fast frames, unless that step was too slow at
+  a window that large.
 - `shaders/behind.gdshader`: the glider goes faint, pixel by pixel, where the picture's ground is nearer than it.
 - `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by
   `tools/export_flight.py`; read as plain files, `.gdignore` keeps Godot from importing them).

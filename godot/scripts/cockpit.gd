@@ -8,6 +8,9 @@ extends Control
 ## The window is handled as a desktop's windows are: dragged by its title bar (or anywhere in it), resized by its
 ## edges and corners, filled over the picture and back by a double click on the title or its square button,
 ## closed by its cross. Where it was left is remembered for the next start.
+## It keeps the game fluid on a weak graphics card (a laptop's own): when its frames come too slowly, it is drawn
+## a step plainer (its edges smoothed less, then at fewer pixels, stretched over the window), and finer again when
+## there is room.
 
 signal closed                       # its cross was clicked
 
@@ -44,6 +47,17 @@ const DOWN := Color(1.0, 0.62, 0.48)
 const FRAME := Color(0.63, 0.78, 0.86, 0.45)
 const BAR := Color(0.055, 0.078, 0.094)
 const DIM := Color(0.62, 0.69, 0.72)
+const QUALITY := [                  # the view's steps, finest first: its edges smoothed (MSAA), the share of the
+	[Viewport.MSAA_4X, 1.0],        # window's pixels it is drawn at (stretched over the rest)
+	[Viewport.MSAA_2X, 1.0],
+	[Viewport.MSAA_DISABLED, 1.0],
+	[Viewport.MSAA_DISABLED, 0.8],
+	[Viewport.MSAA_DISABLED, 0.65],
+	[Viewport.MSAA_DISABLED, 0.5],
+]
+const SLOW := 1.0 / 45.0            # s a frame: slower than this over a second, a step plainer
+const FAST := 1.0 / 56.0            # s a frame: faster than this for RISE seconds, a step finer again
+const RISE := 5.0
 
 var scene: SceneData
 var glider: Glider
@@ -53,6 +67,8 @@ var camera: Camera3D
 var ready_to_show := false          # false: the scene has no land's picture, there is nothing to lay on the ground
 var thermals_3d: Array[Node3D] = [] # one per thermal, as the scene lists them
 var remember := true                # its place kept between starts (off for trials)
+var adaptive := true                # its steps follow the frame rate (off for trials: their frames are not timed)
+var quality := 0                    # the step of QUALITY it is drawn at
 var full := false                   # filling the picture
 var _view: TextureRect
 var _overlay: Control
@@ -68,6 +84,10 @@ var _h: PackedFloat32Array          # the surface's corners' heights (rows from 
 var _nx := 0
 var _ny := 0
 var _step := 60.0
+var _slow_at: Array[float] = []     # per step: the window's pixels it was too slow at (not taken again at so many)
+var _timed := 0.0                   # the frames of the second being timed
+var _frames := 0
+var _fast_for := 0.0                # s: how long its frames have come fast
 
 
 func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
@@ -82,9 +102,11 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	ready_to_show = true
 	sub = SubViewport.new()
 	sub.own_world_3d = true
-	sub.msaa_3d = Viewport.MSAA_4X
+	sub.msaa_3d = QUALITY[0][0]
 	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sub)
+	_slow_at.resize(QUALITY.size())
+	_slow_at.fill(INF)
 	var sky_look := ProceduralSkyMaterial.new()
 	sky_look.sky_top_color = SKY_TOP
 	sky_look.sky_horizon_color = HORIZON
@@ -176,8 +198,49 @@ func _set_rect(r: Rect2) -> void:       # inside the picture, on whole screen pi
 	var p := r.position.clamp(_area.position, _area.end - s)
 	position = (p * _ui).round() / _ui
 	size = (s * _ui).round() / _ui
-	sub.size = Vector2i(((size - Vector2(0, TITLE)) * _ui).round()).max(Vector2i(2, 2))
+	while quality < QUALITY.size() - 1 and _pixels() >= _slow_at[quality]:   # (a step too slow at this size)
+		quality += 1
+	_draw_at_quality()
 	_frame.queue_redraw()
+
+
+func _pixels() -> float:                # the view's pixels on the screen
+	return size.x * maxf(size.y - TITLE, 0.0) * _ui * _ui
+
+
+func _draw_at_quality() -> void:
+	sub.msaa_3d = QUALITY[quality][0]
+	sub.size = Vector2i(((size - Vector2(0, TITLE)) * _ui * QUALITY[quality][1]).round()).max(Vector2i(2, 2))
+	_timed = 0.0                        # (a change makes a slow frame or two: the timing starts again)
+	_frames = 0
+	_fast_for = 0.0
+
+
+func _process(delta: float) -> void:
+	if not adaptive or not visible or not ready_to_show:
+		return
+	_timed += delta
+	_frames += 1
+	if _timed >= 1.0:
+		judge(_timed / _frames, _timed)
+
+
+## The frame rate of the last while (a frame's seconds, over so many seconds): too slow, a step plainer; fast for
+## RISE seconds, a step finer, unless that step was too slow at a window this large.
+func judge(frame_s: float, over: float) -> void:
+	_timed = 0.0
+	_frames = 0
+	if frame_s > SLOW and quality < QUALITY.size() - 1:
+		_slow_at[quality] = minf(_slow_at[quality], _pixels())
+		quality += 1
+		_draw_at_quality()
+	elif frame_s < FAST and quality > 0:
+		_fast_for += over
+		if _fast_for >= RISE and _pixels() < 0.8 * _slow_at[quality - 1]:
+			quality -= 1
+			_draw_at_quality()
+	else:
+		_fast_for = 0.0
 
 
 ## Filling the picture, or back where it was.
@@ -321,6 +384,8 @@ func show_view(on: bool) -> void:
 		return
 	visible = on
 	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	_timed = 0.0
+	_frames = 0
 
 
 ## The eye brought to where the glider is and turned as it is turned.

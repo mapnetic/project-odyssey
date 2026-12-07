@@ -644,3 +644,8 @@ communication windows (the station sees an area only while it passes over); the 
 - **The RTS map's trial:** the map camera on painted-map's latest realism (its branch
   `claude/magical-davinci-5b946l`, not `orbit`), one window at Zarnesti at 1 and 2 m a pixel (11 and 4.5 minutes):
   the same detail everywhere; pictures sent to Adrian. `tools/map_trial.py`.
+- Adrian tried the game on his laptop (Intel UHD Graphics, the processor's own): "fluid-ish... if I make the screen
+  big it starts to stutter :(". The cockpit view now keeps itself fluid: drawn a step plainer when its frames come
+  slower than 45 a second (MSAA 4x, 2x, none; then 0.8, 0.65, 0.5 of its pixels), finer again when they come fast,
+  remembering the size each step was too slow at. Tried in `window.gd` with frame times given by hand (this
+  machine has no graphics card: how it feels on his is his to say).

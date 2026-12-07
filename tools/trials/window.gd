@@ -1,7 +1,8 @@
 extends RefCounted
 ## A trial of the cockpit view's window, handled by a mouse that is not there: dragged by its title, pulled by a
-## corner and by an edge, filled over the picture and back, closed and opened again; and the map beside it still
-## answering the wheel. It prints the lines, then quits (exit code 1 when something is off).
+## corner and by an edge, filled over the picture and back, closed and opened again; the map beside it still
+## answering the wheel; its steps plainer and finer as its frames come slow or fast. It prints the lines, then quits
+## (exit code 1 when something is off).
 ##   godot --path godot -- --trial <this file's full path>
 ## (a screen is needed for the mouse: on a machine without one, under xvfb-run with --rendering-driver opengl3)
 
@@ -102,6 +103,32 @@ func tick(_game: Node, _delta: float) -> bool:
 	says("the wheel over it leaves the map alone", is_equal_approx(game.view_s, zoom))
 	wheel(Vector2(area.end.x - 30, area.end.y - 30))
 	says("the wheel beside it zooms the map", game.view_s > zoom * 1.05, "%.3f -> %.3f" % [zoom, game.view_s])
+
+	# the steps that keep the game fluid on a weak graphics card (the frames' times given here by hand)
+	var steps := func() -> String: return "step %d, MSAA %d, %s px" % [c.quality, c.sub.msaa_3d, str(c.sub.size)]
+	c.set_full(true)
+	var full_px := Vector2(c.sub.size)
+	c.judge(1.0 / 30.0, 1.0)
+	says("a slow second (30 frames): a step plainer, its edges smoothed less first, every pixel kept",
+			c.quality == 1 and c.sub.msaa_3d == Viewport.MSAA_2X and near.call(Vector2(c.sub.size), full_px), steps.call())
+	c.judge(1.0 / 30.0, 1.0)
+	c.judge(1.0 / 30.0, 1.0)
+	says("two more: not smoothed, drawn at 0.8 of its pixels (stretched over the window)", c.quality == 3
+			and c.sub.msaa_3d == Viewport.MSAA_DISABLED and near.call(Vector2(c.sub.size), full_px * 0.8), steps.call())
+	for k in 8:
+		c.judge(1.0 / 60.0, 1.0)
+	says("fast again at that size: it stays (the finer step was too slow at that size)", c.quality == 3, steps.call())
+	c.set_full(false)
+	for k in 5:
+		c.judge(1.0 / 60.0, 1.0)
+	says("back at its own size, fast for 5 s: a step finer", c.quality == 2, steps.call())
+	for k in 10:
+		c.judge(1.0 / 60.0, 1.0)
+	says("10 s more: the finest again", c.quality == 0 and c.sub.msaa_3d == Viewport.MSAA_4X
+			and near.call(Vector2(c.sub.size), (c.size - Vector2(0, c.TITLE)) * game.ui_scale), steps.call())
+	c.set_full(true)
+	says("filling the picture again: at once the step that was fluid there", c.quality == 3, steps.call())
+	c.set_full(false)
 
 	button(Vector2(c.position.x + c.size.x - 16, c.position.y + 11), true)
 	button(Vector2(c.position.x + c.size.x - 16, c.position.y + 11), false)

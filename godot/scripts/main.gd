@@ -124,6 +124,7 @@ func _ready() -> void:
 	add_child(top_layer)
 	cockpit = Cockpit.new()
 	cockpit.remember = args.find("--trial") < 0     # (a trial leaves the window's remembered place alone)
+	cockpit.adaptive = args.find("--trial") < 0     # (and its frames, flown by script, are not the game's pace)
 	add_child(cockpit)
 	cockpit.setup(scene, glider, font)
 	cockpit.closed.connect(_set_cockpit.bind(false))
