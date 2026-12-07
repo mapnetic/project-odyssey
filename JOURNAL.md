@@ -240,6 +240,45 @@ your recommendation".
   of its memory); low flight wants trees and houses standing (the separate step, not asked); the land's file size
   if more scenes come (16 MB each at this sharpness).
 
+## The story: probes on a silent Earth (7 Dec 2026, under discussion)
+
+Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
+names) was not taken. Adrian: "I'd make something more sci-fi... Alien Planet (2005): I liked the drones that
+explore alien worlds." Then: "the people have disappeared... we'll have to find a reason, but I say it's better
+without people." Taken from the film is the idea only (a mothership, autonomous probes, scarce energy, curiosity),
+not its names or designs.
+
+**The premise as it stands:**
+
+- A mothership reaches Earth and sends down an autonomous probe. To it the planet is unknown: Romania as it is
+  today, exactly as painted-map renders it. The probe does not know what roads, villages or parcels are.
+- **The opening:** "For forty years we followed their voices: radio, television. When we arrived, the planet was
+  silent. A single signal, from the shore of a sea." Why the probe came (it heard us), why the world is whole (it
+  happened just before the ship arrived), why the country is crossed (the signal), where it ends (the sea).
+- **No people, and no catastrophe:** no ruins, no dead, nothing broken; the world whole, as if left yesterday. The
+  empty roads and car parks are a clue, not a flaw: they left in order, with their vehicles.
+- **The reason** is the ending, found at the sea, not decided. The leaning (Claude's, and Gemini's in the review
+  Adrian passed on): they saw the ship coming (a ship braking into the solar system would be seen months or years
+  ahead) and withdrew, in order; the signal is their invitation, or a test, and they watch the probe all the way.
+  In the story, never on screen. The other: they all left, and the signal is the message left for whoever comes.
+- **What was built reads as the probe:** the big picture is the ship's view from orbit, the cockpit view the
+  probe's camera, the panel its telemetry. The engine's fuel becomes a battery, charged in the sun when the probe
+  is down (the scene knows where the sun falls).
+
+**Gemini's review** (Adrian passed it on: "so we might have something here"), three brakes, all agreed by Claude:
+
+1. One probe, not four (a glider, a balloon, a roller, a boat would be four physics and four sets of bugs): the
+   glider that already flies, the variety from the places, the weather and upgrades. (Claude: the "creative ways"
+   Adrian asked for on 6 Dec can come from how the one probe crosses: thermals, the wind on the slopes, the waves
+   behind a range, a river; a second kind of probe only if the game proves itself.)
+2. "Overnight" against empty roads: the organised withdrawal explains them.
+3. Text pop-ups alone get dull: the probe needs things to do with the land and the mystery: take the signal's
+   bearing from two high points, come down low over something to scan it well, lose the ship's link behind a
+   rock wall.
+
+**Open:** how the probe meets the places it should look at (Gemini's question: land beside them, or low passes in
+flight; Claude's proposal: both, with different roles, in the log of 7 Dec); the reason; the first chapter.
+
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
 A **post-apocalyptic exploration and survival game in the browser**, set on real places: the maps come from the
@@ -557,3 +596,8 @@ communication windows (the station sees an area only while it passes over); the 
   view: from altitude the seat sees the final render. `tools/land_project.py` added (the second project made by
   one command). Trials pass; pictures sent to Adrian.
 
+\n- **The story** (section "The story: probes on a silent Earth"): Adrian asked how to do it; after a first answer
+  he chose sci-fi (probes, after Alien Planet, 2005) and no people. A review by Gemini that he passed on: one probe,
+  the organised withdrawal, things to do rather than text. Claude's proposal for the places of interest: scanned by
+  low passes (the scan costs height, the thermals give it back); landing kept for the sun's charge and for a few
+  places that need a touch, a real decision (a meadow in the sun, flat and long enough to take off again).
