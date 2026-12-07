@@ -1,17 +1,15 @@
 shader_type canvas_item;
-// A piece of the map as a whole, faded out over its last pixels on the sides where it is the map's edge: the land
-// beyond it (seen from above, coarser) shows through there, so the two meet without a seam.
+// A piece of the detailed map: faded at the sides where it is its block's edge (left, top, right, bottom; the px it
+// fades over, 0: not at all): into the land beyond, or over the block drawn before it where they overlap.
 
-uniform vec4 edges = vec4(0.0);      // which of its sides are the map's edge: left, top, right, bottom (1: it is)
-uniform vec2 px = vec2(1.0);         // its size, in its pixels
-uniform float feather = 150.0;       // px
+uniform vec4 feather = vec4(0.0);
+uniform vec2 px = vec2(1.0);        // the piece's size in pixels
+
+float fade(float d, float w) {
+	return w > 0.0 ? smoothstep(0.0, w, d) : 1.0;
+}
 
 void fragment() {
 	vec2 p = UV * px;
-	float a = 1.0;
-	a *= mix(1.0, smoothstep(0.0, feather, p.x), edges.x);
-	a *= mix(1.0, smoothstep(0.0, feather, p.y), edges.y);
-	a *= mix(1.0, smoothstep(0.0, feather, px.x - p.x), edges.z);
-	a *= mix(1.0, smoothstep(0.0, feather, px.y - p.y), edges.w);
-	COLOR.a *= a;
+	COLOR.a *= fade(p.x, feather.x) * fade(p.y, feather.y) * fade(px.x - p.x, feather.z) * fade(px.y - p.y, feather.w);
 }

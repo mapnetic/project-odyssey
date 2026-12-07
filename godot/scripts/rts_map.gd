@@ -7,18 +7,21 @@ extends Control
 ## land between it and the eye hides it (behind a crest: the eye's ray from it, followed up, dips under the ground).
 ## On the ground: the strip; the thermals (T: their feet, their columns of rings, their rise; near the glider, the
 ## ring at its height: inside it, it rises); the wind in the upper right corner.
-## Beyond the detailed map (7 x 7 km of the 30 x 29 the scene holds) the land as the engine paints it from straight
-## above (the cockpit view's land pictures), laid on the ground's heights every BEYOND m and seen the same way:
-## coarser, but the flight goes on over it (its cells drawn from the north to the south: the nearer over the farther);
-## tinted to the map's colours, the map fading into it over its last FEATHER pixels.
+## The detailed map is made of blocks (maps/<col>_<row>/: each 7 x 7 km rendered on its own, all on one picture
+## plane), laid where their windows say, each fading into the one drawn before it over their overlap. Beyond them
+## (the scene holds 30 x 29 km) the land as the engine paints it from straight above (the cockpit view's land
+## pictures), laid on the ground's heights every BEYOND m and seen the same way: coarser, but the flight goes on over
+## it (its cells drawn from the north to the south: the nearer over the farther); tinted to the map's colours, the
+## blocks' outer edges fading into it over their last FEATHER pixels.
 ## The view follows the glider (F); it moves when dragged or when the pointer is at the window's edge (that stops the
 ## following); the wheel zooms about the pointer, from the whole land to ZOOM_MAX screen pixels for each of the map's;
 ## M: the whole detailed map, M again: back to the glider. A small map sits in the lower left corner with the view's
 ## frame on it; a click there takes the view to that place. A click on the land picks a target (a right click: none):
 ## the place on the ground under the pointer (the eye's ray through it, followed down to where it first meets the
 ## ground), shown in the cockpit view (cockpit.gd) and on the instruments (main.gd).
-## The map's pixels and the scene's metres are one frame (map.json: the source project's local metres): a place
-## (x east, y north, z up) is at ((x - u0) / mpp, (v0 + size sin(pitch) - (y sin(pitch) + z cos(pitch))) / mpp).
+## The map's pixels and the scene's metres are one frame (the first block's map.json: the source project's local
+## metres): a place (x east, y north, z up) is at ((x - u0) / mpp, (v0 + size sin(pitch) - (y sin(pitch) +
+## z cos(pitch))) / mpp); the other blocks' pixels are offset from it by their windows.
 
 signal target_set(where: Variant)   # a place on the ground (the scene's x, y, z) picked by a click; null: none
 
@@ -73,10 +76,10 @@ const MODEL := [
 const SEEN_AT := [Vector3.ZERO, Vector3(3.6, 0, 0), Vector3(-4.3, 0, 0.3), Vector3(0, 9, 0.7), Vector3(0, -9, 0.7),
 		Vector3(0, 4.5, 0.5), Vector3(0, -4.5, 0.5)]   # the glider's points tried for being in sight
 
-var ready_to_show := false      # map.json read, its pieces
-var info := {}                  # map.json: the window on the land (u0, v0, size, pitch, mpp), the pieces
-var W := 1                      # the map's pixels
-var H := 1
+var ready_to_show := false      # the blocks read, their pieces
+var info := {}                  # the first block's map.json: the frame (u0, v0, size, pitch, mpp)
+var blocks: Array[Dictionary] = []   # each: name, info (its map.json), at (its rect in the frame's pixels), small
+var detail := Rect2()           # the detailed map: all its blocks (the rect round them, in the frame's pixels)
 var view_s := 1.0               # screen px for one of the map's
 var view_o := Vector2.ZERO      # where the map's top left corner is on the screen
 var fit := 1.0                  # view_s with the whole detailed map in the window
@@ -87,7 +90,6 @@ var title := ""
 var font: Font
 var world: Node2D               # the land beyond the map, and the map's pieces over it
 var top: Node2D                 # the flight, the small map, over them
-var small: ImageTexture
 var mouse_in := true            # the pointer in the window (out of it, its edge does not move the view)
 var scene: SceneData            # the flight: its ground, its strip, its thermals, the sun; the glider
 var glider: Glider
@@ -137,44 +139,98 @@ func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
 	resized.connect(_on_resized)
 	get_window().mouse_entered.connect(func() -> void: mouse_in = true)
 	get_window().mouse_exited.connect(func() -> void: mouse_in = false)
-	var text := FileAccess.get_file_as_string(dir.path_join("map.json"))
-	var data: Variant = JSON.parse_string(text) if text != "" else null
-	if not (data is Dictionary) or not data.has("pieces"):
-		return
-	info = data
-	W = int(info.width)
-	H = int(info.height)
-	_sin = sin(deg_to_rad(float(info.pitch)))
-	_cos = cos(deg_to_rad(float(info.pitch)))
-	_bounds = Rect2(0, 0, W, H)
-	var fade := load("res://shaders/map_piece.gdshader")
-	for row: Array in info.pieces:
-		for p: Dictionary in row:
-			var img := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join(p.file)))
-			if img == null or img.is_empty():
-				push_error("the map's piece %s could not be read" % p.file)
-				return
+	var names: Array = []
+	var maps := DirAccess.open(dir.path_join("maps"))
+	if maps != null:
+		names = Array(maps.get_directories())
+	names.sort()
+	if names.has("0_0"):                # (the first block: the frame)
+		names.erase("0_0")
+		names.push_front("0_0")
+	for n: String in names:
+		var bdir := dir.path_join("maps").path_join(n)
+		var text := FileAccess.get_file_as_string(bdir.path_join("map.json"))
+		var data: Variant = JSON.parse_string(text) if text != "" else null
+		if not (data is Dictionary) or not data.has("pieces"):
+			push_error("the map's block %s: no map.json" % n)
+			continue
+		if info.is_empty():
+			info = data
+			_sin = sin(deg_to_rad(float(info.pitch)))
+			_cos = cos(deg_to_rad(float(info.pitch)))
+		elif not is_equal_approx(float(data.pitch), float(info.pitch)) or not is_equal_approx(float(data.mpp), float(info.mpp)):
+			push_error("the map's block %s: another picture plane (pitch, mpp): left out" % n)
+			continue
+		var mpp := float(info.mpp)
+		var at := Rect2(Vector2((float(data.u0) - float(info.u0)) / mpp, (float(info.v0) + float(info.size) * _sin
+				- float(data.v0) - float(data.size) * _sin) / mpp).round(), Vector2(int(data.width), int(data.height)))
+		var b := {name = n, dir = bdir, info = data, at = at, small = null}
+		var img := Image.load_from_file(ProjectSettings.globalize_path(bdir.path_join(data.small)))
+		if img != null and not img.is_empty():
 			img.generate_mipmaps()
-			var s := Sprite2D.new()
-			s.texture = ImageTexture.create_from_image(img)
-			s.centered = false
-			s.position = Vector2(p.i, p.j)
-			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			var m := ShaderMaterial.new()          # (faded where it is the map's edge, once the land beyond is laid)
-			m.shader = fade
-			m.set_shader_parameter("px", Vector2(img.get_width(), img.get_height()))
-			m.set_shader_parameter("feather", FEATHER)
-			m.set_shader_parameter("edges", Vector4(float(p.i <= 0), float(p.j <= 0),
-					float(p.i + img.get_width() >= W), float(p.j + img.get_height() >= H)))
-			s.material = m
-			s.use_parent_material = false
-			_pieces.append(s)
-			world.add_child(s)
-	var img := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join(info.small)))
-	if img != null and not img.is_empty():
-		img.generate_mipmaps()
-		small = ImageTexture.create_from_image(img)
+			b.small = ImageTexture.create_from_image(img)
+		blocks.append(b)
+		detail = at if blocks.size() == 1 else detail.merge(at)
+	if blocks.is_empty():
+		return
+	_bounds = detail
+	var fade := load("res://shaders/map_piece.gdshader")
+	for k in blocks.size():
+		var b: Dictionary = blocks[k]
+		var at: Rect2 = b.at
+		for row: Array in b.info.pieces:
+			for p: Dictionary in row:
+				var img := Image.load_from_file(ProjectSettings.globalize_path(b.dir.path_join(p.file)))
+				if img == null or img.is_empty():
+					push_error("the map's piece %s/%s could not be read" % [b.name, p.file])
+					return
+				img.generate_mipmaps()
+				var s := Sprite2D.new()
+				s.texture = ImageTexture.create_from_image(img)
+				s.centered = false
+				var r := Rect2(at.position + Vector2(p.i, p.j), Vector2(img.get_width(), img.get_height()))
+				s.position = r.position
+				s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				var m := ShaderMaterial.new()          # (faded where it is the block's edge)
+				m.shader = fade
+				m.set_shader_parameter("px", r.size)
+				m.set_shader_parameter("feather", _feather(k, r))
+				s.material = m
+				s.use_parent_material = false
+				_pieces.append(s)
+				world.add_child(s)
 	ready_to_show = true
+
+
+## How a piece of block k fades at each side (left, top, right, bottom; px, 0: not at all): where it is its block's
+## edge, into the land beyond (FEATHER), or over the overlap with a block drawn before it (a block drawn after it
+## fades over it instead).
+func _feather(k: int, r: Rect2) -> Vector4:
+	var at: Rect2 = blocks[k].at
+	var f := Vector4.ZERO
+	var sides := [[r.position.x <= at.position.x + 0.5, Vector2(r.position.x + 1.0, r.get_center().y), 0],
+			[r.position.y <= at.position.y + 0.5, Vector2(r.get_center().x, r.position.y + 1.0), 1],
+			[r.end.x >= at.end.x - 0.5, Vector2(r.end.x - 1.0, r.get_center().y), 0],
+			[r.end.y >= at.end.y - 0.5, Vector2(r.get_center().x, r.end.y - 1.0), 1]]
+	for n in 4:
+		if not sides[n][0]:
+			continue
+		var w := FEATHER
+		for o in blocks.size():
+			var ot: Rect2 = blocks[o].at
+			if o != k and ot.has_point(sides[n][1]):
+				var over := at.intersection(ot).size
+				w = (over.x if sides[n][2] == 0 else over.y) if o < k else 0.0
+				break
+		f[n] = w
+	return f
+
+
+func in_detail(p: Vector2) -> bool:     # a pixel of the frame on the detailed map (on one of its blocks)
+	for b in blocks:
+		if (b.at as Rect2).has_point(p):
+			return true
+	return false
 
 
 ## The flight it shows: the glider, its scene (the ground, the strip, the thermals); the land's pictures from above
@@ -225,13 +281,15 @@ func _build_beyond(textures: Array) -> void:
 	if textures.is_empty() or land.is_empty():
 		for s in _pieces:                   # (nothing beyond: the map's edges stay sharp)
 			s.material = null
-		var y := float(info.v0)
-		while y < float(info.v0) + float(info.size):   # (the highest ground near the map, roughly)
-			var x := float(info.u0)
-			while x < float(info.u0) + float(info.size):
-				_high = maxf(_high, scene.ground_at(x, y))
-				x += BEYOND
-			y += BEYOND
+		for b in blocks:                    # (the highest ground near the map, roughly)
+			var bi: Dictionary = b.info
+			var y := float(bi.v0)
+			while y < float(bi.v0) + float(bi.size):
+				var x := float(bi.u0)
+				while x < float(bi.u0) + float(bi.size):
+					_high = maxf(_high, scene.ground_at(x, y))
+					x += BEYOND
+				y += BEYOND
 		return
 	var l_x0: float = land.x0
 	var l_y1: float = land.y1
@@ -252,8 +310,10 @@ func _build_beyond(textures: Array) -> void:
 			pts[i * (nc + 1) + j] = p
 			lo = lo.min(p)
 			hi = hi.max(p)
-	_bounds = Rect2(lo, hi - lo).merge(Rect2(0, 0, W, H))
-	var inside := Rect2(0, 0, W, H).grow(-FEATHER - 10.0)     # (under the map's fading edge: laid too)
+	_bounds = Rect2(lo, hi - lo).merge(detail)
+	var inside: Array[Rect2] = []       # (under the blocks' fading edges: laid too)
+	for b in blocks:
+		inside.append((b.at as Rect2).grow(-FEATHER - 10.0))
 	var cols_at: Array = land.cols_at
 	var rows_at: Array = land.rows_at
 	for r in land.pieces.size():
@@ -280,8 +340,13 @@ func _build_beyond(textures: Array) -> void:
 					var b := pts[k + 1]
 					var d := pts[k + nc + 1]
 					var e := pts[k + nc + 2]
-					if inside.has_point(a) and inside.has_point(b) and inside.has_point(d) and inside.has_point(e):
-						continue                                    # (the detailed map shows it)
+					var under := false
+					for q in inside:
+						if q.has_point(a) and q.has_point(b) and q.has_point(d) and q.has_point(e):
+							under = true                            # (the detailed map shows it)
+							break
+					if under:
+						continue
 					var u0 := (j * BEYOND / l_px - p_i + 0.5) / p_nx
 					var u1 := ((j + 1) * BEYOND / l_px - p_i + 0.5) / p_nx
 					verts.append_array([a, d, e, a, e, b])
@@ -393,7 +458,7 @@ func set_follow(on: bool, zoom_in := false) -> void:
 func show_whole() -> void:              # the whole detailed map
 	follow = false
 	view_s = fit
-	centre_on(Vector2(W, H) / 2.0)
+	centre_on(detail.get_center())
 
 
 func set_target(where: Variant) -> void:
@@ -405,7 +470,7 @@ func set_target(where: Variant) -> void:
 func _on_resized() -> void:
 	if size.x < 2.0 or size.y < 2.0:
 		return
-	fit = minf(size.x / W, size.y / H)  # the whole map in the window
+	fit = minf(size.x / detail.size.x, size.y / detail.size.y)   # the whole detailed map in the window
 	fit_all = minf(fit, minf(size.x / _bounds.size.x, size.y / _bounds.size.y))
 	_clamp()
 
@@ -477,15 +542,16 @@ func _process(delta: float) -> void:
 		_clamp()
 
 
-func _mini_rect() -> Rect2:             # the small map: in the lower left corner
-	var w := minf(MINI, size.x * 0.28)
-	var h := w * H / W
+func _mini_rect() -> Rect2:             # the small map: the detailed map's blocks, in the lower left corner
+	var aspect := detail.size.x / detail.size.y
+	var w := minf(MINI * maxf(1.0, aspect / 2.0), size.x * 0.4)   # (wider as the blocks go on sideways)
+	var h := w / aspect
 	return Rect2(PAD, size.y - PAD - h, w, h)
 
 
 func _mini_go(at: Vector2) -> void:
 	var m := _mini_rect()
-	centre_on(((at - m.position) / m.size).clamp(Vector2.ZERO, Vector2.ONE) * Vector2(W, H))
+	centre_on(detail.position + ((at - m.position) / m.size).clamp(Vector2.ZERO, Vector2.ONE) * detail.size)
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -753,7 +819,7 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 		top.draw_set_transform(e, (me - e).angle(), Vector2.ONE)
 		top.draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(-8, 9), Vector2(-8, -9)]), WARN)
 		top.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if not Rect2(0, 0, W, H).has_point(probe_px()):   # beyond the detailed map
+	if not in_detail(probe_px()):       # beyond the detailed map
 		var note := "Beyond the detailed map: the land from above"
 		var w := font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		top.draw_rect(Rect2(PAD, PAD, w + 20.0, 26.0), Color(0, 0, 0, 0.6))
@@ -785,17 +851,19 @@ func _draw_top() -> void:
 			_draw_wind()
 	var m := _mini_rect()
 	top.draw_rect(m.grow(3.0), Color(0, 0, 0, 0.75))
-	if small != null:
-		top.draw_texture_rect(small, m, false)
-	var a := to_map(Vector2.ZERO).clamp(Vector2.ZERO, Vector2(W, H))
-	var b := to_map(size).clamp(Vector2.ZERO, Vector2(W, H))
-	var k := m.size / Vector2(W, H)
-	top.draw_rect(Rect2(m.position + a * k, (b - a) * k), Color.WHITE, false, 1.5)
+	var k := m.size / detail.size
+	var on_mini := func(p: Vector2) -> Vector2: return m.position + (p.clamp(detail.position, detail.end) - detail.position) * k
+	for bl in blocks:
+		if bl.small != null:
+			var at: Rect2 = bl.at
+			top.draw_texture_rect(bl.small, Rect2(on_mini.call(at.position), at.size * k), false)
+	var a: Vector2 = on_mini.call(to_map(Vector2.ZERO))
+	var b: Vector2 = on_mini.call(to_map(size))
+	top.draw_rect(Rect2(a, b - a), Color.WHITE, false, 1.5)
 	top.draw_rect(m.grow(3.0), Color(1, 1, 1, 0.3), false, 1.0)
 	if target != null:
-		var tp := m.position + map_px(target.x, target.y, target.z).clamp(Vector2.ZERO, Vector2(W, H)) * k
-		top.draw_circle(tp, 3.5, TARGET)
+		top.draw_circle(on_mini.call(map_px(target.x, target.y, target.z)), 3.5, TARGET)
 	if glider != null:
-		var pp := m.position + probe_px().clamp(Vector2.ZERO, Vector2(W, H)) * k
+		var pp: Vector2 = on_mini.call(probe_px())
 		top.draw_circle(pp, 4.5, Color(0, 0, 0, 0.7))
 		top.draw_circle(pp, 3.0, PROBE)

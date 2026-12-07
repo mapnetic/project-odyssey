@@ -2,6 +2,7 @@
 
   python tools/map_render.py <painted-map> <source project> <map project> <x,y> <side m> <pitch>
                              [--mpp 1] [--square 4000] [--samples 16] [--out <game's scene folder>]
+                             [--window u0,v0] [--gain <Sentinel-2 gain>]
 
 The map is the window u0..u0+side, v0..v0+side sin(pitch) of the picture plane u = x, v = y sin(pitch) + z cos(pitch)
 (x east, y north, z up, in the source project's local metres; the camera looks north, <pitch> degrees down), centred
@@ -20,7 +21,14 @@ MAP_SUN=HH:MM, 09:30 unless given).
    the picture as a whole: the squares join); a square already rendered is kept
 4. joined (each fading into the next where they lie over each other): projects/<map>/map_<W>px.png and .json
 5. with --out: the game's map in that folder: map_<row>_<col>.jpg (pieces of 4096 px at most), map_small.jpg (for
-   the minimap) and map.json
+   the minimap) and map.json; the game reads each block from its own folder, godot/data/<scene>/maps/<col>_<row>/
+   (0_0 the first, its window the frame; -1_0 the block west of it, and so on)
+
+A block beside another map: --window u0,v0 puts the window there exactly (its picture plane the same: the same
+pitch and mpp; e.g. the first map's u0 - side + 128 and its v0, for the block west of it, 128 px over it: the game
+fades one into the other there), and --gain the satellite's gain the first map's preparation printed ("Sentinel-2
+tint: gain 8.23"), so their colours are one. (A window starting with a minus: --window=-6472,-243.67, and the
+positional arguments after --.)
 """
 import argparse
 import json
@@ -54,8 +62,9 @@ def run(pm, cmd, env):
         raise SystemExit(f'stopped: the step above failed (exit {p.returncode})')
 
 
-def make_project(pa, src, pdir, cx0, cy0, S, pitch):
-    """The map project: the data, the window, the telephoto camera. Returns u0, v0."""
+def make_project(pa, src, pdir, cx0, cy0, S, pitch, window=None):
+    """The map project: the data, the window (centred on cx0, cy0 at its ground, or at u0, v0 = window), the
+    telephoto camera. Returns u0, v0."""
     pdir.mkdir(exist_ok=True)
     for f in sorted(src.iterdir()):
         if f.is_file() and f.suffix in ('.npz', '.json', '.none') and not f.name.startswith(
@@ -72,6 +81,8 @@ def make_project(pa, src, pdir, cx0, cy0, S, pitch):
     cot = cp / sp
     zc = float(relief.h(np.array([cx0]), np.array([cy0]))[0])
     u0, v0 = cx0 - S / 2, (cy0 * sp + zc * cp) - S * sp / 2
+    if window is not None:
+        u0, v0 = window
     ya = v0 / sp
     X, Y = np.meshgrid(np.linspace(u0 - 1000, u0 + S + 1000, 120),
                        np.linspace(ya - 2500 - 3000 * cot, ya + S + 2500, 160))
@@ -199,7 +210,10 @@ def main():
     ap.add_argument('--square', type=int, default=4000)
     ap.add_argument('--samples', default='16')
     ap.add_argument('--out')
+    ap.add_argument('--window', help='u0,v0: the window\'s corner in the picture plane (a block beside a map)')
+    ap.add_argument('--gain', type=float, help='the satellite\'s gain (a block beside a map: the first one\'s)')
     a = ap.parse_args()
+    window = tuple(float(v) for v in a.window.split(',')) if a.window else None
     pm = Path(a.painted_map).resolve()
     cx0, cy0 = (float(v) for v in a.at.split(','))
     S, pitch, mpp, Wq = a.side, a.pitch, a.mpp, a.square
@@ -210,6 +224,8 @@ def main():
                DIORAMA_BIG='auto', DIORAMA_CLOUDS='0', DIORAMA_ROADS='1', DIORAMA_WATER='1',
                DIORAMA_MEADOW='natural', DIORAMA_FIELDS='parcels', DIORAMA_REALISM='1',
                DIORAMA_SUN=os.environ.get('MAP_SUN', '09:30'))
+    if a.gain is not None:
+        env['DIORAMA_S2_GAIN'] = repr(a.gain)
     src, pdir = pa.PROJECTS / a.source, pa.PROJECTS / a.name
     W, H = round(S / mpp), round(S * sp / mpp)
     t0 = time.time()
@@ -217,13 +233,13 @@ def main():
     meta_f = work / 'map' / 'map.json'
     old = json.loads(meta_f.read_text()) if meta_f.exists() else {}
     wanted = dict(source=a.source, at=[cx0, cy0], side=S, pitch=pitch, mpp=mpp, square=Wq,
-                  sun=env['DIORAMA_SUN'])
+                  sun=env['DIORAMA_SUN'], window=list(window) if window else None, gain=a.gain)
     same = all(old.get(k) == v for k, v in wanted.items())
     if same and (work / 'scene.npz').exists():
         u0, v0 = old['u0'], old['v0']
         say(f'{a.name}: prepared before (kept)')
     else:
-        u0, v0 = make_project(pa, src, pdir, cx0, cy0, S, pitch)
+        u0, v0 = make_project(pa, src, pdir, cx0, cy0, S, pitch, window)
         run(pm, [sys.executable, pm / 'engine' / 'panorama.py', 'render', a.name, '--style', 'painted', '--width',
                  '3840', '--depth-only', '--season', 'summer'], env)
         run(pm, [sys.executable, pm / 'map3d' / 'diorama' / 'prep.py', a.name, str(W)],
@@ -283,6 +299,7 @@ def main():
     big = join(got, W, H)
     Image.fromarray(big).save(pdir / f'map_{W}px.png')
     game = dict(source=a.source, u0=u0, v0=v0, size=S, pitch=pitch, mpp=mpp, width=W, height=H, sun=env['DIORAMA_SUN'],
+                gain=a.gain,
                 note='picture px = (x - u0) / mpp, (v0 + size sin(pitch) - (y sin(pitch) + z cos(pitch))) / mpp; '
                      'x, y the source project\'s local metres (east, north), z metres above sea level')
     (pdir / f'map_{W}px.json').write_text(json.dumps(game, indent=1))
