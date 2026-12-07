@@ -75,6 +75,12 @@ c = dict(position=dict(zip(('lat', 'lon'), (float(v) for v in loc.ll(camx, camy)
 cam = pa.Camera(c, loc)
 Wc = 1000
 xs = np.array([gx0, gx1, gx0, gx1, cx]); ys = np.array([gy0, gy0, gy1, gy1, cy])
+# the near side is nearer the camera than its target, so wider in its picture: the view widened till all the ground
+# prepared is in it (else the engine leaves the window's near corners out)
+uu = np.concatenate([cam.project_xy(xs, ys, np.full(xs.size, zz), Wc)[0] for zz in (zlo, zhi)])
+r = float(np.max(np.abs(uu - Wc / 2))) / (Wc / 2)
+c['fov_horizontal_deg'] = 2 * math.degrees(math.atan(math.tan(math.radians(c['fov_horizontal_deg'] / 2)) * r * 1.03))
+cam = pa.Camera(c, loc)
 vv = []
 for zz in (zlo, zhi):
     _, v_, _ = cam.project_xy(xs, ys, np.full(xs.size, zz), Wc)

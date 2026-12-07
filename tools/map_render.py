@@ -11,7 +11,8 @@ painted-map's game map camera (DIORAMA_TILE, on its branch claude/magical-davinc
 MAP_SUN=HH:MM, 09:30 unless given).
 
 1. the map project: the source's data copied (its local metres kept), a telephoto camera looking along the map's
-   camera from 10 km (what the engine culls by), the view's depth (panorama.py render --depth-only)
+   camera from 40 km (what the engine culls by; nearly parallel, all the window in it), the view's depth
+   (panorama.py render --depth-only)
 2. one preparation for the whole map (prep.py, DIORAMA_TILE the whole window: one Sentinel-2 gain, every tree
    kept as large as it is on the map)
 3. the squares: each by a Blender of its own (scene.py, DIORAMA_TILE the square's window) from a copy of the scene
@@ -33,7 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
-MARGIN_M, CAM_M = 400.0, 10000.0
+MARGIN_M, CAM_M = 400.0, 40000.0   # (the telephoto 40 km off: nearly parallel, its rays as the map's)
 OVERLAP = 64           # px: the squares lie this much over each other
 PAD = 100.0            # m: the trees this far round a square stay in its scene (shadows, crowns over the edge)
 TILE_OVER = 16         # px: scene.py's overscan round a square, cut off after
@@ -96,6 +97,12 @@ def make_project(pa, src, pdir, cx0, cy0, S, pitch):
     Wc = 1000
     xs = np.array([gx0, gx1, gx0, gx1, cx])
     ys = np.array([gy0, gy0, gy1, gy1, cy])
+    # the near side is nearer the camera than its target, so wider in its picture: the view widened till all the
+    # ground prepared is in it (else the engine leaves the map's near corners out)
+    uu = np.concatenate([cam.project_xy(xs, ys, np.full(xs.size, zz), Wc)[0] for zz in (zlo, zhi)])
+    r = float(np.max(np.abs(uu - Wc / 2))) / (Wc / 2)
+    c['fov_horizontal_deg'] = 2 * math.degrees(math.atan(math.tan(math.radians(c['fov_horizontal_deg'] / 2)) * r * 1.03))
+    cam = pa.Camera(c, loc)
     vv = []
     for zz in (zlo, zhi):
         _, v_, _ = cam.project_xy(xs, ys, np.full(xs.size, zz), Wc)
