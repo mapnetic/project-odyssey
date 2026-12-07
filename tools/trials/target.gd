@@ -1,11 +1,11 @@
 extends RefCounted
-## A trial of the map in use, with keys and a mouse that are not there: the probe flying over the map while it is
-## open (the flight goes on, the cockpit view's window over the map), drawn where the map's own formula puts it, the
-## way it has flown growing behind it; F following it; a click on the land picking a target (the place on the ground
+## A trial of the map in use, with keys and a mouse that are not there: the probe flying over the map (the flight's
+## view, the cockpit view's window over it), drawn where the map's own formula puts it, the way it has flown growing
+## behind it; F letting it go and following it again; a click on the land picking a target (the place on the ground
 ## under the pointer: back on the map it is the pixel clicked, and nothing nearer the eye hides it), a drag not; the
 ## target in the cockpit view and on the panel; G keeping the eye on it as the glider flies; a drag of the view
 ## freeing it; a right click on the map clearing it. It prints the lines, then quits (exit code 1 when something is
-## off). With --out <folder>: pictures of the map, the picture and the cockpit view on the target.
+## off). With --out <folder>: pictures of the map and the cockpit view on the target.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
 
@@ -50,6 +50,10 @@ func button(at: Vector2, pressed: bool, which := MOUSE_BUTTON_LEFT) -> void:
 	e.button_mask = (MOUSE_BUTTON_MASK_LEFT if which == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT) if pressed else 0
 	e.position = at
 	send(e)
+
+
+func on_map(local: Vector2) -> Vector2:  # a point of the map's part of the window, as the window's
+	return m.position + local
 
 
 func click(at: Vector2, which := MOUSE_BUTTON_LEFT) -> void:
@@ -116,8 +120,7 @@ func opened() -> void:
 	print("the map in use (the window %s)" % str(m.size))
 	put(4300.0, 900.0, 650.0, 70.0)     # over the valley west of Zarnesti, towards the strip
 	game.time_x = 4.0                   # (four times as fast: the way flown grows)
-	key(KEY_M)
-	says("M opens the map", m.visible)
+	says("the map shown: the flight's view", m.visible)
 	says("the cockpit view's window over it", c.visible and c.get_index() > m.get_index())
 	was = Vector3(game.glider.x, game.glider.y, game.glider.z)
 	wait = 60
@@ -125,7 +128,7 @@ func opened() -> void:
 
 func flying_on() -> void:
 	var g: Object = game.glider
-	says("the flight goes on while it is open", Vector2(g.x - was.x, g.y - was.y).length() > 50.0,
+	says("the flight goes on", Vector2(g.x - was.x, g.y - was.y).length() > 50.0,
 			"%d m flown" % roundi(Vector2(g.x - was.x, g.y - was.y).length()))
 	var i: Dictionary = m.info
 	var sp := sin(deg_to_rad(i.pitch))
@@ -140,9 +143,11 @@ func flying_on() -> void:
 
 func followed() -> void:
 	key(KEY_F)
+	says("F: the view lets the probe go", not m.follow)
+	key(KEY_F)
 	var mid: Vector2 = m.size / 2.0
 	var on: Vector2 = m.view_o + m.probe_px() * m.view_s
-	says("F: following the probe, zoomed in, the probe in the middle", m.follow and m.view_s > m.fit * 1.5
+	says("F again: following the probe, zoomed in, the probe in the middle", m.follow and m.view_s > m.fit * 1.5
 			and on.distance_to(mid) < 2.0, "zoom %.2f, the probe at %s" % [m.view_s, on])
 	steps.push_front(func() -> void:
 		var now: Vector2 = m.view_o + m.probe_px() * m.view_s
@@ -153,7 +158,7 @@ func followed() -> void:
 func picked() -> void:
 	var at: Vector2 = m.size * Vector2(0.68, 0.42)
 	clicked = m.to_map(at)
-	click(at)
+	click(on_map(at))
 	var t: Variant = game.target
 	says("a click on the land: a target", t != null and m.target == t and c.target == t)
 	if t == null:
@@ -184,17 +189,15 @@ func picked() -> void:
 
 func dragged() -> void:
 	var t: Variant = game.target
-	drag(m.size * Vector2(0.5, 0.6), Vector2(-90, 10))
+	drag(on_map(m.size * Vector2(0.4, 0.4)), Vector2(-90, 10))
 	says("a drag: no new target, and the view no longer follows", game.target == t and not m.follow)
 
 
 func closed() -> void:
-	key(KEY_M)
 	game.time_x = 1.0
-	says("M closes the map", not m.visible)
 	var p: Variant = c.target_on_view()
 	print("    the target on the cockpit view before G: %s" % ("in it" if p != null else "out of it (an arrow)"))
-	shot("target_2_picture")
+	shot("target_2_cockpit")
 
 
 func locked() -> void:
@@ -242,13 +245,11 @@ func freed() -> void:
 
 
 func cleared() -> void:
-	key(KEY_M)
-	click(m.size / 2.0, MOUSE_BUTTON_RIGHT)
+	click(on_map(m.size * Vector2(0.4, 0.3)), MOUSE_BUTTON_RIGHT)
 	says("a right click on the map: no target", game.target == null and m.target == null and c.target == null
 			and c._target_3d == null)
 	steps.push_front(func() -> void:
-		says("on the panel: none", game.hud["Target"].text.begins_with("none"), game.hud["Target"].text)
-		key(KEY_M))
+		says("on the panel: none", game.hud["Target"].text.begins_with("none"), game.hud["Target"].text))
 	wait = 1
 
 

@@ -1,19 +1,25 @@
 extends Control
-## The map as a whole, the way real-time strategy games show theirs: the land seen obliquely by a parallel camera
-## (tools/map_render.py: every pixel as wide on the ground, the same detail all over the map). The view moves when
-## the pointer is at the window's edge or when dragged. The wheel zooms about the pointer, from the whole map to
-## ZOOM_MAX screen pixels for each of the map's. A small map sits in the corner with the view's frame on it; a click
-## there takes the view to that place. M opens it and closes it; Esc closes it too.
-## The flight goes on while it is open (its keys fly the probe as ever; the cockpit view's window stays over the map):
-## the probe is on it, a mark pointing its way at its height, a dashed line down to its place on the ground, the way
-## it has flown behind it; the strip and the thermals' feet (T) laid on the ground. F follows the probe. A click on
-## the land picks a target (a right click: none): the place on the ground under the pointer (the ray from the eye,
-## followed down to where it meets the ground), shown in the cockpit view (cockpit.gd) and on the instruments.
+## The flight's view: the land as a whole, the way real-time strategy games show theirs, seen obliquely from the
+## south by a parallel camera (tools/map_render.py: every pixel as wide on the ground, the same detail all over),
+## and the glider flying over it, where it truly is. The glider drawn as itself (larger than life when the view is
+## far: it must read), lit by the sun; its shadow laid on the ground where the sun's ray from it lands; a dashed line
+## straight down to its place on the ground, its height above it; the way it has flown behind it. Faint where the
+## land between it and the eye hides it (behind a crest: the eye's ray from it, followed up, dips under the ground).
+## On the ground: the strip; the thermals (T: their feet, their columns of rings, their rise; near the glider, the
+## ring at its height: inside it, it rises); the wind in the upper right corner.
+## Beyond the detailed map (7 x 7 km of the 30 x 29 the scene holds) the land as the engine paints it from straight
+## above (the cockpit view's land pictures), laid on the ground's heights every BEYOND m and seen the same way:
+## coarser, but the flight goes on over it (its cells drawn from the north to the south: the nearer over the farther);
+## tinted to the map's colours, the map fading into it over its last FEATHER pixels.
+## The view follows the glider (F); it moves when dragged or when the pointer is at the window's edge (that stops the
+## following); the wheel zooms about the pointer, from the whole land to ZOOM_MAX screen pixels for each of the map's;
+## M: the whole detailed map, M again: back to the glider. A small map sits in the lower left corner with the view's
+## frame on it; a click there takes the view to that place. A click on the land picks a target (a right click: none):
+## the place on the ground under the pointer (the eye's ray through it, followed down to where it first meets the
+## ground), shown in the cockpit view (cockpit.gd) and on the instruments (main.gd).
 ## The map's pixels and the scene's metres are one frame (map.json: the source project's local metres): a place
 ## (x east, y north, z up) is at ((x - u0) / mpp, (v0 + size sin(pitch) - (y sin(pitch) + z cos(pitch))) / mpp).
-## The pieces are read when it is first opened: they are large and a flight may never ask for them.
 
-signal closed
 signal target_set(where: Variant)   # a place on the ground (the scene's x, y, z) picked by a click; null: none
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -22,15 +28,22 @@ const Glider := preload("res://scripts/glider.gd")
 const EDGE := 14.0              # px: the pointer this near the window's edge moves the view
 const SCROLL := 1200.0          # px a second the view moves then (the screen's, whatever the zoom)
 const ZOOM_MAX := 2.0           # screen pixels for one of the map's, at most (the render's own pixels, enlarged)
+const FOLLOW_ZOOM := 0.5        # screen pixels for one of the map's, following the glider at first
 const STEP := 1.2               # a notch of the wheel: this much nearer or farther
-const MINI := 280.0             # px: the small map's width
+const MINI := 240.0             # px: the small map's width
 const PAD := 14.0
 const CLICK := 5.0              # px: a press let go this near where it was is a click, not a drag
-const FOLLOW := 5.0             # 1/s: how fast the view comes to the probe when following it
+const FOLLOW := 5.0             # 1/s: how fast the view comes to the glider when following it
 const TRAIL_STEP := 25.0        # m between the points of the way flown
 const TRAIL_MOST := 4000        # the points kept (100 km of it)
 const RAY_TOP := 3500.0         # m: a click's ray is followed down from this height (over every summit)
 const RAY_STEP := 4.0           # m down at a time, then halved to the ground
+const BEYOND := 120.0           # m: beyond the detailed map, the land laid on the ground's heights this far apart
+const FEATHER := 150.0          # px: the detailed map fades into the land beyond over its last pixels
+const BEYOND_TINT := Color(0.88, 0.89, 0.62)   # the land beyond brought to the map's colours: their means over the
+                                               # map's ground (Piatra Craiului: the render from above is bluer, paler)
+const SPAN := 18.0              # m: the glider's wing
+const WING_PX := 52.0           # px: its wing on the screen at least this wide
 const INK := Color("e8eef0")
 const DIM := Color("9fb0b8")
 const BACK := Color(0.04, 0.05, 0.06)
@@ -38,39 +51,67 @@ const PROBE := Color("9ad8ff")
 const THERMAL := Color(1.0, 0.91, 0.51)
 const TARGET := Color(1.0, 0.45, 0.85)
 const WARN := Color("ffcf5a")
+# the glider's shape in its own axes (m): x forward, y to the right, z up (the wing's and the tail's chord fuller than
+# a real glider's: a few pixels must read as a glider); top: the ones that make its shadow
+const MODEL := [
+	{c = Color("f6f7f3"), top = true, p = [Vector3(0.9, 0, 0.3), Vector3(0.45, 9, 0.75), Vector3(-0.25, 9, 0.75),
+			Vector3(-0.7, 0, 0.3), Vector3(-0.25, -9, 0.75), Vector3(0.45, -9, 0.75)]},                    # the wing
+	{c = Color("e0432c"), top = false, p = [Vector3(0.45, 9, 0.76), Vector3(0.52, 7.4, 0.69), Vector3(-0.33, 7.4, 0.69),
+			Vector3(-0.25, 9, 0.76)]},                                                                    # its red tips
+	{c = Color("e0432c"), top = false, p = [Vector3(0.45, -9, 0.76), Vector3(0.52, -7.4, 0.69),
+			Vector3(-0.33, -7.4, 0.69), Vector3(-0.25, -9, 0.76)]},
+	{c = Color("eceee9"), top = true, p = [Vector3(3.6, 0, 0), Vector3(2.3, 0.45, 0.1), Vector3(-0.5, 0.36, 0.1),
+			Vector3(-4.3, 0.14, 0.25), Vector3(-4.3, -0.14, 0.25), Vector3(-0.5, -0.36, 0.1),
+			Vector3(2.3, -0.45, 0.1)]},                                                                   # the body, from above
+	{c = Color("e2e5e0"), top = false, p = [Vector3(3.6, 0, 0), Vector3(2.4, 0, 0.5), Vector3(0.5, 0, 0.55),
+			Vector3(-4.3, 0, 0.32), Vector3(-4.3, 0, 0.12), Vector3(0, 0, -0.4), Vector3(2.4, 0, -0.35)]},  # and from the side
+	{c = Color("f6f7f3"), top = true, p = [Vector3(-3.5, 0, 1.3), Vector3(-3.75, 1.7, 1.3), Vector3(-4.35, 1.7, 1.3),
+			Vector3(-4.5, 0, 1.3), Vector3(-4.35, -1.7, 1.3), Vector3(-3.75, -1.7, 1.3)]},                # the tailplane
+	{c = Color("e0432c"), top = false, p = [Vector3(-3.1, 0, 0.3), Vector3(-3.7, 0, 1.35), Vector3(-4.5, 0, 1.35),
+			Vector3(-4.4, 0, 0.25)]},                                                                     # the fin
+]
+const SEEN_AT := [Vector3.ZERO, Vector3(3.6, 0, 0), Vector3(-4.3, 0, 0.3), Vector3(0, 9, 0.7), Vector3(0, -9, 0.7),
+		Vector3(0, 4.5, 0.5), Vector3(0, -4.5, 0.5)]   # the glider's points tried for being in sight
 
-var ready_to_show := false      # map.json read
+var ready_to_show := false      # map.json read, its pieces
 var info := {}                  # map.json: the window on the land (u0, v0, size, pitch, mpp), the pieces
 var W := 1                      # the map's pixels
 var H := 1
 var view_s := 1.0               # screen px for one of the map's
 var view_o := Vector2.ZERO      # where the map's top left corner is on the screen
-var fit := 1.0                  # view_s with the whole map in the window
+var fit := 1.0                  # view_s with the whole detailed map in the window
+var fit_all := 1.0              # with the whole land in it (the farthest the wheel goes)
 var zoom_max := ZOOM_MAX
+var follow_zoom := FOLLOW_ZOOM
 var title := ""
 var font: Font
-var world: Node2D               # the pieces
-var top: Node2D                 # the small map and the lines of text, over them
+var world: Node2D               # the land beyond the map, and the map's pieces over it
+var top: Node2D                 # the flight, the small map, over them
 var small: ImageTexture
 var mouse_in := true            # the pointer in the window (out of it, its edge does not move the view)
+var scene: SceneData            # the flight: its ground, its strip, its thermals, the sun; the glider
+var glider: Glider
+var show_air := true            # the thermals shown (T)
+var follow := true              # the view kept on the glider (F)
+var target: Variant = null      # the place picked (the scene's x, y, z), or null
+var seen_part := 1.0            # how much of the glider the land leaves in sight of the eye
+var trail := PackedVector2Array()          # the way flown, at its height (the map's pixels)
+var trail_ground := PackedVector2Array()   # and under it, on the ground
 var _dir := ""
-var _loaded := false
 var _drag := false
 var _drag_from := Vector2.ZERO
 var _drag_o := Vector2.ZERO
 var _mini_drag := false
-var scene: SceneData            # the flight: its ground (a click laid on it), its strip, its thermals; the probe
-var glider: Glider
-var show_air := true            # the thermals shown (T)
-var follow := false             # the view kept on the probe (F)
-var target: Variant = null      # the place picked (the scene's x, y, z), or null
-var trail := PackedVector2Array()          # the way flown, at its height (the map's pixels)
-var trail_ground := PackedVector2Array()   # and under it, on the ground
 var _last := Vector3.INF        # the trail's last point (m)
 var _sin := 0.0                 # the map's pitch
 var _cos := 1.0
+var _high := 2600.0             # m: the highest ground (an eye's ray over it is in the clear)
+var _bounds := Rect2()          # where the view may go: the detailed map and the land beyond it (the map's pixels)
+var _beyond: Node2D
+var _beyond_meshes: Array[Dictionary] = []   # the land beyond, a mesh for each of its pictures (north first)
+var _pieces: Array[Sprite2D] = []
 var _strip_px := PackedVector2Array()      # the strip's outline (the map's pixels)
-var _thermals_px: Array[Dictionary] = []   # the thermals on the map: their feet's outline, the label's place, the rise
+var _thermals: Array[Dictionary] = []      # each thermal as the map shows it
 var _press := Vector2.INF       # where the left button went down (a click if it comes up there)
 
 
@@ -79,11 +120,16 @@ func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
 	font = a_font
 	title = a_title
 	zoom_max = ZOOM_MAX / ui            # (the window's scaled text: a screen pixel is ui of ours)
-	visible = false
+	follow_zoom = FOLLOW_ZOOM / ui
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = true
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	world = Node2D.new()
 	add_child(world)
+	_beyond = Node2D.new()
+	_beyond.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_beyond.draw.connect(_draw_beyond)
+	world.add_child(_beyond)
 	top = Node2D.new()
 	top.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	top.draw.connect(_draw_top)
@@ -100,15 +146,45 @@ func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
 	H = int(info.height)
 	_sin = sin(deg_to_rad(float(info.pitch)))
 	_cos = cos(deg_to_rad(float(info.pitch)))
+	_bounds = Rect2(0, 0, W, H)
+	var fade := load("res://shaders/map_piece.gdshader")
+	for row: Array in info.pieces:
+		for p: Dictionary in row:
+			var img := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join(p.file)))
+			if img == null or img.is_empty():
+				push_error("the map's piece %s could not be read" % p.file)
+				return
+			img.generate_mipmaps()
+			var s := Sprite2D.new()
+			s.texture = ImageTexture.create_from_image(img)
+			s.centered = false
+			s.position = Vector2(p.i, p.j)
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			var m := ShaderMaterial.new()          # (faded where it is the map's edge, once the land beyond is laid)
+			m.shader = fade
+			m.set_shader_parameter("px", Vector2(img.get_width(), img.get_height()))
+			m.set_shader_parameter("feather", FEATHER)
+			m.set_shader_parameter("edges", Vector4(float(p.i <= 0), float(p.j <= 0),
+					float(p.i + img.get_width() >= W), float(p.j + img.get_height() >= H)))
+			s.material = m
+			s.use_parent_material = false
+			_pieces.append(s)
+			world.add_child(s)
+	var img := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join(info.small)))
+	if img != null and not img.is_empty():
+		img.generate_mipmaps()
+		small = ImageTexture.create_from_image(img)
 	ready_to_show = true
 
 
-## The flight it shows: the probe, its scene (the ground a click is laid on, the strip, the thermals).
-func attach(a_scene: SceneData, a_glider: Glider) -> void:
+## The flight it shows: the glider, its scene (the ground, the strip, the thermals); the land's pictures from above
+## (the cockpit view's: laid beyond the detailed map), or none.
+func attach(a_scene: SceneData, a_glider: Glider, land_textures: Array) -> void:
 	scene = a_scene
 	glider = a_glider
 	if not ready_to_show:
 		return
+	_build_beyond(land_textures)
 	if not scene.strip.is_empty():
 		var st := scene.strip
 		var h := deg_to_rad(st.heading)
@@ -118,9 +194,10 @@ func attach(a_scene: SceneData, a_glider: Glider) -> void:
 		for c: Vector2 in [along * half + across, along * half - across, -along * half - across, -along * half + across]:
 			var q := Vector2(st.x, st.y) + c
 			_strip_px.append(map_px(q.x, q.y, scene.ground_at(q.x, q.y)))
+	var mpp := float(info.mpp)
 	for t in scene.thermals:
 		var mid := map_px(t.x, t.y, scene.ground_at(t.x, t.y))
-		if not Rect2(0, 0, W, H).grow(t.r).has_point(mid):
+		if not _bounds.grow(t.r).has_point(mid):
 			continue
 		var foot := PackedVector2Array()
 		for n in 24:
@@ -128,7 +205,99 @@ func attach(a_scene: SceneData, a_glider: Glider) -> void:
 			var x: float = t.x + t.r * cos(a)
 			var y: float = t.y + t.r * sin(a)
 			foot.append(map_px(x, y, scene.ground_at(x, y)))
-		_thermals_px.append({foot = foot, mid = mid, label = "+%.1f" % t.w, strong = clampf((t.w - 1.2) / 3.0, 0.0, 1.0)})
+		var rings := PackedFloat32Array()
+		var z: float = t.z + 500.0
+		while z < t.top - 200.0:        # a faint ring every 500 m
+			rings.append(z)
+			z += 500.0
+		_thermals.append({t = t, foot = foot, mid = mid, top_at = map_px(t.x, t.y, t.top), low_at = map_px(t.x, t.y, t.z),
+				r = Vector2(t.r, t.r * _sin) / mpp, rings = rings, label = "+%.1f" % t.w,
+				strong = clampf((t.w - 1.2) / 3.0, 0.0, 1.0)})
+	_on_resized()
+
+
+## The land beyond the detailed map: its pictures from above laid on the ground's heights, a mesh for each picture,
+## its cells from the north to the south (drawn in that order, the nearer over the farther); the cells the detailed
+## map covers left out. Where the view may go: all of it. With no pictures: only the map.
+func _build_beyond(textures: Array) -> void:
+	var land := scene.land
+	_high = 0.0
+	if textures.is_empty() or land.is_empty():
+		for s in _pieces:                   # (nothing beyond: the map's edges stay sharp)
+			s.material = null
+		var y := float(info.v0)
+		while y < float(info.v0) + float(info.size):   # (the highest ground near the map, roughly)
+			var x := float(info.u0)
+			while x < float(info.u0) + float(info.size):
+				_high = maxf(_high, scene.ground_at(x, y))
+				x += BEYOND
+			y += BEYOND
+		return
+	var l_x0: float = land.x0
+	var l_y1: float = land.y1
+	var l_px: float = land.px
+	var nc := int((float(land.nx) - 1.0) * l_px / BEYOND)
+	var nr := int((float(land.ny) - 1.0) * l_px / BEYOND)
+	var pts := PackedVector2Array()
+	pts.resize((nr + 1) * (nc + 1))
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for i in nr + 1:
+		var y := l_y1 - i * BEYOND
+		for j in nc + 1:
+			var x := l_x0 + j * BEYOND
+			var z := scene.ground_at(x, y)
+			_high = maxf(_high, z)
+			var p := map_px(x, y, z)
+			pts[i * (nc + 1) + j] = p
+			lo = lo.min(p)
+			hi = hi.max(p)
+	_bounds = Rect2(lo, hi - lo).merge(Rect2(0, 0, W, H))
+	var inside := Rect2(0, 0, W, H).grow(-FEATHER - 10.0)     # (under the map's fading edge: laid too)
+	var cols_at: Array = land.cols_at
+	var rows_at: Array = land.rows_at
+	for r in land.pieces.size():
+		for c in land.pieces[r].size():
+			var piece: Dictionary = land.pieces[r][c]
+			var p_i: float = piece.i
+			var p_j: float = piece.j
+			var p_nx: float = piece.nx
+			var p_ny: float = piece.ny
+			var verts := PackedVector2Array()
+			var uvs := PackedVector2Array()
+			for i in nr:
+				var row_px := (i + 0.5) * BEYOND / l_px            # (the cell's middle, in the land's pixels)
+				if row_px < float(rows_at[r]) or row_px >= float(rows_at[r + 1]):
+					continue
+				var v0 := (i * BEYOND / l_px - p_j + 0.5) / p_ny
+				var v1 := ((i + 1) * BEYOND / l_px - p_j + 0.5) / p_ny
+				for j in nc:
+					var col_px := (j + 0.5) * BEYOND / l_px
+					if col_px < float(cols_at[c]) or col_px >= float(cols_at[c + 1]):
+						continue
+					var k := i * (nc + 1) + j
+					var a := pts[k]                                 # north-west; b north-east, d south-west, e south-east
+					var b := pts[k + 1]
+					var d := pts[k + nc + 1]
+					var e := pts[k + nc + 2]
+					if inside.has_point(a) and inside.has_point(b) and inside.has_point(d) and inside.has_point(e):
+						continue                                    # (the detailed map shows it)
+					var u0 := (j * BEYOND / l_px - p_i + 0.5) / p_nx
+					var u1 := ((j + 1) * BEYOND / l_px - p_i + 0.5) / p_nx
+					verts.append_array([a, d, e, a, e, b])
+					uvs.append_array([Vector2(u0, v0), Vector2(u0, v1), Vector2(u1, v1), Vector2(u0, v0), Vector2(u1, v1),
+							Vector2(u1, v0)])
+			if verts.is_empty():
+				continue
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = verts
+			arrays[Mesh.ARRAY_TEX_UV] = uvs
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			_beyond_meshes.append({mesh = mesh, tex = textures[r][c]})
+	_beyond.modulate = BEYOND_TINT
+	_beyond.queue_redraw()
 
 
 ## A place (the scene's metres: x east, y north, z up) as the map's pixel.
@@ -139,12 +308,14 @@ func map_px(x: float, y: float, z: float) -> Vector2:
 
 
 ## The ground the map shows at a pixel of it (the scene's x, y, z): the ray from the eye through it, followed down
-## from over every summit to where it first meets the ground. Null outside the map.
+## from over every summit to where it first meets the ground. Null outside the land.
 func ground_of(p: Vector2) -> Variant:
-	if scene == null or not Rect2(0, 0, W, H).has_point(p):
+	if scene == null or not _bounds.has_point(p):
 		return null
 	var mpp := float(info.mpp)
 	var x := float(info.u0) + p.x * mpp
+	if x < scene.g_x0 or x > scene.g_x0 + (scene.g_nx - 1) * scene.g_cell:
+		return null
 	var v := float(info.v0) + float(info.size) * _sin - p.y * mpp     # y sin(pitch) + z cos(pitch), along the ray
 	var z := RAY_TOP
 	while z > -500.0:
@@ -158,12 +329,24 @@ func ground_of(p: Vector2) -> Variant:
 				else:
 					above = m
 			var y := (v - below * _cos) / _sin
+			if y > scene.g_y1 or y < scene.g_y1 - (scene.g_ny - 1) * scene.g_cell:
+				return null
 			return Vector3(x, y, scene.ground_at(x, y))
 		z -= RAY_STEP
 	return null
 
 
-## The probe as it is now: its way flown grows (a point every TRAIL_STEP m), the view follows it; drawn again.
+## How deep the eye's ray from a place dips under the ground on its way up (m; 0 or less: the place is in sight).
+func cover(x: float, y: float, z: float) -> float:
+	var most := -INF
+	var s := 12.0
+	while z + s * _sin < _high:
+		most = maxf(most, scene.ground_at(x, y - s * _cos) - (z + s * _sin))
+		s += 25.0
+	return most
+
+
+## The glider as it is now: the way flown grows (a point every TRAIL_STEP m), how much of it is in sight; drawn again.
 func note() -> void:
 	if glider == null or not ready_to_show:
 		return
@@ -175,6 +358,14 @@ func note() -> void:
 		if trail.size() > TRAIL_MOST:
 			trail = trail.slice(trail.size() - TRAIL_MOST)
 			trail_ground = trail_ground.slice(trail_ground.size() - TRAIL_MOST)
+	var k := _larger()
+	var ax := glider.axes()
+	var seen := 0
+	for q: Vector3 in SEEN_AT:
+		var p := at + k * (q.x * ax[0] + q.y * ax[1] + q.z * ax[2])
+		if cover(p.x, p.y, p.z) <= 2.0:
+			seen += 1
+	seen_part = float(seen) / SEEN_AT.size()
 	if visible:
 		top.queue_redraw()
 
@@ -189,13 +380,20 @@ func probe_px() -> Vector2:
 	return map_px(glider.x, glider.y, glider.z)
 
 
-func set_follow(on: bool) -> void:      # the view kept on the probe; turned on, zoomed in if it shows the whole map
+## The view kept on the glider (on), or let go; zoomed in to follow it (closer: as near as it was) or when asked.
+func set_follow(on: bool, zoom_in := false) -> void:
 	follow = on and glider != null
 	if follow:
-		if view_s < fit * 1.5:
-			view_s = clampf(0.5 * zoom_max, fit, maxf(fit, zoom_max))
+		if zoom_in or view_s < follow_zoom * 0.99:
+			view_s = follow_zoom
 		centre_on(probe_px())
 	top.queue_redraw()
+
+
+func show_whole() -> void:              # the whole detailed map
+	follow = false
+	view_s = fit
+	centre_on(Vector2(W, H) / 2.0)
 
 
 func set_target(where: Variant) -> void:
@@ -204,58 +402,22 @@ func set_target(where: Variant) -> void:
 	top.queue_redraw()
 
 
-func _read() -> void:
-	for row: Array in info.pieces:
-		for p: Dictionary in row:
-			var img := Image.load_from_file(ProjectSettings.globalize_path(_dir.path_join(p.file)))
-			if img == null or img.is_empty():
-				push_error("the map's piece %s could not be read" % p.file)
-				continue
-			img.generate_mipmaps()
-			var s := Sprite2D.new()
-			s.texture = ImageTexture.create_from_image(img)
-			s.centered = false
-			s.position = Vector2(p.i, p.j)
-			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			world.add_child(s)
-	var img := Image.load_from_file(ProjectSettings.globalize_path(_dir.path_join(info.small)))
-	if img != null and not img.is_empty():
-		img.generate_mipmaps()
-		small = ImageTexture.create_from_image(img)
-	_loaded = true
-
-
-func show_map(on: bool) -> void:
-	if on and not ready_to_show:
-		return
-	if on and not _loaded:
-		_read()
-		_on_resized()
-		view_s = fit                    # the whole map, the first time
-		_clamp()
-	visible = on
-	_drag = false
-	_mini_drag = false
-	_press = Vector2.INF
-	if on and follow:
-		centre_on(probe_px())
-
-
 func _on_resized() -> void:
 	if size.x < 2.0 or size.y < 2.0:
 		return
-	var was := fit
 	fit = minf(size.x / W, size.y / H)  # the whole map in the window
-	if is_equal_approx(view_s, was) or view_s < fit:
-		view_s = fit
+	fit_all = minf(fit, minf(size.x / _bounds.size.x, size.y / _bounds.size.y))
 	_clamp()
 
 
-func _clamp() -> void:                  # within the map; where the map is smaller than the window, in its middle
-	view_s = clampf(view_s, fit, maxf(fit, zoom_max))
-	var room := size - Vector2(W, H) * view_s
-	view_o.x = room.x / 2.0 if room.x >= 0.0 else clampf(view_o.x, room.x, 0.0)
-	view_o.y = room.y / 2.0 if room.y >= 0.0 else clampf(view_o.y, room.y, 0.0)
+func _clamp() -> void:                  # within the land; where it is smaller than the window, in its middle
+	view_s = clampf(view_s, fit_all, maxf(fit_all, zoom_max))
+	var b := _bounds
+	var room := size - b.size * view_s
+	view_o.x = (room.x / 2.0 - b.position.x * view_s) if room.x >= 0.0 \
+			else clampf(view_o.x, size.x - b.end.x * view_s, -b.position.x * view_s)
+	view_o.y = (room.y / 2.0 - b.position.y * view_s) if room.y >= 0.0 \
+			else clampf(view_o.y, size.y - b.end.y * view_s, -b.position.y * view_s)
 	world.position = view_o
 	world.scale = Vector2(view_s, view_s)
 	top.queue_redraw()
@@ -263,7 +425,7 @@ func _clamp() -> void:                  # within the map; where the map is small
 
 func zoom(k: float, at: Vector2) -> void:   # about a point of the screen: the map's pixel there stays there
 	var s0 := view_s
-	view_s = clampf(view_s * k, fit, maxf(fit, zoom_max))
+	view_s = clampf(view_s * k, fit_all, maxf(fit_all, zoom_max))
 	view_o = at - (at - view_o) * view_s / s0
 	_clamp()
 
@@ -273,7 +435,7 @@ func move(by: Vector2) -> void:         # the view moved this many screen px (th
 	_clamp()
 
 
-func centre_on(p: Vector2) -> void:     # a pixel of the map in the window's middle (as near as the map's edges allow)
+func centre_on(p: Vector2) -> void:     # a pixel of the map in the window's middle (as near as the land's edges allow)
 	view_o = size / 2.0 - p * view_s
 	_clamp()
 
@@ -298,25 +460,25 @@ func edge_push(pointer: Vector2) -> Vector2:   # which way the pointer at the wi
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or glider == null:
 		return
 	if (_drag or _mini_drag) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
 		_drag = false
 		_mini_drag = false
-	var d := Vector2.ZERO               # (the arrows and W S fly the probe: the view moves by the edges and the hand)
+	var d := Vector2.ZERO               # (the arrows and W S fly the glider: the view moves by the edges and the hand)
 	if get_window().has_focus() and not (_drag or _mini_drag):
 		d = edge_push(get_local_mouse_position())
 	if d != Vector2.ZERO:
 		follow = false
 		move(d.limit_length(1.0) * SCROLL * minf(delta, 0.1))
-	elif follow and glider != null:
+	elif follow:
 		view_o += (size / 2.0 - (view_o + probe_px() * view_s)) * (1.0 - exp(-FOLLOW * minf(delta, 0.1)))
 		_clamp()
 
 
 func _mini_rect() -> Rect2:             # the small map: in the lower left corner
-	var w := minf(MINI, size.x * 0.3)
+	var w := minf(MINI, size.x * 0.28)
 	var h := w * H / W
 	return Rect2(PAD, size.y - PAD - h, w, h)
 
@@ -369,16 +531,17 @@ func _gui_input(e: InputEvent) -> void:
 		zoom(pow(1.1, -e.delta.y), e.position)
 
 
-func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others are the flight's, as ever
-	if not visible or not (e is InputEventKey) or not e.pressed or e.echo:
+func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others are the flight's
+	if not visible or not (e is InputEventKey) or not e.pressed or e.echo or glider == null:
 		return
 	match e.keycode:
-		KEY_M, KEY_ESCAPE:
-			closed.emit()
+		KEY_M:                          # the whole detailed map; again, back to the glider
+			if not follow and view_s <= fit * 1.01:
+				set_follow(true, true)
+			else:
+				show_whole()
 		KEY_HOME, KEY_0:
-			follow = false
-			view_s = fit
-			_clamp()
+			show_whole()
 		KEY_EQUAL, KEY_KP_ADD:
 			zoom(STEP, size / 2.0)
 		KEY_MINUS, KEY_KP_SUBTRACT:
@@ -390,27 +553,23 @@ func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others a
 	get_viewport().set_input_as_handled()
 
 
+# --- drawing ---------------------------------------------------------------------------------------------------------
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACK)
 
 
-func _text_box(at: Vector2, lines: Array, right := false, cols := []) -> Rect2:   # lines of text on a dark ground,
-	var px := 13                                                                   # from a top corner (left or right)
-	var w := 0.0
-	for l: String in lines:
-		w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
-	var lh := font.get_height(px) + 2.0
-	var r := Rect2(at - Vector2(w + 20.0 if right else 0.0, 0.0), Vector2(w + 20.0, lh * lines.size() + 12.0))
-	top.draw_rect(r, Color(0, 0, 0, 0.6))
-	for k in lines.size():
-		var col: Color = cols[k] if k < cols.size() else (INK if k == 0 else DIM)
-		top.draw_string(font, r.position + Vector2(10.0, 6.0 + font.get_ascent(px) + lh * k), lines[k],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
-	return r
+func _draw_beyond() -> void:
+	for m in _beyond_meshes:
+		_beyond.draw_mesh(m.mesh, m.tex)
 
 
 func _on_screen(p: Vector2) -> Vector2:  # the map's pixel on the screen
 	return view_o + p * view_s
+
+
+func _at(x: float, y: float, z: float) -> Vector2:   # a place on the screen
+	return view_o + map_px(x, y, z) * view_s
 
 
 func _label(at: Vector2, text: String, col: Color, px := 12) -> void:   # centred on a point, a dark edge
@@ -426,33 +585,127 @@ func _far(metres: float) -> String:
 
 func _ellipse(at: Vector2, r: Vector2, col: Color, width := 1.5) -> void:
 	var pts := PackedVector2Array()
-	for n in 25:
-		pts.append(at + Vector2(cos(n / 24.0 * TAU) * r.x, sin(n / 24.0 * TAU) * r.y))
+	for n in 33:
+		pts.append(at + Vector2(cos(n / 32.0 * TAU) * r.x, sin(n / 32.0 * TAU) * r.y))
 	top.draw_polyline(pts, col, width, true)
 
 
-func _draw_flight() -> void:            # the strip, the thermals, the target, the way flown, the probe
+func _fan(pts: PackedVector2Array, col: Color) -> void:   # a filled shape, as triangles round its middle
+	var mid := Vector2.ZERO
+	for p in pts:
+		mid += p
+	mid /= pts.size()
+	var points := PackedVector2Array([mid])
+	points.append_array(pts)
+	var idx := PackedInt32Array()
+	for n in pts.size():
+		idx.append_array([0, 1 + n, 1 + (n + 1) % pts.size()])
+	var cols := PackedColorArray()
+	cols.resize(points.size())
+	cols.fill(col)
+	RenderingServer.canvas_item_add_triangle_array(top.get_canvas_item(), idx, points, cols)
+
+
+func _larger() -> float:                # how many times larger than life the glider is drawn
+	return maxf(1.0, WING_PX / (SPAN * view_s / float(info.mpp)))
+
+
+func _shadow_hit() -> Variant:          # where the sun's ray through the glider meets the ground: (x, y, its length)
+	var s := scene.sun
+	var t0 := 0.0
+	var t := 15.0
+	while t < 9000.0:
+		if glider.z - s.z * t <= scene.ground_at(glider.x - s.x * t, glider.y - s.y * t):
+			var a := t0
+			var b := t
+			for n in 8:
+				var m := (a + b) / 2.0
+				if glider.z - s.z * m <= scene.ground_at(glider.x - s.x * m, glider.y - s.y * m):
+					b = m
+				else:
+					a = m
+			return Vector3(glider.x - s.x * b, glider.y - s.y * b, b)
+		t0 = t
+		t += 15.0
+	return null
+
+
+func _draw_ground_things() -> void:     # the strip and the thermals, laid on the ground
 	var xf := Transform2D(0.0, Vector2(view_s, view_s), 0.0, view_o)
+	var screen := Rect2(Vector2.ZERO, size)
 	if _strip_px.size() == 4:
 		var st := xf * _strip_px
-		top.draw_colored_polygon(st, Color(0.85, 0.92, 0.65, 0.5))
+		top.draw_colored_polygon(st, Color(0.85, 0.92, 0.65, 0.55))
 		var edge := st.duplicate()
 		edge.append(st[0])
 		top.draw_polyline(edge, Color(1, 1, 1, 0.9), 1.5, true)
 		if view_s < 0.6:
 			_label((st[0] + st[2]) / 2.0 + Vector2(0, 22), "strip", Color.WHITE, 11)
-	if show_air:
-		for t in _thermals_px:
-			var foot: PackedVector2Array = xf * t.foot
-			top.draw_colored_polygon(foot, Color(THERMAL, 0.14 + 0.12 * t.strong))
-			var ring := foot.duplicate()
-			ring.append(foot[0])
-			top.draw_polyline(ring, Color(THERMAL, 0.75), 1.0 + t.strong, true)
-			_label(_on_screen(t.mid) + Vector2(0, 4), t.label, THERMAL, 11)
+	if not show_air:
+		return
+	for th in _thermals:
+		var low: Vector2 = _on_screen(th.low_at)
+		var top_at: Vector2 = _on_screen(th.top_at)
+		var r: Vector2 = th.r * view_s
+		if not screen.intersects(Rect2(top_at.x - r.x, top_at.y - r.y, 2.0 * r.x, low.y - top_at.y + 2.0 * r.y).grow(40.0)):
+			continue
+		var strong: float = th.strong
+		var t: Dictionary = th.t
+		_fan(xf * th.foot, Color(THERMAL, 0.15 + 0.12 * strong))
+		var foot: PackedVector2Array = xf * th.foot
+		foot.append(foot[0])
+		top.draw_polyline(foot, Color(THERMAL, 0.7), 1.0 + strong, true)
+		for e: float in [-1.0, 1.0]:    # its sides, upright (as all that is upright on the map)
+			top.draw_line(low + Vector2(e * r.x, 0.0), top_at + Vector2(e * r.x, 0.0), Color(THERMAL, 0.16 + 0.14 * strong),
+					1.0, true)
+		for z: float in th.rings:
+			_ellipse(_at(t.x, t.y, z), r, Color(THERMAL, 0.22), 1.0)
+		_ellipse(top_at, r, Color(THERMAL, 0.85), 1.0 + strong)
+		_label(top_at + Vector2(0, 4), th.label, THERMAL, 11)
+		_label(_on_screen(th.mid) + Vector2(0, 4), th.label, THERMAL, 11)
+		if glider.state == Glider.AIR and glider.z > t.z and glider.z < t.top \
+				and Vector2(glider.x - t.x, glider.y - t.y).length() < 2500.0:   # at the glider's height: inside, it rises
+			_ellipse(_at(t.x, t.y, glider.z), r, Color(1, 1, 1, 0.85), 2.0)
+
+
+func _draw_glider() -> void:            # the glider, lit by the sun, faint as much as the land hides it
+	var k := _larger()
+	var ax := glider.axes()
+	var o := Vector3(glider.x, glider.y, glider.z)
+	var alpha := lerpf(0.3, 1.0, seen_part)
+	var polys: Array[Dictionary] = []
+	for m: Dictionary in MODEL:
+		var w: Array[Vector3] = []
+		var pts := PackedVector2Array()
+		var depth := 0.0
+		for q: Vector3 in m.p:
+			var p3 := o + k * (q.x * ax[0] + q.y * ax[1] + q.z * ax[2])
+			w.append(p3)
+			pts.append(_at(p3.x, p3.y, p3.z))
+			depth += p3.y * _cos - p3.z * _sin              # (along the eye's ray: larger, farther)
+		var lit := absf((w[1] - w[0]).cross(w[2] - w[0]).normalized().dot(scene.sun))
+		var shade := 0.72 + 0.28 * lit
+		polys.append({pts = pts, d = depth / pts.size(), c = Color(m.c.r * shade, m.c.g * shade, m.c.b * shade, alpha)})
+	polys.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.d > b.d)   # the far ones first
+	for q in polys:                     # a dark rim under it all: white on a white wall still reads
+		var rim: PackedVector2Array = q.pts.duplicate()
+		rim.append(rim[0])
+		top.draw_polyline(rim, Color(0.055, 0.078, 0.11, 0.9 * alpha), 3.0, true)
+	for q in polys:
+		_fan(q.pts, q.c)
+		var edge: PackedVector2Array = q.pts.duplicate()
+		edge.append(edge[0])
+		top.draw_polyline(edge, q.c, 1.0, true)
+
+
+func _draw_flight() -> void:            # the strip, the thermals, the target, the way flown, the shadow, the glider
+	_draw_ground_things()
+	var xf := Transform2D(0.0, Vector2(view_s, view_s), 0.0, view_o)
 	var me := _on_screen(probe_px())
-	var under := _on_screen(map_px(glider.x, glider.y, scene.ground_at(glider.x, glider.y)))
-	if target != null:                  # the target: a pin on its place; a faint line to it from under the probe
-		var tp := _on_screen(map_px(target.x, target.y, target.z))
+	var gz := scene.ground_at(glider.x, glider.y)
+	var under := _at(glider.x, glider.y, gz)
+	if target != null:                  # the target: a pin on its place; a faint line to it from under the glider
+		var tp := _at(target.x, target.y, target.z)
 		top.draw_dashed_line(under, tp, Color(TARGET, 0.45), 1.5, 6.0, true, true)
 		_ellipse(tp, Vector2(7, 3.5), TARGET, 2.0)
 		var head := tp + Vector2(0, -30)
@@ -468,53 +721,59 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 		var tg := xf * trail_ground
 		tg.append(under)
 		if tg.size() >= 2:
-			top.draw_polyline(tg, Color(0, 0, 0, 0.35), 2.0, true)
+			top.draw_polyline(tg, Color(0, 0, 0, 0.3), 2.0, true)
 		var tr := xf * trail
 		tr.append(me)
 		if tr.size() >= 2:
-			top.draw_polyline(tr, Color(0.02, 0.05, 0.08, 0.6), 4.0, true)
-			top.draw_polyline(tr, Color(PROBE, 0.9), 2.0, true)
+			top.draw_polyline(tr, Color(0.02, 0.05, 0.08, 0.5), 4.0, true)
+			top.draw_polyline(tr, Color(PROBE, 0.8), 2.0, true)
+	var hit: Variant = _shadow_hit()    # the glider's shadow, laid on the ground where the sun's ray from it lands
+	if hit != null and cover(hit.x, hit.y, scene.ground_at(hit.x, hit.y)) <= 3.0:
+		var k := _larger()
+		var sh := sin(glider.hdg)
+		var ch := cos(glider.hdg)
+		var col := Color(0, 0, 0, 0.5 * maxf(0.35, 1.0 - hit.z / 4000.0))
+		for m: Dictionary in MODEL:
+			if not m.top:
+				continue
+			var pts := PackedVector2Array()
+			for q: Vector3 in m.p:
+				var x: float = hit.x + k * (q.x * sh + q.y * ch)
+				var y: float = hit.y + k * (q.x * ch - q.y * sh)
+				pts.append(_at(x, y, scene.ground_at(x, y)))
+			_fan(pts, col)
 	if glider.agl() > 3.0:              # straight down to its place on the ground (upright on the map, as all that is)
-		top.draw_dashed_line(me, under, Color(1, 1, 1, 0.8), 1.5, 5.0, true, true)
-		_ellipse(under, Vector2(6, 3), Color(1, 1, 1, 0.85))
-	var ahead := _on_screen(map_px(glider.x + sin(glider.hdg) * 50.0, glider.y + cos(glider.hdg) * 50.0, glider.z)) - me
-	var turn := ahead.angle() if ahead.length() > 0.01 else -PI / 2.0
-	var shape := PackedVector2Array([Vector2(15, 0), Vector2(-9, 9), Vector2(-4, 0), Vector2(-9, -9)])
-	top.draw_set_transform(me, turn, Vector2.ONE)
-	var rim := shape.duplicate()
-	rim.append(shape[0])
-	top.draw_polyline(rim, Color(0, 0, 0, 0.7), 4.0, true)
-	top.draw_colored_polygon(shape, PROBE if glider.state != Glider.CRASHED else WARN)
-	top.draw_polyline(rim, Color.WHITE, 1.2, true)
-	top.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var tag := "probe 45" if glider.agl() <= 3.0 else "probe 45  ·  %d m" % roundi(glider.agl())
-	_label(me + Vector2(0, -18), tag, Color.WHITE)
+		top.draw_dashed_line(me, under, Color(1, 1, 1, 0.75), 1.5, 5.0, true, true)
+		_ellipse(under, Vector2(6, 3), Color(1, 1, 1, 0.35 if cover(glider.x, glider.y, gz) > 3.0 else 0.9))
+	_draw_glider()
+	if glider.agl() > 3.0:
+		_label(me + Vector2(0, -0.5 * WING_PX - 6.0), "%d m" % roundi(glider.agl()), Color.WHITE)
 	if not Rect2(Vector2.ZERO, size).has_point(me):   # out of the view: an arrow at its edge, its way
 		var e := Vector2(clampf(me.x, 22.0, size.x - 22.0), clampf(me.y, 22.0, size.y - 22.0))
 		top.draw_set_transform(e, (me - e).angle(), Vector2.ONE)
-		top.draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(-8, 9), Vector2(-8, -9)]), PROBE)
+		top.draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(-8, 9), Vector2(-8, -9)]), WARN)
 		top.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		_label(e + (Vector2(0, 26) if e.y < size.y / 2.0 else Vector2(0, -16)), "probe", PROBE, 11)
+	if not Rect2(0, 0, W, H).has_point(probe_px()):   # beyond the detailed map
+		var note := "Beyond the detailed map: the land from above"
+		var w := font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		top.draw_rect(Rect2(PAD, PAD, w + 20.0, 26.0), Color(0, 0, 0, 0.6))
+		top.draw_string(font, Vector2(PAD + 10.0, PAD + 17.0), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
 
 
-func _probe_lines() -> Array:           # the probe's state, for the box in the upper right corner
-	var g := glider
-	var state := "in the air"
-	if g.state == Glider.CRASHED:
-		state = "lost: " + g.why
-	elif g.state != Glider.AIR:
-		state = "on the ground"
-	var lines := ["PROBE 45  ·  " + state,
-			"%d m  ·  %d m above the ground" % [roundi(g.z), roundi(g.agl())],
-			"%d km/h  ·  climb %s%.1f m/s  ·  heading %03d°" % [roundi(g.v * Glider.KMH), "+" if g.vz >= 0.0 else "−",
-					absf(g.vz), roundi(rad_to_deg(g.hdg)) % 360]]
-	if target != null:
-		var d := Vector2(target.x - g.x, target.y - g.y)
-		var bearing := fposmod(rad_to_deg(atan2(d.x, d.y)), 360.0)
-		var over: float = g.z - target.z
-		var glide := "below it" if over <= 0.0 else "glide 1:%d" % mini(999, roundi(d.length() / over))
-		lines.append("target %s at %03d°  ·  %s" % [_far(d.length()), roundi(bearing) % 360, glide])
-	return lines
+func _draw_wind() -> void:              # the wind, as it lies on the map's ground, in the upper right corner
+	var w := deg_to_rad(scene.wind_from)
+	var g := Vector3(glider.x, glider.y, scene.ground_at(glider.x, glider.y))
+	var q0 := map_px(g.x, g.y, g.z)
+	var q1 := map_px(g.x - sin(w) * 800.0, g.y - cos(w) * 800.0, g.z)
+	var at := Vector2(size.x - 64.0, 52.0)
+	top.draw_set_transform(at, (q1 - q0).angle(), Vector2.ONE)
+	for pass_n in 2:
+		var col := Color.WHITE if pass_n == 1 else Color(0, 0, 0, 0.55)
+		var w_px := 2.0 if pass_n == 1 else 5.0
+		top.draw_line(Vector2(-22, 0), Vector2(22, 0), col, w_px, true)
+		top.draw_polyline(PackedVector2Array([Vector2(13, -6), Vector2(22, 0), Vector2(13, 6)]), col, w_px, true)
+	top.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_label(at + Vector2(0, 30), "wind %d km/h" % roundi(scene.wind_speed * Glider.KMH), Color.WHITE, 11)
 
 
 func _draw_top() -> void:
@@ -522,22 +781,14 @@ func _draw_top() -> void:
 		return
 	if glider != null and scene != null:
 		_draw_flight()
-	_text_box(Vector2(PAD, PAD), [
-			"MAP  ·  %s from the south, %d degrees down  ·  %s m a pixel  ·  the flight goes on" % [title,
-					roundi(info.pitch), str(info.mpp)],
-			"click: the target (right click: none)  ·  F: follow the probe%s  ·  G: the cockpit view on the target" % [
-					" (on)" if follow else ""],
-			"move: dragging, the window's edges  ·  zoom: the wheel  ·  Home: all of it  ·  M or Esc: back"])
-	if glider != null:
-		var lines := _probe_lines()
-		var cols := [PROBE, INK, INK, TARGET]
-		_text_box(Vector2(size.x - PAD, PAD), lines, true, cols)
+		if show_air:
+			_draw_wind()
 	var m := _mini_rect()
 	top.draw_rect(m.grow(3.0), Color(0, 0, 0, 0.75))
 	if small != null:
 		top.draw_texture_rect(small, m, false)
-	var a := to_map(Vector2.ZERO).max(Vector2.ZERO)
-	var b := to_map(size).min(Vector2(W, H))
+	var a := to_map(Vector2.ZERO).clamp(Vector2.ZERO, Vector2(W, H))
+	var b := to_map(size).clamp(Vector2.ZERO, Vector2(W, H))
 	var k := m.size / Vector2(W, H)
 	top.draw_rect(Rect2(m.position + a * k, (b - a) * k), Color.WHITE, false, 1.5)
 	top.draw_rect(m.grow(3.0), Color(1, 1, 1, 0.3), false, 1.0)

@@ -1,9 +1,11 @@
 extends RefCounted
-## A trial of the map as a whole (M), handled by keys and a mouse that are not there: opened, the whole map in the
-## window; zoomed by the wheel about the pointer; dragged; held within its edges; moved by the pointer at the
-## window's edge; taken somewhere by a click on the small map; closed, the flight's window as it was. The flight goes
-## on under it, the cockpit view's window over it. It prints the lines, then quits (exit code 1 when something is
-## off). With --out <folder>: pictures of it on the way.
+## A trial of the flight's view, the map as a whole (rts_map.gd), with keys and a mouse that are not there: the map
+## beside the panel, the cockpit view's window over it, following the glider (on the strip, in the air), the glider
+## drawn larger than life; zoomed by the wheel about the pointer; M: the whole map and back to the glider; dragged
+## (the following stops), held within the land's edges; moved by the pointer at the window's edge; a click on the
+## small map; the glider behind a crest (faint, and the panel says so); beyond the detailed map (the land from above
+## laid round it, a target picked there); the whole land. It prints the lines, then quits (exit code 1 when something
+## is off). With --out <folder>: pictures of it on the way.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed for the mouse: on a machine without one, under xvfb-run)
 
@@ -14,7 +16,7 @@ var frames := 0
 var out := ""
 var steps: Array[Callable] = []
 var wait := 0
-var glider_x := 0.0
+var was := Vector3.ZERO
 
 
 func says(what: String, ok: bool, detail := "") -> void:
@@ -39,12 +41,12 @@ func key(code: Key) -> void:
 		send(e)
 
 
-func button(at: Vector2, pressed: bool) -> void:
+func button(at: Vector2, pressed: bool) -> void:   # (at: the map's own point; sent as the window's)
 	var e := InputEventMouseButton.new()
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = pressed
 	e.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
-	e.position = at
+	e.position = m.position + at
 	send(e)
 
 
@@ -54,7 +56,7 @@ func drag(from: Vector2, by: Vector2) -> void:
 		var e := InputEventMouseMotion.new()
 		e.relative = by / 8.0 * game.ui_scale
 		e.button_mask = MOUSE_BUTTON_MASK_LEFT
-		e.position = from + by * k / 8.0
+		e.position = m.position + from + by * k / 8.0
 		send(e)
 	button(from + by, false)
 
@@ -64,7 +66,7 @@ func wheel(at: Vector2, up := true) -> void:   # a notch: pressed and let go, as
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
 		e.pressed = pressed
-		e.position = at
+		e.position = m.position + at
 		send(e)
 
 
@@ -79,6 +81,10 @@ func near(a: Vector2, b: Vector2, by := 1.0) -> bool:
 	return a.distance_to(b) <= by
 
 
+func on_screen(p: Vector2) -> Vector2:  # a map's pixel on the map's own part of the window
+	return m.view_o + p * m.view_s
+
+
 func start(a_game: Node) -> void:
 	game = a_game
 	var args := OS.get_cmdline_user_args()
@@ -86,7 +92,7 @@ func start(a_game: Node) -> void:
 	if at >= 0 and at + 1 < args.size():
 		out = args[at + 1]
 	m = game.rts_map
-	steps = [opened, zoomed, dragged, edges, small_map, closed]
+	steps = [shown, in_the_air, flown, zoomed, whole, dragged, edges, small_map, behind, beyond, beyond_target, all_of_it]
 
 
 func tick(_game: Node, _delta: float) -> bool:
@@ -105,32 +111,53 @@ func tick(_game: Node, _delta: float) -> bool:
 	return false
 
 
-func opened() -> void:
-	print("the map as a whole (the window %s, the map %d x %d px)" % [str(m.size), m.W, m.H])
-	game._reset(true)                   # (flying: the flight goes on while the map is open)
-	says("its map.json read", m.ready_to_show)
-	var was_cockpit: bool = game.cockpit.visible
-	key(KEY_M)
-	says("M opens it", m.visible)
-	var n := 0
-	for row: Array in m.info.pieces:
-		n += row.size()
-	says("its pieces read, each with its mipmaps", m.world.get_child_count() == n
-			and m.world.get_children().all(func(s: Sprite2D) -> bool: return s.texture.get_image().has_mipmaps()),
-			"%d of %d" % [m.world.get_child_count(), n])
-	var r := Rect2(m.view_o, Vector2(m.W, m.H) * m.view_s)
-	says("the whole map in the window, in its middle", Rect2(Vector2.ZERO, m.size).grow(0.5).encloses(r)
-			and (absf(r.position.x * 2.0 + r.size.x - m.size.x) < 1.0 or absf(r.position.y * 2.0 + r.size.y - m.size.y) < 1.0), str(r))
-	says("the cockpit view's window over it, as it was", game.cockpit.visible == was_cockpit
-			and game.cockpit.get_index() > m.get_index(), "shown: %s, was: %s" % [game.cockpit.visible, was_cockpit])
-	says("the flight's picture and panel not drawn under it", not game.picture.visible and not game.panel.visible)
-	glider_x = game.glider.x
-	shot("map_1_all")
+func put(x: float, y: float, agl: float, hdg_deg: float) -> void:   # the glider put somewhere, flying
+	var g: Object = game.glider
+	game._reset(true)
+	g.x = x
+	g.y = y
+	g.z = game.scene.ground_at(x, y) + agl
+	g.hdg = deg_to_rad(hdg_deg)
+	m.set_follow(true)
+	game.refresh()
+
+
+func shown() -> void:
+	print("the flight's view (the window %s, the map %d x %d px, its part %s)" % [str(game.size), m.W, m.H, str(m.size)])
+	says("the map read, shown", m.ready_to_show and m.visible)
+	says("beside the panel: its part of the window the panel's neighbour", is_equal_approx(m.position.x, game.SIDE)
+			and game.panel.visible and is_equal_approx(m.size.x, game.size.x - game.SIDE))
+	says("the cockpit view's window over it", game.cockpit.visible and game.cockpit.get_index() > m.get_index())
+	var g: Object = game.glider
+	says("on the strip: the glider in the view's middle, following it", m.follow
+			and near(on_screen(m.probe_px()), m.size / 2.0, 2.0), str(on_screen(m.probe_px())))
+	says("the land beyond the map laid round it (%d pieces)" % m._beyond_meshes.size(), m._beyond_meshes.size() >= 1)
+	print("    on the strip at %d, %d (the map's pixel %s)" % [roundi(g.x), roundi(g.y), m.probe_px()])
+	shot("map_1_strip")
+
+
+func in_the_air() -> void:
+	game._reset(true)
+	var g: Object = game.glider
+	says("in the air (A): on the detailed map", Rect2(0, 0, m.W, m.H).has_point(m.probe_px()), str(m.probe_px()))
+	says("the glider in sight of the eye", is_equal_approx(m.seen_part, 1.0), "%.2f" % m.seen_part)
+	says("drawn larger than life: its wing %d px at least" % roundi(m.WING_PX),
+			m._larger() * m.SPAN * m.view_s / float(m.info.mpp) >= m.WING_PX - 0.5)
+	was = Vector3(g.x, g.y, g.z)
+	wait = 60
+
+
+func flown() -> void:
+	var g: Object = game.glider
+	says("a second on: it flew, and the view kept it in its middle", Vector2(g.x - was.x, g.y - was.y).length() > 15.0
+			and near(on_screen(m.probe_px()), m.size / 2.0, 30.0), str(on_screen(m.probe_px())))
+	says("the panel: in the air, in sight", game.hud["Glider"].text == "in the air", game.hud["Glider"].text)
+	shot("map_2_air")
 
 
 func zoomed() -> void:
-	says("the flight goes on while it is open (the glider further on, frames later)", game.glider.x != glider_x)
-	var at := m.size * Vector2(0.62, 0.4)
+	var at := m.size * Vector2(0.4, 0.4)
+	m.follow = false
 	var p: Vector2 = m.to_map(at)
 	var s0: float = m.view_s
 	wheel(at)
@@ -139,20 +166,34 @@ func zoomed() -> void:
 	for k in 40:
 		wheel(at)
 	says("it stops at its nearest (%.1f screen px for a map's)" % m.zoom_max, is_equal_approx(m.view_s, m.zoom_max), str(m.view_s))
-	shot("map_2_nearest")
+	shot("map_3_nearest")
+
+
+func whole() -> void:
+	key(KEY_M)
+	says("M: the whole map, in the middle, not following", is_equal_approx(m.view_s, m.fit) and not m.follow
+			and near(on_screen(Vector2(m.W, m.H) / 2.0), m.size / 2.0, 1.0))
+	key(KEY_M)
+	says("M again: back to the glider, following it", m.follow and is_equal_approx(m.view_s, m.follow_zoom)
+			and near(on_screen(m.probe_px()), m.size / 2.0, 2.0))
+	key(KEY_HOME)
+	says("Home: the whole map", is_equal_approx(m.view_s, m.fit))
+	key(KEY_F)
+	says("F: following the glider again", m.follow and near(on_screen(m.probe_px()), m.size / 2.0, 2.0))
 
 
 func dragged() -> void:
-	wheel(m.size / 2.0, false)
 	m.centre_on(Vector2(m.W, m.H) / 2.0)
 	var o: Vector2 = m.view_o
 	drag(m.size / 2.0, Vector2(-200, -120))
-	says("dragged 200 left and 120 up: the map went with it", near(m.view_o, o + Vector2(-200, -120)), "%s -> %s" % [o, m.view_o])
-	drag(m.size / 2.0, Vector2(9000, 9000))
-	says("dragged far past its corner: the corner stops at the window's", near(m.view_o, Vector2.ZERO), str(m.view_o))
-	drag(m.size / 2.0, Vector2(-90000, -90000))
-	says("and the other way: its far corner at the window's", near(m.view_o + Vector2(m.W, m.H) * m.view_s, m.size),
-			str(m.view_o + Vector2(m.W, m.H) * m.view_s))
+	says("dragged 200 left and 120 up: the map went with it, no longer following", near(m.view_o, o + Vector2(-200, -120))
+			and not m.follow, "%s -> %s" % [o, m.view_o])
+	drag(m.size / 2.0, Vector2(90000, 90000))
+	var corner: Vector2 = on_screen(m._bounds.position)
+	says("dragged far: the land's corner stops at the window's", near(corner, Vector2.ZERO), str(corner))
+	drag(m.size / 2.0, Vector2(-900000, -900000))
+	corner = on_screen(m._bounds.end)
+	says("and the other way: its far corner at the window's", near(corner, m.size), str(corner))
 
 
 func edges() -> void:
@@ -163,10 +204,6 @@ func edges() -> void:
 	m.mouse_in = false
 	says("out of the window: still", m.edge_push(Vector2(m.size.x - 3, m.size.y / 2)) == Vector2.ZERO)
 	m.mouse_in = true
-	var p: Vector2 = m.to_map(m.size / 2.0)
-	m.move(Vector2(m.SCROLL * 0.25, 0))
-	says("a quarter of a second at the right edge: the map's middle %d px further east" % roundi(m.SCROLL * 0.25 / m.view_s),
-			near(m.to_map(m.size / 2.0), p + Vector2(m.SCROLL * 0.25 / m.view_s, 0)))
 
 
 func small_map() -> void:
@@ -174,22 +211,57 @@ func small_map() -> void:
 	button(r.position + r.size * Vector2(0.25, 0.75), true)
 	button(r.position + r.size * Vector2(0.25, 0.75), false)
 	var want := Vector2(m.W, m.H) * Vector2(0.25, 0.75)
-	var got: Vector2 = m.to_map(m.size / 2.0)
-	var half: Vector2 = m.size / 2.0 / m.view_s
-	var expect := want.clamp(half, Vector2(m.W, m.H) - half)     # (no further than the map's edges let it)
-	says("a click on the small map: the view there", near(got, expect, 1.0), "%s, wanted %s" % [got, expect])
-	key(KEY_HOME)
-	says("Home: the whole map again", is_equal_approx(m.view_s, m.fit))
-	wheel(m.size * Vector2(0.5, 0.45))
-	wheel(m.size * Vector2(0.5, 0.45))
-	shot("map_3_nearer")
+	says("a click on the small map: the view there", near(m.to_map(m.size / 2.0), want, 1.0),
+			"%s, wanted %s" % [m.to_map(m.size / 2.0), want])
 
 
-func closed() -> void:
-	key(KEY_M)
-	says("M again closes it, the cockpit view as it was, the picture and panel back", not m.visible
-			and game.cockpit.visible == game.show_cockpit and game.picture.visible and game.panel.visible,
-			"the cockpit: %s, wanted %s" % [game.cockpit.visible, game.show_cockpit])
-	key(KEY_M)
-	key(KEY_ESCAPE)
-	says("Esc closes it too", not m.visible)
+func behind() -> void:                  # the glider where the land hides it most from the eye, 60 m over the ground
+	var best := Vector3.ZERO
+	var most := 0.0
+	var sc: Object = game.scene
+	var y := -4000.0
+	while y < 6000.0:
+		var x := -6000.0
+		while x < 8000.0:
+			var z: float = sc.ground_at(x, y) + 60.0
+			var c: float = m.cover(x, y, z)
+			if c > most:
+				most = c
+				best = Vector3(x, y, z)
+			x += 200.0
+		y += 200.0
+	put(best.x, best.y, 60.0, 90.0)
+	game.glider.vset = 25.0
+	steps.push_front(func() -> void:
+		says("behind a crest (%d m of land between it and the eye): faint, the panel says so" % roundi(most),
+				m.seen_part < 0.05 and game.hud["Glider"].text == "behind the mountain",
+				"seen %.2f, \"%s\"" % [m.seen_part, game.hud["Glider"].text])
+		shot("map_4_behind"))
+	wait = 3
+
+
+func beyond() -> void:                  # along the north-western wall, west of the detailed map
+	put(-4700.0, -2200.0, 500.0, 215.0)
+	steps.push_front(func() -> void:
+		says("beyond the detailed map: still followed, in the view's middle", not Rect2(0, 0, m.W, m.H).has_point(m.probe_px())
+				and near(on_screen(m.probe_px()), m.size / 2.0, 30.0), "%s on %s" % [m.probe_px(), on_screen(m.probe_px())])
+		shot("map_5_beyond"))
+	wait = 3
+
+
+func beyond_target() -> void:
+	var local := m.size * Vector2(0.35, 0.3)
+	var p: Vector2 = m.to_map(local)
+	button(local, true)
+	button(local, false)
+	var t: Variant = game.target
+	says("a click beyond the detailed map: a target there, the pixel clicked", t != null
+			and m.map_px(t.x, t.y, t.z).distance_to(p) < 1.0, str(t))
+	m.set_target(null)
+
+
+func all_of_it() -> void:
+	for k in 60:
+		wheel(m.size / 2.0, false)
+	says("the wheel out to the whole land", is_equal_approx(m.view_s, m.fit_all), "%.4f, the whole land %.4f" % [m.view_s, m.fit_all])
+	shot("map_6_all")

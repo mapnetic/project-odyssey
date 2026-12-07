@@ -148,12 +148,13 @@ func back() -> void:
 
 func map_from_console() -> void:
 	key(KEY_M)
-	says("M on the console: the map, the console gone", game.rts_map.visible and not c.visible)
+	says("M on the console: the flight, the whole map shown", game.rts_map.visible and not c.visible
+			and is_equal_approx(game.rts_map.view_s, game.rts_map.fit))
 
 
 func map_closed() -> void:
 	key(KEY_ESCAPE)
-	says("Esc on the map opened from the console: back to the console", not game.rts_map.visible and c.visible
+	says("Esc: back to the console, the map not drawn under it", not game.rts_map.visible and c.visible
 			and c.page == Console.Page.HUB)
 	key(KEY_ENTER)
 	says("Enter on the console: the probe's feed", not c.visible)

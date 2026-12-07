@@ -55,6 +55,8 @@ var time_air := 0.0                 # s in the air
 var top := 0.0                      # the highest it has been
 var dist := 0.0                     # m flown
 var flights := 0
+var air_start := Vector4(0.0, 0.0, 700.0, 225.0)   # where "in the air" starts: x, y (m), above the ground (m),
+                                                    # heading (degrees); main.gd sets it
 var _roll_key := 0                  # the arrow held, and whether the bank has stopped level under it
 var _roll_stop := false
 
@@ -75,7 +77,7 @@ func agl() -> float:
 	return maxf(0.0, z - scene.ground_at(x, y) - GEAR_M)
 
 
-## Back to the strip's end, the tank full; or (in_air, or no strip) in the air before the wall, the engine off.
+## Back to the strip's end, the tank full; or (in_air, or no strip) in the air at air_start, the engine off.
 func reset(in_air := false) -> void:
 	bank = 0.0; pitch = 0.0; vz = 0.0; throttle = 0.0; fuel = FUEL_L; brake = false; why = ""
 	time_air = 0.0; dist = 0.0; flights = 0; _roll_key = 0; _roll_stop = false
@@ -90,11 +92,8 @@ func reset(in_air := false) -> void:
 		z = scene.ground_at(x, y) + GEAR_M
 		said.emit("On the strip. Hold W: the throttle up; it lifts off by itself at 77 km/h.", false)
 	else:
-		var g: Variant = scene.unproject(scene.W * 0.46, scene.H * 0.66)
-		if g == null:
-			g = Vector3(0, 0, 1000)
-		x = g.x; y = g.y; z = g.z + 700.0
-		hdg = deg_to_rad(scene.from_deg - 90.0)
+		x = air_start.x; y = air_start.y; z = scene.ground_at(x, y) + air_start.z
+		hdg = deg_to_rad(air_start.w)
 		v = 29.0; vset = 29.0
 		state = AIR
 		flights = 1

@@ -93,6 +93,7 @@ var look_yaw := 0.0                 # radians: the eye turned right of the nose 
 var look_pitch := 0.0               # radians: and up from it (down: below 0)
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
+var land_textures: Array = []      # the land's pictures from above, by rows and columns (the map lays them beyond itself)
 var _lidar_set := false             # its ground told the surface's heights
 var _view: TextureRect
 var _overlay: Control
@@ -133,7 +134,8 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	glider = a_glider
 	font = a_font
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var land := _land_textures()
+	land_textures = _land_textures()
+	var land := land_textures
 	if land.is_empty():
 		visible = false
 		return

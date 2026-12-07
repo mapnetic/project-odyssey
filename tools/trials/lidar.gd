@@ -4,7 +4,7 @@ extends RefCounted
 ## the trees and buildings near drawn, the far ones not); the view dragged: the eye turns, the window stays; down as
 ## far as straight under the glider and no further; a double click: ahead again; in the air, looking down; over a
 ## forest and over Zarnesti; L again: the vivid style; L again: the land's picture back. It prints the lines, then quits (exit code 1 when something is off). With --out <folder>: pictures
-## of it on the way (the window filling the picture).
+## of it on the way (the window filling the map).
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
 
@@ -99,7 +99,7 @@ func view_middle() -> Vector2:
 
 
 func painted() -> void:
-	print("the LiDAR view and the eye looking round (the cockpit's window filling the picture)")
+	print("the LiDAR view and the eye looking round (the cockpit's window filling the map)")
 	game._reset(false)
 	says("the scene has its LiDAR data (lidar.json)", c.lidar.ready_to_show)
 	c.set_full(true)

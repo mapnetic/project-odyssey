@@ -240,7 +240,7 @@ your recommendation".
   of its memory); low flight wants trees and houses standing (the separate step, not asked); the land's file size
   if more scenes come (16 MB each at this sharpness).
 
-## The map as a whole: an RTS view (7 Dec 2026, under discussion)
+## The map as a whole: an RTS view (7 Dec 2026, the flight's view)
 
 Adrian, before the first chapter: "let's work on the map as a whole... a beautiful scene, people can zoom... I'd
 like a map as in the RTS games... like StarCraft 1 to start with, or Age of Empires... the detail not only in front
@@ -362,6 +362,31 @@ formula, exactly. Claude's proposal (not built):
 - `tools/trials/target.gd`, 24 checks (the map's formula for the probe, the click's round trip and that nothing
   nearer the eye hides the target, the lock within a degree, within three while turning); the map's trial now
   checks that the flight goes on. All the trials pass.
+
+**The map as the flight's view** (Adrian: "can we drop the original map and go to this new one by default? with the
+glider and everything showing"). The first picture (the oblique render the glider flew in since 6 Dec) is gone from
+the game; the map as a whole is what the flight is flown on, from the start. `rts_map.gd`, `main.gd`,
+`scene_data.gd`, `map_piece.gdshader`; `behind.gdshader` removed.
+- Everything the picture showed is on the map now: the glider as a model larger than life (its wing at least 52
+  px), banked and pitched; faint behind a crest (the land between it and the map's eye followed along the eye's
+  ray, at seven points of the model: the panel says "behind the mountain"); its shadow where the sun's ray from it
+  meets the ground; the plumb line and its height; the way flown; the strip; the thermals as columns from foot to
+  top with their rise, and the white ring at the glider's height; the wind. The map follows the glider (F; a drag
+  or the window's edge frees it); M: the whole detailed map, again: back to the glider.
+- **Beyond the 7 x 7 km map**: the scene is 30 x 29 km and the glider flies all of it. Round the map, the cockpit
+  view's land from above (4.2 m a pixel) laid on the ground's heights in the map's own projection (cells of 120 m,
+  drawn far to near), so the view goes on to the scene's edges and the wheel zooms out to the whole land. The two
+  did not match at first (the map darker and more saturated: means 75, 84, 41 against 86, 95, 73): the land round
+  it is tinted to the map's colours and the map's outer edges fade into it over 150 px; the seam no longer shows.
+  It is coarser close up (4 m a pixel against 1 m), and its trees and houses are flat. A larger detailed map would
+  cost about an hour of rendering per 7 x 7 km at 1 m (or four times the ground at 2 m), if wanted.
+- The start in the air (A) moved onto the map: over the ridge's north-eastern end at 900 m above the ground,
+  heading 200 towards a spur where the wind rises (about 1.4 m/s).
+- The game no longer reads `scene.jpg` nor `depth.u16` (written still, for the browser version); the map's pieces
+  are read at the start instead (about 150 MB on the graphics card: to be seen on Adrian's laptop, with the cockpit
+  view and the land round the map drawn at the same time).
+- Trials: `map.gd` rewritten (30 checks: following, the wheel, M, the edges, the small map, behind a crest, beyond
+  the map, the whole land), `target.gd`, `console.gd`, `window.gd`, `look.gd` moved to the map. All pass.
 
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
@@ -720,6 +745,7 @@ and so on.
 | 6 Dec 2026 | Flying will be part of the game; first a test: a 2.5D glider simulator over Piatra Craiului (engine, fuel, thermals, take-off, landing). |
 | 6 Dec 2026 | The game: Romania crossed from one end to the other, by ways as creative as can be. Flying is made first and made well; ground vehicles and boats may follow. |
 | 6 Dec 2026 | A scene carries its own air (thermals, the wind on its slopes), worked out by the exporter from the ground, the sun, what covers the ground and the wind; the game only reads it. |
+| 7 Dec 2026 | The flight is flown on the map as a whole (the RTS view), not on the first oblique picture; beyond the detailed map, the land from above laid round it. |
 
 ## The engine's side: decay over time
 
@@ -1054,3 +1080,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The probe and the target on the map** (Adrian: "yes, start with 1 and 2"): the flight goes on under the map, the
   probe and its way flown on it, F follows it; a click picks a target, shown in the picture, the cockpit view and the
   panel; G keeps the cockpit view's eye on it. `target.gd` and all the trials pass; pictures sent.
+- **The map as the flight's view** (Adrian: drop the original picture, the new map by default, with the glider and
+  everything): the picture gone; the glider, its shadow, the strip, the thermals, the target on the map; the land
+  from above laid round it out to the scene's edges, matched to its colours. All the trials pass; pictures sent.

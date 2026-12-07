@@ -20,21 +20,21 @@ By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 ## The game in Godot (`godot/`)
 
 For now it is the flight test (below): the same flight model and the same air as in the browser, number for
-number. Since 7 Dec **its scene is painted-map's final render** ("The scene", below), and the land in the cockpit view
-is the same render seen from straight above ("The land from above"). **M** opens the map as a whole, as real-time
-strategy games show theirs ("The map as a whole"): the flight goes on under it, the probe on it, and a click on the
-land picks a target that the cockpit view can keep its eye on (**G**). It starts on **the station's console**: the
-game is played as Operator 14, flying probe 45 from orbit.
+number. Since 7 Dec **it is flown on the map as a whole**, painted-map's render of the land seen obliquely, as
+real-time strategy games show theirs ("The map as a whole", below): the glider on it, followed as it flies, and a
+click on the land picks a target that the cockpit view can keep its eye on (**G**). The land in the cockpit view is
+the scene's final render seen from straight above ("The land from above"). It starts on **the station's console**:
+the game is played as Operator 14, flying probe 45 from orbit.
 
 - `project.godot`, `main.tscn`: one scene with one script; everything else is made in code. GL Compatibility
   renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
-- `scripts/scene_data.gd`: a scene read from `data/<name>/` (the picture, the distances, the ground's heights, the
-  air) and its camera: metres to the picture and back, the ground's height and slope, what hides what, the air.
+- `scripts/scene_data.gd`: a scene read from `data/<name>/` (the ground's heights, the strip, the air, the land's
+  extent): the ground's height and slope, the air at any point.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   crashes).
-- `scripts/main.gd`: the drawing (the picture, the strip, the thermals, the shadow, the plumb line, the glider),
-  the view (zoom, pan, follow), the keys, the instruments' panel.
-- `scripts/cockpit.gd`: **the cockpit view** (C), a small window in the picture's corner with what the glider sees
+- `scripts/main.gd`: the flight: the keys, the instruments' panel, the banner, the console and the cockpit view
+  round the map (which draws the flight).
+- `scripts/cockpit.gd`: **the cockpit view** (C), a small window in the map's corner with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
   (every 60 m), and laid on it the land seen from straight above (`land_<row>_<col>.jpg`): **the scene's final
   render made once more looking straight down**, 4.2 m per pixel (the same trees, houses, roads and fields, the
@@ -62,7 +62,7 @@ game is played as Operator 14, flying probe 45 from orbit.
   by a shared mesh that holds nothing but a count of vertices (the shaders read each tree and building from the
   textures). Its data is read the first time L is pressed (0.2 to 0.4 s).
   The window is handled as a desktop's windows are: drag it by its title, pull its edges and corners to resize it,
-  double click its title (or its square button) to fill the picture and back, its cross closes it (C opens it
+  double click its title (or its square button) to fill the map's part of the window and back, its cross closes it (C opens it
   again). Where it was left is remembered for the next start.
   On a weak graphics card (a laptop's own, Intel UHD) it keeps the game fluid by itself: when its frames come
   slower than 45 a second it is drawn a step plainer (its edges smoothed less, then at 0.8, 0.65 or 0.5 of its
@@ -74,26 +74,31 @@ game is played as Operator 14, flying probe 45 from orbit.
   the console: the modules (the probe's feed, i.e. the flight, and the map are online; the view from orbit and the
   archive not yet), probe 45's state, the station's log. Enter opens the probe's feed, M the map; in the flight Esc
   comes back to the console. SHUT DOWN. While it is shown the flight waits.
-- `scripts/rts_map.gd`: **the map as a whole** (M; Esc closes it too), the land seen obliquely by a parallel camera,
-  every pixel as wide on the ground (`map_<row>_<col>.jpg`, 1 m a pixel). It moves when the pointer is at the
-  window's edges or when dragged; the wheel zooms about the pointer, from the whole map to 2 screen pixels for one
-  of the map's (Home: all of it again); a small map in the lower left corner shows the view's frame, and a click
-  there takes the view to that place. Its pieces are read the first time it opens. **The flight goes on while it
-  is open** (the arrows, W S and Space fly the probe as ever; the cockpit view's window stays over the map): the
-  probe on it (a mark pointing its way at its height, a dashed line down to its place on the ground, its height
-  above the ground, the way it has flown behind it), the strip, the thermals' feet with their rise (T), the probe's
-  state in the upper right corner; F follows the probe. **A click on the land picks a target** (a right click: none):
-  the ground under the pointer, found by following the eye's ray down from over every summit to where it first
-  meets the ground (the map's pixels and the scene's metres are one frame, `map.json`). The target is a pin in the
-  picture and on the map, a pillar on its place in the cockpit view with a diamond and how far it is (an arrow at
+- `scripts/rts_map.gd`: **the map as a whole, the flight's view**, the land seen obliquely by a parallel camera,
+  every pixel as wide on the ground (`map_<row>_<col>.jpg`, 1 m a pixel, 7 x 7 km round the strip). Round it, out to
+  the scene's edges (30 x 29 km), the land from above (the cockpit view's textures, 4.2 m a pixel) laid on the
+  ground's heights in the same projection, its colours matched to the map's and the map's outer edges faded into
+  it: coarser, but the glider can fly anywhere. **It follows the glider** (F; dragging it, or the pointer at the
+  window's edge, frees it); the wheel zooms about the pointer, from the whole land to 2 screen pixels for one of the
+  map's; M shows the whole detailed map and again goes back to the glider (Home: the whole map); a small map in the
+  lower left corner shows the view's frame, and a click there takes the view to that place. On it: **the glider**,
+  a model drawn larger than life (its wing at least 52 px), banked and pitched as it flies; faint where the land is
+  nearer the eye than it (followed along the eye's ray; the panel says "behind the mountain"); its shadow where the
+  sun's ray from it meets the ground; a dashed line down to its place on the ground, its height above it, the way it
+  has flown behind it; the strip; the thermals (T) as yellow columns from their foot to their top, their rise at
+  both, and a white ring where the glider's height cuts one nearby; the wind in the upper right corner. **A click
+  on the land picks a target** (a right click: none): the ground under the pointer, found by following the eye's
+  ray down from over every summit to where it first meets the ground (the map's pixels and the scene's metres are
+  one frame, `map.json`). The target is a pin on the map, a pillar on its place in the cockpit view with a diamond and how far it is (an arrow at
   the view's edge when it is out of it, a mark on the heading's tape), and on the panel how far, which way and the
   glide it needs (green to 1:25, amber to 1:38, the glider's best, red beyond). **G** keeps the cockpit view's eye
   on it as the glider flies and turns; dragging the view frees it.
-- `shaders/behind.gdshader`: the glider goes faint, pixel by pixel, where the picture's ground is nearer than it.
+- `shaders/map_piece.gdshader`: the map's pieces fade into the land round them at the map's outer edges.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
   the LiDAR view's ground, trees and buildings.
-- `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by
-  `tools/export_flight.py`), `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (by `tools/map_render.py`),
+- `data/<name>/`: `scene.json`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by `tools/export_flight.py`,
+  with `scene.jpg` and `depth.u16`, the first picture and its distances, which the game no longer reads),
+  `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (by `tools/map_render.py`),
   `lidar.json`, `lidar_trees.bin.gz`, `lidar_houses.bin.gz`, `lidar_canopy.bin.gz` (by `tools/export_lidar.py`; read
   as plain files, `.gdignore` keeps Godot from importing them).
 - A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
@@ -109,14 +114,15 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
-off. `look.gd` saves pictures of nine moments, and of the cockpit view alone at each. `window.gd` handles the cockpit
-view's window with a mouse that is not there (moved, resized, filled, closed; dragged by its view it stays and the
-eye turns) and checks where it ends up. `console.gd` goes through the station's start, the login, the console and
-back and forth to the flight and the map. `map.gd` opens the map as a whole and handles it the same way (the wheel,
-dragging, its edges, the window's edges, the small map, the keys). `lidar.gd` turns the LiDAR view on and off and
+off. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
+the cockpit view's window with a mouse that is not there (moved, resized, filled, closed; dragged by its view it
+stays and the eye turns) and checks where it ends up. `console.gd` goes through the station's start, the login, the
+console and back and forth to the flight. `map.gd` handles the flight's view, the map, the same way (following the
+glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the small map, the glider
+behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
-over a forest and over Zarnesti. `target.gd` flies with the map open (the probe where `map.json`'s formula puts it,
-its way flown, F following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
+over a forest and over Zarnesti. `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
+its way flown, F letting it go and following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
 nearer the eye hides it), locks the cockpit view on it with G (within a degree, still as the glider turns), frees
 it, clears it. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`). A trial starts in
 the flight, not on the console. The last six need a screen (on a machine without one: under `xvfb-run`, as the
@@ -147,7 +153,7 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   little; water not at all) and the wind. **Thermals** stand over the warmest ground (38 in this scene, 1.3 to
   4.2 m/s in the core, up to 3000 m); **the wind** (from 300 degrees, 25 km/h) rises on the slopes it meets (up to
   3 m/s 150 m over the north-western wall) and falls behind them; the air between the thermals comes down a little.
-  **The air map** (T) draws them into the picture: a yellow column up each thermal with the rise in its core on
+  **The air map** (T) draws them into the picture (in Godot: on the map): a yellow column up each thermal with the rise in its core on
   top, a white ring where a thermal is at the glider's own height (inside it, it rises), orange where the wind
   rises on a slope, blue where it falls. The panel says what the air does where the glider is. From the strip: two
   minutes of engine to the thermal beside it (3.6 m/s), the engine off, and the circle climbs 2.2 m/s on no fuel.
@@ -158,9 +164,10 @@ The picture the glider flies in is the studio's diorama of the place at its most
 parcels from the satellite, Quality: Best** (Blender Cycles, 16 samples, 3840 x 2160), from painted-map's latest
 (`orbit`), the world as it is today. The sun stands where it really does on 15 July at 09:30 (from 96 degrees, 37
 high: the hour the engine picks for the clearest relief). 3 million trees, 33 885 houses; made in 32 minutes on four
-processor cores (the scene 14.5, the render 17, the finish 0.6). The game takes from it the picture, each pixel's
-distance (the render's mist pass), the ground (the render's own mesh, every 20 m) and the sun; the air is worked
-out again from them.
+processor cores (the scene 14.5, the render 17, the finish 0.6). The exporter takes from it the picture, each
+pixel's distance (the render's mist pass), the ground (the render's own mesh, every 20 m) and the sun; the air is
+worked out again from them. The game flew in this picture at first; since 7 Dec it is flown on the map as a whole
+(below), and the picture is kept only for the browser version.
 
 How it is made (in painted-map; the studio's settings are these environment variables, `studio/picker.py`):
 
@@ -212,7 +219,7 @@ python ../project-odyssey/tools/land_render.py . <project>_top 4.2 2688 16
 python tools/export_flight.py ../painted-map <project> <name> 3840 --strip 7000,2300,60,800 --land <project>_top
 ```
 
-### The map as a whole (7 Dec 2026: an RTS view)
+### The map as a whole (7 Dec 2026: an RTS view, the flight's view)
 
 The land seen obliquely by a parallel camera, 35 degrees down from the south: every pixel the same ground
 everywhere, the same detail all over, scrolled and zoomed as a real-time strategy game's map. painted-map's map

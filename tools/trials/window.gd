@@ -1,6 +1,6 @@
 extends RefCounted
 ## A trial of the cockpit view's window, handled by a mouse that is not there: dragged by its title (by its view it
-## stays: the eye turns), pulled by a corner and by an edge, filled over the picture and back, closed and opened
+## stays: the eye turns), pulled by a corner and by an edge, filled over the map and back, closed and opened
 ## again; the map beside it still answering the wheel; its steps plainer and finer as its frames come slow or fast.
 ## It prints the lines, then quits (exit code 1 when something is off).
 ##   godot --path godot -- --trial <this file's full path>
@@ -61,9 +61,9 @@ func tick(_game: Node, _delta: float) -> bool:
 	var c: Control = game.cockpit
 	var area: Rect2 = game._area()
 	var near := func(a: Vector2, b: Vector2) -> bool: return a.distance_to(b) < 1.5
-	print("the cockpit view's window, by the mouse (the picture's part of the window: %s)" % area)
+	print("the cockpit view's window, by the mouse (the map's part of the window: %s)" % area)
 	var r := Rect2(c.position, c.size)
-	says("it starts in the picture's lower right corner", near.call(r.end, area.end - Vector2(12, 12)), str(r))
+	says("it starts in the map's lower right corner", near.call(r.end, area.end - Vector2(12, 12)), str(r))
 
 	drag(r.position + Vector2(120, 11), Vector2(-300, -200))
 	says("dragged by its title 300 left and 200 up: it went there, its size kept",
@@ -80,7 +80,7 @@ func tick(_game: Node, _delta: float) -> bool:
 			near.call(c.size, r.size + Vector2(90, 60)) and near.call(c.position, r.position), str(c.size))
 	r = Rect2(c.position, c.size)
 	drag(Vector2(r.position.x + 2, r.position.y + r.size.y / 2.0), Vector2(-50, 0))
-	var room := minf(50.0, r.position.x - area.position.x)      # (no further than the picture's own edge)
+	var room := minf(50.0, r.position.x - area.position.x)      # (no further than the map's own edge)
 	says("its left edge pulled 50 left: wider by that much, its right edge where it was",
 			near.call(c.size, r.size + Vector2(room, 0)) and absf(c.position.x + c.size.x - r.end.x) < 1.5, str(c.size))
 	r = Rect2(c.position, c.size)
@@ -89,23 +89,23 @@ func tick(_game: Node, _delta: float) -> bool:
 	says("the view is drawn at the window's own size",
 			near.call(Vector2(c.sub.size), (c.size - Vector2(0, c.TITLE)) * game.ui_scale), str(c.sub.size))
 	drag(c.position + Vector2(60, 11), Vector2(-5000, -5000))
-	says("dragged out of the picture: it stays inside it", near.call(c.position, area.position), str(c.position))
+	says("dragged out of the map: it stays inside it", near.call(c.position, area.position), str(c.position))
 	drag(c.position + c.size - Vector2(2, 2), Vector2(300, 200))
 	r = Rect2(c.position, c.size)
 
 	button(r.position + Vector2(60, 11), true, true)
 	button(r.position + Vector2(60, 11), false)
-	says("a double click on its title: it fills the picture", c.full and near.call(c.size, area.size), str(c.size))
+	says("a double click on its title: it fills the map", c.full and near.call(c.size, area.size), str(c.size))
 	button(Vector2(area.end.x - 39, area.position.y + 11), true)
 	button(Vector2(area.end.x - 39, area.position.y + 11), false)
 	says("its square button: back where it was", not c.full and near.call(c.position, r.position) and near.call(c.size, r.size),
 			str(Rect2(c.position, c.size)))
 
-	var zoom: float = game.view_s
+	var zoom: float = game.rts_map.view_s
 	wheel(c.position + c.size / 2.0)
-	says("the wheel over it leaves the map alone", is_equal_approx(game.view_s, zoom))
+	says("the wheel over it leaves the map alone", is_equal_approx(game.rts_map.view_s, zoom))
 	wheel(Vector2(area.end.x - 30, area.end.y - 30))
-	says("the wheel beside it zooms the map", game.view_s > zoom * 1.05, "%.3f -> %.3f" % [zoom, game.view_s])
+	says("the wheel beside it zooms the map", game.rts_map.view_s > zoom * 1.05, "%.3f -> %.3f" % [zoom, game.rts_map.view_s])
 
 	# the steps that keep the game fluid on a weak graphics card (the frames' times given here by hand)
 	var steps := func() -> String: return "step %d, MSAA %d, %s px" % [c.quality, c.sub.msaa_3d, str(c.sub.size)]
@@ -130,7 +130,7 @@ func tick(_game: Node, _delta: float) -> bool:
 	says("10 s more: the finest again", c.quality == 0 and c.sub.msaa_3d == Viewport.MSAA_4X
 			and near.call(Vector2(c.sub.size), (c.size - Vector2(0, c.TITLE)) * game.ui_scale), steps.call())
 	c.set_full(true)
-	says("filling the picture again: at once the step that was fluid there", c.quality == 3, steps.call())
+	says("filling the map again: at once the step that was fluid there", c.quality == 3, steps.call())
 	c.set_full(false)
 
 	button(Vector2(c.position.x + c.size.x - 16, c.position.y + 11), true)
