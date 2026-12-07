@@ -595,8 +595,7 @@ communication windows (the station sees an area only while it passes over); the 
 - **The land rendered in full** (4.2 m a pixel, nine squares, 96 minutes) and laid on the relief in the cockpit
   view: from altitude the seat sees the final render. `tools/land_project.py` added (the second project made by
   one command). Trials pass; pictures sent to Adrian.
-
-\n- **The story** (section "The story: probes on a silent Earth"): Adrian asked how to do it; after a first answer
+- **The story** (section "The story: probes on a silent Earth"): Adrian asked how to do it; after a first answer
   he chose sci-fi (probes, after Alien Planet, 2005) and no people. A review by Gemini that he passed on: one probe,
   the organised withdrawal, things to do rather than text. Claude's proposal for the places of interest: scanned by
   low passes (the scan costs height, the thermals give it back); landing kept for the sun's charge and for a few
