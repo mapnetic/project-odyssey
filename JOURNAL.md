@@ -542,7 +542,7 @@ the archive empty), the greeting by the player's clock ("Good morning / afternoo
 late" at night), the login (any code; none: asked again), the console (modules on the left: PROBE FEED and MAP
 online, ORBIT VIEW and ARCHIVE not yet; probe 45's state; the log: three messages, mission control, the probe's own
 check, the station). Enter: the flight; M: the map (back to the console when closed); in the flight, Esc: the
-console. A monospace face (Consolas on Windows), dark panels, a faint grid. `tools/trials/console.gd`, 20 checks;
+console. A monospace face (Consolas on Windows), dark panels, a faint grid. `tools/trials/console.gd`, 23 checks;
 all the other trials pass (a trial starts in the flight). Placeholders for the story (the station's name, the
 messages) until it is decided.
 
@@ -931,5 +931,5 @@ communication windows (the station sees an area only while it passes over); the 
   corners: rendered twice); M opens it in the game; the trial's 21 checks pass on it. Pictures sent to Adrian.
 - Probe 45, the earlier probes' wrecks on the land, repair rather than replacement (Adrian): recorded.
 - **The station's console** built (start, greeting, login, modules, log; Enter: the flight; Esc: back); its trial's
-  20 checks and all the others pass. A LiDAR view as the seat's main view, with layers (thermal, sound, radio)
+  23 checks and all the others pass. A LiDAR view as the seat's main view, with layers (thermal, sound, radio)
   coming online: Adrian's idea, Claude's view recorded.
