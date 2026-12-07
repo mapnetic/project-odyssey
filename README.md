@@ -19,8 +19,8 @@ By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 
 ## The game in Godot (`godot/`)
 
-For now it is the flight test (below), moved as it is: the same scene, the same flight model and the same air,
-number for number.
+For now it is the flight test (below): the same flight model and the same air as in the browser, number for
+number. Since 7 Dec **its scene is painted-map's final render** ("The scene", below).
 
 - `project.godot`, `main.tscn`: one scene with one script; everything else is made in code. GL Compatibility
   renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
@@ -69,8 +69,8 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
 - **Step 1 (done):** the scene and the glider in it. The glider flies in real metres and is drawn by the camera that
   rendered the scene: it goes faint behind a crest, its shadow lies on the slope where the sun's ray from it lands, a
   plumb line shows the ground under it and its height above it. Wheel: zoom; drag: pan; F: follow the glider; H: the
-  heights' map (colours, a line every 100 m); the ground's height under the pointer. The scene is the relief alone for
-  now (seconds to make).
+  heights' map (colours, a line every 100 m); the ground's height under the pointer. The scene was the relief alone at
+  first (seconds to make); since 7 Dec it is the final render ("The scene", below).
 - **Step 2 (done):** the flight model, the engine and its fuel, take-off and landing. It starts on a grass strip on
   Zărnești's plain. W, S: the throttle (X: the engine off); it lifts off by itself at 77 km/h. Up, down: the nose
   (up: slower, down: faster; the glider trades height for speed and back); left, right: the bank (it stays banked
@@ -82,18 +82,37 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   start in the air; 1x, 2x, 4x, 8x: the clock.
 - **Step 3 (done):** the air moves, and its map. The exporter works the scene's air out of what makes it move: the
   sun in the picture on each slope, what covers the ground (rock, scree, houses and fields warm the air; woods
-  little; water not at all) and the wind. **Thermals** stand over the warmest ground (42 in this scene, 1.4 to
+  little; water not at all) and the wind. **Thermals** stand over the warmest ground (38 in this scene, 1.3 to
   4.2 m/s in the core, up to 3000 m); **the wind** (from 300 degrees, 25 km/h) rises on the slopes it meets (up to
   3 m/s 150 m over the north-western wall) and falls behind them; the air between the thermals comes down a little.
   **The air map** (T) draws them into the picture: a yellow column up each thermal with the rise in its core on
   top, a white ring where a thermal is at the glider's own height (inside it, it rises), orange where the wind
   rises on a slope, blue where it falls. The panel says what the air does where the glider is. From the strip: two
-  minutes of engine to the thermal beside it, the engine off, and the circle climbs 1.4 m/s on no fuel.
+  minutes of engine to the thermal beside it (3.6 m/s), the engine off, and the circle climbs 2.2 m/s on no fuel.
 
-A scene from painted-map (a project with the classic camera and the real heights):
+### The scene (7 Dec 2026: painted-map's final render)
+
+The picture the glider flies in is the studio's diorama of the place at its most realistic: **Realistic, Fields:
+parcels from the satellite, Quality: Best** (Blender Cycles, 16 samples, 3840 x 2160), from painted-map's latest
+(`orbit`), the world as it is today. The sun stands where it really does on 15 July at 09:30 (from 96 degrees, 37
+high: the hour the engine picks for the clearest relief). 3 million trees, 33 885 houses; made in 32 minutes on four
+processor cores (the scene 14.5, the render 17, the finish 0.6). The game takes from it the picture, each pixel's
+distance (the render's mist pass), the ground (the render's own mesh, every 20 m) and the sun; the air is worked
+out again from them.
+
+How it is made (in painted-map; the studio's settings are these environment variables, `studio/picker.py`):
 
 ```
-python tools/export_flight.py ../painted-map <project> <name> 3840 --relief --strip 7000,2300,60,800 --wind 300,7
+export DIORAMA_ROCK=1 DIORAMA_CREST=soft DIORAMA_BIG=auto DIORAMA_CLOUDS=sky DIORAMA_ROADS=1 DIORAMA_WATER=1 \
+       DIORAMA_MEADOW=natural DIORAMA_FIELDS=parcels DIORAMA_REALISM=1 DIORAMA_NO_OPEN=1
+python engine/panorama.py render <project> --style painted --width 3840 --depth-only --season summer
+python map3d/diorama/diorama.py <project> 3840 16
+```
+
+Then the scene for the game (a project with the classic camera and the real heights):
+
+```
+python tools/export_flight.py ../painted-map <project> <name> 3840 --strip 7000,2300,60,800 --wind 300,7
 ```
 
 `--relief`: the relief alone, drawn by the engine in seconds; without it, the project's diorama (its picture, its

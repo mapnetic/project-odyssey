@@ -175,6 +175,53 @@ project (`godot/`); its first content is the flight test, moved as it is.
   was chosen for: sound (wind, the vario's beep, the engine), haze and cloud shadows, more scenes joined along the
   way, saves, a gamepad.
 
+## The final render in the game (7 Dec 2026)
+
+Adrian, with one of painted-map's realistic dioramas (fields as parcels, woods, houses): "now, I am just asking,
+don't do anything: how possible is it to make the first person view look like this, but in first person?
+basically to look like the final 2.5D render". The answer given, in three levels: (1) from altitude, very
+possible: the same final scene rendered once more looking straight down and laid on the relief, the same trick as
+the painted land, with the real render in place of flat colours; (2) low down it needs trees and houses standing in
+the cockpit's world, a large step of its own; (3) identical to Blender in free flight: no. The recommendation: do
+level 1 when the full scene is rendered, treat the standing trees and houses as a separate later step. Adrian: "do
+your recommendation".
+
+- **The scene is now the final render.** `glider_craiului` rendered by the studio's diorama at its most realistic
+  (Realistic, Fields: parcels from the satellite, Quality: Best; Cycles, 16 samples, 3840 x 2160; painted-map's
+  `orbit` at 0862bb5, not decayed; the settings as the studio sets them, environment variables: README, "The
+  scene"). The sun: 15 July, 09:30, from 96 degrees, 37 high (the engine's own choice: the clearest relief, from 35
+  degrees up). 3 003 338 trees, 33 885 houses. 32 minutes on this machine's four cores, no graphics card (the
+  scene 14.5 min, the render 17, the finish 0.6); it used nearly all of its 13.3 GB.
+- **In the game:** `tools/export_flight.py` without `--relief` takes the diorama's picture, its mist pass's
+  distances, its mesh (now every 20 m: 1501 x 1459 heights) and its sun. The picture's distance against the
+  ground's heights: 4 m apart at the median (the trees' tops). The air worked out again: 38 thermals (15 of 3 m/s
+  or more: the sun is higher and the plain's fields warm), the wind's rise on the slopes as before. The strip
+  stayed where it was (7000, 2300, heading 60): it lies on the fields north-east of Zarnesti.
+- **Trials:** `flight.gd`: all 29 numbers as they should be (the circling's climb is now measured against the
+  thermal's own strength: the thermal by the strip is 3.6 m/s here, the climb 2.2). `look.gd`: the nine moments
+  looked at (the glider on the strip, behind the mountain, before the wall).
+- **The land from above (for the cockpit view), what was found:**
+  - painted-map already renders a prepared scene straight down: `DIORAMA_ORTHO=<metres>` in `scene.py` (its
+    orthophoto probe of 15 Nov: "the Blender render made a photograph and laid on the DEM"). Nothing in the engine
+    had to change; nothing was pushed to it.
+  - The diorama's preparation leaves out what its camera does not see (trees and houses behind a crest or out of
+    the picture: 47% of the scene's ground box is seen). From the seat the glider looks everywhere, so the land is
+    rendered from **a second project** (`glider_craiului_top`): the same area's data under a camera 60 km south
+    and 154 km up, looking down at 64 to 74 degrees, the whole detail ground (31.3 x 30.4 km) in its picture,
+    prepared at 7680 px (the trees kept as in the scene: a pixel is 4.5 to 7.5 m on the ground in both), with
+    `DIORAMA_SUN=09:30` (the scene's own sun). 2 940 237 trees, 58 319 houses (all of them); 23 minutes.
+  - That whole scene does not fit in this machine's memory (killed at 13.3 GB). `tools/land_render.py` renders
+    the land in squares, each by a Blender of its own from a copy of the scene holding only the trees in and near
+    the square (the ground, the houses and the rest stay whole; a tree's look comes from its place, so it is the
+    same tree in every square). A trial at 33 m a pixel (six squares of 512 px, 10 minutes): 9.1 to 9.8 GB at the
+    most, the squares joined with no seam.
+  - `export_flight.py --land <project>` joins the squares (one fades into the next where they lie over each
+    other), gives them the scene's own finish (the air and the grade `post.py` adds to a render, measured on the
+    scene's raw render against its finished picture as one linear change of colour: it follows the picture within
+    4 of 255), cuts the land to the game's ground and into pieces of 4096 px at most; the cockpit view lays each
+    piece on its part of the surface. Checked: the land lies on the relief where it should (its light against
+    the relief's own shading: best at no shift).
+
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
 A **post-apocalyptic exploration and survival game in the browser**, set on real places: the maps come from the
@@ -478,4 +525,14 @@ communication windows (the station sees an area only while it passes over); the 
   (section "The game in Godot": a window as a desktop's windows are); `tools/trials/window.gd`. Not yet tried by
   Adrian.
 - Next: his word on it (its look close to the ground); then the two maps as shaders and the pointer's height.
+
+### 7 Dec 2026
+
+- Adrian asked ("just asking, don't do anything") how possible it is for the first person view to look like the
+  final 2.5D render; the answer and the recommendation: section "The final render in the game". Then: "do your
+  recommendation".
+- **The scene is the final render** (same section): the studio's diorama at its most realistic, 3840 px, 32
+  minutes here; exported into the game; the trials pass. Pushed while the land from above renders.
+- **The land from above:** the tool (`tools/land_render.py`), the second project under a camera high above, the
+  exporter's `--land`, the cockpit view's land in pieces; a trial at 33 m a pixel went through the whole chain.
 

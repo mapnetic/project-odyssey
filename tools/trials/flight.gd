@@ -111,7 +111,7 @@ func start(game: Node) -> void:
 	run(g, 1.6, 0, 1)
 	z0 = g.z
 	run(g, 300.0)
-	check("circling in it 5 minutes, the engine off", (g.z - z0) / 300.0, 1.2, 1.8, "m/s")
+	check("circling in it 5 minutes, the engine off", (g.z - z0) / 300.0, near.w - 1.8, near.w - 1.2, "m/s")
 	var best := -9.0
 	var worst := 9.0
 	var x := -9000.0

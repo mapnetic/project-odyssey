@@ -203,9 +203,27 @@ def land_of(pm, pdir, relief, xs, ys, sun_az, sun_alt):
     return dict(x0=float(xa[0]), y1=float(ya[0]), px=LAND_PX, nx=len(xa), ny=len(ya)), im
 
 
-def land_rendered(pm, project, xs, ys):
+def finish_of(raw, finished):
+    """What the diorama's finish (post.py: the air between the camera and the land, the grade) does to its render's
+    colours, as one linear change: finished = raw M + c, by least squares over the picture's middle (its rim is
+    darkened by the finish). raw, finished: the render as Blender wrote it and the picture made of it.
+    -> (M 3 x 3, c 3), and how far the change leaves the finished picture's colours (rms, of 255)."""
+    a = np.asarray(Image.open(raw).convert('RGB'), np.float32)
+    b = np.asarray(Image.open(finished).convert('RGB'), np.float32)
+    if a.shape != b.shape:
+        raise SystemExit(f'{raw.name} is {a.shape[1]} x {a.shape[0]}, {finished.name} {b.shape[1]} x {b.shape[0]}')
+    h, w = a.shape[:2]
+    a, b = (v[int(0.2 * h):int(0.8 * h):3, int(0.2 * w):int(0.8 * w):3].reshape(-1, 3) for v in (a, b))
+    A = np.c_[a, np.ones(len(a), np.float32)]
+    sol = np.linalg.lstsq(A, b, rcond=None)[0]
+    return (sol[:3], sol[3]), float(np.sqrt(((A @ sol - b) ** 2).mean()))
+
+
+def land_rendered(pm, project, xs, ys, finish=None):
     """The land as the diorama renders it from straight above: tools/land_render.py's squares of <project> joined (in
     the strips where two lie over each other, one fades into the other) and cut to the ground's grid (xs, ys).
+    finish: (M, c) of finish_of, the scene's own finish given to the land's colours (the squares are renders as
+    Blender wrote them: no air, no grade), so the land from the seat has the colours of the land in the picture.
     -> its description (x0, y1: the first pixel's middle; px: metres per pixel; nx, ny) and the picture (an array)."""
     ldir = pm / 'projects' / project / 'diorama' / 'land'
     if not (ldir / 'land.json').exists():
@@ -241,7 +259,11 @@ def land_rendered(pm, project, xs, ys):
     short = max(mx0 + ia * mpp - xs[0], xs[-1] - (mx0 + ib * mpp), ys[0] - (my1 - ja * mpp), (my1 - jb * mpp) - ys[-1])
     if short > mpp:
         print(f'  (the land rendered ends {short:.0f} m before the ground\'s edge: its last pixels go on to it)')
-    im = np.clip(acc[ja:jb, ia:ib] + 0.5, 0, 255).astype(np.uint8)
+    acc = acc[ja:jb, ia:ib]
+    if finish is not None:
+        for r in range(0, acc.shape[0], 512):               # (in bands: the whole is hundreds of MB)
+            acc[r:r + 512] = acc[r:r + 512] @ finish[0] + finish[1]
+    im = np.clip(acc + 0.5, 0, 255).astype(np.uint8)
     return dict(x0=mx0 + (ia + 0.5) * mpp, y1=my1 - (ja + 0.5) * mpp, px=mpp, nx=ib - ia, ny=jb - ja), im
 
 
@@ -403,7 +425,11 @@ def main():
     scene['air'], ridge = air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind[0], wind[1], shown)
     # the game's: the scene without the grids' data, the grids beside it
     if land_project:
-        scene['land'], land = land_rendered(pm, land_project, xs, ys)
+        finish, raw = None, pdir / 'diorama' / f'cycles_{W}.png'
+        if '--relief' not in sys.argv and raw.exists():
+            finish, off = finish_of(raw, pdir / f'diorama_{W}px.png')
+            print(f'  the finish of the picture given to the land (it follows the picture\'s colours within {off:.1f} of 255)')
+        scene['land'], land = land_rendered(pm, land_project, xs, ys, finish)
     else:
         scene['land'], land = land_of(pm, pdir, relief, xs, ys, sun_az, sun_alt)
     land_pieces(scene['land'], land, gd)
