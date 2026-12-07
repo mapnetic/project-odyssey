@@ -240,6 +240,30 @@ your recommendation".
   of its memory); low flight wants trees and houses standing (the separate step, not asked); the land's file size
   if more scenes come (16 MB each at this sharpness).
 
+## The map as a whole: an RTS view (7 Dec 2026, under discussion)
+
+Adrian, before the first chapter: "let's work on the map as a whole... a beautiful scene, people can zoom... I'd
+like a map as in the RTS games... like StarCraft 1 to start with, or Age of Empires... the detail not only in front
+but kept over the whole surface of the map... the detail the same. What do you think?" (Read as: not a panorama in
+perspective, whose detail is near the camera and thins towards the horizon, but the land seen obliquely with a
+parallel camera: every pixel the same ground everywhere, scrolled and zoomed as an RTS map is.)
+
+What was found:
+
+- painted-map already had this camera, made for the first prototype's tiles (Adrian, 1 Dec: "all from the south
+  looking north, a little oblique, not straight from above"): `map3d/diorama/tile.py`, an orthographic camera
+  looking north 60 degrees down (`DIORAMA_TILE` in `scene.py`, `prep.py` and `post.py`, about 20 lines), on the
+  branch `decay` only. The latest realism is on `orbit`, 6 commits past where `decay` left it (rounds 20b to 20d
+  on 7 Dec, now 73e78f1): the camera would have to be brought onto it, on a branch of its own.
+- The squares are only how it is rendered (as the land from above was: rendered in squares, joined without
+  seams); the player sees one map. Not the first prototype's grid revealed sector by sector.
+- The cost, here (four cores, 16 samples, about 10 minutes for 7 million pixels): the whole Piatra Craiului scene
+  (30 x 29 km) at 2 m a pixel about 15 000 x 13 000 px, 5 hours; at 1 m a pixel four times that. A map of 10 x 10
+  km at 1 m a pixel about 2 hours. At 1 m a pixel a house is about 10 px, a tree 5 to 8: Google Earth from a few
+  hundred metres, not Age of Empires' close view.
+- In the game: the map read in pieces at several sizes as it is scrolled and zoomed, the glider drawn by the
+  parallel projection (simpler than the perspective one), a minimap in a corner.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -600,3 +624,6 @@ communication windows (the station sees an area only while it passes over); the 
   the organised withdrawal, things to do rather than text. Claude's proposal for the places of interest: scanned by
   low passes (the scan costs height, the thermals give it back); landing kept for the sun's charge and for a few
   places that need a touch, a real decision (a meadow in the sun, flat and long enough to take off again).
+- **The map as a whole** (section "The map as a whole: an RTS view"): Adrian asked, before the chapter, for a map
+  as in RTS games, the same detail over all of it, zoomable. painted-map's tile camera (oblique, parallel, from
+  the first prototype) found on `decay`; the costs worked out; nothing rendered yet.
