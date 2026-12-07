@@ -624,6 +624,18 @@ the layer is used (not built):
 - Refinements noted from the pictures: the far buildings still a dense band; the ground's triangles faintly seen in
   its fill; a far building could be drawn with fewer lines.
 
+**A calm LiDAR style** (Adrian: "can you make a view that is less trippy?"). Built as a second style: L once calm,
+again vivid, again the land's picture (the window's title says which).
+- The ground a solid surface in muted slate greys (paler up high, not white), the forests a darker grey-green from
+  the crowns' cover, shaded by its slopes as a relief map is (a light from the north-west and from above, no cast
+  shadows; the normals from the surface's corners, smooth, no triangles seen), into a grey haze far off that meets
+  a grey sky at the horizon (an overcast day); the points only a faint grain on it, the lines of height a little
+  darker; no pulse; the rings near the ground soft.
+- The trees muted sage, the buildings a soft warm white, both going into the ground's grey far off.
+- What made the first one trippy: the rainbow of heights, the saturated greens and amber, the bright points on
+  black, the pulse sweeping. The calm one keeps the shapes and drops those.
+- `tools/trials/lidar.gd` goes through both styles (16 checks); all trials pass. Pictures sent to Adrian.
+
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
 A **post-apocalyptic exploration and survival game in the browser**, set on real places: the maps come from the
@@ -993,3 +1005,5 @@ communication windows (the station sees an area only while it passes over); the 
 - Adrian likes the LiDAR view's look and colours, but it is to be a layer, not the main view (an hour of it tires
   the eyes); Claude's proposal recorded (a ping over the camera's picture, the fallback when the picture fails, the
   full view on demand, a blend).
+- **A calm LiDAR style** (Adrian: "less trippy"): muted greys, a relief map's shading, a haze, no pulse; L: calm,
+  vivid, off. Trials pass; pictures sent.

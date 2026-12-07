@@ -1,9 +1,9 @@
 extends RefCounted
 ## A trial of the cockpit view's LiDAR view (L) and of the eye looking round in it, handled by keys and a mouse that
-## are not there: L on the strip (its data read, the ground's points instead of the land's picture, the trees and
-## buildings near drawn, the far ones not); the view dragged: the eye turns, the window stays; down as far as straight
-## under the glider and no further; a double click: ahead again; in the air, looking down; L again: the land's
-## picture back. It prints the lines, then quits (exit code 1 when something is off). With --out <folder>: pictures
+## are not there: L on the strip (its data read, the calm style, the ground's shape instead of the land's picture,
+## the trees and buildings near drawn, the far ones not); the view dragged: the eye turns, the window stays; down as
+## far as straight under the glider and no further; a double click: ahead again; in the air, looking down; over a
+## forest and over Zarnesti; L again: the vivid style; L again: the land's picture back. It prints the lines, then quits (exit code 1 when something is off). With --out <folder>: pictures
 ## of it on the way (the window filling the picture).
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
@@ -74,7 +74,8 @@ func start(a_game: Node) -> void:
 	if at >= 0 and at + 1 < args.size():
 		out = args[at + 1]
 	c = game.cockpit
-	steps = [painted, lidar_on, looked_round, looked_down, ahead, in_the_air, air_down, over_forest, over_village, lidar_off]
+	steps = [painted, lidar_on, looked_round, looked_down, ahead, in_the_air, air_down, over_forest, over_village, vivid,
+			lidar_off]
 
 
 func tick(_game: Node, _delta: float) -> bool:
@@ -107,7 +108,8 @@ func painted() -> void:
 
 func lidar_on() -> void:
 	key(KEY_L)
-	says("L: the LiDAR view", c.lidar_on and c.lidar.loaded and game.lidar_box.button_pressed)
+	says("L: the LiDAR view, calm", c.lidar_on and c.lidar.loaded and c.lidar.calm and game.lidar_box.button_pressed
+			and c.lidar.ground_material.get_shader_parameter("calm") == 1.0 and c._env.sky == c._calm_sky)
 	says("the ground drawn by its points, not the land's picture",
 			c._ground.all(func(m: MeshInstance3D) -> bool: return m.material_override == c.lidar.ground_material))
 	says("beyond the scanned land: nothing; the strip as its outline", not c._beyond.visible and not c._strip.visible
@@ -208,11 +210,27 @@ func over_village() -> void:            # 250 m over Zarnesti's east end, lookin
 	shot("lidar_7_village", 8)
 
 
+func vivid() -> void:
+	key(KEY_L)
+	var l: Node3D = c.lidar
+	var chunk_calm := []
+	for ch: Dictionary in l._chunks.values():
+		for m: Variant in ch.values():
+			if m != null:
+				chunk_calm.append(m.material_override.get_shader_parameter("calm"))
+	says("L again: the vivid style, every chunk's trees and buildings too", c.lidar_on and not l.calm
+			and l.ground_material.get_shader_parameter("calm") == 0.0 and chunk_calm.size() > 0
+			and chunk_calm.all(func(v: Variant) -> bool: return v == 0.0) and c._env.background_mode == Environment.BG_COLOR,
+			"%d chunks" % chunk_calm.size())
+	shot("lidar_8_village_vivid", 8)
+
+
 func lidar_off() -> void:
 	c.look_yaw = 0.0
 	c.look_pitch = 0.0
 	key(KEY_L)
-	says("L again: the land's picture back, the far land, the strip", not c.lidar_on and not c.lidar.visible
+	says("L a third time: the land's picture back, the far land, the strip", not c.lidar_on and not c.lidar.visible
 			and c._beyond.visible and c._strip.visible and not game.lidar_box.button_pressed
-			and c._ground.all(func(m: MeshInstance3D) -> bool: return m.material_override is StandardMaterial3D))
+			and c._ground.all(func(m: MeshInstance3D) -> bool: return m.material_override is StandardMaterial3D)
+			and c._env.sky == c._sky and c._env.fog_enabled)
 	c.set_full(false)

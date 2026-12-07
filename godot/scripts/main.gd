@@ -270,8 +270,13 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			_set_air(not show_air)
 		KEY_C:
 			_set_cockpit(not show_cockpit)
-		KEY_L:
-			_set_lidar(not cockpit.lidar_on)
+		KEY_L:                          # the land's picture, then the LiDAR calm, then vivid, then the picture again
+			if not cockpit.lidar_on:
+				_set_lidar(true)
+			elif cockpit.lidar.calm:
+				_set_lidar(true, false)
+			else:
+				_set_lidar(false)
 		KEY_M:
 			_set_map(true)
 		KEY_ESCAPE:
@@ -301,10 +306,10 @@ func _set_cockpit(on: bool) -> void:
 	cockpit_box.set_pressed_no_signal(show_cockpit)
 
 
-func _set_lidar(on: bool) -> void:
+func _set_lidar(on: bool, calm := true) -> void:
 	if on and not (cockpit.ready_to_show and cockpit.lidar.ready_to_show):
 		_say("There is no LiDAR data for this scene yet: tools/export_lidar.py makes it (the README).", false)
-	elif cockpit.set_lidar(on) and on and not show_cockpit:
+	elif cockpit.set_lidar(on, calm) and on and not show_cockpit:
 		_set_cockpit(true)              # (asked for: shown)
 	lidar_box.set_pressed_no_signal(cockpit.lidar_on)
 
@@ -763,7 +768,7 @@ func _build_hud() -> void:
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
 			["Space", "airbrakes; on the ground, the brake"], ["R  A", "to the strip; start in the air"],
 			["Mouse", "wheel: zoom; drag: pan"], ["M", "the map as a whole"], ["Esc", "the station's console"],
-			["L", "the cockpit view as the probe's sensors see it (LiDAR)"],
+			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
 			["View", "drag it: look round; double click it: ahead"],
 			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
 		help.add_child(_label(item[0], INK, 12))

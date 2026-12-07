@@ -46,16 +46,20 @@ Operator 14, flying probe 45 from orbit.
   degrees, down to straight under the glider), as a picture dragged by the hand; a double click in it looks ahead
   again. While it looks away, the heading tape is the view's (the glider's own a blue mark on it), the nose's mark
   stands where the glider points, and a line at the bottom says which way it looks.
-  **L: the LiDAR view** (`scripts/lidar.gd`), the world as the probe's sensors see it, on the dark, no sun, no
-  shadows: the ground as points coloured by their height (low blue, teal, green, yellow, the summits pale), on a
-  grid whose step doubles with the distance (always about 5 px apart: no shimmer), faint lines every 50 m of height,
+  **L: the LiDAR view** (`scripts/lidar.gd`), the world as the probe's sensors see it, no sun, no shadows, in two
+  styles: L once, **calm** (easy on the eyes for long: the ground a solid surface in muted slate greys, paler up
+  high, the forests darker grey-green, shaded by its slopes as a relief map is, into a grey haze far off under a
+  grey sky; the trees soft sage, the buildings a soft white; no pulse); L again, **vivid** (on the dark: the
+  ground as points coloured by their height, low blue, teal, green, yellow, the summits pale; a pulse); L a third
+  time, the land's picture again. In both: the ground's points on a grid whose step doubles with the distance
+  (always about 5 px apart: no shimmer; in the calm style only a faint grain), lines every 50 m of height,
   the forests' green where crowns cover the ground; the trees within 2 km as clouds of points on their crowns (cones
   for conifers, domes for broadleaves, balls for bushes; 2.65 million in the scene, painted-map's own); the
   buildings within 2.6 km as their edges (55 000); the strip as its outline; near the ground the rings a scanning
-  sensor draws round itself (they bend with a slope: for landing); a pulse running out every 5 s. Beyond the scanned
-  land: nothing. Its data stays on the graphics card as textures; the land is cut into 500 m chunks and only the
-  near ones are drawn, each by a shared mesh that holds nothing but a count of vertices (the shaders read each
-  tree and building from the textures). Its data is read the first time L is pressed (0.2 to 0.4 s).
+  sensor draws round itself (they bend with a slope: for landing). Beyond the scanned land: nothing. Its data
+  stays on the graphics card as textures; the land is cut into 500 m chunks and only the near ones are drawn, each
+  by a shared mesh that holds nothing but a count of vertices (the shaders read each tree and building from the
+  textures). Its data is read the first time L is pressed (0.2 to 0.4 s).
   The window is handled as a desktop's windows are: drag it by its title, pull its edges and corners to resize it,
   double click its title (or its square button) to fill the picture and back, its cross closes it (C opens it
   again). Where it was left is remembered for the next start.

@@ -5,12 +5,15 @@ render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled;
 // vertex VERTEX_ID is point (VERTEX_ID % per_tree) of tree first + VERTEX_ID / per_tree, read from the records
 // (lidar_trees.bin.gz: [x, y] uint16, h, r, kind, species). A chunk's trees are in a random order: far off only the
 // first of them are drawn (a share that falls with the distance), with fewer points each, dimmer.
+// Vivid (calm 0): bright greens on the dark. Calm (calm 1): muted sage, going into the ground's grey far off.
 
 #include "res://shaders/lidar_common.gdshaderinc"
 
 uniform int per_tree = 22;
 uniform vec2 reach = vec2(1100.0, 2000.0);   // m: from here the trees thin out and dim, to nothing there
 uniform float point_px = 2.0;               // a point's size near (px), as the view's resolution asks
+uniform float calm = 0.0;                   // the style: 0 vivid, 1 calm
+uniform vec3 fade_to = vec3(0.38, 0.42, 0.45);   // calm: far off, the trees go into this (about the ground's grey)
 
 varying vec3 colour;
 
@@ -64,9 +67,14 @@ void vertex() {
 		vec3 at = foot + vec3(cos(turn) * out_r, up, sin(turn) * out_r);
 		VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 		POINT_SIZE = clamp(point_px * 320.0 / d, 1.0, point_px * 2.2);
-		vec3 green = kind == 1 ? vec3(0.22, 0.95, 0.62) : (kind == 2 ? vec3(0.78, 0.92, 0.38) : vec3(0.52, 1.0, 0.36));
-		float lit = mix(0.38, 1.0, clamp(up / max(h, 0.1), 0.0, 1.0));   // brighter up the crown
-		colour = green * lit * mix(1.0, 0.3, far_k);
+		float lit = clamp(up / max(h, 0.1), 0.0, 1.0);     // brighter up the crown
+		if (calm > 0.5) {
+			vec3 sage = kind == 1 ? vec3(0.52, 0.66, 0.60) : (kind == 2 ? vec3(0.74, 0.74, 0.58) : vec3(0.64, 0.74, 0.57));
+			colour = mix(sage * mix(0.62, 1.0, lit), fade_to, 0.8 * far_k);
+		} else {
+			vec3 green = kind == 1 ? vec3(0.22, 0.95, 0.62) : (kind == 2 ? vec3(0.78, 0.92, 0.38) : vec3(0.52, 1.0, 0.36));
+			colour = green * mix(0.38, 1.0, lit) * mix(1.0, 0.3, far_k);
+		}
 	}
 }
 

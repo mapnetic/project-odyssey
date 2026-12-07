@@ -4,10 +4,13 @@ render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled;
 // ground, the walls' top, the corners, the ridge and the gables). Nothing is in the mesh but its vertices' count:
 // vertex VERTEX_ID is corner (VERTEX_ID % 34) of building first + VERTEX_ID / 34, read from the records
 // (lidar_houses.bin.gz: [x, y], [long side, short side] cm, [walls, roof's rise] cm, [direction, kind, shape]).
+// Vivid (calm 0): amber on the dark. Calm (calm 1): a soft warm white, going into the ground's grey far off.
 
 #include "res://shaders/lidar_common.gdshaderinc"
 
 uniform vec2 reach = vec2(800.0, 2600.0);   // m: from here the buildings dim, to nothing there
+uniform float calm = 0.0;                   // the style: 0 vivid, 1 calm
+uniform vec3 fade_to = vec3(0.38, 0.42, 0.45);
 
 varying vec3 colour;
 
@@ -51,8 +54,13 @@ void vertex() {
 		float z = level == 0 ? surface_at(q) : z_mid + wall + (level == 2 ? rise : 0.0);
 		VERTEX = (VIEW_MATRIX * vec4(q.x, z, -q.y, 1.0)).xyz;
 		float far_k = smoothstep(reach.x, reach.y, d);
-		vec3 amber = level == 0 ? vec3(0.95, 0.55, 0.25) : vec3(1.0, 0.78, 0.42);
-		colour = amber * mix(1.0, 0.18, far_k);
+		if (calm > 0.5) {
+			vec3 white = level == 0 ? vec3(0.72, 0.70, 0.66) : vec3(0.90, 0.87, 0.80);
+			colour = mix(white, fade_to, 0.85 * far_k);
+		} else {
+			vec3 amber = level == 0 ? vec3(0.95, 0.55, 0.25) : vec3(1.0, 0.78, 0.42);
+			colour = amber * mix(1.0, 0.18, far_k);
+		}
 	}
 }
 

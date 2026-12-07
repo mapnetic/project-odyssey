@@ -8,8 +8,9 @@ extends Control
 ## The eye looks round from the seat: the view dragged turns it (all the way round; up, and down to straight under
 ## the glider), as a picture dragged by the hand; a double click in it looks ahead again. While it looks away the
 ## heading is the view's, and the nose's mark stands where the glider points.
-## L: the world as the probe's sensors see it (a LiDAR, lidar.gd): the ground's points coloured by their height,
-## the trees as clouds of points, the buildings as their edges, on the dark; no sun, no shadows.
+## L: the world as the probe's sensors see it (a LiDAR, lidar.gd): the ground's shape, the trees as clouds of
+## points, the buildings as their edges; no sun, no shadows; calm (muted greys, a haze far off), and L again vivid
+## (bright colours on the dark), and L again the land's picture.
 ## The window is handled as a desktop's windows are: dragged by its title bar, resized by its edges and corners,
 ## filled over the picture and back by a double click on the title or its square button, closed by its cross.
 ## Where it was left is remembered for the next start.
@@ -108,6 +109,8 @@ var _fast_for := 0.0                # s: how long its frames have come fast
 var _looking := false               # the view being dragged: the eye turns
 var _look_back := false             # turning ahead again
 var _env: Environment
+var _sky: Sky                       # the painted view's sky
+var _calm_sky: Sky                  # the calm LiDAR view's (muted, paling to its haze)
 var _ground: Array[MeshInstance3D] = []   # the surface's pieces, and the land's picture on each
 var _painted: Array[Material] = []
 var _beyond: MeshInstance3D
@@ -153,6 +156,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	var world := WorldEnvironment.new()
 	world.environment = env
 	_env = env
+	_sky = sky
 	sub.add_child(world)
 	camera = Camera3D.new()
 	camera.fov = FOV
@@ -416,7 +420,10 @@ func _gui_input(e: InputEvent) -> void:
 func _draw_frame() -> void:             # the title bar with its two buttons, the line round the window
 	var w := size.x
 	_frame.draw_rect(Rect2(0, 0, w, TITLE), BAR)
-	_frame.draw_string(font, Vector2(9, 15.5), "Cockpit view  ·  LiDAR" if lidar_on else "Cockpit view",
+	var title := "Cockpit view"
+	if lidar_on:
+		title += "  ·  LiDAR, calm" if lidar.calm else "  ·  LiDAR, vivid"
+	_frame.draw_string(font, Vector2(9, 15.5), title,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
 	var c := Vector2(w - 16.0, TITLE / 2.0)                 # the cross: close
 	_frame.draw_line(c + Vector2(-4, -4), c + Vector2(4, 4), DIM, 1.5, true)
@@ -449,9 +456,9 @@ func look_by(drag: Vector2) -> void:
 	_look_back = false
 
 
-## The LiDAR view on or off: the ground's points instead of the land's picture, the trees and buildings, the dark.
-## False when the scene has no LiDAR data (tools/export_lidar.py).
-func set_lidar(on: bool) -> bool:
+## The LiDAR view on or off, calm or vivid: the ground's shape instead of the land's picture, the trees and
+## buildings. False when the scene has no LiDAR data (tools/export_lidar.py).
+func set_lidar(on: bool, calm := true) -> bool:
 	if not ready_to_show or (on and not lidar.load_data()):
 		return false
 	if on and not _lidar_set:
@@ -464,6 +471,8 @@ func set_lidar(on: bool) -> bool:
 		lidar.set_ground(scene.g_x0, scene.g_y1, scene.g_cell, low, high)
 		lidar.set_resolution(sub.size.y)
 	lidar_on = on
+	if on:
+		lidar.set_calm(calm)
 	for k in _ground.size():
 		_ground[k].material_override = lidar.ground_material if on else _painted[k]
 	_beyond.visible = not on            # (beyond the scanned land: nothing)
@@ -471,8 +480,19 @@ func set_lidar(on: bool) -> bool:
 		_strip.visible = not on
 		_strip_lines.visible = on
 	lidar.visible = on
-	_env.background_mode = Environment.BG_COLOR if on else Environment.BG_SKY
+	if on and calm and _calm_sky == null:
+		var look := ProceduralSkyMaterial.new()
+		look.sky_top_color = Lidar.CALM_SKY.linear_to_srgb()    # (the shader's haze is in linear light: the sky's
+		look.sky_horizon_color = Lidar.CALM_HAZE.linear_to_srgb()   # colours are taken as sRGB; so they meet)
+		look.sky_curve = 0.25
+		look.ground_horizon_color = look.sky_horizon_color
+		look.ground_bottom_color = look.sky_horizon_color
+		look.sun_angle_max = 0.0
+		_calm_sky = Sky.new()
+		_calm_sky.sky_material = look
+	_env.background_mode = Environment.BG_COLOR if on and not calm else Environment.BG_SKY
 	_env.background_color = Lidar.SKY
+	_env.sky = _calm_sky if on and calm else _sky
 	_env.fog_enabled = not on
 	_frame.queue_redraw()
 	return true
@@ -498,7 +518,7 @@ func refresh(show_thermals: bool) -> void:
 	if lidar_on:
 		lidar.update(eye)
 		var m := lidar.ground_material
-		m.set_shader_parameter("pulse_at", fmod(Time.get_ticks_msec() / 1000.0, PULSE_EVERY) * PULSE_SPEED)
+		m.set_shader_parameter("pulse_at", -1.0 if lidar.calm else fmod(Time.get_ticks_msec() / 1000.0, PULSE_EVERY) * PULSE_SPEED)
 		m.set_shader_parameter("rings", 1.0 - smoothstep(20.0, 90.0, eye.z - _surface_height(eye.x, eye.y)))
 	for k in thermals_3d.size():
 		var t := scene.thermals[k]

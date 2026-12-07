@@ -2,7 +2,8 @@ extends Node3D
 ## The cockpit view as the probe's sensors see it (a LiDAR): the world's shapes as points and lines on the dark, no
 ## sun, no shadows. The ground: points coloured by their height (shaders/lidar_ground.gdshader, laid on the cockpit's
 ## own surface instead of the land's picture); the trees: clouds of points on their crowns; the buildings: their
-## edges. The trees and buildings are the painted-map diorama's own (tools/export_lidar.py: data/<name>/lidar.json
+## edges. Two styles: vivid (bright colours on the dark) and calm (muted greys, a relief map's shading, a haze far
+## off: easier on the eyes for long). The trees and buildings are the painted-map diorama's own (tools/export_lidar.py: data/<name>/lidar.json
 ## and its files), kept on the graphics card as textures; the land is cut into chunks (CHUNK m squares), and only the
 ## chunks near the eye are drawn, each by a mesh shared by all chunks of its size that holds nothing but a count of
 ## vertices: the shaders read each vertex's tree or building from the textures (shaders/lidar_trees.gdshader,
@@ -15,10 +16,13 @@ const HOUSES_REACH := Vector2(800.0, 2600.0)    # m: the buildings dim from here
 const TREE_STEP := 128                          # a chunk's trees drawn by a shared mesh for a multiple of so many
 const HOUSE_STEP := 32
 const HOUSE_CORNERS := 34                       # vertices a building (17 lines)
-const SKY := Color(0.012, 0.018, 0.03)
+const SKY := Color(0.012, 0.018, 0.03)         # vivid: the dark
+const CALM_SKY := Color(0.07, 0.085, 0.11)      # calm: the sky over, paling to the haze at the horizon (linear light)
+const CALM_HAZE := Color(0.16, 0.18, 0.21)
 
 var ready_to_show := false                      # its lidar.json read
 var loaded := false                             # its textures made
+var calm := true                                # the style: calm, or vivid
 var info := {}
 var ground_material: ShaderMaterial             # for the cockpit's surface
 var trees_shown := 0                            # (for the trials: the chunks drawn now, their trees and buildings)
@@ -86,12 +90,17 @@ func load_data() -> bool:
 	ground_material.set_shader_parameter("canopy_at", Vector4(_surface.x, _surface.y, 0.0, 0.0))
 	ground_material.set_shader_parameter("trees_reach", TREES_REACH)
 	ground_material.set_shader_parameter("sky", Vector3(SKY.r, SKY.g, SKY.b))
+	ground_material.set_shader_parameter("haze", Vector3(CALM_HAZE.r, CALM_HAZE.g, CALM_HAZE.b))
+	ground_material.set_shader_parameter("heights", _heights)
+	ground_material.set_shader_parameter("surface", _surface)
+	ground_material.set_shader_parameter("surface_n", _surface_n)
 	_tree_material = _records_material("res://shaders/lidar_trees.gdshader", trees)
 	_tree_material.set_shader_parameter("per_tree", TREE_POINTS)
 	_tree_material.set_shader_parameter("reach", TREES_REACH)
 	_house_material = _records_material("res://shaders/lidar_houses.gdshader", houses)
 	_house_material.set_shader_parameter("reach", HOUSES_REACH)
 	loaded = true
+	set_calm(calm)
 	print("the LiDAR view: %d trees, %d buildings read (%d ms)" % [info.trees.count, info.houses.count, Time.get_ticks_msec() - t])
 	return true
 
@@ -112,6 +121,20 @@ func _records_material(path: String, records: ImageTexture) -> ShaderMaterial:
 	m.set_shader_parameter("surface", _surface)
 	m.set_shader_parameter("surface_n", _surface_n)
 	return m
+
+
+## The style: calm (muted, easy on the eyes) or vivid.
+func set_calm(on: bool) -> void:
+	calm = on
+	if not loaded:
+		return
+	var materials: Array[ShaderMaterial] = [ground_material, _tree_material, _house_material]
+	for c: Dictionary in _chunks.values():
+		for m: Variant in c.values():
+			if m != null:
+				materials.append(m.material_override)
+	for m in materials:
+		m.set_shader_parameter("calm", 1.0 if on else 0.0)
 
 
 ## The view's resolution: its points a little larger in a larger view (h: its height in pixels).
