@@ -1,9 +1,9 @@
 extends RefCounted
 ## A trial of the station's console, handled by keys and a mouse that are not there: the start's lines (a key skips
-## them), the greeting by the clock, the login (no code: asked again; a code: granted), the console's modules, the
-## probe's feed (the flight) and back with Esc, the map from the console and back to it, logging out. It prints the
-## lines, then quits (exit code 1 when something is off). With --out <folder>: pictures of the start, the login and
-## the console.
+## them), the greeting by the clock, the login (by itself: no code to type; a key skips it), the console's modules,
+## the probe's feed (the flight) and back with Esc, the map from the console and back to it. It prints the lines,
+## then quits (exit code 1 when something is off). With --out <folder>: pictures of the start, the login and the
+## console.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
 
@@ -35,11 +35,6 @@ func key(code: Key, text := "") -> void:
 		game.get_viewport().push_input(e)
 
 
-func type(text: String) -> void:
-	for ch in text:
-		key(OS.find_keycode_from_string(ch.to_upper()), ch)
-
-
 func click(b: Control) -> void:           # a click in the middle of a control
 	for pressed: bool in [true, false]:
 		var e := InputEventMouseButton.new()
@@ -65,7 +60,7 @@ func start(a_game: Node) -> void:
 	if at >= 0 and at + 1 < args.size():
 		out = args[at + 1]
 	c = game.console
-	steps = [started, booted, login_empty, login_code, hub, feed, back, map_from_console, map_closed, log_out]
+	steps = [started, booted, signing_in, granted, hub, feed, back, map_from_console, map_closed, skipped]
 
 
 func tick(_game: Node, _delta: float) -> bool:
@@ -104,20 +99,18 @@ func booted() -> void:
 	says("the greeting by the clock (%02d h): \"%s\"" % [hour, want], c.greeting == want, c.greeting)
 	key(KEY_SPACE)
 	says("a key skips the start: the login", c.page == Console.Page.LOGIN and c._hello.text == want)
-	says("the code's field takes the keys", c._code.has_focus())
+	says("no field for a code", c._login.find_children("*", "LineEdit", true, false).is_empty())
+	wait = 20
 
 
-func login_empty() -> void:
-	key(KEY_ENTER)
-	says("Enter with no code: asked for it, still the login", c.page == Console.Page.LOGIN and c._note.text != "", c._note.text)
-	type("odyssey")
-	says("the code typed, hidden", c._code.text == "odyssey" and c._code.secret, c._code.text)
+func signing_in() -> void:
+	says("it signs in by itself", c.page == Console.Page.LOGIN and c._note.text.begins_with("Signing in"), c._note.text)
 	shot("console_2_login")
+	until = func() -> bool: return c._granted >= 0.0
 
 
-func login_code() -> void:
-	key(KEY_ENTER)
-	says("Enter with a code: access granted", c._note.text == "Access granted.", c._note.text)
+func granted() -> void:
+	says("then: access granted", c._note.text == "Access granted.", c._note.text)
 	until = func() -> bool: return c.page == Console.Page.HUB
 
 
@@ -167,6 +160,9 @@ func map_closed() -> void:
 	key(KEY_ESCAPE)
 
 
-func log_out() -> void:
-	click(c._modules.log_out)
-	says("LOG OUT: the login again, the code's field empty", c.page == Console.Page.LOGIN and c._code.text == "")
+func skipped() -> void:
+	says("no LOG OUT (the login is by itself), SHUT DOWN there", not c._modules.has("log_out") and c._modules.has("shut_down"))
+	c.show_login()
+	key(KEY_SPACE)
+	says("a key skips the login: the console at once", c.page == Console.Page.HUB, str(c.page))
+	key(KEY_ESCAPE)

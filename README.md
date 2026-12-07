@@ -69,10 +69,10 @@ Operator 14, flying probe 45 from orbit.
   a window that large.
 - `scripts/console.gd`: **the station's console**, what the game starts with and the hub it comes back to. The
   station starts up (its lines one by one; a key or a click skips them), greets the operator by the player's own
-  clock ("Good evening, Operator 14.") and asks for an access code (any code). Then the console: the modules (the
-  probe's feed, i.e. the flight, and the map are online; the view from orbit and the archive not yet), probe 45's
-  state, the station's log. Enter opens the probe's feed, M the map; in the flight Esc comes back to the console.
-  LOG OUT, SHUT DOWN. While it is shown the flight waits.
+  clock ("Good evening, Operator 14.") and signs the operator in by itself (no code to type; a key skips it). Then
+  the console: the modules (the probe's feed, i.e. the flight, and the map are online; the view from orbit and the
+  archive not yet), probe 45's state, the station's log. Enter opens the probe's feed, M the map; in the flight Esc
+  comes back to the console. SHUT DOWN. While it is shown the flight waits.
 - `scripts/rts_map.gd`: **the map as a whole** (M; Esc closes it too), the land seen obliquely by a parallel camera,
   every pixel as wide on the ground (`map_<row>_<col>.jpg`, 1 m a pixel). It moves when the pointer is at the
   window's edges, when dragged, or with the arrows; the wheel zooms about the pointer, from the whole map to 2

@@ -561,6 +561,11 @@ console. A monospace face (Consolas on Windows), dark panels, a faint grid. `too
 all the other trials pass (a trial starts in the flight). Placeholders for the story (the station's name, the
 messages) until it is decided.
 
+**The login by itself** (Adrian, 7 Dec: "take out the enter-your-access-code box", "make it log in by itself"). The
+login card stays (the greeting, operator 14) but there is no code to type: "Signing in..." for a second, "Access
+granted.", then the console; a key or a click goes straight on. LOG OUT went too (it would only sign in again at
+once); SHUT DOWN stays. The console's trial checks it.
+
 **Everything as a LiDAR view?** (Adrian, while the console was built: "would a LiDAR-like scan of the map work, and
 in the FPV I'd see the LiDAR shapes? that would help not to render shadows etc? so the trees, the houses and the
 obstacles are seen but as a LiDAR render, not classic video? what do you think? and with time we add thermal layers,
@@ -1022,3 +1027,5 @@ communication windows (the station sees an area only while it passes over); the 
   full view on demand, a blend).
 - **A calm LiDAR style** (Adrian: "less trippy"): muted greys, a relief map's shading, a haze, no pulse; L: calm,
   vivid, off. Trials pass; pictures sent.
+- **The login by itself** (Adrian: no access-code box, log in automatically): signing in, access granted, the
+  console; LOG OUT gone. The console's trial passes.

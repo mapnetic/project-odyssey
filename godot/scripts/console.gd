@@ -1,7 +1,7 @@
 extends Control
 ## The station's console: what the game starts with, and the hub it comes back to. The station starts up (its lines
 ## come one by one; a key or a click skips them), greets the operator by the player's own clock ("Good evening,
-## Operator 14.") and asks for the access code (any code: it is the ritual, not a lock). Then the console: the
+## Operator 14.") and signs the operator in by itself (no code to type). Then the console: the
 ## modules on the left (the probe's feed and the map are online; the view from orbit and the archive are not yet),
 ## the probe's state and the station's log on the right. Enter (or its button) opens the probe's feed, the flight;
 ## M opens the map. In the flight, Esc comes back here (main.gd). While it is shown the flight waits.
@@ -28,6 +28,7 @@ const WARN := Color("ffcf5a")
 const OFF := Color("56666f")
 const BOOT_STEP := 0.2              # s between the start's lines
 const BOOT_HOLD := 1.4              # s the greeting stays before the login
+const SIGN_IN := 1.0                # s the login takes, by itself
 const GRANTED_HOLD := 0.7           # s "access granted" stays before the console
 
 var page := Page.BOOT
@@ -40,13 +41,13 @@ var _boot_t := 0.0
 var _boot_shown := 0
 var _login: Control
 var _hello: Label
-var _code: LineEdit
 var _note: Label
 var _hub: Control
 var _clock: Label
 var _state := {}                    # the probe's state: its value labels, by name
 var _modules := {}                  # the modules' buttons, by name
 var _log_box: VBoxContainer
+var _signing := 0.0                 # s since the login began
 var _granted := -1.0                # s since the access was granted (-1: not yet)
 var _tick := 0.0
 
@@ -90,14 +91,13 @@ func start() -> void:
 	_show(Page.BOOT)
 
 
-func show_login() -> void:
+func show_login() -> void:            # the login: it signs the operator in by itself, then the console
 	_hello.text = greeting
-	_code.text = ""
-	_note.text = ""
+	_note.add_theme_color_override("font_color", DIM)
+	_note.text = "Signing in"
+	_signing = 0.0
 	_granted = -1.0
 	_show(Page.LOGIN)
-	_code.grab_focus()
-	_code.edit()                        # (typing goes in at once, no click needed)
 
 
 func show_hub() -> void:
@@ -162,29 +162,11 @@ func _build_login() -> void:
 	box.add_child(_label("OPERATOR", DIM, 12))
 	box.add_child(_label(OPERATOR, INK, 18))
 	box.add_child(_gap(6))
-	box.add_child(_label("ACCESS CODE", DIM, 12))
-	_code = LineEdit.new()
-	_code.secret = true
-	_code.keep_editing_on_text_submit = true   # (an empty Enter asks again: the field still takes the keys)
-	_code.placeholder_text = "your code"
-	_code.text_submitted.connect(func(_t: String) -> void: _log_in())
-	_code.text_changed.connect(func(_t: String) -> void: if _granted < 0.0: _note.text = "")
-	box.add_child(_code)
-	_note = _label("", WARN, 13)
+	_note = _label("", DIM, 14)
 	box.add_child(_note)
-	var go := Button.new()
-	go.text = "LOG IN"
-	go.pressed.connect(_log_in)
-	box.add_child(go)
 
 
-func _log_in() -> void:
-	if _granted >= 0.0:
-		return
-	if _code.text.strip_edges() == "":
-		_note.add_theme_color_override("font_color", WARN)
-		_note.text = "Enter your access code."
-		return
+func _grant() -> void:
 	_note.add_theme_color_override("font_color", OK)
 	_note.text = "Access granted."
 	_granted = 0.0
@@ -237,21 +219,11 @@ func _build_hub() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(gap)
-	var out := HBoxContainer.new()
-	out.add_theme_constant_override("separation", 8)
-	var lo := Button.new()
-	lo.text = "LOG OUT"
-	lo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lo.pressed.connect(show_login)
-	out.add_child(lo)
 	var sd := Button.new()
 	sd.text = "SHUT DOWN"
-	sd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sd.pressed.connect(func() -> void: shut_down.emit())
-	out.add_child(sd)
-	_modules.log_out = lo
 	_modules.shut_down = sd
-	left.add_child(out)
+	left.add_child(sd)
 
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -378,7 +350,12 @@ func _process(delta: float) -> void:
 			if _boot_shown >= _boot_lines.size() and _boot_t >= _boot_lines.size() * BOOT_STEP + BOOT_HOLD:
 				show_login()
 		Page.LOGIN:
-			if _granted >= 0.0:
+			if _granted < 0.0:
+				_signing += delta
+				_note.text = "Signing in" + ".".repeat(int(_signing / 0.2) % 4)
+				if _signing >= SIGN_IN:
+					_grant()
+			else:
 				_granted += delta
 				if _granted >= GRANTED_HOLD:
 					show_hub()
@@ -390,8 +367,15 @@ func _process(delta: float) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if page == Page.BOOT and e is InputEventMouseButton and e.pressed:
+	if e is InputEventMouseButton and e.pressed:
+		_skip()
+
+
+func _skip() -> void:               # a key or a click: on past the start and the login
+	if page == Page.BOOT:
 		show_login()
+	elif page == Page.LOGIN:
+		show_hub()
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
@@ -400,9 +384,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled()   # (the flight's keys rest while the console is shown)
 	if not e.pressed or e.echo:
 		return
-	if page == Page.BOOT:
-		show_login()
-	elif page == Page.HUB:
+	if page != Page.HUB:
+		_skip()
+	else:
 		match e.keycode:
 			KEY_ENTER, KEY_KP_ENTER:
 				open_feed.emit()
@@ -443,12 +427,6 @@ func _theme() -> Theme:
 	t.set_color("font_focus_color", "Button", INK)
 	t.set_color("font_pressed_color", "Button", ACCENT)
 	t.set_color("font_disabled_color", "Button", OFF)
-	t.set_stylebox("normal", "LineEdit", _box(Color("060d13"), LINE))
-	t.set_stylebox("focus", "LineEdit", _box(Color("060d13"), ACCENT))
-	t.set_color("font_color", "LineEdit", INK)
-	t.set_color("font_placeholder_color", "LineEdit", OFF)
-	t.set_color("caret_color", "LineEdit", ACCENT)
-	t.set_font_size("font_size", "LineEdit", 18)
 	t.set_stylebox("panel", "PanelContainer", _box(PANEL, LINE, 16.0))
 	return t
 
