@@ -271,12 +271,13 @@ def land_pieces(land, im, folder):
     """The land's picture written in pieces a graphics card takes whole (LAND_PIECE px at most), each a little over
     its neighbours: land_<row>_<col>.jpg, and in the description cols_at, rows_at (the pixels where one piece's part of
     the ground ends and the next one's begins) and pieces (rows of: file, i, j: its first pixel's column and row in the
-    whole, nx, ny)."""
+    whole, nx, ny); and colour, the land's own colour on the whole (the game's flat land beyond the scene)."""
     for old in folder.glob('land*.jpg'):
         old.unlink()
     im = np.asarray(im)
     ny, nx = im.shape[:2]
     nc, nr = math.ceil(nx / (LAND_PIECE - 2 * LAND_OVER)), math.ceil(ny / (LAND_PIECE - 2 * LAND_OVER))
+    land['colour'] = [round(float(v) / 255, 3) for v in im[::4, ::4].reshape(-1, 3).mean(0)]   # the whole's own
     land['cols_at'] = [round(k * nx / nc) for k in range(nc + 1)]
     land['rows_at'] = [round(k * ny / nr) for k in range(nr + 1)]
     land['pieces'] = []

@@ -490,6 +490,12 @@ func _beyond_mesh() -> ArrayMesh:       # beyond the scene: flat land far off, a
 	for z in _h:
 		low = minf(low, z)
 	var base := low - 30.0
+	var far_land := FAR_LAND            # in the land's own colour on the whole, when the scene says it
+	var edge := EDGE
+	if scene.land.has("colour"):
+		var c: Array = scene.land.colour
+		far_land = Color(c[0], c[1], c[2])
+		edge = far_land.darkened(0.25)
 	var x0 := scene.g_x0
 	var y1 := scene.g_y1
 	var rim: Array[Vector3] = []
@@ -510,12 +516,12 @@ func _beyond_mesh() -> ArrayMesh:       # beyond the scene: flat land far off, a
 		var qb := Vector3(q.x, q.y, base)
 		for v: Vector3 in [p, pb, q, q, pb, qb]:
 			verts.append(_g(v))
-			cols.append(EDGE)
+			cols.append(edge)
 	var far := 200000.0
 	for v: Vector3 in [Vector3(-far, far, base), Vector3(-far, -far, base), Vector3(far, far, base),
 			Vector3(far, far, base), Vector3(-far, -far, base), Vector3(far, -far, base)]:
 		verts.append(_g(v))
-		cols.append(FAR_LAND)
+		cols.append(far_land)
 	return _coloured(verts, cols)
 
 
