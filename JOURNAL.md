@@ -306,6 +306,26 @@ edge, the meadows, the wooded slope towards Piatra Mica; middle 3600, 1800, the 
 - Close up the alpine meadows are smooth and the limestone patches soft (painted-map's look, made for posters seen
   from far).
 
+**The map in the game** (Adrian: "yes, start" to Claude's proposal: a map of about 6 x 6 km between Zarnesti and
+the ridge's north-eastern end, 35 degrees, 1 m a pixel, rendered in squares from one preparation; in Godot shown as
+in an RTS: the edges, dragging, the wheel, a minimap; the glider on it the step after).
+
+- `tools/map_render.py` and `godot/scripts/rts_map.gd` (M); `tools/trials/map.gd`, 21 checks, all pass.
+- The map: 7 x 7 km of ground (middle 3900, 2000 in glider_craiului's metres), 7000 x 4015 px, 790 488 trees,
+  6 735 houses; 57 minutes (the preparation 5.5, four squares of 3584 px at 12-13 each); 7 MB in two pieces. The
+  squares join: their overlaps differ by less than 0.2 of 255 on average (2-3 of 255 per pixel: the render's
+  grain).
+- Two faults found on the way, both in how the engine is told what to prepare, both fixed: (1) painted-map's
+  `prep.py` took its ground from all the telephoto camera sees (31 x 15 km for this map, so the ground maps at 4 m
+  a pixel instead of 2): now only the ground under the window and 400 m round it (painted-map 70c1878, on its
+  branch). (2) The first full render came out with its two near corners without detail: from 10 km the telephoto
+  camera, fitted to the window's width at its middle, did not see the near side (nearer, so wider): the engine
+  prepared none of it. Now the camera stands 40 km off (13 degrees wide, nearly parallel) and its view is widened
+  till all the ground prepared is in it; rendered again (an hour more).
+- What it shows: the ridge's north-eastern end with its limestone and the gorge, Zarnesti whole (its streets,
+  roofs, the river, the railway and its halls), the fields east of it, the hills to the north. Close up (2 screen
+  pixels for one of the map's) the houses read one by one; the river is a grey band.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -384,6 +404,16 @@ Also proposed, of the same family: the signal kept as tension, not blur (in the 
 line to the ship for a few seconds: some noise, instruments frozen; the valleys flown with care); the thermals'
 yellow columns as the probe's air sensor (it sees the warm air rising: the drawn help becomes one of its tools).
 On the RTS map the scanned places shown sharp and coloured, the rest as the picture from orbit.
+
+**Probe 45, the crashed ones, the attachment** (Adrian: "at the very start the first mission could be to send the
+probe, and it is probe no. 45, for example... and you meet other crashed probes on the way... or even if you
+wreck a probe totally you have to send another from orbit and the crash site stays... though I'd like you to get
+attached to the probe emotionally and I'd prefer it can be repaired rather than replaced all the time"). Claude:
+the number says it all (44 went before, the land is dangerous, the agency keeps trying); the wrecks of earlier
+probes on the land as places to find (their last log, a part to salvage, the reason they fell: a lesson about the
+terrain or the weather); repair as the rule (parts from orbit, the probe keeps its marks: its scratches, its
+repaired wing, its log of hours: the attachment grows from its history), a total loss rare and heavy (a new probe
+sent down, the old one's wreck stays on the land where it fell, and the new one can visit it).
 
 **The order Claude proposed:** first the alien view (it makes landing anywhere possible and needs no render): in
 the cockpit view, under about 150 m above the ground, the picture turns into the shapes view, first round the
@@ -873,3 +903,7 @@ communication windows (the station sees an area only while it passes over); the 
   too far behind, the legs in two alternating groups of four as a real spider's, the body's height and tilt from
   its feet; a simple version from basic shapes in a day or two of trials; steep rock, turning in place, weight and
   obstacles take longer; a fine model would want a 3D artist. A possible later drone for steep ground.
+- **The map in the game** (section "The map as a whole"): 7 x 7 km at 1 m a pixel between Zarnesti and the ridge's
+  north-eastern end, 57 minutes; two faults in what the engine prepared found and fixed (the ground box, the near
+  corners: rendered twice); M opens it in the game; the trial's 21 checks pass on it. Pictures sent to Adrian.
+- Probe 45, the earlier probes' wrecks on the land, repair rather than replacement (Adrian): recorded.

@@ -21,7 +21,8 @@ By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 
 For now it is the flight test (below): the same flight model and the same air as in the browser, number for
 number. Since 7 Dec **its scene is painted-map's final render** ("The scene", below), and the land in the cockpit view
-is the same render seen from straight above ("The land from above").
+is the same render seen from straight above ("The land from above"). **M** opens the map as a whole, as real-time
+strategy games show theirs ("The map as a whole").
 
 - `project.godot`, `main.tscn`: one scene with one script; everything else is made in code. GL Compatibility
   renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
@@ -47,9 +48,15 @@ is the same render seen from straight above ("The land from above").
   slower than 45 a second it is drawn a step plainer (its edges smoothed less, then at 0.8, 0.65 or 0.5 of its
   pixels, stretched over the window), and finer again after 5 s of fast frames, unless that step was too slow at
   a window that large.
+- `scripts/rts_map.gd`: **the map as a whole** (M; Esc closes it too), the land seen obliquely by a parallel camera,
+  every pixel as wide on the ground (`map_<row>_<col>.jpg`, 1 m a pixel). It moves when the pointer is at the
+  window's edges, when dragged, or with the arrows; the wheel zooms about the pointer, from the whole map to 2
+  screen pixels for one of the map's (Home: all of it again); a small map in the lower left corner shows the
+  view's frame, and a click there takes the view to that place. Its pieces are read the first time it opens.
+  While it is open the flight waits and the cockpit view is not drawn under it.
 - `shaders/behind.gdshader`: the glider goes faint, pixel by pixel, where the picture's ground is nearer than it.
 - `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by
-  `tools/export_flight.py`; read as plain files, `.gdignore` keeps Godot from importing them).
+  `tools/export_flight.py`), `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (by `tools/map_render.py`; read as plain files, `.gdignore` keeps Godot from importing them).
 - A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
 - Not moved yet: the two colour maps (the wind on the slopes, the heights) and the ground's height under the
   pointer.
@@ -64,8 +71,9 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
 off. `look.gd` saves pictures of nine moments, and of the cockpit view alone at each. `window.gd` handles the cockpit
-view's window with a mouse that is not there (moved, resized, filled, closed) and checks where it ends up. The last
-two need a screen (on a machine without one: under `xvfb-run`, as the second line with `xvfb-run -a` before it).
+view's window with a mouse that is not there (moved, resized, filled, closed) and checks where it ends up. `map.gd`
+opens the map as a whole and handles it the same way (the wheel, dragging, its edges, the window's edges, the small
+map, the keys), `--out <folder>` for pictures of it. The last three need a screen (on a machine without one: under `xvfb-run`, as the second line with `xvfb-run -a` before it).
 
 ## The flight test (what is being built now)
 
@@ -156,6 +164,36 @@ python ../project-odyssey/tools/land_render.py . <project>_top 4.2 2688 16
 # and the scene with it:
 python tools/export_flight.py ../painted-map <project> <name> 3840 --strip 7000,2300,60,800 --land <project>_top
 ```
+
+### The map as a whole (7 Dec 2026: an RTS view)
+
+The land seen obliquely by a parallel camera, 35 degrees down from the south: every pixel the same ground
+everywhere, the same detail all over, scrolled and zoomed as a real-time strategy game's map. painted-map's map
+camera (`DIORAMA_TILE`, on its branch `claude/magical-davinci-5b946l`, not `orbit`) renders it with the studio's
+look (Realistic, the fields as parcels from the satellite, no clouds: seen from above they lie on the land; the sun
+of 09:30). `tools/map_render.py` does the whole of it:
+
+- **One preparation** for the whole map (one Sentinel-2 gain, every tree kept as large as it is on the map), the
+  telephoto camera the engine culls by standing 40 km off (nearly parallel, the whole window in its view).
+- **In squares:** each a Blender of its own from a copy of the scene with only the trees in and near it; the
+  finish without anything that depends on the whole picture, so the squares join (their overlaps differ by less
+  than 0.2 of 255 on average). A square already rendered is kept if the run stops.
+- **Exported** for the game: pieces of 4096 px at most, a small picture for the minimap, `map.json` (the window on
+  the land, so a point's place on the map is known: `px = (x - u0) / mpp`, `(v0 + size sin(pitch) - (y sin(pitch) +
+  z cos(pitch))) / mpp`).
+
+Here: 7 x 7 km of ground between Zarnesti and the ridge's north-eastern end, the airstrip in it, 7000 x 4015 px at
+1 m a pixel; 790 488 trees, 6 735 houses; the preparation 5.5 minutes, four squares of 3584 px, 12 to 13 minutes
+each, 57 minutes in all on four cores; 7 MB in two pieces.
+
+```
+# in painted-map, on its branch claude/magical-davinci-5b946l:
+python ../project-odyssey/tools/map_render.py . glider_craiului rts_map 3900,2000 7000 35 --square 3584 \
+    --out ../project-odyssey/godot/data/craiului
+```
+
+(`<x,y>`: the map's middle in the source project's local metres; then its side in metres and the angle; `--mpp 1`
+the ground in a pixel, `MAP_SUN=HH:MM` another hour.)
 
 # The first prototype (1 Dec 2026, set aside)
 
