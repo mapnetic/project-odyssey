@@ -4,6 +4,8 @@ extends Control
 ## ground's heights, the camera that drew it and its air; the glider (glider.gd) is projected by that camera, goes
 ## faint behind a crest (shaders/behind.gdshader), lays its shadow where the sun's ray from it meets the ground.
 ## Here: the picture and the view of it (zoom, pan, follow), what is drawn into it, the keys, the instruments.
+## The map as a whole (M, rts_map.gd) goes over it all but the cockpit view's window; the flight goes on under it.
+## A target picked on the map is shown in the picture, in the cockpit view (G: the eye kept on it), on the panel.
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
@@ -23,6 +25,7 @@ const WARN := Color("ffcf5a")
 const UP := Color("7fe0a8")
 const DOWN := Color("ff8a6a")
 const THERMAL := Color(1.0, 0.91, 0.51)
+const TARGET := Color(1.0, 0.45, 0.85)
 # the glider's shape in its own axes (m): x forward, y to the right, z up (the wing's and the tail's chord fuller than
 # a real glider's: a few pixels must read as a glider); top: the ones that make its shadow
 const MODEL := [
@@ -83,6 +86,8 @@ var rts_map: RtsMap                 # the map as a whole (M), over the flight
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
 var _map_from_console := false
 var vario_bar: Control
+var panel: PanelContainer           # the instruments
+var target: Variant = null          # the place picked on the map (the scene's x, y, z), or null
 
 
 func _ready() -> void:
@@ -139,7 +144,11 @@ func _ready() -> void:
 	rts_map = RtsMap.new()
 	add_child(rts_map)
 	rts_map.setup(SCENE_DIR, font, ui_scale, scene.title)
+	rts_map.attach(scene, glider)
 	rts_map.closed.connect(_on_map_closed)
+	rts_map.target_set.connect(_set_target)
+	move_child(cockpit, -1)             # (the cockpit view's window and the messages over the map)
+	move_child(banner, -1)
 	console = Console.new()
 	add_child(console)
 	console.setup(self)
@@ -167,8 +176,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _trial != null and _trial.has_method("tick") and _trial.tick(self, delta):
 		return                          # (the trial flies it itself)
-	if rts_map.visible or console.visible:
-		return                          # (the flight waits while the map or the console is shown)
+	if console.visible:
+		return                          # (the flight waits while the console is shown; under the map it goes on)
 	if _drag and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_drag = false
 	var dt := minf(delta, 0.1) * time_x
@@ -197,6 +206,8 @@ func refresh(delta := 0.016) -> void:
 	glider_layer.queue_redraw()
 	top_layer.queue_redraw()
 	cockpit.refresh(show_air)
+	rts_map.show_air = show_air
+	rts_map.note()
 
 
 # --- the view ----------------------------------------------------------------------------------------------------
@@ -279,6 +290,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 				_set_lidar(false)
 		KEY_M:
 			_set_map(true)
+		KEY_G:
+			_lock_on_target()
 		KEY_ESCAPE:
 			console.show_hub()
 			_view_cockpit()
@@ -319,6 +332,8 @@ func _set_map(on: bool) -> void:
 		_say("There is no map yet: tools/map_render.py makes it (the README).", false)
 		return
 	rts_map.show_map(on)
+	for n: CanvasItem in [picture, ground_layer, glider_layer, top_layer, panel]:
+		n.visible = not rts_map.visible     # (under the map: not drawn)
 	_view_cockpit()
 
 
@@ -343,12 +358,38 @@ func _open_feed() -> void:
 	_view_cockpit()
 
 
-func _view_cockpit() -> void:           # the cockpit view drawn only while the flight is on the screen (its 3D not
-	cockpit.show_view(show_cockpit and not rts_map.visible and not console.visible)   # drawn under the map)
+func _view_cockpit() -> void:           # the cockpit view drawn while the flight is on the screen or the map (its 3D
+	cockpit.show_view(show_cockpit and not console.visible)   # not drawn under the console)
+
+
+func _set_target(where: Variant) -> void:   # picked on the map (null: none)
+	target = where
+	rts_map.target = where
+	cockpit.set_target(where)
+	if where != null:
+		var d := Vector2(where.x - glider.x, where.y - glider.y)
+		_say("Target: %s at %03d°. G: the cockpit view on it." % [_far(d.length()),
+				roundi(fposmod(rad_to_deg(atan2(d.x, d.y)), 360.0)) % 360], false)
+	else:
+		_say("No target.", false)
+
+
+func _lock_on_target() -> void:         # the cockpit view's eye kept on the target, or free again
+	if target == null:
+		_say("No target: open the map (M) and click a place on it.", false)
+		return
+	if not show_cockpit:
+		_set_cockpit(true)
+	cockpit.set_locked(not cockpit.locked)
+
+
+func _far(metres: float) -> String:
+	return "%d m" % roundi(metres) if metres < 1000.0 else "%.1f km" % (metres / 1000.0)
 
 
 func _reset(in_air: bool) -> void:
 	glider.reset(in_air)
+	rts_map.clear_trail()
 	view_s = maxf(fit, zoom_max * 0.5)
 	_set_follow(true)
 	_centre()
@@ -604,6 +645,16 @@ func _seen_part(me: Vector3) -> float:  # how much of the glider the picture's g
 func _draw_top() -> void:
 	var cv := top_layer
 	var a := _area()
+	if target != null:                  # the target: a pin on its place (faint behind a crest)
+		var tp3 := scene.project(target.x, target.y, target.z)
+		var tp := _to_screen(tp3)
+		var col := Color(TARGET, 0.4 if scene.hidden(tp3, 40.0) else 1.0)
+		var head := tp + Vector2(0, -26)
+		cv.draw_line(tp, head, Color(0, 0, 0, 0.5 * col.a), 4.0, true)
+		cv.draw_line(tp, head, col, 2.0, true)
+		cv.draw_colored_polygon(PackedVector2Array([head + Vector2(0, -6), head + Vector2(5, 0), head + Vector2(0, 6),
+				head + Vector2(-5, 0)]), col)
+		_text(cv, head + Vector2(0, -10), "target", col)
 	var s := _to_screen(scene.project(glider.x, glider.y, glider.z))
 	if glider.agl() > 3.0:              # its height above the ground beside it
 		_text(cv, s + Vector2(0, -30), "%d m" % roundi(glider.agl()), Color.WHITE)
@@ -662,7 +713,7 @@ func _bar(col: Color) -> ProgressBar:
 
 
 func _build_hud() -> void:
-	var panel := PanelContainer.new()
+	panel = PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _flat(Color("0e1418"), 0, 14.0))
 	panel.anchor_bottom = 1.0
 	panel.offset_right = SIDE
@@ -704,6 +755,7 @@ func _build_hud() -> void:
 	hud.fuel_bar = _bar(ACCENT)
 	box.add_child(hud.fuel_bar)
 	add_rows.call(["Glider"])
+	add_rows.call(["Target", "Glide to it"])
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
@@ -767,7 +819,9 @@ func _build_hud() -> void:
 	for item: Array in [["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
 			["Space", "airbrakes; on the ground, the brake"], ["R  A", "to the strip; start in the air"],
-			["Mouse", "wheel: zoom; drag: pan"], ["M", "the map as a whole"], ["Esc", "the station's console"],
+			["Mouse", "wheel: zoom; drag: pan"], ["M", "the map as a whole; the flight goes on under it"],
+			["Map", "click: the target; right click: none; F: follow the probe"],
+			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
 			["View", "drag it: look round; double click it: ahead"],
 			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
@@ -868,6 +922,19 @@ func _update_hud() -> void:
 	elif slowest:
 		text = "at its slowest"
 	_show("Glider", text, col)
+	if target == null:
+		_show("Target", "none (M: click one)", DIM)
+		_show("Glide to it", "–")
+	else:
+		var to := Vector2(target.x - g.x, target.y - g.y)
+		var bearing := roundi(fposmod(rad_to_deg(atan2(to.x, to.y)), 360.0)) % 360
+		_show("Target", "%s · %03d°" % [_far(to.length()), bearing], TARGET)
+		var over: float = g.z - target.z
+		if over <= 0.0:
+			_show("Glide to it", "below it", DOWN)
+		else:
+			var need := to.length() / over          # (it glides 1:38 at best, in still air)
+			_show("Glide to it", "1:%d" % mini(999, roundi(need)), UP if need <= 25.0 else WARN if need <= 38.0 else DOWN)
 
 	var show := _banner_text != "" and (_banner_keep or Time.get_ticks_msec() < _banner_until)
 	banner.visible = show
@@ -881,5 +948,7 @@ func _update_hud() -> void:
 			banner_label.custom_minimum_size.x = (wide - 20.0) if wrap else 0.0
 		banner.reset_size()
 		banner.position = Vector2(a.position.x + (a.size.x - banner.size.x) / 2.0, 12.0)
-		if cockpit.visible and cockpit.get_rect().intersects(banner.get_rect()):   # not over the cockpit view's top
+		if rts_map.visible:                 # over the map: under its lines of text, on the left
+			banner.position = Vector2(14.0, 92.0)
+		elif cockpit.visible and cockpit.get_rect().intersects(banner.get_rect()):   # not over the cockpit view's top
 			banner.position.y = a.end.y - banner.size.y - 12.0

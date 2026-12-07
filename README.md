@@ -22,8 +22,9 @@ By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 For now it is the flight test (below): the same flight model and the same air as in the browser, number for
 number. Since 7 Dec **its scene is painted-map's final render** ("The scene", below), and the land in the cockpit view
 is the same render seen from straight above ("The land from above"). **M** opens the map as a whole, as real-time
-strategy games show theirs ("The map as a whole"). It starts on **the station's console**: the game is played as
-Operator 14, flying probe 45 from orbit.
+strategy games show theirs ("The map as a whole"): the flight goes on under it, the probe on it, and a click on the
+land picks a target that the cockpit view can keep its eye on (**G**). It starts on **the station's console**: the
+game is played as Operator 14, flying probe 45 from orbit.
 
 - `project.godot`, `main.tscn`: one scene with one script; everything else is made in code. GL Compatibility
   renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
@@ -75,10 +76,19 @@ Operator 14, flying probe 45 from orbit.
   comes back to the console. SHUT DOWN. While it is shown the flight waits.
 - `scripts/rts_map.gd`: **the map as a whole** (M; Esc closes it too), the land seen obliquely by a parallel camera,
   every pixel as wide on the ground (`map_<row>_<col>.jpg`, 1 m a pixel). It moves when the pointer is at the
-  window's edges, when dragged, or with the arrows; the wheel zooms about the pointer, from the whole map to 2
-  screen pixels for one of the map's (Home: all of it again); a small map in the lower left corner shows the
-  view's frame, and a click there takes the view to that place. Its pieces are read the first time it opens.
-  While it is open the flight waits and the cockpit view is not drawn under it.
+  window's edges or when dragged; the wheel zooms about the pointer, from the whole map to 2 screen pixels for one
+  of the map's (Home: all of it again); a small map in the lower left corner shows the view's frame, and a click
+  there takes the view to that place. Its pieces are read the first time it opens. **The flight goes on while it
+  is open** (the arrows, W S and Space fly the probe as ever; the cockpit view's window stays over the map): the
+  probe on it (a mark pointing its way at its height, a dashed line down to its place on the ground, its height
+  above the ground, the way it has flown behind it), the strip, the thermals' feet with their rise (T), the probe's
+  state in the upper right corner; F follows the probe. **A click on the land picks a target** (a right click: none):
+  the ground under the pointer, found by following the eye's ray down from over every summit to where it first
+  meets the ground (the map's pixels and the scene's metres are one frame, `map.json`). The target is a pin in the
+  picture and on the map, a pillar on its place in the cockpit view with a diamond and how far it is (an arrow at
+  the view's edge when it is out of it, a mark on the heading's tape), and on the panel how far, which way and the
+  glide it needs (green to 1:25, amber to 1:38, the glider's best, red beyond). **G** keeps the cockpit view's eye
+  on it as the glider flies and turns; dragging the view frees it.
 - `shaders/behind.gdshader`: the glider goes faint, pixel by pixel, where the picture's ground is nearer than it.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
   the LiDAR view's ground, trees and buildings.
@@ -105,8 +115,11 @@ eye turns) and checks where it ends up. `console.gd` goes through the station's 
 back and forth to the flight and the map. `map.gd` opens the map as a whole and handles it the same way (the wheel,
 dragging, its edges, the window's edges, the small map, the keys). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
-over a forest and over Zarnesti. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`). A trial starts
-in the flight, not on the console. The last five need a screen (on a machine without one: under `xvfb-run`, as the
+over a forest and over Zarnesti. `target.gd` flies with the map open (the probe where `map.json`'s formula puts it,
+its way flown, F following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
+nearer the eye hides it), locks the cockpit view on it with G (within a degree, still as the glider turns), frees
+it, clears it. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`). A trial starts in
+the flight, not on the console. The last six need a screen (on a machine without one: under `xvfb-run`, as the
 second line with `xvfb-run -a` before it).
 
 ## The flight test (what is being built now)

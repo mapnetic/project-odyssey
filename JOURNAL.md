@@ -341,6 +341,28 @@ formula, exactly. Claude's proposal (not built):
 - Its limit: 7 x 7 km of the 30 x 29 km flown; out of it the probe is off the map (an arrow at its edge). A larger
   map: about an hour of rendering per 7 x 7 km at 1 m a pixel, or four times the ground in the same hour at 2 m.
 
+**The probe and the target on the map, built** (Adrian: "yes, start with 1 and 2"). `rts_map.gd`, `main.gd`,
+`cockpit.gd`:
+- The flight goes on while the map is open; the cockpit view's window stays over the map (the picture and the
+  panel under it are not drawn). The map's own scrolling by the arrows and W A S D is gone (those keys fly the
+  probe); it moves by the window's edges and by dragging. The map takes only its own keys (M, Esc, Home, 0, + -, F).
+- On the map: the probe (a mark pointing its way at its height, a dashed line down to its place on the ground, its
+  height above the ground), the way it has flown (a point every 25 m, at its height and faintly on the ground), the
+  strip, the thermals' feet with their rise (T), an arrow at the edge when the probe is out of the view, the probe
+  and the target on the small map, the probe's state in the upper right corner. F follows the probe (zoomed in to
+  1 screen pixel a metre if the whole map is shown); dragging or the edges stop it.
+- A click on the land: the target (a right click: none). The place is the ground under the pointer: the eye's ray
+  through that pixel, followed down from 3500 m in 4 m steps to where it first meets the ground, then halved to it.
+  It shows as a pin in the picture and on the map (with the distance), as a pillar of light 400 m tall and a ring on
+  its place in the cockpit view, with a diamond and the distance on the view (an arrow at the view's edge when it is
+  out of it) and a mark on the heading's tape; on the panel: how far and which way, and the glide it needs (green to
+  1:25, amber to 1:38, the glider's best, red beyond or below it).
+- G: the cockpit view's eye kept on the target, as the glider flies and turns (it comes round at 8/s); a drag of the
+  view frees it, a double click frees it and looks ahead. Without a target G says how to pick one.
+- `tools/trials/target.gd`, 24 checks (the map's formula for the probe, the click's round trip and that nothing
+  nearer the eye hides the target, the lock within a degree, within three while turning); the map's trial now
+  checks that the flight goes on. All the trials pass.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -1029,3 +1051,6 @@ communication windows (the station sees an area only while it passes over); the 
   vivid, off. Trials pass; pictures sent.
 - **The login by itself** (Adrian: no access-code box, log in automatically): signing in, access granted, the
   console; LOG OUT gone. The console's trial passes.
+- **The probe and the target on the map** (Adrian: "yes, start with 1 and 2"): the flight goes on under the map, the
+  probe and its way flown on it, F follows it; a click picks a target, shown in the picture, the cockpit view and the
+  panel; G keeps the cockpit view's eye on it. `target.gd` and all the trials pass; pictures sent.

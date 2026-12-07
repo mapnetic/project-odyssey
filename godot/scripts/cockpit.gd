@@ -8,6 +8,9 @@ extends Control
 ## The eye looks round from the seat: the view dragged turns it (all the way round; up, and down to straight under
 ## the glider), as a picture dragged by the hand; a double click in it looks ahead again. While it looks away the
 ## heading is the view's, and the nose's mark stands where the glider points.
+## A target picked on the map (rts_map.gd): a pillar of light standing on its place, a diamond on the view with how
+## far it is (an arrow at the view's edge when it is out of it), a mark on the heading's tape; G keeps the eye on it
+## (as the glider flies and turns), until the view is dragged or double clicked.
 ## L: the world as the probe's sensors see it (a LiDAR, lidar.gd): the ground's shape, the trees as clouds of
 ## points, the buildings as their edges; no sun, no shadows; calm (muted greys, a haze far off), and L again vivid
 ## (bright colours on the dark), and L again the land's picture.
@@ -71,6 +74,9 @@ const LOOK_DOWN := -89.0
 const LOOK_BACK := 6.0              # 1/s: how fast it turns ahead again after a double click
 const PULSE_EVERY := 5.0            # s: the LiDAR's sweep runs out from the eye this often
 const PULSE_SPEED := 3000.0         # m/s
+const TARGET := Color(1.0, 0.45, 0.85)
+const PILLAR := 400.0               # m: the target's pillar, up from its place
+const LOCK_TURN := 8.0              # 1/s: how fast the eye comes round to the target, kept on it
 
 var scene: SceneData
 var glider: Glider
@@ -116,6 +122,10 @@ var _painted: Array[Material] = []
 var _beyond: MeshInstance3D
 var _strip: MeshInstance3D
 var _strip_lines: MeshInstance3D    # the strip's outline, in the LiDAR view
+var target: Variant = null          # the place picked on the map (the scene's x, y, z), or null
+var locked := false                 # the eye kept on it
+var _target_3d: MeshInstance3D
+var _bright: StandardMaterial3D     # lines in their own colours, no haze
 
 
 func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
@@ -182,9 +192,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_beyond = _add_mesh(_beyond_mesh(), plain)
 	if not scene.strip.is_empty():
 		_strip = _add_mesh(_strip_mesh(), plain)
-		var bright: StandardMaterial3D = plain.duplicate()
-		bright.disable_fog = true
-		_strip_lines = _add_mesh(_strip_outline(), bright)
+		_strip_lines = _add_mesh(_strip_outline(), _bright_lines(plain))
 		_strip_lines.visible = false
 	var lines: StandardMaterial3D = plain.duplicate()   # a thermal: a column of hoops, their colour kept however far
 	lines.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -295,6 +303,41 @@ func set_full(on: bool) -> void:
 	_remember()
 
 
+func _bright_lines(plain: StandardMaterial3D) -> StandardMaterial3D:
+	if _bright == null:
+		_bright = plain.duplicate()
+		_bright.disable_fog = true
+	return _bright
+
+
+## The target picked on the map (null: none): its pillar stands there; with none, the eye is free.
+func set_target(where: Variant) -> void:
+	if not ready_to_show:
+		return
+	target = where
+	if _target_3d != null:
+		_target_3d.queue_free()
+		_target_3d = null
+	if where == null:
+		locked = false
+	else:
+		var plain := StandardMaterial3D.new()
+		plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		plain.vertex_color_use_as_albedo = true
+		plain.vertex_color_is_srgb = true
+		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_target_3d = _add_mesh(_target_mesh(where), _bright_lines(plain))
+	_overlay.queue_redraw()
+	_frame.queue_redraw()
+
+
+func set_locked(on: bool) -> void:      # the eye kept on the target
+	locked = on and target != null
+	if locked:
+		_look_back = false
+	_frame.queue_redraw()
+
+
 func _recall() -> void:                 # where it was left at the last start
 	var cfg := ConfigFile.new()
 	if not remember or cfg.load(MEMORY) != OK:
@@ -371,9 +414,12 @@ func _gui_input(e: InputEvent) -> void:
 		elif e.double_click:                # in the view: ahead again
 			_looking = false
 			_look_back = true
-		else:                               # in the view: the eye turns as it is dragged
+			set_locked(false)
+		else:                               # in the view: the eye turns as it is dragged (and is free of the target)
 			_looking = true
 			_look_back = false
+			if locked:
+				set_locked(false)
 			mouse_default_cursor_shape = Control.CURSOR_DRAG
 		accept_event()
 	elif e is InputEventMouseMotion:
@@ -423,6 +469,8 @@ func _draw_frame() -> void:             # the title bar with its two buttons, th
 	var title := "Cockpit view"
 	if lidar_on:
 		title += "  ·  LiDAR, calm" if lidar.calm else "  ·  LiDAR, vivid"
+	if locked:
+		title += "  ·  on the target"
 	_frame.draw_string(font, Vector2(9, 15.5), title,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
 	var c := Vector2(w - 16.0, TITLE / 2.0)                 # the cross: close
@@ -513,6 +561,13 @@ func refresh(show_thermals: bool) -> void:
 	var ax := glider.axes()
 	var eye := Vector3(glider.x, glider.y, maxf(glider.z + 1.0, _surface_height(glider.x, glider.y) + EYE))
 	var seat := Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0]))
+	if locked and target != null:       # the eye brought round to the target, and kept on it
+		var l := seat.inverse() * (_g(Vector3(target.x, target.y, target.z)) - _g(eye))   # (the seat's: x right, y up,
+		var want_yaw := atan2(l.x, -l.z)                                                  # z back)
+		var want_pitch := clampf(atan2(l.y, Vector2(l.x, l.z).length()), deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+		var k := 1.0 - exp(-LOCK_TURN * minf(get_process_delta_time(), 0.1))
+		look_yaw = wrapf(look_yaw + wrapf(want_yaw - look_yaw, -PI, PI) * k, -PI, PI)
+		look_pitch = lerpf(look_pitch, want_pitch, k)
 	camera.transform = Transform3D(seat * Basis(Vector3.UP, -look_yaw) * Basis(Vector3.RIGHT, look_pitch), _g(eye))
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, NEAR)
 	if lidar_on:
@@ -766,6 +821,23 @@ func _strip_outline() -> ArrayMesh:     # the strip's edges, its ends and its mi
 	return _coloured(verts, cols, Mesh.PRIMITIVE_LINES)
 
 
+func _target_mesh(t: Vector3) -> ArrayMesh:   # the target: a pillar up from its place, a ring round its foot, in lines
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var foot := _surface_height(t.x, t.y) + STRIP_UP + 0.5
+	verts.append(_g(Vector3(t.x, t.y, foot)))
+	verts.append(_g(Vector3(t.x, t.y, foot + PILLAR)))
+	for n in 32:
+		for q: int in [n, n + 1]:
+			var a := TAU * q / 32.0
+			var x := t.x + cos(a) * 40.0
+			var y := t.y + sin(a) * 40.0
+			verts.append(_g(Vector3(x, y, _surface_height(x, y) + STRIP_UP + 0.5)))
+	for v in verts:
+		cols.append(TARGET)
+	return _coloured(verts, cols, Mesh.PRIMITIVE_LINES)
+
+
 func _thermal_hoops(t: Dictionary) -> ArrayMesh:    # a thermal as a column of hoops, in lines
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -800,6 +872,54 @@ func nose_on_view() -> Variant:
 		return null
 	var p := camera.unproject_position(at) / Vector2(sub.size) * _overlay.size
 	return p if Rect2(Vector2.ZERO, _overlay.size).grow(-20.0).has_point(p) else null
+
+
+## Where the target is on the view (the overlay's pixels), or null when it is out of the view (or there is none).
+func target_on_view() -> Variant:
+	if target == null:
+		return null
+	var at := _g(Vector3(target.x, target.y, target.z))
+	if camera.is_position_behind(at):
+		return null
+	var p := camera.unproject_position(at) / Vector2(sub.size) * _overlay.size
+	return p if Rect2(Vector2.ZERO, _overlay.size).grow(-14.0).has_point(p) else null
+
+
+func _far(metres: float) -> String:
+	return "%d m" % roundi(metres) if metres < 1000.0 else "%.1f km" % (metres / 1000.0)
+
+
+func _draw_target(w: float, h: float, hdg: float, per_deg: float) -> void:
+	var d := Vector2(target.x - glider.x, target.y - glider.y)
+	var how_far := _far(d.length())
+	var off := wrapf(rad_to_deg(atan2(d.x, d.y)) - hdg, -180.0, 180.0)    # on the heading's tape
+	if absf(off) < 30.0:
+		var x := w / 2.0 + off * per_deg
+		var tick := PackedVector2Array([Vector2(x, 23), Vector2(x + 4, 28), Vector2(x, 33), Vector2(x - 4, 28)])
+		_overlay.draw_colored_polygon(tick, TARGET)
+	var p: Variant = target_on_view()
+	if p != null:                       # on the view: a diamond round it, how far under it
+		var c: Vector2 = p
+		var dia := PackedVector2Array([c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9), c + Vector2(-9, 0), c + Vector2(0, -9)])
+		_overlay.draw_polyline(dia, Color(0, 0, 0, 0.55), 3.5, true)
+		_overlay.draw_polyline(dia, TARGET, 1.8, true)
+		_write(c + Vector2(0, 24), how_far, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
+		return
+	# out of the view: an arrow at its edge, the way to turn the eye
+	var l := camera.global_transform.basis.inverse() * (_g(Vector3(target.x, target.y, target.z)) - camera.position)
+	var dir := Vector2(l.x, -l.y)
+	if dir.length() < 0.001:
+		dir = Vector2(0, 1)
+	dir = dir.normalized()
+	var mid := Vector2(w, h) / 2.0
+	var room := mid - Vector2(30, 42)
+	var t := minf(room.x / maxf(absf(dir.x), 1e-4), room.y / maxf(absf(dir.y), 1e-4))
+	var e := mid + dir * t
+	_overlay.draw_set_transform(e, dir.angle(), Vector2.ONE)
+	var arrow := PackedVector2Array([Vector2(12, 0), Vector2(-7, 8), Vector2(-7, -8)])
+	_overlay.draw_colored_polygon(arrow, TARGET)
+	_overlay.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_write(e - dir * 26.0 + Vector2(0, 4), how_far, 11, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
 
 
 func _write(at: Vector2, text: String, px := 12, align := HORIZONTAL_ALIGNMENT_CENTER, col := INK) -> void:
@@ -854,7 +974,12 @@ func _draw_hud() -> void:
 		_line(c + Vector2(9, 0), c + Vector2(26, 0), col)
 		_line(c + Vector2(-9, 0), c + Vector2(0, 7), col)
 		_line(c + Vector2(9, 0), c + Vector2(0, 7), col)
-	if away:                            # which way the eye looks, and how to look ahead again
+	if target != null:
+		_draw_target(w, h, hdg, per_deg)
+	if locked:                          # kept on the target, and how to be free of it
+		_write(Vector2(w / 2.0, h - 26), "on the target", 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
+		_write(Vector2(w / 2.0, h - 11), "drag the view: free  ·  double click: ahead", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
+	elif away:                          # which way the eye looks, and how to look ahead again
 		var yaw := roundi(rad_to_deg(look_yaw))
 		var pitch := roundi(rad_to_deg(look_pitch))
 		var where := []

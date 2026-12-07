@@ -1,8 +1,9 @@
 extends RefCounted
 ## A trial of the map as a whole (M), handled by keys and a mouse that are not there: opened, the whole map in the
 ## window; zoomed by the wheel about the pointer; dragged; held within its edges; moved by the pointer at the
-## window's edge; taken somewhere by a click on the small map; closed, the flight's window as it was. It prints the
-## lines, then quits (exit code 1 when something is off). With --out <folder>: pictures of it on the way.
+## window's edge; taken somewhere by a click on the small map; closed, the flight's window as it was. The flight goes
+## on under it, the cockpit view's window over it. It prints the lines, then quits (exit code 1 when something is
+## off). With --out <folder>: pictures of it on the way.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed for the mouse: on a machine without one, under xvfb-run)
 
@@ -106,7 +107,7 @@ func tick(_game: Node, _delta: float) -> bool:
 
 func opened() -> void:
 	print("the map as a whole (the window %s, the map %d x %d px)" % [str(m.size), m.W, m.H])
-	game._reset(true)                   # (flying: the flight must wait while the map is open)
+	game._reset(true)                   # (flying: the flight goes on while the map is open)
 	says("its map.json read", m.ready_to_show)
 	var was_cockpit: bool = game.cockpit.visible
 	key(KEY_M)
@@ -120,13 +121,15 @@ func opened() -> void:
 	var r := Rect2(m.view_o, Vector2(m.W, m.H) * m.view_s)
 	says("the whole map in the window, in its middle", Rect2(Vector2.ZERO, m.size).grow(0.5).encloses(r)
 			and (absf(r.position.x * 2.0 + r.size.x - m.size.x) < 1.0 or absf(r.position.y * 2.0 + r.size.y - m.size.y) < 1.0), str(r))
-	says("the cockpit view not drawn under it", not game.cockpit.visible, "it was shown: %s" % was_cockpit)
+	says("the cockpit view's window over it, as it was", game.cockpit.visible == was_cockpit
+			and game.cockpit.get_index() > m.get_index(), "shown: %s, was: %s" % [game.cockpit.visible, was_cockpit])
+	says("the flight's picture and panel not drawn under it", not game.picture.visible and not game.panel.visible)
 	glider_x = game.glider.x
 	shot("map_1_all")
 
 
 func zoomed() -> void:
-	says("the flight waits while it is open (the glider where it was, frames later)", game.glider.x == glider_x)
+	says("the flight goes on while it is open (the glider further on, frames later)", game.glider.x != glider_x)
 	var at := m.size * Vector2(0.62, 0.4)
 	var p: Vector2 = m.to_map(at)
 	var s0: float = m.view_s
@@ -184,7 +187,8 @@ func small_map() -> void:
 
 func closed() -> void:
 	key(KEY_M)
-	says("M again closes it, the cockpit view back as it was", not m.visible and game.cockpit.visible == game.show_cockpit,
+	says("M again closes it, the cockpit view as it was, the picture and panel back", not m.visible
+			and game.cockpit.visible == game.show_cockpit and game.picture.visible and game.panel.visible,
 			"the cockpit: %s, wanted %s" % [game.cockpit.visible, game.show_cockpit])
 	key(KEY_M)
 	key(KEY_ESCAPE)
