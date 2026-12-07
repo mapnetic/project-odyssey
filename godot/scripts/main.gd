@@ -8,6 +8,7 @@ extends Control
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
 const Cockpit := preload("res://scripts/cockpit.gd")
+const RtsMap := preload("res://scripts/rts_map.gd")
 
 const SCENE_DIR := "res://data/craiului"
 const SIDE := 300.0                 # px: the instruments' panel, beside the picture (it hides none of it)
@@ -76,6 +77,7 @@ var follow_box: CheckBox
 var air_box: CheckBox
 var cockpit: Cockpit                # the view from the glider's seat, in its small window
 var cockpit_box: CheckBox
+var rts_map: RtsMap                 # the map as a whole (M), over everything
 var vario_bar: Control
 
 
@@ -130,6 +132,10 @@ func _ready() -> void:
 	cockpit.closed.connect(_set_cockpit.bind(false))
 	_build_hud()
 	_build_thermal_art()
+	rts_map = RtsMap.new()
+	add_child(rts_map)
+	rts_map.setup(SCENE_DIR, font, ui_scale, scene.title)
+	rts_map.closed.connect(_set_map.bind(false))
 	resized.connect(_on_resized)
 	_on_resized()
 	_reset(false)
@@ -148,6 +154,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _trial != null and _trial.has_method("tick") and _trial.tick(self, delta):
 		return                          # (the trial flies it itself)
+	if rts_map.visible:
+		return                          # (the flight waits while the map is open)
 	if _drag and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_drag = false
 	var dt := minf(delta, 0.1) * time_x
@@ -249,6 +257,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			_set_air(not show_air)
 		KEY_C:
 			_set_cockpit(not show_cockpit)
+		KEY_M:
+			_set_map(true)
 		KEY_R:
 			_reset(false)
 		KEY_A:
@@ -271,6 +281,14 @@ func _set_cockpit(on: bool) -> void:
 	show_cockpit = on and cockpit.ready_to_show
 	cockpit.show_view(show_cockpit)
 	cockpit_box.set_pressed_no_signal(show_cockpit)
+
+
+func _set_map(on: bool) -> void:
+	if on and not rts_map.ready_to_show:
+		_say("There is no map yet: tools/map_render.py makes it (the README).", false)
+		return
+	rts_map.show_map(on)
+	cockpit.show_view(show_cockpit and not on)     # (its 3D not drawn under the map)
 
 
 func _reset(in_air: bool) -> void:
@@ -687,7 +705,7 @@ func _build_hud() -> void:
 	for item: Array in [["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
 			["Space", "airbrakes; on the ground, the brake"], ["R  A", "to the strip; start in the air"],
-			["Mouse", "wheel: zoom; drag: pan"],
+			["Mouse", "wheel: zoom; drag: pan"], ["M", "the map as a whole"],
 			["Window", "the cockpit view: drag it; pull its edges; double click its title: large"]]:
 		help.add_child(_label(item[0], INK, 12))
 		var d := _label(item[1], DIM, 12)
