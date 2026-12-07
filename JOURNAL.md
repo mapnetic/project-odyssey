@@ -326,6 +326,21 @@ in an RTS: the edges, dragging, the wheel, a minimap; the glider on it the step 
   roofs, the river, the railway and its halls), the fields east of it, the hills to the north. Close up (2 screen
   pixels for one of the map's) the houses read one by one; the river is a grey band.
 
+**Using the map** (Adrian: "you made that StarCraft-like map but we never got to use it"). So far it is only a
+picture: nothing is on it, not even the probe, and the flight waits while it is open. The map and the flight share
+one frame (both projects' origin 45.54 N, 25.25 E), so a place in the flight is a pixel of the map by map.json's
+formula, exactly. Claude's proposal (not built):
+- **The probe on the map** (the first step): its mark with its heading, the line it has flown, the strip, the
+  thermals (with T); a key to centre on it; the flight going on while the map is open (real time, as an RTS), the
+  cockpit view a small window over the map.
+- **A click on the map: a target.** The place picked stands in the cockpit view as a mark, with its distance and
+  bearing on the instruments, and the eye can lock on it (the target lock: following a point from above). Later the
+  same click: the autopilot's waypoints, the capsules' drop zone, the places to scan.
+- **Later:** the console's tactical screen (the places scanned, the wrecks of earlier probes, the signal's shadows
+  in the valleys).
+- Its limit: 7 x 7 km of the 30 x 29 km flown; out of it the probe is off the map (an arrow at its edge). A larger
+  map: about an hour of rendering per 7 x 7 km at 1 m a pixel, or four times the ground in the same hour at 2 m.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
