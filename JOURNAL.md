@@ -278,6 +278,20 @@ houses.
 - Close up the large fields are flat blocks of colour (painted-map's side, its realism rounds).
 - Not tried yet: mountains (this window is flat), another angle, the squares joined, the game's map viewer.
 
+**The angles** (Adrian, with a StarCraft II picture: "I'd like the map a bit more oblique... the 2.5D standing out
+more... in StarCraft it seems more oblique"): one window of 2 x 2 km at Zarnesti's south-western edge (the town's
+edge, the meadows, the wooded slope towards Piatra Mica; middle 3600, 1800, the ground 700 to 1770 m), rendered at
+60, 45 and 35 degrees down, 1 m a pixel, 8 to 9 minutes each.
+
+- Lower, the land stands up: at 35 the houses show their walls, the wooded slope and the knoll have a volume; at
+  60 it reads as a map. 45 is between. Lower also squeezes the land from front to back (the 2 km window 1732 px
+  high at 60, 1414 at 45, 1147 at 35) and hides more behind high ground (a 1000 m rise hides 0.6, 1, 1.4 km).
+- Much of StarCraft's look is its nearness (a building hundreds of pixels), which a map of kilometres cannot have:
+  at 1 m a pixel a house stays about 10 px whatever the angle.
+- Small white patches over the meadows: the clouds in the sky (DIORAMA_CLOUDS=sky, a plane 700 m over the highest
+  ground) crossed by the camera's rays from above. For the map: DIORAMA_CLOUDS=0.
+- The large meadows are plain at 1 m a pixel (painted-map's side).
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -649,3 +663,5 @@ communication windows (the station sees an area only while it passes over); the 
   slower than 45 a second (MSAA 4x, 2x, none; then 0.8, 0.65, 0.5 of its pixels), finer again when they come fast,
   remembering the size each step was too slow at. Tried in `window.gd` with frame times given by hand (this
   machine has no graphics card: how it feels on his is his to say).
+- **The angles' trial** (60, 45, 35 degrees, one window at Zarnesti's south-western edge): pictures sent to Adrian;
+  the clouds to be left out of the map.
