@@ -536,6 +536,29 @@ breaks too... and you could send parts from orbit?"). Claude's view, idea by ide
 - Suggested order: the console and the look round first; then the flight model planned (real, with the layers of
   help) and done in steps; the first small step could be the vario's sound, the gear and the drift with the wind.
 
+**The console, built** (Adrian: "yes, start the console"). `godot/scripts/console.gd`: the station's start (its
+lines one by one: the relay, the probe's telemetry and camera, the terrain map loaded, the view from orbit offline,
+the archive empty), the greeting by the player's clock ("Good morning / afternoon / evening, Operator 14.", "Working
+late" at night), the login (any code; none: asked again), the console (modules on the left: PROBE FEED and MAP
+online, ORBIT VIEW and ARCHIVE not yet; probe 45's state; the log: three messages, mission control, the probe's own
+check, the station). Enter: the flight; M: the map (back to the console when closed); in the flight, Esc: the
+console. A monospace face (Consolas on Windows), dark panels, a faint grid. `tools/trials/console.gd`, 20 checks;
+all the other trials pass (a trial starts in the flight). Placeholders for the story (the station's name, the
+messages) until it is decided.
+
+**Everything as a LiDAR view?** (Adrian, while the console was built: "would a LiDAR-like scan of the map work, and
+in the FPV I'd see the LiDAR shapes? that would help not to render shadows etc? so the trees, the houses and the
+obstacles are seen but as a LiDAR render, not classic video? what do you think? and with time we add thermal layers,
+sound etc?"). Claude: yes, the sensors' view as the seat's main view, everywhere and at every height, not only low
+down: made from data the game has for the whole scene, no textures, no light, no shadows (each point coloured by its
+height, its distance or its kind), so it runs well on a weak graphics card; the ground in scan lines or contour
+lines, the trees as clouds of points, the houses as edges, a sweep as the scanner turns. The sensors as layers that
+come online with time, the modules of the console: the thermal layer (the warm air rising: the thermals seen, as
+the yellow columns are drawn now; the roofs warm in the sun, the water cold), sound, radio (where the signal comes
+from), the camera (the colour picture from orbit). The painted render stays the map's and the orbit view's look, and
+the developed places'. A risk: a view of points only for hours can feel cold and the same everywhere: some colour of
+the land kept faintly under it, and a trial picture before deciding.
+
 **Drawing only what is in view** (Adrian: "can we save memory by rendering strictly what is in the field of view?
 as an optimisation... I saw it is done?"). Yes, it is the usual way (frustum culling), and Godot does it by itself,
 but object by object: an object partly in view is drawn whole. The cockpit view's ground is now four large pieces
@@ -907,3 +930,6 @@ communication windows (the station sees an area only while it passes over); the 
   north-eastern end, 57 minutes; two faults in what the engine prepared found and fixed (the ground box, the near
   corners: rendered twice); M opens it in the game; the trial's 21 checks pass on it. Pictures sent to Adrian.
 - Probe 45, the earlier probes' wrecks on the land, repair rather than replacement (Adrian): recorded.
+- **The station's console** built (start, greeting, login, modules, log; Enter: the flight; Esc: back); its trial's
+  20 checks and all the others pass. A LiDAR view as the seat's main view, with layers (thermal, sound, radio)
+  coming online: Adrian's idea, Claude's view recorded.

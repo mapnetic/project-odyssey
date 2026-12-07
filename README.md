@@ -22,7 +22,8 @@ By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 For now it is the flight test (below): the same flight model and the same air as in the browser, number for
 number. Since 7 Dec **its scene is painted-map's final render** ("The scene", below), and the land in the cockpit view
 is the same render seen from straight above ("The land from above"). **M** opens the map as a whole, as real-time
-strategy games show theirs ("The map as a whole").
+strategy games show theirs ("The map as a whole"). It starts on **the station's console**: the game is played as
+Operator 14, flying probe 45 from orbit.
 
 - `project.godot`, `main.tscn`: one scene with one script; everything else is made in code. GL Compatibility
   renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
@@ -48,6 +49,12 @@ strategy games show theirs ("The map as a whole").
   slower than 45 a second it is drawn a step plainer (its edges smoothed less, then at 0.8, 0.65 or 0.5 of its
   pixels, stretched over the window), and finer again after 5 s of fast frames, unless that step was too slow at
   a window that large.
+- `scripts/console.gd`: **the station's console**, what the game starts with and the hub it comes back to. The
+  station starts up (its lines one by one; a key or a click skips them), greets the operator by the player's own
+  clock ("Good evening, Operator 14.") and asks for an access code (any code). Then the console: the modules (the
+  probe's feed, i.e. the flight, and the map are online; the view from orbit and the archive not yet), probe 45's
+  state, the station's log. Enter opens the probe's feed, M the map; in the flight Esc comes back to the console.
+  LOG OUT, SHUT DOWN. While it is shown the flight waits.
 - `scripts/rts_map.gd`: **the map as a whole** (M; Esc closes it too), the land seen obliquely by a parallel camera,
   every pixel as wide on the ground (`map_<row>_<col>.jpg`, 1 m a pixel). It moves when the pointer is at the
   window's edges, when dragged, or with the arrows; the wheel zooms about the pointer, from the whole map to 2
@@ -71,9 +78,11 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
 off. `look.gd` saves pictures of nine moments, and of the cockpit view alone at each. `window.gd` handles the cockpit
-view's window with a mouse that is not there (moved, resized, filled, closed) and checks where it ends up. `map.gd`
+view's window with a mouse that is not there (moved, resized, filled, closed) and checks where it ends up. `console.gd` goes through the station's start, the login, the console and back and forth to the flight and the map.
+`map.gd`
 opens the map as a whole and handles it the same way (the wheel, dragging, its edges, the window's edges, the small
-map, the keys), `--out <folder>` for pictures of it. The last three need a screen (on a machine without one: under `xvfb-run`, as the second line with `xvfb-run -a` before it).
+map, the keys), `--out <folder>` for pictures of it (`console.gd` too). A trial starts in the flight, not on the
+console. The last four need a screen (on a machine without one: under `xvfb-run`, as the second line with `xvfb-run -a` before it).
 
 ## The flight test (what is being built now)
 
