@@ -32,15 +32,16 @@ number for number.
   the view (zoom, pan, follow), the keys, the instruments' panel.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a small window in the picture's corner with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
-  (every 60 m), and laid on it the land as the engine paints it seen from straight above (`land.jpg`, 10 m per
-  pixel: what covers the ground in the engine's colours, lit by the sun in the picture, the cast shadows in it).
+  (every 60 m), and laid on it the land as the engine paints it seen from straight above (`land_<row>_<col>.jpg`,
+  10 m per pixel: what covers the ground in the engine's colours, lit by the sun in the picture, the cast shadows in
+  it; a large land comes in pieces, a texture each).
   A sky paling to the horizon, the far land paling into it. In it: the airstrip, the thermals within 6 km as
   columns of yellow hoops (with T), and over it the heading, the speed, the height and the climb. The big picture
   stays the map; this is the eye. The window is handled as a desktop's windows are: drag it by its title (or
   anywhere in it), pull its edges and corners to resize it, double click its title (or its square button) to fill
   the picture and back, its cross closes it (C opens it again). Where it was left is remembered for the next start.
 - `shaders/behind.gdshader`: the glider goes faint, pixel by pixel, where the picture's ground is nearer than it.
-- `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16`, `land.jpg` (written by
+- `data/<name>/`: `scene.jpg`, `scene.json`, `depth.u16`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by
   `tools/export_flight.py`; read as plain files, `.gdignore` keeps Godot from importing them).
 - A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
 - Not moved yet: the two colour maps (the wind on the slopes, the heights) and the ground's height under the
@@ -98,8 +99,9 @@ python tools/export_flight.py ../painted-map <project> <name> 3840 --relief --st
 `--relief`: the relief alone, drawn by the engine in seconds; without it, the project's diorama (its picture, its
 mist pass's distances, its mesh, its sun). `--strip x,y,heading,length`: the grass strip (metres from the area's
 centre, degrees, metres). `--wind from,speed`: the wind (degrees it blows from, m/s). The land seen from above
-(`land.jpg`, for the cockpit view) is painted from the relief and the project's `vegetation.npz`. It writes the
-scene twice:
+(`land_<row>_<col>.jpg`, for the cockpit view) is painted from the relief and the project's `vegetation.npz`; with
+`--land <project>` it is that project's diorama rendered straight down (`tools/land_render.py`: in squares, joined
+here), cut into pieces of 4096 px at most. It writes the scene twice:
 `godot/data/<name>/` for the game and `flight/data/<name>/` (`scene.jpg`, `scene.js`) for the browser version.
 
 # The first prototype (1 Dec 2026, set aside)

@@ -1,8 +1,9 @@
 extends Control
 ## The view from the glider's seat, in a small window beside the big picture: what the glider sees, as it flies.
 ## The world in it is the scene's own: the ground's heights as a smooth surface, and laid on it the land as the
-## engine paints it seen from straight above (the scene's land.jpg: what covers the ground in the engine's colours,
-## lit by the sun in the picture, the cast shadows in it). So the seat's view and the big picture show one land.
+## engine paints it seen from straight above (the scene's land, in one piece or several: what covers the ground in
+## the engine's colours, lit by the sun in the picture, the cast shadows in it). So the seat's view and the big
+## picture show one land.
 ## Over it: heading, speed, height, climb.
 ## The window is handled as a desktop's windows are: dragged by its title bar (or anywhere in it), resized by its
 ## edges and corners, filled over the picture and back by a double click on the title or its square button,
@@ -49,7 +50,7 @@ var glider: Glider
 var font: Font
 var sub: SubViewport
 var camera: Camera3D
-var ready_to_show := false          # false: the scene has no land.jpg, there is nothing to lay on the ground
+var ready_to_show := false          # false: the scene has no land's picture, there is nothing to lay on the ground
 var thermals_3d: Array[Node3D] = [] # one per thermal, as the scene lists them
 var remember := true                # its place kept between starts (off for trials)
 var full := false                   # filling the picture
@@ -74,8 +75,8 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	glider = a_glider
 	font = a_font
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var land := _land_texture()
-	if land == null:
+	var land := _land_textures()
+	if land.is_empty():
 		visible = false
 		return
 	ready_to_show = true
@@ -113,10 +114,11 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 
 	var painted := StandardMaterial3D.new()     # the land's picture as it is: its light is painted in it
 	painted.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	painted.albedo_texture = land
 	painted.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	painted.texture_repeat = false
 	painted.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add_mesh(_ground_mesh(), painted)
+	_read_heights()
+	_add_ground(land, painted)
 	var plain := StandardMaterial3D.new()       # one colour per corner, no light
 	plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	plain.vertex_color_use_as_albedo = true
@@ -342,14 +344,20 @@ func _g(v: Vector3) -> Vector3:         # the scene's east, north, up -> Godot's
 	return Vector3(v.x, v.z, -v.y)
 
 
-func _land_texture() -> ImageTexture:   # the land from above (read as a file: nothing for the editor to import)
-	if scene.land.is_empty():
-		return null
-	var img := Image.load_from_file(ProjectSettings.globalize_path(scene.dir.path_join(scene.land.file)))
-	if img == null or img.is_empty():
-		return null
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+func _land_textures() -> Array:         # the land's pieces, as the scene lists them (read as files: nothing for the
+	var out := []                       # editor to import); none when one of them is missing
+	if scene.land.is_empty() or not scene.land.has("pieces"):
+		return out
+	for row: Array in scene.land.pieces:
+		var textures := []
+		for piece: Dictionary in row:
+			var img := Image.load_from_file(ProjectSettings.globalize_path(scene.dir.path_join(piece.file)))
+			if img == null or img.is_empty():
+				return []
+			img.generate_mipmaps()
+			textures.append(ImageTexture.create_from_image(img))
+		out.append(textures)
+	return out
 
 
 func _add_mesh(mesh: Mesh, material: Material) -> MeshInstance3D:
@@ -382,45 +390,86 @@ func _surface_height(x: float, y: float) -> float:   # the surface's height at a
 			+ (_h[k + _nx] * (1.0 - fx) + _h[k + _nx + 1] * fx) * fy)
 
 
-func _ground_mesh() -> ArrayMesh:       # the ground as one surface, the land's picture laid on it from above
+func _read_heights() -> void:           # the surface's corners: every STEP-th of the ground's heights
 	@warning_ignore("integer_division")
 	_nx = (scene.g_nx - 1) / STEP + 1
 	@warning_ignore("integer_division")
 	_ny = (scene.g_ny - 1) / STEP + 1
 	_step = scene.g_cell * STEP
 	_h.resize(_nx * _ny)
-	var verts := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	verts.resize(_nx * _ny)
-	uvs.resize(_nx * _ny)
+	for i in _ny:
+		var row := i * STEP * scene.g_nx
+		for j in _nx:
+			_h[i * _nx + j] = scene.ground.decode_u16((row + j * STEP) * 2) * scene.g_unit
+
+
+## The surface's squares shared out among the land's pieces along one side: the squares before cuts[c + 1] and from
+## cuts[c] on are piece c's (a square is the piece's in whose part of the land its middle lies; at: the land's
+## pixels where the parts meet; first: the first square's middle, in the land's pixels; per: a square in pixels).
+func _cuts(at: Array, first: float, per: float, squares: int) -> PackedInt32Array:
+	var cuts := PackedInt32Array()
+	cuts.append(0)
+	for c in range(1, at.size() - 1):
+		cuts.append(clampi(ceili((float(at[c]) - first) / per), 0, squares))
+	cuts.append(squares)
+	return cuts
+
+
+## The ground as a smooth surface, the land's picture laid on it from above: one mesh for each piece of the picture
+## (a piece is one texture; each lies a little over its neighbours, so a square reads all of itself from one).
+func _add_ground(textures: Array, painted: StandardMaterial3D) -> void:
 	var land := scene.land
 	var l_x0: float = land.x0
 	var l_y1: float = land.y1
 	var l_px: float = land.px
-	var l_nx: float = land.nx
-	var l_ny: float = land.ny
-	for i in _ny:
-		var y := scene.g_y1 - i * _step
-		var v := ((l_y1 - y) / l_px + 0.5) / l_ny
-		var row := i * STEP * scene.g_nx
-		for j in _nx:
-			var k := i * _nx + j
-			var x := scene.g_x0 + j * _step
-			var z := scene.ground.decode_u16((row + j * STEP) * 2) * scene.g_unit
-			_h[k] = z
-			verts[k] = Vector3(x, z, -y)
-			uvs[k] = Vector2(((x - l_x0) / l_px + 0.5) / l_nx, v)
+	var per := _step / l_px
+	var cols := _cuts(land.cols_at, (scene.g_x0 + 0.5 * _step - l_x0) / l_px + 0.5, per, _nx - 1)
+	var rows := _cuts(land.rows_at, (l_y1 - scene.g_y1 + 0.5 * _step) / l_px + 0.5, per, _ny - 1)
+	for r in textures.size():
+		for c in textures[r].size():
+			if rows[r + 1] <= rows[r] or cols[c + 1] <= cols[c]:
+				continue
+			var material: StandardMaterial3D = painted.duplicate()
+			material.albedo_texture = textures[r][c]
+			_add_mesh(_ground_piece(rows[r], rows[r + 1], cols[c], cols[c + 1], land.pieces[r][c]), material)
+
+
+## The surface's squares from row ia to ib and column ja to jb (the last ones not in it), under one piece of the land.
+func _ground_piece(ia: int, ib: int, ja: int, jb: int, piece: Dictionary) -> ArrayMesh:
+	var land := scene.land
+	var l_x0: float = land.x0
+	var l_y1: float = land.y1
+	var l_px: float = land.px
+	var p_i: float = piece.i
+	var p_j: float = piece.j
+	var p_nx: float = piece.nx
+	var p_ny: float = piece.ny
+	var w := jb - ja + 1
+	var h := ib - ia + 1
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	verts.resize(w * h)
+	uvs.resize(w * h)
+	for i in h:
+		var y := scene.g_y1 - (ia + i) * _step
+		var v := ((l_y1 - y) / l_px - p_j + 0.5) / p_ny
+		var row := (ia + i) * _nx + ja
+		for j in w:
+			var x := scene.g_x0 + (ja + j) * _step
+			verts[i * w + j] = Vector3(x, _h[row + j], -y)
+			uvs[i * w + j] = Vector2(((x - l_x0) / l_px - p_i + 0.5) / p_nx, v)
 	var index := PackedInt32Array()
-	index.resize((_nx - 1) * (_ny - 1) * 6)
+	index.resize((w - 1) * (h - 1) * 6)
 	var n := 0
-	for i in _ny - 1:
-		for j in _nx - 1:
-			var a := i * _nx + j        # north-west; b north-east, c south-west, d south-east
+	for i in h - 1:
+		for j in w - 1:
+			var a := i * w + j          # north-west; b north-east, c south-west, d south-east
 			var b := a + 1
-			var c := a + _nx
+			var c := a + w
 			var d := c + 1
-			if absf(_h[a] - _h[d]) <= absf(_h[b] - _h[c]):   # cut along the diagonal that climbs less: crests stay whole
-				index[n] = a; index[n + 1] = c; index[n + 2] = d
+			var k := (ia + i) * _nx + ja + j
+			if absf(_h[k] - _h[k + _nx + 1]) <= absf(_h[k + 1] - _h[k + _nx]):   # cut along the diagonal that climbs
+				index[n] = a; index[n + 1] = c; index[n + 2] = d                  # less: crests stay whole
 				index[n + 3] = a; index[n + 4] = d; index[n + 5] = b
 			else:
 				index[n] = a; index[n + 1] = c; index[n + 2] = b

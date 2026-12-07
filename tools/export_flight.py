@@ -4,7 +4,7 @@ and the sun, so a glider flying in real metres is drawn into the picture where i
 behind it, its shadow on the slope under it).
 
   python tools/export_flight.py <painted-map> <project> <name> [width] [--relief] [--strip x,y,heading,length]
-                                [--wind from,speed]
+                                [--wind from,speed] [--land <project of the land>]
 
   <painted-map>/projects/<project>: camera.json (the classic camera: a vertical picture plane, the real heights), and
   - the diorama (the default): diorama_<W>px.png, diorama_depth_<W>px.npy (editor_files.py's, from the render's mist
@@ -12,8 +12,10 @@ behind it, its shadow on the slope under it).
   - --relief: the relief alone (the DEM), drawn here by the engine's own quick render (panorama.render: seconds; no
     diorama needed), 3840 px wide unless given: to try a scene before its diorama is made.
   -> for the game (godot/): godot/data/<name>/scene.jpg, scene.json (all below but the grids' data) and the grids
-     as raw little-endian uint16: depth.u16, ground.u16, ridge.u16; and land.jpg (land_of below: the land seen
-     from straight above, for the cockpit view; scene.json's land: file, x0, y1, px, nx, ny);
+     as raw little-endian uint16: depth.u16, ground.u16, ridge.u16; and the land seen from straight above, for
+     the cockpit view (scene.json's land: x0, y1, px, nx, ny, and its pieces, land_<row>_<col>.jpg, where each lies):
+     --land <project>: the diorama rendered straight down (tools/land_render.py's squares, land_rendered below),
+     else the engine's colours on the relief, lit (land_of below);
      for the browser's flight test (flight/, the first one): flight/data/<name>/scene.jpg and scene.js (window.SCENE,
      the grids' data in it as base64 of the same uint16):
      W, H          the picture
@@ -49,6 +51,9 @@ GROUND_CELL = 30.0        # m: the heights' grid at least this coarse (the mesh'
 DEPTH_W = 960             # px: the depth kept about this wide
 
 LAND_PX = 10.0            # m per pixel: the land seen from straight above (the cockpit view lays it on the ground)
+LAND_PIECE = 4096         # px: a piece of the land at most this wide and high (a texture every graphics card takes)
+LAND_OVER = 32            # px: the pieces lie this much over each other (a corner of the ground reads one piece only)
+LAND_EDGE = 16            # px: a rendered square's rim left out where another square has the place (the denoiser's)
 
 # the air (air_of)
 AIR_CELL = 60.0           # m: the air's grid
@@ -157,7 +162,8 @@ def land_of(pm, pdir, relief, xs, ys, sun_az, sun_alt):
     colour of what covers it (the project's vegetation.npz in the engine's own class colours, the classes' edges
     wavy as the engine reads them; the relief's colours by height, rock where steep, where it says nothing) and lit
     as the engine lights the relief (the sun in the picture on the slope, the cast shadows). The cockpit view lays
-    it on the ground: from the seat the land looks as the engine paints it.
+    it on the ground: from the seat the land looks as the engine paints it. (The land of a scene with no diorama
+    rendered from above: land_rendered below is the other.)
     -> its description (x0, y1: the first pixel's middle; px: metres per pixel; nx, ny) and the picture."""
     from PIL import Image
     from scipy import ndimage as ndi
@@ -194,7 +200,74 @@ def land_of(pm, pdir, relief, xs, ys, sun_az, sun_alt):
         shade[r:r + 256] = (0.42 + 0.78 * lam + 0.10 * (nrm - 0.7)).reshape(X.shape)
     base = ndi.gaussian_filter(base, (0.8, 0.8, 0))         # the classes' edges a little soft, as paint is
     im = Image.fromarray(np.clip(base * shade[..., None], 0, 255).astype(np.uint8))
-    return dict(file='land.jpg', x0=float(xa[0]), y1=float(ya[0]), px=LAND_PX, nx=len(xa), ny=len(ya)), im
+    return dict(x0=float(xa[0]), y1=float(ya[0]), px=LAND_PX, nx=len(xa), ny=len(ya)), im
+
+
+def land_rendered(pm, project, xs, ys):
+    """The land as the diorama renders it from straight above: tools/land_render.py's squares of <project> joined (in
+    the strips where two lie over each other, one fades into the other) and cut to the ground's grid (xs, ys).
+    -> its description (x0, y1: the first pixel's middle; px: metres per pixel; nx, ny) and the picture (an array)."""
+    ldir = pm / 'projects' / project / 'diorama' / 'land'
+    if not (ldir / 'land.json').exists():
+        raise SystemExit(f'no {ldir / "land.json"}: render the land first (tools/land_render.py)')
+    meta = json.loads((ldir / 'land.json').read_text())
+    mpp, over, rows, cols = float(meta['mpp']), int(meta['overlap']), int(meta['rows']), int(meta['cols'])
+    sq = {(q['row'], q['col']): q for q in meta['squares']}
+    if len(sq) != rows * cols:
+        raise SystemExit(f'the land of {project}: {len(sq)} of its {rows * cols} squares rendered')
+    wr = int(sq[0, 0]['px'])
+    step = wr - over
+    acc = np.zeros((rows * wr - (rows - 1) * over, cols * wr - (cols - 1) * over, 3), np.float32)
+    wsum = np.zeros(acc.shape[:2], np.float32)
+    ramp = np.clip((np.arange(wr) - LAND_EDGE + 1) / max(1, over - 2 * LAND_EDGE), 1e-3, 1).astype(np.float32)
+    ramp = np.minimum(ramp, ramp[::-1])                     # a square's weight: least at its rim, whole inside
+    for (r, c), q in sq.items():
+        a = np.asarray(Image.open(ldir / q['file']).convert('RGB'), np.float32)
+        if a.shape[:2] != (wr, wr):
+            raise SystemExit(f'{q["file"]} is {a.shape[1]} x {a.shape[0]}, not {wr} px a side')
+        w = ramp[:, None] * ramp[None, :]
+        acc[r * step:r * step + wr, c * step:c * step + wr] += a * w[..., None]
+        wsum[r * step:r * step + wr, c * step:c * step + wr] += w
+    acc /= wsum[..., None]
+    del wsum
+    mx0 = sq[0, 0]['cx'] - sq[0, 0]['size'] / 2             # the whole's west and north edges
+    my1 = sq[0, 0]['cy'] + sq[0, 0]['size'] / 2
+    ia = max(0, int(math.floor((xs[0] - mx0) / mpp)))
+    ib = min(acc.shape[1], int(math.ceil((xs[-1] - mx0) / mpp)))
+    ja = max(0, int(math.floor((my1 - ys[0]) / mpp)))
+    jb = min(acc.shape[0], int(math.ceil((my1 - ys[-1]) / mpp)))
+    if ib - ia < 2 or jb - ja < 2:
+        raise SystemExit(f'the land of {project} does not lie over the scene\'s ground')
+    short = max(mx0 + ia * mpp - xs[0], xs[-1] - (mx0 + ib * mpp), ys[0] - (my1 - ja * mpp), (my1 - jb * mpp) - ys[-1])
+    if short > mpp:
+        print(f'  (the land rendered ends {short:.0f} m before the ground\'s edge: its last pixels go on to it)')
+    im = np.clip(acc[ja:jb, ia:ib] + 0.5, 0, 255).astype(np.uint8)
+    return dict(x0=mx0 + (ia + 0.5) * mpp, y1=my1 - (ja + 0.5) * mpp, px=mpp, nx=ib - ia, ny=jb - ja), im
+
+
+def land_pieces(land, im, folder):
+    """The land's picture written in pieces a graphics card takes whole (LAND_PIECE px at most), each a little over
+    its neighbours: land_<row>_<col>.jpg, and in the description cols_at, rows_at (the pixels where one piece's part of
+    the ground ends and the next one's begins) and pieces (rows of: file, i, j: its first pixel's column and row in the
+    whole, nx, ny)."""
+    for old in folder.glob('land*.jpg'):
+        old.unlink()
+    im = np.asarray(im)
+    ny, nx = im.shape[:2]
+    nc, nr = math.ceil(nx / (LAND_PIECE - 2 * LAND_OVER)), math.ceil(ny / (LAND_PIECE - 2 * LAND_OVER))
+    land['cols_at'] = [round(k * nx / nc) for k in range(nc + 1)]
+    land['rows_at'] = [round(k * ny / nr) for k in range(nr + 1)]
+    land['pieces'] = []
+    for r in range(nr):
+        row = []
+        for c in range(nc):
+            i0, i1 = max(0, land['cols_at'][c] - LAND_OVER), min(nx, land['cols_at'][c + 1] + LAND_OVER)
+            j0, j1 = max(0, land['rows_at'][r] - LAND_OVER), min(ny, land['rows_at'][r + 1] + LAND_OVER)
+            name = f'land_{r}_{c}.jpg'
+            Image.fromarray(im[j0:j1, i0:i1]).save(folder / name, quality=88)
+            row.append(dict(file=name, i=i0, j=j0, nx=i1 - i0, ny=j1 - j0))
+        land['pieces'].append(row)
+    return land
 
 
 def main():
@@ -209,6 +282,10 @@ def main():
     if '--wind' in sys.argv:
         wind = [float(v) for v in sys.argv[sys.argv.index('--wind') + 1].split(',')]
         args = [a for a in args if a != sys.argv[sys.argv.index('--wind') + 1]]
+    land_project = None
+    if '--land' in sys.argv:
+        land_project = sys.argv[sys.argv.index('--land') + 1]
+        args = [a for a in args if a != land_project]
     sys.path.insert(0, str(pm / 'engine'))
     import panorama as pa
     pdir = pm / 'projects' / project
@@ -325,16 +402,21 @@ def main():
         return (dd > 0) & (u > 0.02 * W) & (u < 0.98 * W) & (v > 0.02 * H) & (v < 0.98 * H)
     scene['air'], ridge = air_of(pm, pdir, xs, ys, hh, cell, sun_az, sun_alt, wind[0], wind[1], shown)
     # the game's: the scene without the grids' data, the grids beside it
-    scene['land'], land = land_of(pm, pdir, relief, xs, ys, sun_az, sun_alt)
-    land.save(gd / 'land.jpg', quality=88)
+    if land_project:
+        scene['land'], land = land_rendered(pm, land_project, xs, ys)
+    else:
+        scene['land'], land = land_of(pm, pdir, relief, xs, ys, sun_az, sun_alt)
+    land_pieces(scene['land'], land, gd)
     (gd / 'scene.json').write_text(json.dumps(scene, indent=1), encoding='utf-8')
     for file, grid in (('depth.u16', q), ('ground.u16', g), ('ridge.u16', ridge)):
         np.ascontiguousarray(grid).tofile(gd / file)
-    scene.pop('land')                                       # (the browser's scene does not use it)
+    land_desc = scene.pop('land')                           # (the browser's scene does not use it)
     # the browser's: the grids' data in the scene
     scene['depth']['data'], scene['ground']['data'], scene['air']['ridge']['data'] = b64(q), b64(g), b64(ridge)
     (out / 'scene.js').write_text('window.SCENE = ' + json.dumps(scene, separators=(',', ':')) + ';\n', encoding='utf-8')
-    print(f'  {gd}: scene.jpg, scene.json, depth.u16, ground.u16, ridge.u16, land.jpg '
+    lp = [p for row in land_desc['pieces'] for p in row]
+    print(f'  {gd}: scene.jpg, scene.json, depth.u16, ground.u16, ridge.u16, the land {land_desc["nx"]} x '
+          f'{land_desc["ny"]} at {land_desc["px"]:g} m a pixel in {len(lp)} piece{"s" if len(lp) > 1 else ""} '
           f'({sum(f.stat().st_size for f in gd.iterdir()) / 1e6:.1f} MB)')
     print(f'  {out}: scene.jpg {W} x {H}, scene.js {(out / "scene.js").stat().st_size / 1e6:.1f} MB (the depth '
           f'{q.shape[1]} x {q.shape[0]}, the ground {g.shape[1]} x {g.shape[0]} at {cell:g} m; the sun from '
