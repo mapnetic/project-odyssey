@@ -264,6 +264,20 @@ What was found:
 - In the game: the map read in pieces at several sizes as it is scrolled and zoomed, the glider drawn by the
   parallel projection (simpler than the perspective one), a minimap in a corner.
 
+**The trial** (Adrian: "yes, start the trial"): painted-map's map camera brought onto the latest `orbit` (73e78f1)
+on its branch `claude/magical-davinci-5b946l` (23d4788: the decay branch's camera lines without the decay, and the
+roads given the map's own pixel width); `tools/map_trial.py`. One window of 2 x 2 km at Zarnesti's eastern edge
+(the town, the railway, the halls, the fields of the strip; middle 6600, 2300 in glider_craiului's metres), 60
+degrees down from the south, the sun of 09:30, Realistic with the parcels from the satellite: 19 493 trees, 1 374
+houses.
+
+- 1 m a pixel: 2000 x 1732 px, 11 minutes (the scene 4.5, Blender 6); 2 m a pixel: 1000 x 866 px, 4.5 minutes.
+- **The same detail everywhere**: it reads as an RTS map. At 1 m the houses have their roofs' shapes and a side
+  seen, the trees one by one, the streets, the railway, the halls. At 2 m, enlarged to the same scale, it holds
+  from afar but goes soft and grainy close up: the difference is in the deepest zoom.
+- Close up the large fields are flat blocks of colour (painted-map's side, its realism rounds).
+- Not tried yet: mountains (this window is flat), another angle, the squares joined, the game's map viewer.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -627,3 +641,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The map as a whole** (section "The map as a whole: an RTS view"): Adrian asked, before the chapter, for a map
   as in RTS games, the same detail over all of it, zoomable. painted-map's tile camera (oblique, parallel, from
   the first prototype) found on `decay`; the costs worked out; nothing rendered yet.
+- **The RTS map's trial:** the map camera on painted-map's latest realism (its branch
+  `claude/magical-davinci-5b946l`, not `orbit`), one window at Zarnesti at 1 and 2 m a pixel (11 and 4.5 minutes):
+  the same detail everywhere; pictures sent to Adrian. `tools/map_trial.py`.
