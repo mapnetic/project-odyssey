@@ -413,6 +413,30 @@ people are there but the probe's sensors do not perceive them (too small, too qu
 player notices odd streaks along the roads, flickers at the crossings, and at the end understands. Waiting for
 Adrian's choice.
 
+**Back to humans** (Adrian: "it's a bit odd... you play as an alien but you have human knowledge... that's why it
+seems to break the immersion... you dissociate... humanity wanting to return to Earth seemed better, but our map
+shines with its buildings too, I wouldn't make a ruined one... the world is beautiful like this, anthropized").
+Claude's proposal, keeping what was decided:
+
+- **Who you are:** a human, an operator on the station in orbit, flying a probe (the glider) over the land ahead
+  of the others' return. You know what a house, a road, a train are because you are human; it is your country.
+- **Why the world is whole:** the absence was short (a year or two, not decades): an orderly withdrawal before a
+  danger (to orbit and shelters), the danger passed, you are the first to come back. Nothing ruined: the meadows
+  unmown and tall, the fields left fallow, at most grass between the paving stones; the buildings shine as on the
+  map. The empty roads and the cars parked in order still say: they left in order.
+- **The view's lore stays, and is truer now:** what you see is the world as the station knows it (from orbit the
+  satellite picture; low down the probe's sensors, a LiDAR view of shapes, which is real human technology; the
+  scanned places developed fine). Flown from orbit, the view is always the probe's, never human eyes: the soft
+  ground close up is a sensor's limit, not a broken illusion.
+- **The scans get a human meaning:** is the hospital whole, the dam, the bridge; where can the others land; the
+  village you grew up in.
+- **The journey:** the opening kept and turned: "For a year we listened from orbit. The planet was silent. Then a
+  single signal, from the shore of a sea." Someone stayed, or something answers: the way across Romania to the
+  Black Sea, which is the project's own name (an odyssey across Romania). Perhaps at the end the operator lands
+  in person.
+- Open for Adrian: what the danger was (to say little about it is also an answer), and whether the player stays
+  in orbit (the lore of the view holds) or one day comes down.
+
 **Drawing only what is in view** (Adrian: "can we save memory by rendering strictly what is in the field of view?
 as an optimisation... I saw it is done?"). Yes, it is the usual way (frustum culling), and Godot does it by itself,
 but object by object: an object partly in view is drawn whole. The cockpit view's ground is now four large pieces
@@ -767,3 +791,5 @@ communication windows (the station sees an area only while it passes over); the 
 - Looking round from the seat by dragging (the probe's camera on a gimbal), and a target lock: proposed.
 - People or traffic: Claude's view, the people out and the world moving without them (nature, automated life); a
   twist to decide later: the people there but not perceived by the probe's sensors.
+- Back to humans (Adrian: playing as an alien with human knowledge breaks the immersion; the world beautiful as
+  it is, not ruined): a human operator in orbit flying the probe ahead of the return, a short absence; proposed.
