@@ -454,6 +454,26 @@ the ending, so it can wait.
   meadows mown when no one has come back for a year. "The hay meadows by Zarnesti are mown. Who mowed them? No one
   has come back for a year."
 
+**The game as the station's console** (Adrian: "what I like about the human operator variant is that we can make
+the whole menu exactly like the interface on the ISS... the game starting with good morning or evening etc,
+operator 14, for example, you log in and you have access to the cameras and you start to discover..."). Claude:
+an interface that is part of the world (the game's menus are the station's screens), as in Duskers (drones
+through a terminal), Observation (the station's own system) or Her Story (a database's screen). Sketched:
+
+- The start: the station's time and the greeting by the player's own clock ("Good evening, Operator 14"), a login
+  (operator, code), the console loading.
+- The console is the menu and the game's hub, in modules: the probe's feed (the seat's view: link, delay,
+  battery), the map (the RTS map: the land as the station knows it, the scanned places), the view from orbit (the
+  satellite picture), the log and messages (the story told by the station's crew and mission control in messages,
+  not pop-ups), the archive of scans (what has been found), the system (the settings).
+- Sessions as shifts ("Shift 3, day 47 in orbit"). Operator 14 implies others: their notes in the log, and perhaps
+  a question (where are operators 1 to 13?).
+- The look: an agency's console (dark panels, telemetry, UTC times), a fictional station and agency, no real
+  logos. In English (the game's language), Romanian later perhaps.
+- Cheap next to the 3D work (Godot's interface nodes and themes), and it turns the prototype into a game's
+  frame: a first step could be the start, the login and a console with two modules (the probe's feed: today's
+  flight; the map: the RTS map).
+
 **Drawing only what is in view** (Adrian: "can we save memory by rendering strictly what is in the field of view?
 as an optimisation... I saw it is done?"). Yes, it is the usual way (frustum culling), and Godot does it by itself,
 but object by object: an object partly in view is drawn whole. The cockpit view's ground is now four large pieces
@@ -812,3 +832,5 @@ communication windows (the station sees an area only while it passes over); the 
   it is, not ruined): a human operator in orbit flying the probe ahead of the return, a short absence; proposed.
 - Adrian torn between alien and human: three ways with an example each (alien, human, human with the aliens as
   the mystery); the technical steps are the same for all, the choice can wait.
+- The game as the station's console (Adrian: a menu like the ISS's, "good evening, operator 14", a login, the
+  cameras): sketched; a first step proposed (start, login, console with the probe's feed and the map).
