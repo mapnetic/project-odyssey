@@ -389,6 +389,16 @@ On the RTS map the scanned places shown sharp and coloured, the rest as the pict
 the cockpit view, under about 150 m above the ground, the picture turns into the shapes view, first round the
 airstrip; pictures of a descent. The developed places after. (Waiting for Adrian's yes.)
 
+**Looking round from the seat** (Adrian: "maybe one more thing... the FPV camera with 360 degrees, so you can drag
+with the mouse? what do you think? so from above you can also follow a point on the map?"). Claude: yes, flight
+games' free look; in the lore the probe's camera on a gimbal (it turns on its own, the probe flies on). Useful:
+looking down at the ground before landing, sideways at a place while circling in a thermal (circling is most of a
+glider's flight). Proposed: dragging in the view turns the camera (the window moved by its title only), it stays
+where it was left, a double click (or a key) brings it back forward; a small mark of where it looks against the
+probe's nose (flying while looking back is easy to get lost in); then a target lock: a point picked in the view or
+on the RTS map and the camera keeps on it as the probe flies, the scan's pass made while keeping it in sight. No
+cost to the graphics card (the same picture, turned). Small: before or with the alien view.
+
 **Drawing only what is in view** (Adrian: "can we save memory by rendering strictly what is in the field of view?
 as an optimisation... I saw it is done?"). Yes, it is the usual way (frustum culling), and Godot does it by itself,
 but object by object: an object partly in view is drawn whole. The cockpit view's ground is now four large pieces
@@ -740,3 +750,4 @@ communication windows (the station sees an area only while it passes over); the 
   knows"): Adrian finds it more immersive; the lore chosen: the world as the ship knows it (from orbit soft; the
   probe's sensors an alien view of shapes, landing anywhere; the scanned places developed). Drawing only what is in
   view: the ground to be cut into small pieces, the far ones coarser. Nothing built yet.
+- Looking round from the seat by dragging (the probe's camera on a gimbal), and a target lock: proposed.
