@@ -400,6 +400,16 @@ impossible..."). Claude's estimate, from this machine's times (four cores): Roma
   corridor along the game's way at 2 to 4 m (700 km x 20 km at 2 m: about 3 days here), 1 m only where something
   happens (airfields, towns, the chapters' places), region by region as the game grows. Not decided.
 
+Adrian: "do you want us to go back to the grids? and render the squares one by one?". Claude: yes in how it is
+made, no in what the player sees. The map is already rendered in squares (four of 3584 px; the land from above in
+nine), and their joins do not show. What was dropped on 6 Dec was the map as a grid of renders the game stood on.
+Here the squares would be only how it is made: more of them, one by one, the game loading those round the glider,
+one continuous land on screen. The risk is where two separate preparations meet (each its own satellite gain, its
+own trees); painted-map already takes one gain for all (`DIORAMA_S2_GAIN`, made for the first prototype's tiles).
+Claude's proposal (not started: a render of about an hour): one more 7 x 7 km block beside the map, south-west
+along the ridge (the main crest and the north-western wall, where the glider soars on the wind), made as a separate
+preparation with the same gain, to see whether the join holds; then the game loading the pieces as it flies.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
