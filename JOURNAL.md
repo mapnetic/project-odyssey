@@ -868,3 +868,8 @@ communication windows (the station sees an area only while it passes over); the 
   cameras): sketched; a first step proposed (start, login, console with the probe's feed and the map).
 - The flight as real as can be (brainstorming: manual and automatic, autopilot offline at first, the gear,
   breaking, parts from orbit, a balloon probe later, other drones later): Claude's view recorded.
+- Curiosity (Adrian): how hard an eight-legged walking machine on the terrain would be. Claude: moderate; legs moved
+  by inverse kinematics (two segments solved by hand), each foot set on the ground by a ray and stepping when left
+  too far behind, the legs in two alternating groups of four as a real spider's, the body's height and tilt from
+  its feet; a simple version from basic shapes in a day or two of trials; steep rock, turning in place, weight and
+  obstacles take longer; a fine model would want a 3D artist. A possible later drone for steep ground.
