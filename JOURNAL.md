@@ -388,6 +388,18 @@ the game; the map as a whole is what the flight is flown on, from the start. `rt
 - Trials: `map.gd` rewritten (30 checks: following, the wheel, M, the edges, the small map, behind a crest, beyond
   the map, the whole land), `target.gd`, `console.gd`, `window.gd`, `look.gd` moved to the map. All pass.
 
+**The whole country at this detail?** (Adrian: "so doing the whole country at such a high resolution would be
+impossible..."). Claude's estimate, from this machine's times (four cores): Romania is about 238 000 km².
+- At 1 m a pixel (the map's 49 km² an hour): about 4 900 hours, some 200 days without a stop; about 35 GB.
+- At 2 m: about 1 200 hours (50 days); about 9 GB. At 4.2 m, as the land from above (870 km² in 96 minutes):
+  about 440 hours (18 days); about 4.5 GB.
+- Not impossible: the squares are independent, so rented machines in parallel would cut the time to days (some
+  hundreds of euros, a rough guess). The game would then load the pieces round the glider as it flies (one
+  continuous land to the player, not a grid of tiles to look at).
+- Claude's advice: not the same detail everywhere, as flight simulators do. The whole country coarse (cheap), a
+  corridor along the game's way at 2 to 4 m (700 km x 20 km at 2 m: about 3 days here), 1 m only where something
+  happens (airfields, towns, the chapters' places), region by region as the game grows. Not decided.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
