@@ -25,7 +25,8 @@ painted-map's studio/picker.py, diorama_steps), and its Python must have bpy (pa
 
 The preparation leaves out what its camera does not see (the trees and houses behind a crest or out of the picture),
 so the project of the land is not the game's scene but the same area under a camera high above it, looking steeply
-down, the whole ground in its picture; DIORAMA_SUN=HH:MM gives it the scene's own sun.
+down, the whole ground in its picture (tools/land_project.py makes it); DIORAMA_SUN=HH:MM gives it the scene's own
+sun.
 """
 import json
 import math

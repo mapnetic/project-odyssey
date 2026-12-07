@@ -213,7 +213,7 @@ your recommendation".
   - That whole scene does not fit in this machine's memory (killed at 13.3 GB). `tools/land_render.py` renders
     the land in squares, each by a Blender of its own from a copy of the scene holding only the trees in and near
     the square (the ground, the houses and the rest stay whole; a tree's look comes from its place, so it is the
-    same tree in every square). A trial at 33 m a pixel (six squares of 512 px, 10 minutes): 9.1 to 9.8 GB at the
+    same tree in every square). A trial at 33 m a pixel (six squares of 512 px, 10 minutes): 8.9 to 9.6 GB at the
     most, the squares joined with no seam.
   - `export_flight.py --land <project>` joins the squares (one fades into the next where they lie over each
     other), gives them the scene's own finish (the air and the grade `post.py` adds to a render, measured on the
@@ -221,6 +221,24 @@ your recommendation".
     4 of 255), cuts the land to the game's ground and into pieces of 4096 px at most; the cockpit view lays each
     piece on its part of the surface. Checked: the land lies on the relief where it should (its light against
     the relief's own shading: best at no shift).
+- **The land rendered in full, and in the game:**
+  - 4.2 m a pixel (a scene pixel's own ground near the middle of the picture), 3 x 3 squares of 2688 px, 16
+    samples: 543 to 726 s a square, 96 minutes in all on four cores, 9.5 GB at the most (240 000 to 537 000 trees
+    in a square; 2 x 2 squares of 3840 px would have held a million and come too near the 13.3 GB).
+  - Exported: 7159 x 6960 px in four pieces (16 MB of JPEG in the repository; about 200 MB as textures, read in
+    0.6 s at the start). The far flat land beyond the scene takes the land's mean colour.
+  - Looked at from the seat (pictures, a software renderer under a virtual screen): over the valley at 2300 m
+    facing the eastern side of the ridge, before the north-western wall, climbing from the strip, on final to
+    the strip, 60 m over the fields. From a few hundred metres up it reads as the map does: the woods' grain,
+    the limestone, the meadows, the villages' roofs, the parcels, the roads, the cast shadows. No seam between
+    squares or pieces. At 60 m the ground is soft (a pixel is 4 m, stretched), and the houses and trees are flat:
+    in the picture, not in the world. On the strip the seat sees the strip's own flat green and the mountains.
+  - Trials: `flight.gd` all 29 as they should be, `window.gd` all 14, `look.gd` its nine moments.
+  - `tools/land_project.py` makes the second project (the data copied, the camera written): tried, it writes the
+    very camera used.
+- **Open:** not run on Adrian's laptop (a real graphics card, Windows: four textures of 3612 x 3512, about 200 MB
+  of its memory); low flight wants trees and houses standing (the separate step, not asked); the land's file size
+  if more scenes come (16 MB each at this sharpness).
 
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
@@ -535,4 +553,7 @@ communication windows (the station sees an area only while it passes over); the 
   minutes here; exported into the game; the trials pass. Pushed while the land from above renders.
 - **The land from above:** the tool (`tools/land_render.py`), the second project under a camera high above, the
   exporter's `--land`, the cockpit view's land in pieces; a trial at 33 m a pixel went through the whole chain.
+- **The land rendered in full** (4.2 m a pixel, nine squares, 96 minutes) and laid on the relief in the cockpit
+  view: from altitude the seat sees the final render. `tools/land_project.py` added (the second project made by
+  one command). Trials pass; pictures sent to Adrian.
 

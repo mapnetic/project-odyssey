@@ -20,7 +20,8 @@ By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 ## The game in Godot (`godot/`)
 
 For now it is the flight test (below): the same flight model and the same air as in the browser, number for
-number. Since 7 Dec **its scene is painted-map's final render** ("The scene", below).
+number. Since 7 Dec **its scene is painted-map's final render** ("The scene", below), and the land in the cockpit view
+is the same render seen from straight above ("The land from above").
 
 - `project.godot`, `main.tscn`: one scene with one script; everything else is made in code. GL Compatibility
   renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
@@ -32,9 +33,11 @@ number. Since 7 Dec **its scene is painted-map's final render** ("The scene", be
   the view (zoom, pan, follow), the keys, the instruments' panel.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a small window in the picture's corner with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
-  (every 60 m), and laid on it the land as the engine paints it seen from straight above (`land_<row>_<col>.jpg`,
-  10 m per pixel: what covers the ground in the engine's colours, lit by the sun in the picture, the cast shadows in
-  it; a large land comes in pieces, a texture each).
+  (every 60 m), and laid on it the land seen from straight above (`land_<row>_<col>.jpg`): **the scene's final
+  render made once more looking straight down**, 4.2 m per pixel (the same trees, houses, roads and fields, the
+  same sun and shadows, the picture's own colours; 30 x 29 km in four pieces, a texture each). From altitude the
+  seat's view reads as the map does. Close to the ground it is soft (a pixel is 4 m) and nothing stands on it: the
+  trees and the houses are in the picture, not in the world (standing ones: not made).
   A sky paling to the horizon, the far land paling into it. In it: the airstrip, the thermals within 6 km as
   columns of yellow hoops (with T), and over it the heading, the speed, the height and the climb. The big picture
   stays the map; this is the eye. The window is handled as a desktop's windows are: drag it by its title (or
@@ -117,11 +120,38 @@ python tools/export_flight.py ../painted-map <project> <name> 3840 --strip 7000,
 
 `--relief`: the relief alone, drawn by the engine in seconds; without it, the project's diorama (its picture, its
 mist pass's distances, its mesh, its sun). `--strip x,y,heading,length`: the grass strip (metres from the area's
-centre, degrees, metres). `--wind from,speed`: the wind (degrees it blows from, m/s). The land seen from above
-(`land_<row>_<col>.jpg`, for the cockpit view) is painted from the relief and the project's `vegetation.npz`; with
-`--land <project>` it is that project's diorama rendered straight down (`tools/land_render.py`: in squares, joined
-here), cut into pieces of 4096 px at most. It writes the scene twice:
+centre, degrees, metres). `--wind from,speed`: the wind (degrees it blows from, m/s). `--land <project>`: the land
+seen from above (below); without it the land is painted from the relief and the project's `vegetation.npz`, 10 m
+per pixel. It writes the scene twice:
 `godot/data/<name>/` for the game and `flight/data/<name>/` (`scene.jpg`, `scene.js`) for the browser version.
+
+### The land from above (7 Dec 2026: the same render, looking straight down)
+
+What the cockpit view lays on the ground. painted-map's diorama renders a prepared scene straight down when
+`DIORAMA_ORTHO` is set; nothing in the engine was changed. Three things make it work for a whole scene:
+
+- **A second project** (`tools/land_project.py`): the diorama leaves out what its camera does not see (the trees
+  and houses behind a crest), and from the seat everything is seen. So the land is rendered from the same area's
+  data under a camera 60 km south and 154 km up, looking 64 to 74 degrees down, the whole ground in its picture.
+- **In squares** (`tools/land_render.py`): the whole scene from above (2.9 million trees, 58 319 houses) does not
+  fit in 13 GB of memory. Each square is rendered by a Blender of its own, from a copy of the scene with only the
+  trees in and near it. Here: 3 x 3 squares of 2688 px, 16 samples, about 10 minutes each (96 minutes in all on
+  four cores), 9.5 GB at the most.
+- **Joined and finished** (`tools/export_flight.py --land`): the squares fade into each other where they overlap,
+  take the scene's own finish (the air and the grade the diorama adds to a render, measured on the scene's raw
+  render against its finished picture: within 4 of 255), and are cut to the game's ground, in pieces of 4096 px
+  at most (7159 x 6960 px here, four pieces, 16 MB).
+
+```
+python tools/land_project.py ../painted-map <project>            # makes <project>_top
+# in painted-map, the studio's settings as above and the scene's own hour:
+export DIORAMA_SUN=09:30
+python engine/panorama.py render <project>_top --style painted --width 3840 --depth-only --season summer
+python map3d/diorama/prep.py <project>_top 7680
+python ../project-odyssey/tools/land_render.py . <project>_top 4.2 2688 16
+# and the scene with it:
+python tools/export_flight.py ../painted-map <project> <name> 3840 --strip 7000,2300,60,800 --land <project>_top
+```
 
 # The first prototype (1 Dec 2026, set aside)
 
