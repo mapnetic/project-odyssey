@@ -292,6 +292,20 @@ edge, the meadows, the wooded slope towards Piatra Mica; middle 3600, 1800, the 
   ground) crossed by the camera's rays from above. For the map: DIORAMA_CLOUDS=0.
 - The large meadows are plain at 1 m a pixel (painted-map's side).
 
+**35 degrees chosen** (Adrian: "35... let's see"). A window of 2 x 2 km round La Om (2223 m, the ridge's highest,
+-3000, -1450), 35 degrees down from the south, no clouds: 9 minutes.
+
+- It reads strongly in relief: the crest across the picture from south-west to north-east, the south-eastern
+  slope in the sun (alpine meadows, dwarf pine, limestone), the north-western side in shade (the 09:30 sun from
+  the east), its woods and valleys seen.
+- Claude had said the north-western wall would hide behind the crest seen from the south. It does not: the ridge
+  runs south-west to north-east, so the view meets it slantwise. Worked out on the relief (the ground of 3 x 3 km
+  round La Om, a ray from each 20 m towards the camera): hidden from the south 0% at 60 degrees, 1% at 45, 8% at
+  35; from the south-east 1, 15, 36%; from the north-west 0, 1, 19%; from the west 0, 2, 16%. From the south the
+  wall is seen sideways (a band of grey along the crest), not face on.
+- Close up the alpine meadows are smooth and the limestone patches soft (painted-map's look, made for posters seen
+  from far).
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -665,3 +679,5 @@ communication windows (the station sees an area only while it passes over); the 
   machine has no graphics card: how it feels on his is his to say).
 - **The angles' trial** (60, 45, 35 degrees, one window at Zarnesti's south-western edge): pictures sent to Adrian;
   the clouds to be left out of the map.
+- **The ridge at 35 degrees** (La Om): it reads in relief; from the south only 8% of the ground round the summit is
+  hidden (Claude's guess that the wall would hide was wrong). Picture sent.
