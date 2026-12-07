@@ -7,7 +7,8 @@ width on the ground), made for the first prototype's tiles and brought onto the 
 branch claude/magical-davinci-5b946l. The source project's data are copied (its local metres kept: <x,y> is the
 window's middle in them), the telephoto camera the engine culls by is written as tile.py writes it, then prep,
 Blender and the finish run as diorama.py runs them, at each width given (the studio's settings: Realistic, parcels
-from the satellite; RTS_SUN=HH:MM, 09:30 unless given). Writes projects/<new project>/rts_<W>px.png and .json.
+from the satellite; RTS_SUN=HH:MM, 09:30 unless given; no clouds: seen from above, those in the sky lie over the
+land as white patches, RTS_CLOUDS=sky to have them). Writes projects/<new project>/rts_<W>px.png and .json.
 painted-map must be on that branch (or one with DIORAMA_TILE) and its Python must have bpy.
 """
 import json, math, os, shutil, subprocess, sys, time
@@ -22,7 +23,7 @@ MARGIN_M, CAM_M = 400.0, 10000.0
 sys.path.insert(0, str(pm / 'engine'))
 import panorama as pa
 ENV = dict(os.environ, DIORAMA_NO_OPEN='1', PYTHONUNBUFFERED='1', DIORAMA_ROCK='1', DIORAMA_CREST='soft',
-           DIORAMA_BIG='auto', DIORAMA_CLOUDS='sky', DIORAMA_ROADS='1', DIORAMA_WATER='1', DIORAMA_MEADOW='natural',
+           DIORAMA_BIG='auto', DIORAMA_CLOUDS=os.environ.get('RTS_CLOUDS', '0'), DIORAMA_ROADS='1', DIORAMA_WATER='1', DIORAMA_MEADOW='natural',
            DIORAMA_FIELDS='parcels', DIORAMA_REALISM='1', DIORAMA_SUN=os.environ.get('RTS_SUN', '09:30'))
 
 
