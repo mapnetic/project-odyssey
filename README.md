@@ -75,7 +75,9 @@ the game is played as Operator 14, flying probe 45 from orbit.
   archive not yet), probe 45's state, the station's log. Enter opens the probe's feed, M the map; in the flight Esc
   comes back to the console. SHUT DOWN. While it is shown the flight waits.
 - `scripts/rts_map.gd`: **the map as a whole, the flight's view**, the land seen obliquely by a parallel camera,
-  every pixel as wide on the ground (`map_<row>_<col>.jpg`, 1 m a pixel, 7 x 7 km round the strip). Round it, out to
+  every pixel as wide on the ground (1 m a pixel). It is made of blocks of 7 x 7 km, each rendered on its own
+  (`maps/<col>_<row>/`: `0_0` round the strip, `-1_0` west of it along the main ridge), laid side by side on one
+  picture plane, 128 px over each other, where one fades into the other. Round them, out to
   the scene's edges (30 x 29 km), the land from above (the cockpit view's textures, 4.2 m a pixel) laid on the
   ground's heights in the same projection, its colours matched to the map's and the map's outer edges faded into
   it: coarser, but the glider can fly anywhere. **It follows the glider** (F; dragging it, or the pointer at the
@@ -93,12 +95,14 @@ the game is played as Operator 14, flying probe 45 from orbit.
   the view's edge when it is out of it, a mark on the heading's tape), and on the panel how far, which way and the
   glide it needs (green to 1:25, amber to 1:38, the glider's best, red beyond). **G** keeps the cockpit view's eye
   on it as the glider flies and turns; dragging the view frees it.
-- `shaders/map_piece.gdshader`: the map's pieces fade into the land round them at the map's outer edges.
+- `shaders/map_piece.gdshader`: the map's pieces fade into the land round them at the blocks' outer edges, and into
+  the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
   the LiDAR view's ground, trees and buildings.
 - `data/<name>/`: `scene.json`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by `tools/export_flight.py`,
   with `scene.jpg` and `depth.u16`, the first picture and its distances, which the game no longer reads),
-  `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (by `tools/map_render.py`),
+  `maps/<col>_<row>/` with `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (a block of the map, by
+  `tools/map_render.py`),
   `lidar.json`, `lidar_trees.bin.gz`, `lidar_houses.bin.gz`, `lidar_canopy.bin.gz` (by `tools/export_lidar.py`; read
   as plain files, `.gdignore` keeps Godot from importing them).
 - A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
@@ -236,14 +240,24 @@ of 09:30). `tools/map_render.py` does the whole of it:
   the land, so a point's place on the map is known: `px = (x - u0) / mpp`, `(v0 + size sin(pitch) - (y sin(pitch) +
   z cos(pitch))) / mpp`).
 
-Here: 7 x 7 km of ground between Zarnesti and the ridge's north-eastern end, the airstrip in it, 7000 x 4015 px at
-1 m a pixel; 790 488 trees, 6 735 houses; the preparation 5.5 minutes, four squares of 3584 px, 12 to 13 minutes
-each, 57 minutes in all on four cores; 7 MB in two pieces.
+Here, two blocks of 7 x 7 km, 7000 x 4015 px each at 1 m a pixel:
+- `0_0`: between Zarnesti and the ridge's north-eastern end, the airstrip in it; 790 488 trees, 6 735 houses; 57
+  minutes on four cores (the preparation 5.5, four squares of 3584 px at 12 to 13); 7 MB in two pieces.
+- `-1_0`, west of it, 128 px over it: the main ridge from its north-eastern end to past La Om (2238 m), the
+  strongest thermal on its crest; 1.16 million trees; 45 minutes (the preparation 5, four squares at 9 to 11); 8 MB.
+  Rendered as a preparation of its own with the first block's satellite gain (`--gain 8.23`; its own would have
+  been 7.02): over their overlap the colours' means are the same (71.5, 80.0, 41.6 against 71.1, 80.0, 41.8) and the
+  trees are the same, tree for tree; the rock is not (the engine places its small forms from each preparation's own
+  middle and measures its hue on each preparation's ground: the first block's paler and yellower), which the fade
+  over 128 px hides at every zoom.
 
 ```
 # in painted-map, on its branch claude/magical-davinci-5b946l:
 python ../project-odyssey/tools/map_render.py . glider_craiului rts_map 3900,2000 7000 35 --square 3584 \
-    --out ../project-odyssey/godot/data/craiului
+    --out ../project-odyssey/godot/data/craiului/maps/0_0
+# the block west of it: its window 6872 px west of the first's (7000 less the 128 over it), the first's gain
+python ../project-odyssey/tools/map_render.py --square 3584 --window=-6472,-243.6670579238912 --gain 8.23 \
+    --out ../project-odyssey/godot/data/craiului/maps/-1_0 -- . glider_craiului rts_map_m1_0 -2972,1400 7000 35
 ```
 
 (`<x,y>`: the map's middle in the source project's local metres; then its side in metres and the angle; `--mpp 1`

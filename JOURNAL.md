@@ -410,6 +410,25 @@ Claude's proposal (not started: a render of about an hour): one more 7 x 7 km bl
 along the ridge (the main crest and the north-western wall, where the glider soars on the wind), made as a separate
 preparation with the same gain, to see whether the join holds; then the game loading the pieces as it flies.
 
+**The second block, west along the ridge** (Adrian: "yes, start the south-west block"). On the map's grid it is
+the block west of the first (`maps/-1_0`; its window 6872 px west, 128 over the first, on the same picture plane):
+the main ridge from its north-eastern end to past La Om (2238 m), the strongest thermal on the crest (4.2 m/s);
+the ridge's south-western tail would be the block under it. 45 minutes (the preparation 5, four squares at 9 to
+11), 1.16 million trees, 8 MB. Rendered with the first block's satellite gain (8.23; its own 7.02).
+- The game reads the map as blocks now (`maps/<col>_<row>/`, the first one's window the frame), lays each where its
+  window is and fades it into the block drawn before it over their overlap; the small map shows all of them; M
+  shows them all. `map_render.py` takes `--window` and `--gain`.
+- **The join:** over the 128 px they share, the colours' means are the same (71.5, 80.0, 41.6 against 71.1, 80.0,
+  41.8) and the trees are the same, tree for tree. The rock is not: painted-map places the rock's small forms (the
+  needles, the blocks, the gullies) from each preparation's own middle, and measures the rock's hue on each
+  preparation's ground (the first block's paler and yellower). A pixel differs by 10 of 255 on average (2 to 3
+  between the squares of one preparation). In the game, faded over the 128 px, no line shows at 0.5, 1 or 2 screen
+  pixels a metre; at 2 the rock there is a little soft.
+- Open: for many blocks, painted-map could place the rock's forms in the project's own metres and take one rock hue
+  for all (as it takes one gain), so the blocks match as the squares do. The game holds both blocks on the graphics
+  card (about 300 MB): for more, it would load the blocks round the glider as it flies.
+- Map trial: 32 checks (the block beside the first, a flight on it, beyond both); all the trials pass.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -1105,3 +1124,8 @@ communication windows (the station sees an area only while it passes over); the 
 - **The map as the flight's view** (Adrian: drop the original picture, the new map by default, with the glider and
   everything): the picture gone; the glider, its shadow, the strip, the thermals, the target on the map; the land
   from above laid round it out to the scene's edges, matched to its colours. All the trials pass; pictures sent.
+- The whole country at the map's detail: Claude's estimate (about 200 days here at 1 m; days with machines in
+  parallel) and advice (not the same detail everywhere). Squares rendered one by one: yes in how it is made, one
+  continuous land on screen. **The second block** (west, the main ridge) rendered with the first's gain and laid
+  beside it in the game; the join does not show (the colours and trees one; the rock drawn differently, hidden by
+  the fade). All the trials pass; pictures sent.
