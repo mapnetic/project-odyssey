@@ -606,8 +606,23 @@ round from the cockpit, do both and tell me when they are ready").
 - Seen in the trial pictures and changed: the first ground was too dark and empty near the probe (the low ground's
   blue on black; points 1 px and far apart): the colours brighter, the points nearer and larger near, the rings
   added; the buildings out to 6 km made a solid band at the horizon: 2.6 km, dimmer.
-- Open: whether it should be the main view (Adrian's idea) or a mode; the layers to come (thermal, sound, radio,
-  the camera); a target lock; how it runs on his laptop.
+- Open: the layers to come (thermal, sound, radio, the camera); a target lock; how it runs on his laptop.
+
+**Decided: the LiDAR is a layer, not the main view** (Adrian, after the pictures: "yes, I like how it looks, it can
+be refined but the concept is super, and I like the colours... but this will be only a layer... it hurts your eyes
+if you stay an hour on this screen"). The main view stays the camera's: the painted land. Claude's proposal for how
+the layer is used (not built):
+- **A ping over the camera's picture:** a key sends one sweep; the shapes it meets (the trees, the buildings, the
+  wires, the ground's lines) light up as points and edges over the normal picture and fade in a few seconds. Easy
+  on the eyes, and a choice to make (a ping can cost power, as the scan costs height).
+- **The fallback when the picture fails:** at night, in cloud or fog, deep in a valley where the signal is weak (the
+  camera's picture needs much of the link; the LiDAR's points little): the view falls back to the LiDAR by itself.
+  This ties in with the signal lost in the valleys as tension.
+- **The full LiDAR view on demand** (L, as now): for a landing in a strange place, for reading the shape of the
+  ground.
+- **Mixed:** the camera's picture dimmed under the LiDAR's points (a blend between the two), for those who like it.
+- Refinements noted from the pictures: the far buildings still a dense band; the ground's triangles faintly seen in
+  its fill; a far building could be drawn with fewer lines.
 
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
@@ -975,3 +990,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The LiDAR view (L) and the look round** (drag the view; double click: ahead) built as a trial (section "The
   seat's view as the game's view"): `tools/export_lidar.py`, `lidar.gd`, its shaders; the trials pass; pictures
   sent to Adrian. A trial script with an error in it now ends the game instead of leaving it hanging.
+- Adrian likes the LiDAR view's look and colours, but it is to be a layer, not the main view (an hour of it tires
+  the eyes); Claude's proposal recorded (a ping over the camera's picture, the fallback when the picture fails, the
+  full view on demand, a blend).
