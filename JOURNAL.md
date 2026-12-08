@@ -429,6 +429,18 @@ the ridge's south-western tail would be the block under it. 45 minutes (the prep
   card (about 300 MB): for more, it would load the blocks round the glider as it flies.
 - Map trial: 32 checks (the block beside the first, a flight on it, beyond both); all the trials pass.
 
+**Higher up, a wider view?** (Adrian: "but if we are much higher, can we see a panorama like that over a larger
+area, without stutter?"). Claude: yes, and it is what makes the whole country possible. The screen has the same
+pixels whatever it shows, so the higher the eye, the coarser the land it needs: 1 m a pixel near the ground, 2, 4,
+8 ... m further up (a pyramid of levels, as map and flight programs do; every level a quarter of the one under it,
+all the coarser ones together a third more than the finest). The whole country at 64 m a pixel is about 58 million
+pixels, as much as two of the 7 x 7 km blocks. Drawn this way a frame costs the same for 7 km or 300 km of land;
+what can stutter is reading the pictures while flying, so they are read in the background, coarse first, then
+sharpened. The game already does it inside the scene (the graphics card's mipmaps: zoomed out to the whole 30 x
+29 km, it draws small copies). Claude's proposal (not started): (1) the map zooming out by itself as the glider
+climbs; (2) a test of a coarse level over a much larger region round Piatra Craiului (Bucegi, Fagaras, Brasov),
+for the map from high up and for the cockpit view's horizon (beyond 30 km it now fades to nothing).
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -1129,3 +1141,4 @@ communication windows (the station sees an area only while it passes over); the 
   continuous land on screen. **The second block** (west, the main ridge) rendered with the first's gain and laid
   beside it in the game; the join does not show (the colours and trees one; the rock drawn differently, hidden by
   the fade). All the trials pass; pictures sent.
+- Higher up, a wider view without stutter (Adrian): yes, by levels of detail; Claude's view and proposal recorded.
