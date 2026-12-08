@@ -3,7 +3,7 @@ render_mode unshaded, cull_disabled;
 // The land in the cockpit view: the picture from straight above (land) and, over it, the map's detailed blocks (the
 // oblique render, 35 degrees down from the south: the painting itself), laid on the ground from the direction they
 // were taken, where that camera saw the ground and saw it well: the ground's place on the picture is the map's own
-// formula; how well it was seen (seen) is how far the picture's rows climb over the ground behind it, per 60 m. The
+// formula; how well it was seen (seen) is how far the picture's rows climb over the ground behind it, per 40 m. The
 // painting the more, the nearer the eye looks the way that camera did (seen against it, its houses lean, its slopes
 // face away); the picture from above brought to the painting's colours, place by place (fix), so the two meet
 // without a change of colour. Where a cloud's shadow lies (seen's second channel), the sun's light taken away.
@@ -45,12 +45,15 @@ float fade(float d, float w) {
 // a piece over the pieces before it (acc: their colour, premultiplied, and how much of the ground they cover): at
 // (its place on the frame: x, y; its size: w, h), its fade at the sides. The pieces are joined first, how well the
 // ground was seen weighs them once, after (weighed piece by piece, an overlap would read twice as strong: a band).
-// (Sampled everywhere, then masked: a sample inside a branch would pick its detail level wrongly along the edge.)
-vec4 over(vec4 acc, sampler2D tex, vec4 at, vec4 f, vec2 p) {
+// Read only where it lies, its detail level from the frame's pixels' change across the screen's (dx, dy: taken
+// outside any branch; inside one they are not defined along the piece's edge, a thin line there).
+vec4 over(vec4 acc, sampler2D tex, vec4 at, vec4 f, vec2 p, vec2 dx, vec2 dy) {
 	vec2 q = p - at.xy;
-	vec3 t = texture(tex, q / at.zw).rgb;
-	float inside = step(0.0, q.x) * step(0.0, q.y) * step(q.x, at.z) * step(q.y, at.w);
-	float w = inside * fade(q.x, f.x) * fade(q.y, f.y) * fade(at.z - q.x, f.z) * fade(at.w - q.y, f.w);
+	if (q.x < 0.0 || q.y < 0.0 || q.x > at.z || q.y > at.w) {
+		return acc;
+	}
+	vec3 t = textureGrad(tex, q / at.zw, dx / at.zw, dy / at.zw).rgb;
+	float w = fade(q.x, f.x) * fade(q.y, f.y) * fade(at.z - q.x, f.z) * fade(at.w - q.y, f.w);
 	return mix(acc, vec4(t, 1.0), w);
 }
 
@@ -58,21 +61,32 @@ void fragment() {
 	float x = world.x;
 	float y = -world.z;
 	float z = world.y;
+	vec2 uv_dx = dFdx(UV);              // (the screen's derivatives, for the reads in the branches below)
+	vec2 uv_dy = dFdy(UV);
+	vec2 p = vec2((x - frame.x) / frame.z, (frame.y - (y * pitch_sc.x + z * pitch_sc.y)) / frame.z);
+	vec2 p_dx = dFdx(p);
+	vec2 p_dy = dFdy(p);
 	vec2 ft = vec2((x - fix_at.x) / fix_at.z + 0.5, (fix_at.y - y) / fix_at.z + 0.5) / fix_n;
-	vec3 col = texture(land, UV).rgb * texture(fix, ft).rgb;
 	vec2 st = vec2((x - seen_at.x) / seen_at.z + 0.5, (seen_at.y - y) / seen_at.z + 0.5) / seen_n;
 	vec2 sh = texture(seen, st).rg;
+	float how = 0.0;
+	vec4 acc = vec4(0.0);
 	if (pieces > 0) {
-		float how = smoothstep(seen_ramp.x, seen_ramp.y, sh.r)
+		how = smoothstep(seen_ramp.x, seen_ramp.y, sh.r)
 				* smoothstep(facing_ramp.x, facing_ramp.y, dot(normalize(world - CAMERA_POSITION_WORLD), paint_dir));
-		vec2 p = vec2((x - frame.x) / frame.z, (frame.y - (y * pitch_sc.x + z * pitch_sc.y)) / frame.z);
-		vec4 acc = over(vec4(0.0), map0, at0, fade0, p);
-		if (pieces > 1) { acc = over(acc, map1, at1, fade1, p); }
-		if (pieces > 2) { acc = over(acc, map2, at2, fade2, p); }
-		if (pieces > 3) { acc = over(acc, map3, at3, fade3, p); }
-		if (pieces > 4) { acc = over(acc, map4, at4, fade4, p); }
-		if (pieces > 5) { acc = over(acc, map5, at5, fade5, p); }
-		col = col * (1.0 - acc.a * how) + acc.rgb * how;
+		if (how > 0.0) {                // (none read where the painting is not laid)
+			acc = over(acc, map0, at0, fade0, p, p_dx, p_dy);
+			if (pieces > 1) { acc = over(acc, map1, at1, fade1, p, p_dx, p_dy); }
+			if (pieces > 2) { acc = over(acc, map2, at2, fade2, p, p_dx, p_dy); }
+			if (pieces > 3) { acc = over(acc, map3, at3, fade3, p, p_dx, p_dy); }
+			if (pieces > 4) { acc = over(acc, map4, at4, fade4, p, p_dx, p_dy); }
+			if (pieces > 5) { acc = over(acc, map5, at5, fade5, p, p_dx, p_dy); }
+		}
+	}
+	float painted = acc.a * how;
+	vec3 col = acc.rgb * how;
+	if (painted < 0.999) {              // (the picture from above, where the painting leaves some of it)
+		col += textureGrad(land, UV, uv_dx, uv_dy).rgb * texture(fix, ft).rgb * (1.0 - painted);
 	}
 	ALBEDO = col * mix(1.0, cloud_shade, sh.g);
 }

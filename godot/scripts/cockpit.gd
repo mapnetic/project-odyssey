@@ -44,7 +44,7 @@ const LEFT := 2
 const RIGHT := 4
 const TOP := 8
 const BOTTOM := 16
-const STEP := 2                     # the surface's corners: every STEP-th of the ground's heights (2 x 30 m: 60 m)
+const STEP := 2                     # the surface's corners: every STEP-th of the ground's heights (2 x 20 m: 40 m)
 const FOV := 60.0                   # degrees, top to bottom
 const NEAR := 5.0                   # m: nothing nearer is drawn (less when the eye is close over the ground)
 const FAR := 90000.0
@@ -56,7 +56,7 @@ const HOOP := 300.0                 # m: a thermal's hoops this far apart
 const SKY_TOP := Color(0.27, 0.47, 0.80)
 const HORIZON := Color(0.76, 0.83, 0.90)
 const FAR_LAND := Color(0.44, 0.52, 0.36)
-const SEEN_WELL := Vector2(12.0, 26.0)  # m: the map's picture rows climbing over the ground behind, per 60 m:
+const SEEN_WELL := Vector2(12.0, 26.0)  # m: the map's picture rows climbing over the ground behind, per 40 m:
                                         # from not seen well (the painting not laid; a graze smears it) to well
 const FACING := Vector2(0.0, 0.75)  # the eye's ray against the map's camera's (the cosine): the painting from not at
                                     # all (at right angles, 90 degrees) to wholly (within 41 degrees)
@@ -79,7 +79,8 @@ const QUALITY := [                  # the view's steps, finest first: its edges 
 	[Viewport.MSAA_DISABLED, 0.65],
 	[Viewport.MSAA_DISABLED, 0.5],
 ]
-const SLOW := 1.0 / 45.0            # s a frame: slower than this over a second, a step plainer
+const SLOW := 1.0 / 36.0            # s a frame: slower than this over a second, a step plainer (36 frames a second
+                                    # are fluid for a camera's view; its sharpness counts more)
 const FAST := 1.0 / 56.0            # s a frame: faster than this for RISE seconds, a step finer again
 const RISE := 5.0
 const LOOK_UP := 60.0               # degrees: the eye looks up at most this far, and down to straight under it
@@ -373,7 +374,7 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 			_ground[k].material_override = m
 
 
-## What brings the picture from above to the painting's colours, at every other corner of the surface (120 m; RGB,
+## What brings the picture from above to the painting's colours, at every other corner of the surface (80 m; RGB,
 ## linear light, to multiply by): where the painting saw the ground well, its colour over the picture's own there
 ## (both their smaller copies: some 35 m round); where it did not (behind the crests, the steep north faces),
 ## filled in from round about; beyond the painting, tint. The finest piece of the map over a place is the one read.
@@ -1718,6 +1719,9 @@ func _draw_hud() -> void:
 	_write(Vector2(12, h / 2.0 + 19), "km/h", 10, HORIZONTAL_ALIGNMENT_LEFT)
 	_write(Vector2(w - 12, h / 2.0 + 5), "%d" % roundi(g.z), 16, HORIZONTAL_ALIGNMENT_RIGHT)
 	_write(Vector2(w - 12, h / 2.0 + 19), "m", 10, HORIZONTAL_ALIGNMENT_RIGHT)
+	var share: float = QUALITY[quality][1]
+	if share < 1.0:                     # (drawn at fewer pixels than the window's: the graphics card too slow)
+		_write(Vector2(w - 12, h / 2.0 + 55), "drawn at %d%%" % roundi(share * 100.0), 10, HORIZONTAL_ALIGNMENT_RIGHT, DIM)
 	if g.state == Glider.AIR:
 		var up := g.vz >= 0.0
 		_write(Vector2(w - 12, h / 2.0 + 37), "%s%.1f" % ["+" if up else "−", absf(g.vz)], 12, HORIZONTAL_ALIGNMENT_RIGHT,

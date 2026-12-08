@@ -49,8 +49,8 @@ the game is played as Operator 14, flying probe 45 from orbit.
   left out for now; the scene still has it, `true` brings it back.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a small window in the map's corner with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
-  (every 60 m), and laid on it the land seen from straight above (`land_<row>_<col>.jpg`): **the scene's final
-  render made once more looking straight down**, 4.2 m per pixel (the same trees, houses, roads and fields, the
+  (every 40 m, every 2nd of the ground's heights), and laid on it the land seen from straight above
+  (`land_<row>_<col>.jpg`): **the scene's final render made once more looking straight down**, 4.2 m per pixel (the same trees, houses, roads and fields, the
   same sun and shadows, the picture's own colours; 30 x 29 km in four pieces, a texture each). From altitude the
   seat's view reads as the map does. Close to the ground it is soft (a pixel is 4 m) and nothing stands on it: the
   trees and the houses are in the picture, not in the world (standing ones: not made).
@@ -58,10 +58,10 @@ the game is played as Operator 14, flying probe 45 from orbit.
   from the south), laid on the ground from the direction it was taken: each point of the ground finds its pixel by
   the map's own formula (`map.json`), so the trees keep their sides and the paths their line, four times sharper
   than from above. Only where that camera saw the ground, and saw it well: how far each row of the picture climbs
-  over the ground in front of it (to the south), per 60 m, worked out once; behind the crests and on the steep north
+  over the ground in front of it (to the south), per 40 m, worked out once; behind the crests and on the steep north
   faces the picture from above, as before (`shaders/land_ground.gdshader`). The painting the more, the nearer the
   eye looks the way that camera did (seen against it, the houses lean and the slopes face away): looking south, the
-  picture from above. That picture is brought to the painting's colours place by place (every 120 m, worked out
+  picture from above. That picture is brought to the painting's colours place by place (every 80 m, worked out
   once: the painting's colour over its own where the painting saw the ground well, the coarser 4 m map's beyond the
   1 m blocks, filled in from round about behind the crests; beyond the map, its tint for the land beyond), so the
   two never meet with a change of colour and turning round changes only the detail. The land beyond the scene
@@ -107,9 +107,12 @@ the game is played as Operator 14, flying probe 45 from orbit.
   double click its title (or its square button) to fill the map's part of the window and back, its cross closes it (C opens it
   again). Where it was left is remembered for the next start.
   On a weak graphics card (a laptop's own, Intel UHD) it keeps the game fluid by itself: when its frames come
-  slower than 45 a second it is drawn a step plainer (its edges smoothed less, then at 0.8, 0.65 or 0.5 of its
-  pixels, stretched over the window), and finer again after 5 s of fast frames, unless that step was too slow at
-  a window that large.
+  slower than 36 a second (it was 45: a camera's view is fluid at 36, and its sharpness counts more) it is drawn
+  a step plainer (its edges smoothed less, then at 0.8, 0.65 or 0.5 of its pixels, stretched over the window: then
+  it says so, "drawn at 65%", under the height), and finer again after 5 s of fast frames, unless that step was
+  too slow at a window that large. The land's shader reads only the map's pieces under each pixel, and none where
+  the painting is not laid; its textures are filtered anisotropically at 16x (the ground seen at a slant stays
+  sharp).
 - `scripts/console.gd`: **the station's console**, what the game starts with and the hub it comes back to. The
   station starts up (its lines one by one; a key or a click skips them), greets the operator by the player's own
   clock ("Good evening, Operator 14.") and signs the operator in by itself (no code to type; a key skips it). Then

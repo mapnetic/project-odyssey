@@ -818,7 +818,7 @@ from straight above laid on the heights: the weakest look the game has. The main
 - **The 3D view from 3000 m as it is** (pictures looking north 35 degrees down, and near the level): good already
   from that height (the render from above reads well at a distance). What is weak: the world ends some 15 km away in
   a flat grey band under a plain sky (the scene's land is 30 km across); the near forest soft (the picture from
-  above is 4.2 m a pixel), the trees painted flat on the ground; the ridges soft (the surface every 60 m). Claude's
+  above is 4.2 m a pixel), the trees painted flat on the ground; the ridges soft (the surface every 40 m). Claude's
   proposals, the most effect first:
   1. The world's edge melted into the sky (only beyond the land the scene has: the play area stays clear, as far
      mountains look in any photograph), and a sky with a sun; later the real far mountains on the horizon
@@ -840,7 +840,7 @@ from straight above laid on the heights: the weakest look the game has. The main
   mother's height the view reads as the map does, with relief under it (the trees with their sides, the paths, the
   village's roofs). Where that camera did not see the ground (behind the crests) or saw it at a graze (steep north
   faces, where one pixel smears down the slope), the picture from above, faded between the two by how far each row
-  of the picture climbs over the ground in front of it (per 60 m, worked out once when the map is ready). The
+  of the picture climbs over the ground in front of it (per 40 m, worked out once when the map is ready). The
   picture from above takes the painting's tint, so the two meet without a change of colour. On the way: a light
   band where two pieces of the map overlap (the "seen well" weight was applied once for each piece, so twice
   there); now the pieces are joined first and weighed once.
@@ -852,7 +852,7 @@ from straight above laid on the heights: the weakest look the game has. The main
     35 degrees down), none at right angles to it. From the mother looking north the painting; looking east or west
     half of each (the houses lean half as much); looking south the picture from above. Each point of the ground by
     its own ray, so it changes smoothly across the view and as the mother turns.
-  - The picture from above brought to the painting's colours place by place, not by one tint: every 120 m, the
+  - The picture from above brought to the painting's colours place by place, not by one tint: every 80 m, the
     painting's colour over the picture's own (both their smaller copies, made already as their mipmaps: some 35 m
     round) where the painting saw the ground well; the 4 m map gives it beyond the 1 m blocks; behind the crests
     filled in from round about (averaged down to coarser grids and back up: pull-push); beyond the map, the map's
@@ -871,6 +871,40 @@ from straight above laid on the heights: the weakest look the game has. The main
   sun's rays through each puff, at every corner of the surface, and laid by the land's shader (the land keeps half
   its light there). Gone in the LiDAR view. Still: they do not move (the thermals stand still too); their edges
   are hard, not wispy; the map does not show them yet.
+
+## A sharper 3D view (8 Dec 2026)
+
+Adrian (a picture from 5926 m, looking north-east along Piatra Craiului to Zarnesti, the ridge's wall soft and
+streaked, the land beyond soft): "can we get a better resolution?"
+
+Claude's view. Four things make that picture soft; two can be helped now, two need more from painted-map:
+- **The view drawn at fewer pixels.** On a weak graphics card the view steps itself down to keep 45 frames a second
+  (no smoothing, then 0.8, 0.65, 0.5 of its pixels, stretched over the window), and a step found too slow at a
+  window that large is not tried again. The laptop likely draws it at 0.65 or 0.5; nothing said so.
+- **The land's shader read every piece of the map at every pixel** (six large textures, read with anisotropic
+  filtering even where the piece is not), and the picture from above even where the painting covers it.
+- **The pictures themselves:** from above 4.2 m a pixel; the painting 1 m, but only on what its camera (from the
+  south) saw: the ridge's north-west wall, steep and facing away, is seen well by neither (one picture's pixels
+  stretched down it: the streaks).
+- **The relief:** the surface every 40 m (every 2nd of the ground's 20 m heights): the crest rounded.
+
+Done now:
+- The land's shader reads only the pieces under each pixel (their detail level from derivatives taken before the
+  branch, so no line along their edges), none where the painting is not laid (looking south: none), and the
+  picture from above only where the painting leaves some of it. The same picture, pixel for pixel; far fewer
+  texture reads, so the laptop can keep more of its pixels.
+- Anisotropic filtering at 16x (it was Godot's default, 4x): the ground seen at a slant (from high up, the whole
+  view) sharper. (The software renderer the trials run on ignores it: to be seen on the laptop.)
+- The view steps down below 36 frames a second, not 45 (a camera's view is fluid at 36; its sharpness counts more).
+- When it is drawn at fewer pixels it says so, under the height: "drawn at 65%". Adrian can tell what his laptop
+  does.
+- Corrected on the way: the surface is every 40 m, not 60 (the scene's heights are 20 m apart now), and the colour
+  field every 80 m.
+
+For more: the relief at 20 m near the eye (step 4: the crests sharp; the whole at 20 m would be four times the
+triangles, too many for the laptop, so finer only near); and from painted-map, renders: the oblique painting
+also from the north (the north faces, the wall in Adrian's picture, and looking south), and the picture from above
+at 2 m a pixel (four times the memory: the laptop's graphics share its RAM). Long renders: waiting for Adrian.
 
 ## Operator 14: the game's design bible (8 Dec 2026)
 
@@ -1700,6 +1734,10 @@ communication windows (the station sees an area only while it passes over); the 
   the picture from above, in the painting's tint. The trials pass; pictures sent.
 - **2b: the painting by the way the eye looks, the colours matched place by place**: the painting wholly looking
   north, none looking south (the houses no longer lean); the picture from above brought to the painting's colours
-  every 120 m (the 4 m map beyond the 1 m blocks), so no patchwork where they meet. The trials pass; pictures sent.
+  every 80 m (the 4 m map beyond the 1 m blocks), so no patchwork where they meet. The trials pass; pictures sent.
 - **The clouds** (step 3): a cumulus over each thermal, flat based just over its top, lit white and blue-grey,
   grey underneath; their shadows on the land. Gone in the LiDAR view. The trials pass; pictures sent.
+- **A sharper 3D view** (Adrian, a picture from 5926 m: "can we get a better resolution?"): the land's shader reads
+  only what lies under each pixel (the same picture, far fewer reads); anisotropic filtering at 16x; the view steps
+  down below 36 frames a second, not 45, and says when it is drawn at fewer pixels. More needs the relief at 20 m
+  near the eye, and renders from painted-map (the painting from the north; the land from above at 2 m).
