@@ -498,6 +498,17 @@ it?"). Claude's view:
   rather than trees growing.
 - Claude's advice: the waters going down (then the land settled); a test needs no render: the water's layer over
   the map with keys to raise and lower the sea. Not decided.
+- Adrian: "even with water it would be hard to model the relief... or if the water is a sea, not flowing, it does
+  not deform it so fast?". Claude: right, the relief needs no modelling. A sea going down does not reshape the
+  mountains and valleys on any time a game covers: its waves work on the coast over centuries (beaches, mud, low
+  cliffs), and flowing water carves faster but only locally (banks, small channels; a valley takes thousands to
+  millions of years). So the relief stays the real one, and the water is only a level; the coast's details are
+  colour laid over the picture, not shape. What does change, really: the land comes out bare (silt and mud, the
+  trees dead: weeks to months under water kill them, salt water sooner), then grass in a year or two, shrubs in a
+  few, forest in decades. Both of Adrian's ideas in one: the waters go down, then the land greens. A first version
+  needs no new render: a tint over the same picture (grey-brown silt, the forests grey: dead), fading back to the
+  real colours as the years pass; later, a render without vegetation for the bare stage. The rivers flow in
+  today's beds once the sea is gone (they are in the relief and in the render already).
 
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
