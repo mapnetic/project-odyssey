@@ -254,4 +254,10 @@ func lidar_off() -> void:
 		return m is ShaderMaterial and int(m.get_shader_parameter("pieces")) > 0)
 	says("the map's painting laid on the land's picture", laid.size() == c._painted.size(),
 			"%d of %d pieces of ground" % [laid.size(), c._painted.size()])
+	if DirAccess.dir_exists_absolute(game.scene.dir.path_join("maps_north")):
+		var north: Array = c._painted.filter(func(m: Material) -> bool:
+			return m is ShaderMaterial and int(m.get_shader_parameter("pieces_n")) > 0)
+		says("and the painting from the north (maps_north)", north.size() == c._painted.size()
+				and int((c._near.material_override as ShaderMaterial).get_shader_parameter("pieces_n")) > 0,
+				"%d pieces of it" % int(c._painted[0].get_shader_parameter("pieces_n")))
 	c.set_full(false)

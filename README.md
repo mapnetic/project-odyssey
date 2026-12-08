@@ -69,7 +69,10 @@ the game is played as Operator 14, flying probe 45 from orbit.
   than from above. Only where that camera saw the ground, and saw it well: how far each row of the picture climbs
   over the ground in front of it (to the south), per 40 m, worked out once; behind the crests and on the steep north
   faces the picture from above, as before (`shaders/land_ground.gdshader`, `land_near.gdshader`, both reading
-  `land_paint.gdshaderinc`). The painting the more, the nearer the
+  `land_paint.gdshaderinc`). **Over the ridge also a painting from the north** (`maps_north/`: the map's camera
+  turned to look south, 1 m a pixel, 7.4 x 7.4 km round the whole ridge; for the 3D view alone, not the map): the
+  north faces, the north-western wall, seen well; laid the same way (its own frame, `u = -x`), the more the nearer
+  the eye looks south; looking down, the two shared out by how well each saw the ground. The painting the more, the nearer the
   eye looks the way that camera did (seen against it, the houses lean and the slopes face away): looking south, the
   picture from above. That picture is brought to the painting's colours place by place (every 80 m, worked out
   once: the painting's colour over its own where the painting saw the ground well, the coarser 4 m map's beyond the
@@ -317,7 +320,7 @@ of 09:30). `tools/map_render.py` does the whole of it:
   the land, so a point's place on the map is known: `px = (x - u0) / mpp`, `(v0 + size sin(pitch) - (y sin(pitch) +
   z cos(pitch))) / mpp`).
 
-Here, two blocks of 7 x 7 km, 7000 x 4015 px each at 1 m a pixel:
+Here, three blocks of 7 x 7 km, 7000 x 4015 px each at 1 m a pixel:
 - `0_0`: between Zarnesti and the ridge's north-eastern end, the airstrip in it; 790 488 trees, 6 735 houses; 57
   minutes on four cores (the preparation 5.5, four squares of 3584 px at 12 to 13); 7 MB in two pieces.
 - `-1_0`, west of it, 128 px over it: the main ridge from its north-eastern end to past La Om (2238 m), the
@@ -335,6 +338,24 @@ python ../project-odyssey/tools/map_render.py . glider_craiului rts_map 3900,200
 # the block west of it: its window 6872 px west of the first's (7000 less the 128 over it), the first's gain
 python ../project-odyssey/tools/map_render.py --square 3584 --window=-6472,-243.6670579238912 --gain 8.23 \
     --out ../project-odyssey/godot/data/craiului/maps/-1_0 -- . glider_craiului rts_map_m1_0 -2972,1400 7000 35
+```
+
+- `-1_-1`, south of `-1_0`, 128 px over it: the ridge's southern half, its south-eastern face (the first blocks
+  reached only to the ridge's middle); its window on the same picture plane, the same gain.
+
+**Seen from the north** (`maps_north/0_0`, for the cockpit view's 3D land only): `--heading 180` turns the map's
+camera to look south (painted-map's `DIORAMA_TILE` takes the heading as a 5th number; the picture plane `u = -x`,
+`v = -y sin(pitch) + z cos(pitch)`, the picture's right the west; `map.json` says `"heading": 180`). One block of
+7.4 x 7.4 km at 1 m a pixel round the whole ridge, the same sun and gain as the others: the north faces the map's
+camera never sees.
+
+```
+# the ridge's southern half, south of -1_0 (its v0 the block's less 4015 px, plus the 128 over it)
+python ../project-odyssey/tools/map_render.py --square 3584 --window=-6472,-4130.69873904 --gain 8.23 \
+    --out ../project-odyssey/godot/data/craiului/maps/-1_-1 -- . glider_craiului rts_map_m1_m1 -2972,-5500 7000 35
+# the ridge seen from the north
+python ../project-odyssey/tools/map_render.py --square 3780 --gain 8.23 --heading 180 \
+    --out ../project-odyssey/godot/data/craiului/maps_north/0_0 -- . glider_craiului rts_map_north -2150,-1850 7400 35
 ```
 
 **The coarser level under them** (`4m_0_0`): 24 x 24 km at 4 m a pixel, 6000 x 3441 px, holding both blocks with

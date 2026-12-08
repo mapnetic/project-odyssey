@@ -22,10 +22,13 @@ void fragment() {
 	vec2 p = frame_px(world);
 	vec2 p_dx = dFdx(p);
 	vec2 p_dy = dFdy(p);
+	vec2 q = frame_px_n(world);
+	vec2 q_dx = dFdx(q);
+	vec2 q_dy = dFdy(q);
 	if (world.x > near_cut.x && world.x < near_cut.z && -world.z > near_cut.y && -world.z < near_cut.w) {
 		discard;
 	}
-	vec4 paint = painting(world, CAMERA_POSITION_WORLD, p, p_dx, p_dy);
+	vec4 paint = painting(world, CAMERA_POSITION_WORLD, p, p_dx, p_dy, q, q_dx, q_dy);
 	vec3 col = paint.rgb;
 	if (paint.a < 0.999) {              // (the picture from above, where the painting leaves some of it)
 		col += textureGrad(land, UV, uv_dx, uv_dy).rgb * fixed(world) * (1.0 - paint.a);

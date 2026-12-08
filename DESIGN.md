@@ -30,7 +30,8 @@ The design plays to the engine's strengths without forcing the integrated graphi
     relay**. (Adrian, 8 Dec: "the mother drone, a larger plane... for now it does not land... it flies at a
     considerable height... with the 360-degree camera it can see by LiDAR and the 3D render from above".)
     Its camera zooms (up to 8 times). The relief round it at the ground's own 20 m (the crests sharp); the sky
-    clear (clouds over the thermals tried and dropped: too artificial).
+    clear (clouds over the thermals tried and dropped: too artificial). On the relief the render painted from two
+    sides (the map's camera looking north, and once more looking south over the ridge), each where it saw best.
   - **Below: the micro-drones, the LiDAR probes (LiDAR only, monochrome).** Launched from the mother drone to go
     down into the valleys, the local fog and under the forest's thick canopy. Dropped from it, a probe falls with
     its rotors folded and stops by itself in a hover near the ground (30 m over it), or wherever the operator starts

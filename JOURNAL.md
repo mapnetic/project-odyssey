@@ -936,6 +936,23 @@ Done:
   stabilised, then flown), and the fall is a moment to look at.
 - **The zoom:** the wheel over the cockpit view zooms its camera (8 times at most), in every mode, not only flown
   by the mouse; dragged, the eye turns the finer.
+- **The painting from the north** (the step discussed on 7 Dec). The map's blocks are rendered by a camera looking
+  north, 35 degrees down. It sees the ridge's north faces and its north-western wall, the steepest, only edge-on
+  or not at all, and there the 3D view showed the picture from above (4.2 m a pixel), soft and lit from straight
+  over. painted-map's map camera now takes a heading (a 5th number in its `DIORAMA_TILE`, 0 or 180, committed on its
+  branch `claude/magical-davinci-5b946l`, nothing else in the engine changed). One block of 7.4 x 7.4 km round the
+  whole ridge is rendered looking south, at the same sun and colours. The 3D view lays both paintings on the
+  relief, each by how well its camera saw that ground and by how far the eye looks the way that camera looked:
+  looking south over the ridge, the north one; looking north, the south one; looking down, shared out by how well
+  each saw. Where neither saw, the picture from above, as before. A painting is lit as its camera saw it, so the
+  shadows stay where the sun put them (the same sun in both).
+- **The ridge's southern half at 1 m** (`maps/-1_-1`, south of `-1_0`): the blocks reached only to the ridge's
+  middle. It is on the map (M) and in the 3D view.
+- **Not done: the land from above at 2 m a pixel** (the third step discussed). Claude's view: for the whole scene
+  it is 15 000 x 14 600 px, about 7 hours of rendering here (96 minutes at 4.2 m, four and a half times the
+  pixels), and about 1.2 GB of textures on the laptop's graphics against 0.27 GB today, more than it can be asked
+  to hold. The 1 m paintings from both sides now cover the ridge, where the eye goes, which counts for more. If it
+  is wanted later: at 2 m only round the ridge, a level between the two.
 
 
 

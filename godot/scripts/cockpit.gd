@@ -62,6 +62,7 @@ const SEEN_WELL := Vector2(12.0, 26.0)  # m: the map's picture rows climbing ove
                                         # from not seen well (the painting not laid; a graze smears it) to well
 const FACING := Vector2(0.0, 0.75)  # the eye's ray against the map's camera's (the cosine): the painting from not at
                                     # all (at right angles, 90 degrees) to wholly (within 41 degrees)
+const NORTH_FEATHER := 150.0        # px: the painting from the north fades out over its blocks' last pixels
 const LAND_LOW := 3                 # the land's pictures' smaller copies: halved 3 times (34 m a pixel)
 const STRIP := [Color(0.76, 0.83, 0.54), Color(0.70, 0.78, 0.49)]   # mown in bands: the roll reads by them
 const THERMAL := Color(1.0, 0.9, 0.4)
@@ -303,35 +304,32 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 	# ground in front of it (to the south, nearer that camera); under 0, hidden behind it
 	var gain := PackedFloat32Array()
 	gain.resize(_nx * _ny)
+	var both := PackedFloat32Array()    # (and seen from the north: its rows over the ground to the north of it)
+	both.resize(2 * _nx * _ny)
 	for j in _nx:
 		var top := -INF
 		for i in range(_ny - 1, -1, -1):
 			var s := (scene.g_y1 - i * _step) * sn + _h[i * _nx + j] * cs
 			gain[i * _nx + j] = minf(s - top, 1000.0)
+			both[2 * (i * _nx + j)] = gain[i * _nx + j]
 			top = maxf(top, s)
-	var seen := ImageTexture.create_from_image(Image.create_from_data(_nx, _ny, false, Image.FORMAT_RF,
-			gain.to_byte_array()))
+		top = -INF
+		for i in _ny:
+			var s := -(scene.g_y1 - i * _step) * sn + _h[i * _nx + j] * cs
+			both[2 * (i * _nx + j) + 1] = minf(s - top, 1000.0)
+			top = maxf(top, s)
+	var seen := ImageTexture.create_from_image(Image.create_from_data(_nx, _ny, false, Image.FORMAT_RGF,
+			both.to_byte_array()))
 	var fix := _land_fix(pieces, info, gain, Color(tint.r, tint.g, tint.b).srgb_to_linear())
 	var fix_n := Vector2i(fix.get_width(), fix.get_height())
 	_beyond.mesh = _beyond_mesh(func(x: float, y: float) -> Color: return _fix_at(fix, x, y))
 	fix.convert(Image.FORMAT_RGBAH)
 	var fix_tex := ImageTexture.create_from_image(fix)
 	var shader: Shader = load("res://shaders/land_ground.gdshader")
-	var use := pieces.filter(func(p: Dictionary) -> bool: return is_equal_approx(float(p.k), 1.0)).slice(0, 6)
-	for n in use.size():                # (where a piece lies over one before it, its side fades in over the overlap,
-		var at: Vector4 = use[n].at     # its edge never seen: the map's pieces join so only at their blocks' edges)
-		var f: Vector4 = use[n].fade
-		var mid := Vector2(at.x + at.z / 2.0, at.y + at.w / 2.0)
-		var inside := [Vector2(at.x + 1.0, mid.y), Vector2(mid.x, at.y + 1.0), Vector2(at.x + at.z - 1.0, mid.y),
-				Vector2(mid.x, at.y + at.w - 1.0)]
-		for side in 4:
-			if f[side] > 0.0:
-				continue
-			for m in n:
-				var o: Vector4 = use[m].at
-				if Rect2(o.x, o.y, o.z, o.w).has_point(inside[side]):
-					f[side] = 32.0
-		use[n] = {tex = use[n].tex, at = at, fade = f}
+	var use := _overlapped(pieces.filter(func(p: Dictionary) -> bool: return is_equal_approx(float(p.k), 1.0))
+			.slice(0, 6))
+	var north := _north_painting()
+	var use_n: Array = _overlapped(north.get("pieces", []).slice(0, 4))
 	var paint := func(m: ShaderMaterial) -> void:   # (what both the whole surface and the ground round the eye read)
 		m.set_shader_parameter("fix", fix_tex)
 		m.set_shader_parameter("fix_at", Vector4(scene.g_x0, scene.g_y1, 2.0 * _step, 0.0))
@@ -350,6 +348,13 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 			m.set_shader_parameter("map%d" % n, use[n].tex)
 			m.set_shader_parameter("at%d" % n, use[n].at)
 			m.set_shader_parameter("fade%d" % n, use[n].fade)
+		m.set_shader_parameter("frame_n", north.get("frame", Vector4.ZERO))
+		m.set_shader_parameter("paint_dir_n", _g(Vector3(0.0, -cs, -sn)))
+		m.set_shader_parameter("pieces_n", use_n.size())
+		for n in use_n.size():
+			m.set_shader_parameter("mapn%d" % n, use_n[n].tex)
+			m.set_shader_parameter("atn%d" % n, use_n[n].at)
+			m.set_shader_parameter("faden%d" % n, use_n[n].fade)
 	for k in _ground.size():
 		var m := ShaderMaterial.new()
 		m.shader = shader
@@ -361,6 +366,69 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 		if not lidar_on:
 			_ground[k].material_override = m
 	_lay_near(paint)
+
+
+## Pieces of a painting (each its texture, where it lies on its frame: at, its fade at the sides), each side that
+## lies over a piece before it fading in over the overlap (its edge never seen: the map's pieces join so only at
+## their blocks' edges).
+func _overlapped(pieces: Array) -> Array:
+	var out := []
+	for n in pieces.size():
+		var at: Vector4 = pieces[n].at
+		var f: Vector4 = pieces[n].fade
+		var mid := Vector2(at.x + at.z / 2.0, at.y + at.w / 2.0)
+		var inside := [Vector2(at.x + 1.0, mid.y), Vector2(mid.x, at.y + 1.0), Vector2(at.x + at.z - 1.0, mid.y),
+				Vector2(mid.x, at.y + at.w - 1.0)]
+		for side in 4:
+			if f[side] > 0.0:
+				continue
+			for m in n:
+				var o: Vector4 = pieces[m].at
+				if Rect2(o.x, o.y, o.z, o.w).has_point(inside[side]):
+					f[side] = 32.0
+		out.append({tex = pieces[n].tex, at = at, fade = f})
+	return out
+
+
+## The painting rendered from the north (maps_north/<block>/: the map's camera looking south, map.json's heading
+## 180; tools/map_render.py --heading 180), for the 3D view alone: its frame (u0, v0 + size sin(pitch), mpp: the
+## first block's) and its pieces (texture, where each lies on that frame, its fade: FEATHER at its block's edges).
+## Empty when there is none.
+func _north_painting() -> Dictionary:
+	var root := scene.dir.path_join("maps_north")
+	var dirs := DirAccess.open(root)
+	if dirs == null:
+		return {}
+	var names := Array(dirs.get_directories())
+	names.sort()
+	var frame := Vector4.ZERO
+	var first := {}
+	var out := []
+	for block: String in names:
+		var text := FileAccess.get_file_as_string(root.path_join(block).path_join("map.json"))
+		var data: Variant = JSON.parse_string(text) if text != "" else null
+		if not (data is Dictionary) or float(data.get("heading", 0.0)) != 180.0 or float(data.get("mpp", 0.0)) <= 0.0:
+			continue
+		var sn := sin(deg_to_rad(float(data.pitch)))
+		if first.is_empty():
+			first = data
+			frame = Vector4(float(data.u0), float(data.v0) + float(data.size) * sn, float(data.mpp), 0.0)
+		elif not is_equal_approx(float(data.pitch), float(first.pitch)) or not is_equal_approx(float(data.mpp), frame.z):
+			continue                    # (one picture plane, one pixel's size)
+		var corner := (Vector2(float(data.u0) - frame.x, frame.y - float(data.v0) - float(data.size) * sn) / frame.z).round()
+		for row: Array in data.pieces:
+			for p: Dictionary in row:
+				var img := Image.load_from_file(ProjectSettings.globalize_path(root.path_join(block).path_join(p.file)))
+				if img == null or img.is_empty():
+					return {}
+				img.generate_mipmaps()
+				var edge := func(at_edge: bool) -> float: return NORTH_FEATHER if at_edge else 0.0
+				out.append({tex = ImageTexture.create_from_image(img),
+						at = Vector4(corner.x + float(p.i), corner.y + float(p.j), float(p.nx), float(p.ny)),
+						fade = Vector4(edge.call(int(p.i) == 0), edge.call(int(p.j) == 0),
+								edge.call(int(p.i) + int(p.nx) >= int(data.width)),
+								edge.call(int(p.j) + int(p.ny) >= int(data.height)))})
+	return {} if out.is_empty() else {frame = frame, pieces = out}
 
 
 ## The ground round the eye at every one of its heights (20 m; land_near.gdshader), the land's picture from above

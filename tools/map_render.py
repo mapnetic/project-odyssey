@@ -2,7 +2,7 @@
 
   python tools/map_render.py <painted-map> <source project> <map project> <x,y> <side m> <pitch>
                              [--mpp 1] [--square 4000] [--samples 16] [--out <game's scene folder>]
-                             [--window u0,v0] [--gain <Sentinel-2 gain>]
+                             [--window u0,v0] [--gain <Sentinel-2 gain>] [--heading 180]
 
 The map is the window u0..u0+side, v0..v0+side sin(pitch) of the picture plane u = x, v = y sin(pitch) + z cos(pitch)
 (x east, y north, z up, in the source project's local metres; the camera looks north, <pitch> degrees down), centred
@@ -29,6 +29,10 @@ pitch and mpp; e.g. the first map's u0 - side + 128 and its v0, for the block we
 fades one into the other there), and --gain the satellite's gain the first map's preparation printed ("Sentinel-2
 tint: gain 8.23"), so their colours are one. (A window starting with a minus: --window=-6472,-243.67, and the
 positional arguments after --.)
+
+--heading 180: the camera looks south instead (seen from the north: the north faces the map's own camera does not
+see, for the game's 3D view); its picture plane u = -x, v = -y sin(pitch) + z cos(pitch) (the picture's right is
+the west), the rest the same. map.json says so ("heading": 180).
 """
 import argparse
 import json
@@ -62,9 +66,15 @@ def run(pm, cmd, env):
         raise SystemExit(f'stopped: the step above failed (exit {p.returncode})')
 
 
-def make_project(pa, src, pdir, cx0, cy0, S, pitch, window=None):
+def turned(heading):
+    """The camera's plane for its heading (0 or 180): a place (x, y) across its view and along it (u, f), and back."""
+    s_ = -1.0 if heading == 180.0 else 1.0
+    return (lambda x, y: (x * s_, y * s_)), (lambda u, f: (u * s_, f * s_))
+
+
+def make_project(pa, src, pdir, cx0, cy0, S, pitch, window=None, heading=0.0):
     """The map project: the data, the window (centred on cx0, cy0 at its ground, or at u0, v0 = window), the
-    telephoto camera. Returns u0, v0."""
+    telephoto camera (looking north; heading 180: south). Returns u0, v0."""
     pdir.mkdir(exist_ok=True)
     for f in sorted(src.iterdir()):
         if f.is_file() and f.suffix in ('.npz', '.json', '.none') and not f.name.startswith(
@@ -79,29 +89,36 @@ def make_project(pa, src, pdir, cx0, cy0, S, pitch, window=None):
     area, loc, relief = pa.load_relief(pdir)
     sp, cp = math.sin(math.radians(pitch)), math.cos(math.radians(pitch))
     cot = cp / sp
+    to_uf, to_xy = turned(heading)
     zc = float(relief.h(np.array([cx0]), np.array([cy0]))[0])
-    u0, v0 = cx0 - S / 2, (cy0 * sp + zc * cp) - S * sp / 2
+    uc0, fc0 = to_uf(cx0, cy0)
+    u0, v0 = uc0 - S / 2, (fc0 * sp + zc * cp) - S * sp / 2
     if window is not None:
         u0, v0 = window
     ya = v0 / sp
-    X, Y = np.meshgrid(np.linspace(u0 - 1000, u0 + S + 1000, 120),
+    U, F = np.meshgrid(np.linspace(u0 - 1000, u0 + S + 1000, 120),
                        np.linspace(ya - 2500 - 3000 * cot, ya + S + 2500, 160))
+    X, Y = to_xy(U, F)
     H = relief.h(X.ravel(), Y.ravel())
     zlo, zhi = float(np.nanmin(H)), float(np.nanmax(H))
-    gx0, gx1 = u0 - MARGIN_M, u0 + S + MARGIN_M
-    gy0, gy1 = ya - zhi * cot - MARGIN_M, ya + S - zlo * cot + MARGIN_M
+    gu0, gu1 = u0 - MARGIN_M, u0 + S + MARGIN_M
+    gf0, gf1 = ya - zhi * cot - MARGIN_M, ya + S - zlo * cot + MARGIN_M
+    bx, by = to_xy(np.array([gu0, gu1]), np.array([gf0, gf1]))
+    gx0, gx1, gy0, gy1 = float(bx.min()), float(bx.max()), float(by.min()), float(by.max())
     cx, cy = (gx0 + gx1) / 2, (gy0 + gy1) / 2
     say(f'{pdir.name}: window u {u0:.0f}..{u0 + S:.0f}, v {v0:.0f}..{v0 + S * sp:.0f} ({pitch:g} degrees down); ground '
         f'{zlo:.0f}-{zhi:.0f} m; prepared {(gx1 - gx0) / 1000:.1f} x {(gy1 - gy0) / 1000:.1f} km')
-    tx = cx
-    zt = float(relief.h(np.array([cx]), np.array([ya + S / 2]))[0])
-    ty = ya + S / 2 - zt * cot
+    tu = (gu0 + gu1) / 2
+    zt = float(relief.h(*(np.array([v]) for v in to_xy(tu, ya + S / 2)))[0])
+    tf = ya + S / 2 - zt * cot
+    tx, ty = to_xy(tu, tf)
     zt = float(relief.h(np.array([tx]), np.array([ty]))[0])
-    camx, camy, camz = tx, ty - CAM_M, zt + CAM_M * math.tan(math.radians(pitch))
+    camx, camy = to_xy(tu, tf - CAM_M)
+    camz = zt + CAM_M * math.tan(math.radians(pitch))
     c = dict(position=dict(zip(('lat', 'lon'), (float(v) for v in loc.ll(camx, camy))), alt=camz),
              target=dict(zip(('lat', 'lon'), (float(v) for v in loc.ll(tx, ty))), alt=zt),
              fov_horizontal_deg=2 * math.degrees(math.atan((gx1 - gx0) / 2 / CAM_M)), aspect=1.0,
-             vertical_shift=0.0, vertical_exaggeration=1.0, from_deg=180.0, tilt_deg=pitch,
+             vertical_shift=0.0, vertical_exaggeration=1.0, from_deg=(180.0 + heading) % 360.0, tilt_deg=pitch,
              distance_km=round(CAM_M / 1000, 2), project=area['name'], version=1, format='tile', locked='tile',
              note='position and target in WGS84 (lat, lon) and metres above sea level; the RTS map\'s telephoto')
     cam = pa.Camera(c, loc)
@@ -212,7 +229,10 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--window', help='u0,v0: the window\'s corner in the picture plane (a block beside a map)')
     ap.add_argument('--gain', type=float, help='the satellite\'s gain (a block beside a map: the first one\'s)')
+    ap.add_argument('--heading', type=float, default=0.0, choices=[0.0, 180.0],
+                    help='the camera\'s heading: 0 looks north (the map), 180 south (the north faces)')
     a = ap.parse_args()
+    heading = a.heading
     window = tuple(float(v) for v in a.window.split(',')) if a.window else None
     pm = Path(a.painted_map).resolve()
     cx0, cy0 = (float(v) for v in a.at.split(','))
@@ -234,16 +254,20 @@ def main():
     old = json.loads(meta_f.read_text()) if meta_f.exists() else {}
     wanted = dict(source=a.source, at=[cx0, cy0], side=S, pitch=pitch, mpp=mpp, square=Wq,
                   sun=env['DIORAMA_SUN'], window=list(window) if window else None, gain=a.gain)
+    if heading:
+        wanted['heading'] = heading
+    tile = lambda u_, v_, s_: f'{u_},{v_},{s_},{pitch}' + (f',{heading:g}' if heading else '')
+    to_uf, _ = turned(heading)
     same = all(old.get(k) == v for k, v in wanted.items())
     if same and (work / 'scene.npz').exists():
         u0, v0 = old['u0'], old['v0']
         say(f'{a.name}: prepared before (kept)')
     else:
-        u0, v0 = make_project(pa, src, pdir, cx0, cy0, S, pitch, window)
+        u0, v0 = make_project(pa, src, pdir, cx0, cy0, S, pitch, window, heading)
         run(pm, [sys.executable, pm / 'engine' / 'panorama.py', 'render', a.name, '--style', 'painted', '--width',
                  '3840', '--depth-only', '--season', 'summer'], env)
         run(pm, [sys.executable, pm / 'map3d' / 'diorama' / 'prep.py', a.name, str(W)],
-            dict(env, DIORAMA_TILE=f'{u0},{v0},{S},{pitch}'))
+            dict(env, DIORAMA_TILE=tile(u0, v0, S)))
         say(f'MAP prepared ({time.time() - t0:.0f} s so far)')
     (work / 'map').mkdir(exist_ok=True)
     meta = dict(wanted, u0=u0, v0=v0, width=W, height=H, squares=[])
@@ -276,14 +300,14 @@ def main():
             t1 = time.time()
 
             def keep_fn(z):
-                tu = z['tree_x'].astype(np.float64) + cxs
-                tv = (z['tree_y'].astype(np.float64) + cys) * sp + z['tree_z'].astype(np.float64) * cp
+                tu, tf = to_uf(z['tree_x'].astype(np.float64) + cxs, z['tree_y'].astype(np.float64) + cys)
+                tv = tf * sp + z['tree_z'].astype(np.float64) * cp
                 return ((tu > su0 - PAD) & (tu < su0 + Sq + PAD) & (tv > sv0 - PAD * sp)
                         & (tv < sv0 + Sq * sp + PAD * sp))
             sq = pa.PROJECTS / (a.name + '_square')
             n, nt = square_project(pdir, sq, keep_fn)
             say(f'MAP {name}: {n} of the map\'s {nt} trees')
-            senv = dict(env, DIORAMA_TILE=f'{su0},{sv0},{Sq},{pitch}')
+            senv = dict(env, DIORAMA_TILE=tile(su0, sv0, Sq))
             run(pm, [sys.executable, HERE / 'scene.py', sq / 'diorama', str(Wq), a.samples], senv)
             dio.full_size(sq / 'diorama', str(Wq), False)
             run(pm, [sys.executable, HERE / 'post.py', sq.name, str(Wq)], senv)
@@ -302,6 +326,9 @@ def main():
                 gain=a.gain,
                 note='picture px = (x - u0) / mpp, (v0 + size sin(pitch) - (y sin(pitch) + z cos(pitch))) / mpp; '
                      'x, y the source project\'s local metres (east, north), z metres above sea level')
+    if heading:                         # (seen from the north: x and y turned)
+        game.update(heading=heading, note=game['note'].replace('(x - u0)', '(-x - u0)').replace('(y sin', '(-y sin')
+                    + '; the camera looking south')
     (pdir / f'map_{W}px.json').write_text(json.dumps(game, indent=1))
     say(f'MAPDONE {W} x {H} px in {time.time() - t0:.0f} s -> {pdir / f"map_{W}px.png"}')
     if a.out:
