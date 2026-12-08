@@ -452,6 +452,32 @@ where the game flies low (airfields, landing places, the chapters' places). What
 every area fetched and prepared (some 275 areas of 30 x 29 km, a pipeline to build), the colours made one across
 them (the gain, the rock), and the game loading the pieces round the glider as it flies. Not decided.
 
+## A settlement game, or terraforming? (8 Dec 2026, under discussion)
+
+Adrian, brainstorming the game's purpose: "a terraforming game would work too... or building settlements? we make it
+without houses and a house appears one at a time?"
+
+Claude's view: both fit what is built. The map as a whole is the view settlement and strategy games use, and the
+flight stays as the way to explore, scout and carry. What the pre-rendered map allows:
+- **The real houses, one at a time.** The map rendered twice, with and without its houses (painted-map has no switch
+  for that, but the houses can be left out of a scene the way `map_render.py` already leaves trees out of each
+  square). In the game each house is a patch of the picture with houses (its roof, walls and shadow) laid over the
+  one without: it looks exactly as the map does now. Without the houses the streets, yards and plots stay: the
+  village laid out, waiting to be built. Its limit: only the houses that really stand, where they stand (a
+  settlement that grows into today's Zarnesti, Romania rebuilt house by house). painted-map's decay option (its
+  branch `decay`: roofs damaged, fallen in) could give a third state: the ruin before the house.
+- **The player's own houses, anywhere.** painted-map renders a set of houses (kinds, sizes, several turns) in the
+  map's own camera and sun, with their shadows, as pictures with transparency; the game places them where the
+  player wants, hidden behind a crest the way the glider is. Free, nearly as good: the shadow on a slope only
+  approximate, and the trees where a house goes would need a clearing.
+- **Terraforming** (the ground, the water, the forests changed) is the hardest with pre-rendered pictures: each
+  change means that patch rendered again. The squares join without a seam, so a small patch can be; minutes on a
+  server (it could show at the probe's next pass over it), heavy on a laptop alone (Blender and the data shipped
+  with the game). Or real-time 3D, without painted-map's look.
+- Claude's advice: settlements, the houses appearing one at a time, fit the map best; terraforming later or in
+  part (planting forests, fields: things that can be laid over the picture). A small test: 2 x 2 km of Zarnesti
+  without its houses, a click making one appear. Not decided.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -1155,3 +1181,6 @@ communication windows (the station sees an area only while it passes over); the 
 - Higher up, a wider view without stutter (Adrian): yes, by levels of detail; Claude's view and proposal recorded.
 - Everything as seen from 5000 m, all of Romania (Adrian): about 4 m a pixel would do; about 18 days here, a day
   with twenty machines; 1 m only where the game flies low. A comparison picture sent.
+- A settlement game, or terraforming (Adrian, brainstorming; section "A settlement game, or terraforming?"): Claude's
+  view recorded (the real houses appearing one at a time over a render without them; the player's own houses as
+  rendered pictures; terraforming the hardest). Not decided.
