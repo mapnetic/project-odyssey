@@ -591,6 +591,22 @@ the probe two speeds rather than one middle one.
   science fiction allows one), and its cost kept as the game's resource: drawing the gas in spends energy, the sun
   gives it back while floating, so the fast glides are rationed (a few per charge). The alternative, all of today:
   the balloon always out (a hybrid like Phoenix), 0 to 60 or 80 km/h, the distances crossed by the time sped up.
+- **The mother probe and its drones** (Adrian: "or variant 2 [all of today, the balloon always out] and the
+  mother probe has high-speed drones that it launches?"). Claude: better than the one assumption; all of it is
+  today's, and it gives the two speeds by two machines. Precedents: Ingenuity scouting ahead for Perseverance on
+  Mars (the slow one and its fast scout, 72 flights); the US Navy's airships Akron and Macon (1930s) launching and
+  taking back their small Sparrowhawk planes on a trapeze; DARPA's Gremlins drones caught back by an aircraft in
+  flight (2021). The play:
+  - **The mother** (the balloon, the propellers, a few wings): slow (0 to about 60 km/h), hovers, lands anywhere,
+    stays out for days on the sun; the big sensors (the LiDAR); the home, and what the player grows attached to
+    (probe 45, repaired rather than replaced). Flown as today's mouse flight, slowly.
+  - **The drones** (two or three carried, a few kilograms each): fast (150 to 250 km/h), short (20 to 30 minutes
+    of battery, charged again aboard), launched for a quick look ahead: they find, the mother follows (on its own,
+    to the place marked, while the player flies the drone). A drone can be lost (a crash, its battery out far
+    away): fetched by the mother, or gone (few of them): the stakes.
+  - Today's glider flight and mouse flight become the drone's (an electric motor, a battery): nothing built is
+    lost; the mother's flight is the new part.
+  - First steps offered: the mother's slow flight and hover; then a drone launched from it and flown back to it.
 
 ## War or exploration? (8 Dec 2026, under discussion)
 
@@ -1427,3 +1443,6 @@ communication windows (the station sees an area only while it passes over); the 
   propellers, gliding and hovering; worried that slow is boring): Claude's view, two speeds rather than a middle
   one (the balloon full: float, look, land anywhere; the gas in: a fast glider), as underwater gliders and hybrid
   airships work. Recorded; the hover as a first step offered.
+- **The mother probe and its fast drones** (Adrian's idea, instead of the assumed tanks): all of today's techniques
+  (Ingenuity with Perseverance, the Macon's Sparrowhawks, Gremlins); the mother slow and lasting, the drones fast
+  and short; today's flight becomes the drone's. Recorded; first steps offered.
