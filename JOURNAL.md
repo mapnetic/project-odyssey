@@ -490,7 +490,17 @@ wide) from 2000 to 2400 m. But the cockpit view does not look so at those height
   the strip: some 2 hours here, about 56 MB on the graphics card compressed, laid over the 4.2 m ground as the map's
   levels are. Under about 300 m (and for a drone at tens of metres) pictures are not enough: the trees drawn in 3D
   from the data already exported for the LiDAR view (2.6 million, each with its height and crown), as flight
-  simulators do. Offered: a comparison picture (the cockpit view from 1000 and 2000 m beside the map). Not started.
+  simulators do. Offered: a comparison picture (the cockpit view from 1000 and 2000 m beside the map).
+- **The comparison** (Adrian: "yes, make the comparison picture"): the cockpit view full screen (1620 x 1058 px)
+  looking north 35 degrees down at Zarnesti's western edge, from the height at which a screen pixel in its middle
+  is 1, 2 or 4 m of ground, beside the map at that zoom, the same place in the middle. At 2 m (the game's zoom):
+  1000 m above the ground; the town, the roads, the houses as specks all read, softer (the ground's picture
+  enlarged twice), the houses and trees flat where the map's have volume and shadows; the cockpit view paler and
+  yellower in the fields, greyer in the forests. At 4 m: 1780 m above the ground; nearly the same detail, the
+  difference mostly the colour and the trees' volume. At 1 m: 560 m above the ground; the cockpit view plainly
+  blurred (four times), the map sharp. As reckoned: today's ground holds from about 1800 m up; lower down it wants
+  the render straight down at 1 to 2 m. A cheap step seen: the cockpit view's colours matched to the map's (as
+  the land round the map already is). Pictures sent.
 
 ## War or exploration? (8 Dec 2026, under discussion)
 
@@ -1296,3 +1306,6 @@ communication windows (the station sees an area only while it passes over); the 
 - From what height the cockpit view would look as the map does (Adrian): about 1000 to 1200 m above the ground at
   the game's zoom, 500 to 600 m at the most detail; today's 4.2 m ground matches only from about 2000 m; a render
   straight down at 1 to 2 m, and 3D trees low down, would close it. Recorded.
+- **The comparison picture**: the cockpit view beside the map at 1, 2 and 4 m a screen pixel (560, 1000 and 1780 m
+  above the ground): close from 1800 m up, soft at 1000 m, blurred at 560 m; its colours paler than the map's.
+  Pictures sent.
