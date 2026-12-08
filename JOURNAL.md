@@ -725,7 +725,7 @@ it?"). Claude's view:
   real colours as the years pass; later, a render without vegetation for the bare stage. The rivers flow in
   today's beds once the sea is gone (they are in the relief and in the render already).
 
-## The veiled air: why the LiDAR (8 Dec 2026, under discussion)
+## The veiled air: why the LiDAR (8 Dec 2026, set aside)
 
 Adrian, for the lore: "I thought that in reality the real visibility [is very poor] (fog, a volcanic eruption or
 whatever) and that is why the LiDAR is used."
@@ -755,6 +755,10 @@ or the LiDAR is as blind as the eye.
   not known: another reason to go and look.
 - First step offered: the haze in the cockpit view (fog in Godot's environment: cheap, it runs on the laptop), its
   thickness in a constant to try; the LiDAR view left clear.
+- **Set aside** (Adrian: "we drop the idea, because we would lose the main character: the beautiful rendering"). The
+  render stays the game's main character, seen clear and far. The LiDAR keeps the reasons it has in reality, which
+  hide nothing: it sees the ground under the trees, through the gaps in the leaves (as it found the Maya cities and
+  Angkor's under the forest), it measures the heights exactly, and it works by night.
 
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
@@ -1518,3 +1522,6 @@ communication windows (the station sees an area only while it passes over); the 
   why the LiDAR is used): Claude's view, a fine haze (as Laki's "dry fog" over Europe in 1783) rather than fog or
   ash, which blind the LiDAR too; the colour picture fading, the LiDAR the main sense, the quadcopter down close for
   colour. Recorded; the haze in the cockpit view offered as a step.
+
+- **The veiled air set aside** (Adrian: it would lose the main character, the beautiful rendering): the render stays
+  clear; the LiDAR keeps its real reasons (under the trees, the exact heights, by night).
