@@ -70,7 +70,7 @@ the game is played as Operator 14, flying probe 45 from orbit.
   over the ground in front of it (to the south), per 40 m, worked out once; behind the crests and on the steep north
   faces the picture from above, as before (`shaders/land_ground.gdshader`, `land_near.gdshader`, both reading
   `land_paint.gdshaderinc`). **Over the ridge also a painting from the north** (`maps_north/`: the map's camera
-  turned to look south, 1 m a pixel, 7.4 x 7.4 km round the whole ridge; for the 3D view alone, not the map): the
+  turned to look south, 1 m a pixel, 7.4 x 7.4 km round the ridge, its crest over 1800 m all but its last half kilometre south; for the 3D view alone, not the map): the
   north faces, the north-western wall, seen well; laid the same way (its own frame, `u = -x`), the more the nearer
   the eye looks south; looking down, the two shared out by how well each saw the ground. The painting the more, the nearer the
   eye looks the way that camera did (seen against it, the houses lean and the slopes face away): looking south, the
@@ -132,7 +132,8 @@ the game is played as Operator 14, flying probe 45 from orbit.
   comes back to the console. SHUT DOWN. While it is shown the flight waits.
 - `scripts/rts_map.gd`: **the map as a whole, the flight's view**, the land seen obliquely by a parallel camera,
   every pixel as wide on the ground (1 m a pixel). It is made of blocks of 7 x 7 km, each rendered on its own
-  (`maps/<col>_<row>/`: `0_0` round the strip, `-1_0` west of it along the main ridge), laid side by side on one
+  (`maps/<col>_<row>/`: `0_0` round the strip, `-1_0` west of it along the main ridge, `-1_-1` south of that, the
+  ridge's southern half), laid side by side on one
   picture plane, 128 px over each other, where one fades into the other. Under them **a coarser level**
   (`maps/4m_0_0`: 24 x 24 km round Piatra Craiului at 4 m a pixel, on the same plane, its colours matched to the
   blocks'), into which their outer edges fade: drawn coarser under finer, any number of levels. Round them, out to
@@ -192,7 +193,8 @@ console and back and forth to the flight. `map.gd` handles the flight's view, th
 glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the small map, the glider
 behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
-over a forest and over Zarnesti, and finds the map's painting laid back on the ground after; and the 20 m ground
+over a forest and over Zarnesti, and finds the map's painting laid back on the ground after (and the one from the
+north, when `maps_north` is there); and the 20 m ground
 round the eye (its square round the eye, the whole surface leaving it out, the eye's height over it; gone in the
 LiDAR view and back). `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
 its way flown, F letting it go and following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
@@ -341,12 +343,14 @@ python ../project-odyssey/tools/map_render.py --square 3584 --window=-6472,-243.
 ```
 
 - `-1_-1`, south of `-1_0`, 128 px over it: the ridge's southern half, its south-eastern face (the first blocks
-  reached only to the ridge's middle); its window on the same picture plane, the same gain.
+  reached only to the ridge's middle); its window on the same picture plane, the same gain; 894 000 trees; 50
+  minutes (the preparation 3, four squares at 10.5 to 13); 7.5 MB in two pieces.
 
 **Seen from the north** (`maps_north/0_0`, for the cockpit view's 3D land only): `--heading 180` turns the map's
 camera to look south (painted-map's `DIORAMA_TILE` takes the heading as a 5th number; the picture plane `u = -x`,
 `v = -y sin(pitch) + z cos(pitch)`, the picture's right the west; `map.json` says `"heading": 180`). One block of
-7.4 x 7.4 km at 1 m a pixel round the whole ridge, the same sun and gain as the others: the north faces the map's
+7.4 x 7.4 km at 1 m a pixel round the ridge (its crest over 1800 m from the north-eastern end to within half a
+kilometre of the southern), the same sun and gain as the others: the north faces the map's
 camera never sees. 7400 x 4244 px, 1.07 million trees; 68 minutes (the preparation 4, four squares of 3780 px at
 15 to 18); 8.2 MB in four pieces.
 

@@ -269,8 +269,8 @@ func other_block() -> void:             # along the north-western wall: on the b
 	wait = 3
 
 
-func beyond() -> void:                  # over the ridge's south-western end, off the detailed map
-	put(-4700.0, -5200.0, 500.0, 215.0)
+func beyond() -> void:                  # south of the first block, east of the ridge's southern one: off the detailed map
+	put(4000.0, -5200.0, 500.0, 215.0)
 	steps.push_front(func() -> void:
 		var here: float = m.mpp_at(m.probe_px())
 		says("off the detailed map (%s): still followed, in the view's middle" % ("beyond the maps" if here == 0.0

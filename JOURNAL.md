@@ -941,7 +941,8 @@ Done:
   or not at all, and there the 3D view showed the picture from above (4.2 m a pixel), soft and lit from straight
   over. painted-map's map camera now takes a heading (a 5th number in its `DIORAMA_TILE`, 0 or 180, committed on its
   branch `claude/magical-davinci-5b946l`, nothing else in the engine changed). One block of 7.4 x 7.4 km round the
-  whole ridge is rendered looking south, at the same sun and colours. The 3D view lays both paintings on the
+  ridge (its crest over 1800 m all but the last half kilometre south) is rendered looking south, at the same sun
+  and colours. The 3D view lays both paintings on the
   relief, each by how well its camera saw that ground and by how far the eye looks the way that camera looked:
   looking south over the ridge, the north one; looking north, the south one; looking down, shared out by how well
   each saw. Where neither saw, the picture from above, as before. A painting is lit as its camera saw it, so the
@@ -1796,3 +1797,7 @@ communication windows (the station sees an area only while it passes over); the 
 - **The probe dropped from the mother** (Adrian): it falls, its rotors starting by themselves to stop it 30 m over
   the ground, or by Space on the way; then it hovers. **The camera's zoom**: the wheel over the cockpit view, 8 times
   at most. The trials pass.
+- **The painting from the north** (`maps_north/0_0`, 68 minutes) and **the ridge's southern half at 1 m**
+  (`maps/-1_-1`, 50 minutes): both laid on the 3D relief, the second also on the map (M). The land from above at
+  2 m not done (7 hours here, too much for the laptop's graphics; reasons in the section). The trials pass;
+  pictures sent.
