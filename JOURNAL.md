@@ -830,6 +830,11 @@ from straight above laid on the heights: the weakest look the game has. The main
   3. Cumulus clouds over the thermals at their base (3000 m: the mother among them), their shadows drifting on the
      land.
   4. The relief finer near the drone (30 m), the ridges sharp.
+- **1 done** (Adrian: "yes, start with 1 and then 2"): beyond the scene, a ring of land carried on from its edge
+  (its heights, then smoothed; its colours read from the picture there, then smoothed) melting into the horizon's
+  colour within some 15 km (most of it in the first 5); the scene's sun in the sky, with its glow. On the way: the
+  scene's "colour" (its land's mean) is in linear light, which made the old far plain dark grey; the edge's own
+  colours are used now. The trials pass.
 
 ## Operator 14: the game's design bible (8 Dec 2026)
 
@@ -1652,3 +1657,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The mother sees both ways** (Adrian: a larger plane, not landing for now, high; its 360-degree camera sees by
   LiDAR and the 3D render; the probes LiDAR only): `DESIGN.md` updated. The 3D view from 3000 m looked at; four ways
   to make it better offered (the world's edge, the 1 m renders laid on the ground, clouds, finer relief).
+- **The world's edge melted into the sky** (step 1 of the 3D view from high up): the land carried on from the
+  scene's edge into the horizon's colour, the sun in the sky. The trials pass; pictures sent.

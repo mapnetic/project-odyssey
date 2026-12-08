@@ -54,7 +54,10 @@ the game is played as Operator 14, flying probe 45 from orbit.
   same sun and shadows, the picture's own colours; 30 x 29 km in four pieces, a texture each). From altitude the
   seat's view reads as the map does. Close to the ground it is soft (a pixel is 4 m) and nothing stands on it: the
   trees and the houses are in the picture, not in the world (standing ones: not made).
-  A sky paling to the horizon, the far land paling into it. In it: the airstrip, the thermals within 6 km as
+  A sky paling to the horizon, with the scene's own sun in it (where its picture is lit from); the far land paling
+  into it. Beyond the scene the land goes on from its edge (its heights and colours there, smoothed as it goes out)
+  and melts into the horizon's colour within some 15 km: the world's edge is never seen as an edge (it was a flat
+  grey plain). In it: the airstrip, the thermals within 6 km as
   columns of yellow hoops (with T), and over it the heading, the speed, the height and the climb. The big picture
   stays the map; this is the eye. **It looks round:** drag the view and the eye turns (all the way round, up to 60
   degrees, down to straight under the glider), as a picture dragged by the hand; a double click in it looks ahead

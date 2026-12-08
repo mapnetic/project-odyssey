@@ -56,7 +56,6 @@ const HOOP := 300.0                 # m: a thermal's hoops this far apart
 const SKY_TOP := Color(0.27, 0.47, 0.80)
 const HORIZON := Color(0.76, 0.83, 0.90)
 const FAR_LAND := Color(0.44, 0.52, 0.36)
-const EDGE := Color(0.33, 0.40, 0.29)
 const STRIP := [Color(0.76, 0.83, 0.54), Color(0.70, 0.78, 0.49)]   # mown in bands: the roll reads by them
 const THERMAL := Color(1.0, 0.9, 0.4)
 const INK := Color(0.95, 0.97, 0.98)
@@ -143,6 +142,7 @@ var _looking := false               # the view being dragged: the eye turns
 var _look_back := false             # turning ahead again
 var _env: Environment
 var _sky: Sky                       # the painted view's sky
+var _sky_sun: DirectionalLight3D    # its sun
 var _calm_sky: Sky                  # the calm LiDAR view's (muted, paling to its haze)
 var _ground: Array[MeshInstance3D] = []   # the surface's pieces, and the land's picture on each
 var _painted: Array[Material] = []
@@ -179,6 +179,8 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	sky_look.sky_curve = 0.2
 	sky_look.ground_horizon_color = HORIZON
 	sky_look.ground_bottom_color = HORIZON
+	sky_look.sun_angle_max = 25.0       # degrees: the sun's glow round it
+	sky_look.sun_curve = 0.12
 	var sky := Sky.new()
 	sky.sky_material = sky_look
 	var env := Environment.new()
@@ -208,7 +210,16 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	sun.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(-135.0), 0.0)
 	sun.light_energy = 1.1
 	sun.light_cull_mask = SEEN
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	sub.add_child(sun)
+	_sky_sun = DirectionalLight3D.new()     # the scene's own sun (its picture is lit by it), in the sky only
+	_sky_sun.sky_mode = DirectionalLight3D.SKY_MODE_SKY_ONLY
+	_sky_sun.light_cull_mask = 0
+	_sky_sun.light_angular_distance = 0.6
+	_sky_sun.light_color = Color(1.0, 0.97, 0.9)
+	var to_sun := _g(scene.sun).normalized()
+	_sky_sun.transform = Transform3D(Basis.looking_at(-to_sun, Vector3.UP), Vector3.ZERO)
+	sub.add_child(_sky_sun)
 	var shell := StandardMaterial3D.new()
 	shell.vertex_color_use_as_albedo = true
 	shell.vertex_color_is_srgb = true
@@ -631,6 +642,7 @@ func set_lidar(on: bool, calm := true) -> bool:
 	for k in _ground.size():
 		_ground[k].material_override = lidar.ground_material if on else _painted[k]
 	_beyond.visible = not on            # (beyond the scanned land: nothing)
+	_sky_sun.visible = not on
 	if _strip != null:
 		_strip.visible = not on
 		_strip_lines.visible = on
@@ -889,44 +901,122 @@ func _ground_piece(ia: int, ib: int, ja: int, jb: int, piece: Dictionary) -> Arr
 	return mesh
 
 
-func _beyond_mesh() -> ArrayMesh:       # beyond the scene: flat land far off, and the scene's edge closed down to it
-	var low := 1e9
-	for z in _h:
-		low = minf(low, z)
-	var base := low - 30.0
-	var far_land := FAR_LAND            # in the land's own colour on the whole, when the scene says it
-	var edge := EDGE
-	if scene.land.has("colour"):
-		var c: Array = scene.land.colour
-		far_land = Color(c[0], c[1], c[2])
-		edge = far_land.darkened(0.25)
+## Beyond the scene: the land carried on from its edge, its heights and its colours there, smoothed as it goes out
+## and melting into the horizon's colour (the world's edge never seen as an edge; the scene itself untouched).
+func _beyond_mesh() -> ArrayMesh:
 	var x0 := scene.g_x0
 	var y1 := scene.g_y1
-	var rim: Array[Vector3] = []
+	var rim: Array[Vector3] = []        # the surface's edge, round it (east, north, height)
 	for j in _nx:
 		rim.append(Vector3(x0 + j * _step, y1, _h[j]))
 	for i in range(1, _ny):
 		rim.append(Vector3(x0 + (_nx - 1) * _step, y1 - i * _step, _h[i * _nx + _nx - 1]))
 	for j in range(_nx - 2, -1, -1):
 		rim.append(Vector3(x0 + j * _step, y1 - (_ny - 1) * _step, _h[(_ny - 1) * _nx + j]))
-	for i in range(_ny - 2, -1, -1):
+	for i in range(_ny - 2, 0, -1):
 		rim.append(Vector3(x0, y1 - i * _step, _h[i * _nx]))
+	var n := rim.size()
+	var middle := Vector2(x0 + (_nx - 1) * _step / 2.0, y1 - (_ny - 1) * _step / 2.0)
+	var heights := PackedFloat32Array()
+	var colours := PackedColorArray()
+	var mean := 0.0
+	var images := []                    # (the land's pictures read back once, for the colours at its edge)
+	for row: Array in land_textures:
+		var r := []
+		for t: ImageTexture in row:
+			r.append(t.get_image())
+		images.append(r)
+	for p in rim:
+		heights.append(p.z)
+		mean += p.z / n
+		var inside := (middle - Vector2(p.x, p.y)).normalized() * 150.0   # (a little in from the picture's edge)
+		colours.append(_land_colour(images, p.x + inside.x, p.y + inside.y))
+	var far_land := Color(0, 0, 0)      # the edge's colours on the whole (the scene's "colour" is in linear light)
+	for c in colours:
+		far_land += c / n
+	far_land.a = 1.0
+	var h_near := _round_mean(heights, 25)     # (about 1.5 km each way along the edge)
+	var h_far := _round_mean(heights, 100)
+	var c_edge := _round_mean_colours(colours, 6)  # (the picture's own detail stops at the edge: not drawn out in streaks)
+	var c_near := _round_mean_colours(colours, 15)
+	var c_far := _round_mean_colours(colours, 60)
+	# the rings out from the edge: how far, the height (the edge's own, then smoothed, then the edge's mean), and
+	# the colour (the edge's own, smoothed, the land's mean, the horizon's)
+	var out := [0.0, 400.0, 1500.0, 4000.0, 9000.0, 20000.0, 40000.0, 80000.0]
+	var rings: Array[PackedVector3Array] = []
+	var ring_cols: Array[PackedColorArray] = []
+	for k in out.size():
+		var d: float = out[k]
+		var ring := PackedVector3Array()
+		var cols := PackedColorArray()
+		for e in n:
+			var p := rim[e]
+			var way := (Vector2(p.x, p.y) - middle).normalized()
+			var h: float = lerpf(heights[e], h_near[e], smoothstep(0.0, 1500.0, d))
+			h = lerpf(h, h_far[e], smoothstep(1500.0, 9000.0, d))
+			h = lerpf(h, mean, smoothstep(9000.0, 45000.0, d))
+			var c: Color = c_edge[e].lerp(c_near[e], smoothstep(0.0, 1500.0, d))
+			c = c.lerp(c_far[e], smoothstep(1500.0, 4000.0, d))
+			c = c.lerp(far_land, smoothstep(4000.0, 12000.0, d))
+			c = c.lerp(HORIZON, 1.0 - exp(-d / 4500.0) * (1.0 - smoothstep(20000.0, 40000.0, d)))
+			ring.append(_g(Vector3(p.x + way.x * d, p.y + way.y * d, h)))
+			cols.append(c)
+		rings.append(ring)
+		ring_cols.append(cols)
 	var verts := PackedVector3Array()
-	var cols := PackedColorArray()
-	for e in rim.size() - 1:
-		var p := rim[e]
-		var q := rim[e + 1]
-		var pb := Vector3(p.x, p.y, base)
-		var qb := Vector3(q.x, q.y, base)
-		for v: Vector3 in [p, pb, q, q, pb, qb]:
-			verts.append(_g(v))
-			cols.append(edge)
-	var far := 200000.0
-	for v: Vector3 in [Vector3(-far, far, base), Vector3(-far, -far, base), Vector3(far, far, base),
-			Vector3(far, far, base), Vector3(-far, -far, base), Vector3(far, -far, base)]:
-		verts.append(_g(v))
-		cols.append(far_land)
-	return _coloured(verts, cols)
+	var vcols := PackedColorArray()
+	for k in out.size() - 1:
+		for e in n:
+			var f := (e + 1) % n
+			for at: Vector2i in [Vector2i(k, e), Vector2i(k + 1, e), Vector2i(k, f),
+					Vector2i(k, f), Vector2i(k + 1, e), Vector2i(k + 1, f)]:
+				verts.append(rings[at.x][at.y])
+				vcols.append(ring_cols[at.x][at.y])
+	return _coloured(verts, vcols)
+
+
+func _land_colour(images: Array, x: float, y: float) -> Color:   # the land's picture at a place, its mean over 40 m
+	var land := scene.land
+	var gx: float = (x - land.x0) / land.px
+	var gy: float = (land.y1 - y) / land.px
+	var sum := Color(0, 0, 0, 0)
+	var count := 0
+	for r in images.size():
+		for c in images[r].size():
+			var piece: Dictionary = land.pieces[r][c]
+			var img: Image = images[r][c]
+			var px := int(gx - piece.i)
+			var py := int(gy - piece.j)
+			if px < 4 or py < 4 or px >= img.get_width() - 4 or py >= img.get_height() - 4:
+				continue
+			for dy in range(-4, 5, 2):
+				for dx in range(-4, 5, 2):
+					sum += img.get_pixel(px + dx, py + dy)
+					count += 1
+			return Color(sum.r / count, sum.g / count, sum.b / count)
+	return FAR_LAND
+
+
+func _round_mean(a: PackedFloat32Array, k: int) -> PackedFloat32Array:   # each the mean of its 2k+1 round the ring
+	var out := PackedFloat32Array()
+	out.resize(a.size())
+	for e in a.size():
+		var sum := 0.0
+		for d in range(-k, k + 1):
+			sum += a[posmod(e + d, a.size())]
+		out[e] = sum / (2 * k + 1)
+	return out
+
+
+func _round_mean_colours(a: PackedColorArray, k: int) -> PackedColorArray:
+	var out := PackedColorArray()
+	out.resize(a.size())
+	for e in a.size():
+		var sum := Color(0, 0, 0, 0)
+		for d in range(-k, k + 1):
+			sum += a[posmod(e + d, a.size())]
+		out[e] = Color(sum.r / (2 * k + 1), sum.g / (2 * k + 1), sum.b / (2 * k + 1))
+	return out
 
 
 func _strip_mesh() -> ArrayMesh:        # the airstrip laid on the surface, piece by piece along its length
