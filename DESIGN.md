@@ -29,10 +29,12 @@ The design plays to the engine's strengths without forcing the integrated graphi
     the mountains, the game's main actor, seen from where it looks best) and the LiDAR. It is also the **radio
     relay**. (Adrian, 8 Dec: "the mother drone, a larger plane... for now it does not land... it flies at a
     considerable height... with the 360-degree camera it can see by LiDAR and the 3D render from above".)
-    The sky it flies in is a summer day's: a cumulus over each thermal, its flat base just over the thermal's top
-    (the mother flies at the clouds' bases), their shadows on the land.
+    Its camera zooms (up to 8 times). The relief round it at the ground's own 20 m (the crests sharp); the sky
+    clear (clouds over the thermals tried and dropped: too artificial).
   - **Below: the micro-drones, the LiDAR probes (LiDAR only, monochrome).** Launched from the mother drone to go
-    down into the valleys, the local fog and under the forest's thick canopy. They see **only by LiDAR**: through
+    down into the valleys, the local fog and under the forest's thick canopy. Dropped from it, a probe falls with
+    its rotors folded and stops by itself in a hover near the ground (30 m over it), or wherever the operator starts
+    its rotors on the way. They see **only by LiDAR**: through
     the leaves, and never the stretched textures of the ground seen close.
 - **How life is shown (the least drawing, the most effect):**
   - **Animals:** **orange vector** silhouettes or skeletons (deer, wolves, bears, birds) in the LiDAR layer.

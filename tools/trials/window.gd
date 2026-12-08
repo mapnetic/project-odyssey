@@ -103,7 +103,14 @@ func tick(_game: Node, _delta: float) -> bool:
 
 	var zoom: float = game.rts_map.view_s
 	wheel(c.position + c.size / 2.0)
-	says("the wheel over it leaves the map alone", is_equal_approx(game.rts_map.view_s, zoom))
+	says("the wheel over it leaves the map alone and zooms its camera in", is_equal_approx(game.rts_map.view_s, zoom)
+			and c.view_fov < c.FOV * 0.9 and is_equal_approx(c.camera.fov, c.view_fov), "%.1f degrees" % c.view_fov)
+	for k in 30:
+		c.zoom_by(1.0)
+	says("at most x8", is_equal_approx(c.view_fov, c.FOV / 8.0), "%.1f degrees" % c.view_fov)
+	c.zoom_by(-30.0)
+	c.view_fov = c.FOV
+	c.camera.fov = c.FOV
 	wheel(Vector2(area.end.x - 30, area.end.y - 30))
 	says("the wheel beside it zooms the map", game.rts_map.view_s > zoom * 1.05, "%.3f -> %.3f" % [zoom, game.rts_map.view_s])
 

@@ -1,7 +1,11 @@
 extends "res://scripts/glider.gd"
 ## The quadcopter (Adrian, 8 Dec 2026: "a type of airplane, and if I want to investigate something I send a
 ## quadcopter"): carried by the glider (two aboard), launched from it in flight (D), flown close to what is to be
-## looked at, taken back aboard near it (D again), its battery charged there. Four rotors: it hovers, turns where it
+## looked at, taken back aboard near it (D again), its battery charged there. Dropped from it (Adrian: "I want it to
+## fall towards the ground and stop in a hover by itself near the ground, or you can start it whenever you want on
+## the way"): it falls with its rotors folded, the glider's speed carried and lost to the air, to some 115 km/h at
+## most; its rotors start by themselves in time to stop it 30 m over the ground (braking at 1.4 g at most), or
+## sooner, Space or ↑; then it hovers where it is. Four rotors: it hovers, turns where it
 ## stands, goes up to 65 km/h, rises 5 m/s and sinks 4; its camera on a gimbal, held level (the cockpit view is its
 ## camera while it flies). Its battery lasts about 25 minutes hovering, less flying fast; empty, it comes down where
 ## it is. It sets down anywhere not too steep (the last 15 m eased) and rises again; it breaks on a slope flown into.
@@ -28,8 +32,17 @@ const Q_LAND_SINK := 2.0            # and than this down onto it,
 const Q_LAND_SLOPE := 25.0          # on ground no steeper than this (degrees)
 const Q_MINUTES := 25.0             # minutes of hovering on a full battery (flying fast: a quarter fewer)
 const Q_LOW := 25.0                 # % : the battery low, said once
+const Q_FALL_VT := 32.0             # m/s: dropped, its rotors folded: it falls at most so fast (the air's drag)
+const Q_SPIN := 0.6                 # s: its rotors' start (still falling meanwhile)
+const Q_BRAKE := 14.0               # m/s2: then its fall stopped at most so hard (1.4 g)
+const Q_HOVER_AT := 30.0            # m over the ground: left to itself, it stops so high
+const Q_DROP := 6.0                 # m: dropped from under the glider, so far under it
 
 var yaw_rate := 0.0                 # rad/s: how fast it turns now
+var falling := false                # dropped from the glider, its rotors not yet on
+var spinning := 0.0                 # s: its rotors starting, still falling (0: not)
+var braking := false                # its rotors on, its fall being stopped
+var _auto := false                  # (by themselves: stopped Q_HOVER_AT over the ground)
 var _low_said := false
 
 
@@ -46,22 +59,27 @@ func fuel_share() -> float:         # the battery, 0 to 1
 	return fuel / 100.0
 
 
-func draining() -> float:           # % a minute, flying as it flies now (aboard or on the ground: nothing)
-	if state != AIR:
+func draining() -> float:           # % a minute, flying as it flies now (aboard, on the ground, falling: nothing)
+	if state != AIR or (falling and spinning <= 0.0):
 		return 0.0
 	return 100.0 / Q_MINUTES * (1.0 + 0.33 * pow(v / Q_V_AHEAD, 2.0))
 
 
-## Launched from the glider: under it (on the ground: beside it), still, facing as it faces.
+## Launched from the glider: in the air dropped under it, falling (its speed and heading the glider's); on the
+## ground set down beside it, still, facing as it faces.
 func launch(from: Object) -> void:          # (from: the glider)
 	x = from.x; y = from.y; hdg = from.hdg
 	v = 0.0; vz = 0.0; vset = 0.0; bank = 0.0; pitch = 0.0; path = 0.0; yaw_rate = 0.0; throttle = 0.0
 	brake = false; why = ""; time_air = 0.0; dist = 0.0; _low_said = fuel < Q_LOW
+	falling = false; spinning = 0.0; braking = false; _auto = false
 	if from.state == AIR and from.agl() > 25.0:
-		z = from.z - 12.0
+		z = from.z - Q_DROP
+		v = from.v
+		vz = minf(from.vz, 0.0)
 		state = AIR
 		flights = 1
-		said.emit("The quadcopter out (battery %d%%), the glider circling over it. D near the glider: back aboard." % roundi(fuel), false)
+		falling = true
+		said.emit("The quadcopter dropped (battery %d%%): falling, its rotors folded; they start by themselves %d m over the ground. Space: now." % [roundi(fuel), roundi(Q_HOVER_AT)], false)
 	else:
 		x += 6.0 * cos(hdg); y -= 6.0 * sin(hdg)
 		z = scene.ground_at(x, y) + GEAR_M
@@ -76,6 +94,9 @@ func launch(from: Object) -> void:          # (from: the glider)
 func step(dt: float, c_throttle: int, c_turn: int, c_nose: int, c_brake: bool) -> void:
 	if state == CRASHED:
 		return
+	if falling:
+		_fall(dt, c_brake or c_nose < 0)
+		return
 	_controls(dt, c_throttle, c_brake)
 	_move(dt, c_turn * Q_YAW, Q_UP if c_nose < 0 else -Q_DOWN if c_nose > 0 else 0.0)
 
@@ -85,9 +106,40 @@ func step(dt: float, c_throttle: int, c_turn: int, c_nose: int, c_brake: bool) -
 func step_aim(dt: float, c_throttle: int, aim_hdg: float, aim_path: float, c_brake: bool) -> void:
 	if state == CRASHED:
 		return
+	if falling:
+		_fall(dt, c_brake)
+		return
 	_controls(dt, c_throttle, c_brake)
 	var up := clampf(aim_path / Q_AIM_FULL, -1.0, 1.0)
 	_move(dt, clampf(wrapf(aim_hdg - hdg, -PI, PI) * Q_YAW_PER, -Q_YAW, Q_YAW), up * (Q_UP if up > 0.0 else Q_DOWN))
+
+
+## Falling, its rotors folded: the air's drag against its way (to Q_FALL_VT at most, straight down); its rotors
+## started when asked (start), or by themselves when the ground comes so near that, started now, they would stop it
+## Q_HOVER_AT over it (braking at 0.8 of Q_BRAKE, to be safe; the ground the higher of here and where it goes in
+## the next 3 s); once started, Q_SPIN later its fall stopped (_move: braking). Meeting the ground first, broken.
+func _fall(dt: float, start: bool) -> void:
+	if spinning <= 0.0:
+		var g := maxf(scene.ground_at(x, y), scene.ground_at(x + sin(hdg) * v * 3.0, y + cos(hdg) * v * 3.0))
+		var need := Q_HOVER_AT + vz * vz / (2.0 * 0.8 * Q_BRAKE) + maxf(-vz, 0.0) * Q_SPIN
+		if start or z - g - GEAR_M <= need:
+			spinning = Q_SPIN
+			_auto = not start
+			said.emit("The quadcopter's rotors on%s: its fall stopped." % ("" if start else " by themselves"), false)
+	else:
+		spinning -= dt
+		if spinning <= 0.0:
+			spinning = 0.0
+			falling = false
+			braking = true
+	var sp := sqrt(v * v + vz * vz)
+	var k := GRAV / (Q_FALL_VT * Q_FALL_VT)    # (the drag's deceleration, per (m/s)2)
+	v = maxf(0.0, v - k * sp * v * dt)
+	vz += (-GRAV - k * sp * vz) * dt
+	vset = v
+	yaw_rate = 0.0
+	bank = 0.0; pitch = 0.0; path = 0.0
+	_advance_quad(dt)
 
 
 func _controls(dt: float, c_throttle: int, c_brake: bool) -> float:   # the push ahead, the battery
@@ -125,7 +177,17 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 	var over := z - scene.ground_at(x, y) - GEAR_M
 	if over < Q_EASE[0]:
 		vz_want = maxf(vz_want, -lerpf(Q_EASE[1], Q_DOWN, clampf(over / Q_EASE[0], 0.0, 1.0)))
-	vz += (vz_want - vz) * minf(1.0, dt / Q_VZ_TAU)
+	if braking:                         # (its fall being stopped: at most Q_BRAKE; by themselves, so as to stop
+		var most := Q_BRAKE             # Q_HOVER_AT over the ground; then flown as ever)
+		if _auto and vz_want == 0.0 and vz < 0.0 and over > Q_HOVER_AT:
+			most = minf(Q_BRAKE, vz * vz / (2.0 * (over - Q_HOVER_AT)))
+		vz += clampf(vz_want - vz, -most * dt, most * dt)
+		if absf(vz_want - vz) < 0.3:
+			braking = false
+			if vz_want == 0.0:
+				said.emit("The quadcopter hovering, %d m over the ground." % roundi(over), false)
+	else:
+		vz += (vz_want - vz) * minf(1.0, dt / Q_VZ_TAU)
 	bank = 0.0; pitch = 0.0; path = 0.0 # (its camera's gimbal holds the view level)
 	_advance_quad(dt)
 
@@ -144,7 +206,10 @@ func _advance_quad(dt: float) -> void:
 	var sl := scene.slope_at(x, y)
 	var into := maxf(0.0, (sl.x * sin(hdg) + sl.y * cos(hdg)) * v)    # its speed into a slope rising ahead
 	z = g + GEAR_M
-	if v > Q_LAND_V and into > 0.5:
+	if falling:
+		_crash("the quadcopter fell to the ground at %d km/h, its rotors %s" % [roundi(sqrt(v * v + vz * vz) * KMH),
+				"starting" if spinning > 0.0 else "folded"])
+	elif v > Q_LAND_V and into > 0.5:
 		_crash("the quadcopter flew into the slope at %d km/h" % roundi(v * KMH))
 	elif -vz > Q_LAND_SINK + 0.3:
 		_crash("the quadcopter came down at %.1f m/s" % -vz)
@@ -163,3 +228,4 @@ func _crash(reason: String) -> void:
 	state = CRASHED
 	why = reason
 	v = 0.0; vz = 0.0; throttle = 0.0
+	falling = false; spinning = 0.0; braking = false

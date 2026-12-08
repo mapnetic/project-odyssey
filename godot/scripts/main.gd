@@ -589,12 +589,12 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 		c.queue_free()
 	var m := glider == quad
 	var own := [["W S", "ahead (to 65 km/h); X: none"], ["↑ ↓", "up, down; neither: it holds its height"],
-			["← →", "turn (where it stands, too)"], ["Space", "stop"],
+			["← →", "turn (where it stands, too)"], ["Space", "stop; falling: its rotors on now (by themselves %d m over the ground)" % roundi(Quad.Q_HOVER_AT)],
 			["D", "back aboard (within %d m of the glider, %d m under it)" % [roundi(DOCK.x), roundi(DOCK.y)]]] if m else [
 			["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
 			["Space", "airbrakes; on the ground, the brake"],
-			["D", "a quadcopter out, to look close (the glider circles over it)"]]
+			["D", "a quadcopter dropped, to look close: it falls, then hovers (the glider circles over it)"]]
 	var flown := "fly with the mouse (as War Thunder): it goes where you aim%s; right button: look round; wheel: zoom; G: to the target; V again: the map" % (
 			" (up or down: it rises or sinks)" if m else "")
 	for item: Array in [["V", flown]] + own + [["R  A", "to the strip; start in the air"],
@@ -603,7 +603,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["Click", "the target; right click: none"],
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
-			["View", "drag it: look round; double click it: ahead"],
+			["View", "drag it: look round; double click it: ahead; the wheel over it: zoom (x8 at most)"],
 			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
 		help_grid.add_child(_label(item[0], INK, 12))
 		var d := _label(item[1], DIM, 12)
@@ -703,6 +703,10 @@ func _update_hud() -> void:
 		text = "half behind a crest"; col = WARN
 	elif slowest:
 		text = "at its slowest"
+	elif m and quad.falling:
+		text = "rotors starting" if quad.spinning > 0.0 else "falling"
+	elif m and quad.braking:
+		text = "stopping its fall"
 	elif m and g.v < 0.3:
 		text = "hovering"
 	if m:                               # how far the glider is: near enough to be taken back aboard?

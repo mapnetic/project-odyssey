@@ -906,7 +906,38 @@ triangles, too many for the laptop, so finer only near); and from painted-map, r
 also from the north (the north faces, the wall in Adrian's picture, and looking south), and the picture from above
 at 2 m a pixel (four times the memory: the laptop's graphics share its RAM). Long renders: waiting for Adrian.
 
-## Operator 14: the game's design bible (8 Dec 2026)
+## The relief at 20 m, the clouds dropped; the probe dropped, the camera zoomed (8 Dec 2026)
+
+Adrian: "yes, do the relief at 20 m round the drone; drop the clouds, they are too artificial....." Then, going
+out: "do all the steps we discussed and make the map look as good as possible seen from above..... I also want to
+add zoom to the mother drone's 360 camera; when you launch the probe from the mother I want it to fall towards the
+ground and stop in a hover by itself when it is near ground level, or you can start it yourself whenever you want
+on the way".
+
+Done:
+- **The clouds gone** (the cumuli, their shadows, their shader). Claude's view: he is right that they read as
+  props; clouds that look real are volumes lit through (or impostors painted from real renders), and on the laptop's
+  graphics neither is near. The sky stays clear, as the render's own day is.
+- **The relief at 20 m round the eye.** The whole surface stays every 40 m (1.1 million triangles: four times that
+  would be too many for the laptop); round the eye, 4 km each way, a second grid at every one of the ground's
+  heights (401 x 401 corners), moved with the eye in steps of 40 m. Its mesh never changes: its shader reads the
+  heights (the ground's own bytes, as a texture, nothing worked out at the start) and cuts each square along the
+  diagonal that climbs less, as the whole surface's are (each square has two vertices of its own that go to one
+  corner or the other). From 2.4 to 3.8 km it turns into the 40 m surface (the heights that surface has there, its
+  cuts), so its edge is that surface's; the whole surface leaves out the square but for its outer 40 m, where the
+  two lie as one (a finer edge meeting a coarser one leaves pixels uncovered: a dotted line of sky, seen and
+  fixed). The crests are sharper and more broken, as they are; seen from 300 m over the ridge, the difference is
+  plain, from 3000 m small. The eye, the strip and the target kept over both surfaces. Its cost on the laptop is
+  to be seen (half a million vertices more, each reading a few heights); 0.1 s more at the start.
+- **The probe dropped:** D in the air drops the quadcopter; it falls with its rotors folded (the glider's speed
+  carried, then lost to the air; 32 m/s at most), and starts its rotors by itself when the ground comes near enough
+  that it can stop 30 m over it (braking at 1.4 g at most), or wherever Space (or ↑) starts them; then it hovers.
+  Falling into the ground, it breaks. Claude's view: it is how drones are let out of aircraft today (dropped,
+  stabilised, then flown), and the fall is a moment to look at.
+- **The zoom:** the wheel over the cockpit view zooms its camera (8 times at most), in every mode, not only flown
+  by the mouse; dragged, the eye turns the finer.
+
+
 
 Adrian brought the whole concept in one document ("this would be roughly the concept of the game as a whole... we
 keep working on the story"): now `DESIGN.md`, the bible, translated; the decisions go there, the discussion stays
@@ -1736,8 +1767,15 @@ communication windows (the station sees an area only while it passes over); the 
   north, none looking south (the houses no longer lean); the picture from above brought to the painting's colours
   every 80 m (the 4 m map beyond the 1 m blocks), so no patchwork where they meet. The trials pass; pictures sent.
 - **The clouds** (step 3): a cumulus over each thermal, flat based just over its top, lit white and blue-grey,
-  grey underneath; their shadows on the land. Gone in the LiDAR view. The trials pass; pictures sent.
+  grey underneath; their shadows on the land. Gone in the LiDAR view. The trials pass; pictures sent. (Dropped
+  later the same day: too artificial.)
 - **A sharper 3D view** (Adrian, a picture from 5926 m: "can we get a better resolution?"): the land's shader reads
   only what lies under each pixel (the same picture, far fewer reads); anisotropic filtering at 16x; the view steps
   down below 36 frames a second, not 45, and says when it is drawn at fewer pixels. More needs the relief at 20 m
   near the eye, and renders from painted-map (the painting from the north; the land from above at 2 m).
+- **The relief at 20 m round the eye, the clouds dropped** (Adrian: "drop the clouds, they are too artificial"; section
+  "The relief at 20 m, the clouds dropped; the probe dropped, the camera zoomed"): 4 km round the eye at the
+  ground's own heights, turning into the 40 m surface before its edge. The trials pass; pictures sent.
+- **The probe dropped from the mother** (Adrian): it falls, its rotors starting by themselves to stop it 30 m over
+  the ground, or by Space on the way; then it hovers. **The camera's zoom**: the wheel over the cockpit view, 8 times
+  at most. The trials pass.

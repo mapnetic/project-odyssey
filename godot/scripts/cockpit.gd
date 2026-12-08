@@ -45,6 +45,8 @@ const RIGHT := 4
 const TOP := 8
 const BOTTOM := 16
 const STEP := 2                     # the surface's corners: every STEP-th of the ground's heights (2 x 20 m: 40 m)
+const NEAR_N := 401                 # round the eye the ground at every one of its heights (20 m): so many each way
+const NEAR_MORPH := Vector2(2400.0, 3800.0)   # m from the eye: those, then turning into the 40 m surface's
 const FOV := 60.0                   # degrees, top to bottom
 const NEAR := 5.0                   # m: nothing nearer is drawn (less when the eye is close over the ground)
 const FAR := 90000.0
@@ -61,8 +63,6 @@ const SEEN_WELL := Vector2(12.0, 26.0)  # m: the map's picture rows climbing ove
 const FACING := Vector2(0.0, 0.75)  # the eye's ray against the map's camera's (the cosine): the painting from not at
                                     # all (at right angles, 90 degrees) to wholly (within 41 degrees)
 const LAND_LOW := 3                 # the land's pictures' smaller copies: halved 3 times (34 m a pixel)
-const CLOUD_OVER := 150.0           # m: the clouds' flat bases over the thermals' tops (the glider stays under them)
-const CLOUD_SHADE := 0.5            # the land in a cloud's shadow keeps this much of its light (the sky's, no sun)
 const STRIP := [Color(0.76, 0.83, 0.54), Color(0.70, 0.78, 0.49)]   # mown in bands: the roll reads by them
 const THERMAL := Color(1.0, 0.9, 0.4)
 const INK := Color(0.95, 0.97, 0.98)
@@ -88,7 +88,8 @@ const LOOK_DOWN := -89.0
 const LOOK_BACK := 6.0              # 1/s: how fast it turns ahead again after a double click
 const AIM_PER_PX := 0.0022          # radians the aim moves for a pixel of the mouse (zoomed in: finer)
 const AIM_UP := 75.0                # degrees: the aim up and down at most
-const ZOOM_FOV := Vector2(15.0, 75.0)   # degrees: the wheel's view, top to bottom, from to
+const ZOOM_FOV := Vector2(7.5, 75.0)    # degrees: the wheel's view, top to bottom, from to (x8 at most: Adrian, the
+                                        # mother's 360-degree camera zoomed)
 const AIM_LEAD := 35.0              # degrees: the aim at most so far round from the glider's heading (pulled round
 const AIM_LEAD_UP := 25.0           # with it as it turns), and so far up or down from its path: the nose's mark in view
 const BEHIND := false               # flown by the mouse, the glider seen from behind (Adrian: the seat's view, not
@@ -120,7 +121,7 @@ var aim_on := false                 # flown by the mouse (V)
 var aim_yaw := 0.0                  # the aim: radians from the north, clockwise
 var aim_pitch := 0.0                # and up from the level
 var free_look := false              # the right button held: the eye looks round, the aim stays
-var view_fov := FOV                 # degrees, top to bottom (the wheel, flown by the mouse)
+var view_fov := FOV                 # degrees, top to bottom (the wheel: over the view, or flown by the mouse)
 var _free := Vector2.ZERO           # how far the eye looks from the aim (right, up), radians
 var model: MeshInstance3D           # the glider's model: seen from its quadcopter (other), or from behind (BEHIND)
 var _full_before := false           # filling the picture before the mouse flew it
@@ -155,9 +156,10 @@ var _sky_sun: DirectionalLight3D    # its sun
 var _calm_sky: Sky                  # the calm LiDAR view's (muted, paling to its haze)
 var _ground: Array[MeshInstance3D] = []   # the surface's pieces, and the land's picture on each
 var _painted: Array[Material] = []
+var _near: MeshInstance3D           # the ground round the eye at 20 m (land_near.gdshader), once the map is laid
+var _near_n := Vector2i.ZERO        # its corners: columns, rows
+var _near_at := Vector2i(-1, -1)    # its first on the ground's grid
 var _beyond: MeshInstance3D
-var _clouds: MultiMeshInstance3D    # a cumulus over each thermal (puffs, flat based)
-var _cloud_shade := PackedFloat32Array()   # their shadows on the surface's corners (0 none, 1 wholly)
 var _strip: MeshInstance3D
 var _strip_lines: MeshInstance3D    # the strip's outline, in the LiDAR view
 var target: Variant = null          # the place picked on the map (the scene's x, y, z), or null
@@ -260,16 +262,6 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 		_strip = _add_mesh(_strip_mesh(), plain)
 		_strip_lines = _add_mesh(_strip_outline(), _bright_lines(plain))
 		_strip_lines.visible = false
-	if not scene.thermals.is_empty():
-		var puffs := _cloud_puffs()
-		var look := ShaderMaterial.new()
-		look.shader = load("res://shaders/cloud.gdshader")
-		look.set_shader_parameter("sun_dir", _g(scene.sun).normalized())
-		_clouds = MultiMeshInstance3D.new()
-		_clouds.multimesh = _cloud_mesh(puffs)
-		_clouds.material_override = look
-		sub.add_child(_clouds)
-		_cloud_shade = _cloud_shadows(puffs)
 	var lines: StandardMaterial3D = plain.duplicate()   # a thermal: a column of hoops, their colour kept however far
 	lines.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lines.disable_fog = true
@@ -317,13 +309,8 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 			var s := (scene.g_y1 - i * _step) * sn + _h[i * _nx + j] * cs
 			gain[i * _nx + j] = minf(s - top, 1000.0)
 			top = maxf(top, s)
-	var both := PackedFloat32Array()    # (and the clouds' shadows beside it)
-	both.resize(2 * _nx * _ny)
-	for e in gain.size():
-		both[2 * e] = gain[e]
-		both[2 * e + 1] = _cloud_shade[e] if not _cloud_shade.is_empty() else 0.0
-	var seen := ImageTexture.create_from_image(Image.create_from_data(_nx, _ny, false, Image.FORMAT_RGF,
-			both.to_byte_array()))
+	var seen := ImageTexture.create_from_image(Image.create_from_data(_nx, _ny, false, Image.FORMAT_RF,
+			gain.to_byte_array()))
 	var fix := _land_fix(pieces, info, gain, Color(tint.r, tint.g, tint.b).srgb_to_linear())
 	var fix_n := Vector2i(fix.get_width(), fix.get_height())
 	_beyond.mesh = _beyond_mesh(func(x: float, y: float) -> Color: return _fix_at(fix, x, y))
@@ -345,12 +332,7 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 				if Rect2(o.x, o.y, o.z, o.w).has_point(inside[side]):
 					f[side] = 32.0
 		use[n] = {tex = use[n].tex, at = at, fade = f}
-	for k in _ground.size():
-		var m := ShaderMaterial.new()
-		m.shader = shader
-		var land: Material = _painted[k]
-		m.set_shader_parameter("land", land.albedo_texture if land is StandardMaterial3D
-				else land.get_shader_parameter("land"))
+	var paint := func(m: ShaderMaterial) -> void:   # (what both the whole surface and the ground round the eye read)
 		m.set_shader_parameter("fix", fix_tex)
 		m.set_shader_parameter("fix_at", Vector4(scene.g_x0, scene.g_y1, 2.0 * _step, 0.0))
 		m.set_shader_parameter("fix_n", Vector2(fix_n))
@@ -358,7 +340,6 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 		m.set_shader_parameter("seen_at", Vector4(scene.g_x0, scene.g_y1, _step, 0.0))
 		m.set_shader_parameter("seen_n", Vector2(_nx, _ny))
 		m.set_shader_parameter("seen_ramp", SEEN_WELL)
-		m.set_shader_parameter("cloud_shade", CLOUD_SHADE)
 		m.set_shader_parameter("frame", Vector4(float(info.u0), float(info.v0) + float(info.size) * sn,
 				float(info.mpp), 0.0))
 		m.set_shader_parameter("pitch_sc", Vector2(sn, cs))
@@ -369,9 +350,109 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 			m.set_shader_parameter("map%d" % n, use[n].tex)
 			m.set_shader_parameter("at%d" % n, use[n].at)
 			m.set_shader_parameter("fade%d" % n, use[n].fade)
+	for k in _ground.size():
+		var m := ShaderMaterial.new()
+		m.shader = shader
+		var land: Material = _painted[k]
+		m.set_shader_parameter("land", land.albedo_texture if land is StandardMaterial3D
+				else land.get_shader_parameter("land"))
+		paint.call(m)
 		_painted[k] = m
 		if not lidar_on:
 			_ground[k].material_override = m
+	_lay_near(paint)
+
+
+## The ground round the eye at every one of its heights (20 m; land_near.gdshader), the land's picture from above
+## and the painting on it as on the whole surface (paint: gives a material what they read). Made once: its mesh
+## stays, its place on the ground's grid moves with the eye (_move_near). None for a land of more than 2 x 2 pieces.
+func _lay_near(paint: Callable) -> void:
+	var land := scene.land
+	var rows: Array = land.pieces
+	if rows.size() > 2 or (rows[0] as Array).size() > 2:
+		return
+	if _near == null:
+		_near_n = Vector2i(mini(NEAR_N, 2 * (_nx - 1) + 1), mini(NEAR_N, 2 * (_ny - 1) + 1))
+		_near = _add_mesh(_near_mesh(_near_n), null)
+		_near.custom_aabb = AABB(Vector3(-1e6, -1e5, -1e6), Vector3(2e6, 2e5, 2e6))   # (its corners moved in the shader)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/land_near.gdshader")
+	m.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(scene.g_nx, scene.g_ny,
+			false, Image.FORMAT_RG8, scene.ground)))
+	m.set_shader_parameter("grid", Vector4(scene.g_x0, scene.g_y1, scene.g_cell, scene.g_unit))
+	m.set_shader_parameter("grid_n", Vector2i(scene.g_nx, scene.g_ny))
+	m.set_shader_parameter("near_n", _near_n)
+	m.set_shader_parameter("morph", NEAR_MORPH)
+	m.set_shader_parameter("land_frame", Vector3(float(land.x0), float(land.y1), float(land.px)))
+	var cols_at: Array = land.cols_at
+	var rows_at: Array = land.rows_at
+	m.set_shader_parameter("land_cut", Vector2(float(cols_at[1]) if cols_at.size() > 2 else 1e9,
+			float(rows_at[1]) if rows_at.size() > 2 else 1e9))
+	for r in rows.size():
+		for c in (rows[r] as Array).size():
+			var piece: Dictionary = rows[r][c]
+			m.set_shader_parameter("land%d" % (r * 2 + c), land_textures[r][c])
+			m.set_shader_parameter("land_at%d" % (r * 2 + c), Vector4(float(piece.i), float(piece.j),
+					float(piece.nx), float(piece.ny)))
+	paint.call(m)
+	_near.material_override = m
+	_near.visible = not lidar_on
+	_near_at = Vector2i(-1, -1)
+
+
+## The ground round the eye brought under it, in steps of two of its corners (the 40 m surface's: it meets that
+## surface at its edge as it is), within the ground's grid; the whole surface told to leave that square out but for
+## its outermost ring of squares (40 m), where the two lie as one: along the edge the finer one has a corner in the
+## middle of each of the other's sides, and two meshes meeting so leave pixels uncovered (a dotted line of sky);
+## under it the whole surface is unbroken.
+func _move_near(eye: Vector3) -> void:
+	if _near == null or not _near.visible:
+		return
+	var span := _near_n - Vector2i.ONE
+	var at := Vector2i(
+			clampi(2 * roundi(((eye.x - scene.g_x0) / scene.g_cell - span.x / 2.0) / 2.0), 0, 2 * (_nx - 1) - span.x),
+			clampi(2 * roundi(((scene.g_y1 - eye.y) / scene.g_cell - span.y / 2.0) / 2.0), 0, 2 * (_ny - 1) - span.y))
+	if at == _near_at:
+		return
+	_near_at = at
+	(_near.material_override as ShaderMaterial).set_shader_parameter("origin", at)
+	var cut := Vector4(scene.g_x0 + at.x * scene.g_cell + _step, scene.g_y1 - (at.y + span.y) * scene.g_cell + _step,
+			scene.g_x0 + (at.x + span.x) * scene.g_cell - _step, scene.g_y1 - at.y * scene.g_cell - _step)
+	for m in _painted:
+		if m is ShaderMaterial:
+			(m as ShaderMaterial).set_shader_parameter("near_cut", cut)
+
+
+## Its mesh (n: its corners, columns and rows): a vertex at each corner (x, z: its column and row; y 0) and two for
+## each square (x, z: its north-west corner; y 1 and 2), which the shader puts at its corners as the square is cut;
+## its triangles (nw, sw, 1) and (2, ne, se).
+func _near_mesh(n: Vector2i) -> ArrayMesh:
+	var corners := n.x * n.y
+	var verts := PackedVector3Array()
+	verts.resize(corners + 2 * (n.x - 1) * (n.y - 1))
+	var index := PackedInt32Array()
+	index.resize(6 * (n.x - 1) * (n.y - 1))
+	for i in n.y:
+		for j in n.x:
+			verts[i * n.x + j] = Vector3(j, 0.0, i)
+	var e := corners
+	var k := 0
+	for i in n.y - 1:
+		for j in n.x - 1:
+			var a := i * n.x + j
+			verts[e] = Vector3(j, 1.0, i)
+			verts[e + 1] = Vector3(j, 2.0, i)
+			index[k] = a; index[k + 1] = a + n.x; index[k + 2] = e
+			index[k + 3] = e + 1; index[k + 4] = a + 1; index[k + 5] = a + n.x + 1
+			e += 2
+			k += 6
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## What brings the picture from above to the painting's colours, at every other corner of the surface (80 m; RGB,
@@ -701,7 +782,9 @@ func _button_at(p: Vector2) -> String:  # the title bar's buttons: "close", "ful
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index != MOUSE_BUTTON_LEFT:
-			accept_event()              # (the wheel over it does nothing: it is not the map)
+			if e.pressed and e.position.y > TITLE and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				zoom_by(1.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0)   # (the camera's, not the map's)
+			accept_event()
 			return
 		if not e.pressed:
 			if _grab != 0:
@@ -811,7 +894,7 @@ func show_view(on: bool) -> void:
 ## The eye turned by a drag of so many pixels (the window's own, as its size): as if the picture were dragged by the
 ## hand, the place under the pointer staying under it (to the right: the eye turns left; down: it looks up).
 func look_by(drag: Vector2) -> void:
-	var per := deg_to_rad(FOV) / maxf(size.y - TITLE, 1.0)   # radians a pixel
+	var per := deg_to_rad(view_fov) / maxf(size.y - TITLE, 1.0)   # radians a pixel (zoomed in: finer)
 	look_yaw = wrapf(look_yaw - drag.x * per, -PI, PI)
 	look_pitch = clampf(look_pitch + drag.y * per, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
 	_look_back = false
@@ -837,8 +920,8 @@ func set_lidar(on: bool, calm := true) -> bool:
 	for k in _ground.size():
 		_ground[k].material_override = lidar.ground_material if on else _painted[k]
 	_beyond.visible = not on            # (beyond the scanned land: nothing)
-	if _clouds != null:
-		_clouds.visible = not on
+	if _near != null:
+		_near.visible = not on and _near.material_override != null
 	_sky_sun.visible = not on
 	if _strip != null:
 		_strip.visible = not on
@@ -879,6 +962,7 @@ func refresh(show_thermals: bool) -> void:
 	if aim_on:                          # (the eye behind the glider)
 		eye = Vector3(camera.position.x, -camera.position.z, camera.position.y)
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, NEAR)
+	_move_near(eye)
 	if lidar_on:
 		lidar.update(eye)
 		var m := lidar.ground_material
@@ -995,7 +1079,10 @@ func _coloured(verts: PackedVector3Array, cols: PackedColorArray, kind := Mesh.P
 	return mesh
 
 
-func _surface_height(x: float, y: float) -> float:   # the surface's height at a place (between its corners)
+## The surface's height at a place: the higher of the 40 m surface's (between its corners) and the 20 m ground's
+## round the eye (as it is drawn: its square cut along the diagonal that climbs less), so what stands on it, and the
+## eye, stay over both.
+func _surface_height(x: float, y: float) -> float:
 	var gj := clampf((x - scene.g_x0) / _step, 0.0, _nx - 1.001)
 	var gi := clampf((scene.g_y1 - y) / _step, 0.0, _ny - 1.001)
 	var j := int(gj)
@@ -1003,8 +1090,26 @@ func _surface_height(x: float, y: float) -> float:   # the surface's height at a
 	var fx := gj - j
 	var fy := gi - i
 	var k := i * _nx + j
-	return ((_h[k] * (1.0 - fx) + _h[k + 1] * fx) * (1.0 - fy)
+	var coarse := ((_h[k] * (1.0 - fx) + _h[k + 1] * fx) * (1.0 - fy)
 			+ (_h[k + _nx] * (1.0 - fx) + _h[k + _nx + 1] * fx) * fy)
+	gj = clampf((x - scene.g_x0) / scene.g_cell, 0.0, scene.g_nx - 1.001)
+	gi = clampf((scene.g_y1 - y) / scene.g_cell, 0.0, scene.g_ny - 1.001)
+	j = int(gj)
+	i = int(gi)
+	fx = gj - j
+	fy = gi - i
+	var at := (i * scene.g_nx + j) * 2
+	var row := scene.g_nx * 2
+	var nw := scene.ground.decode_u16(at) * scene.g_unit
+	var ne := scene.ground.decode_u16(at + 2) * scene.g_unit
+	var sw := scene.ground.decode_u16(at + row) * scene.g_unit
+	var se := scene.ground.decode_u16(at + row + 2) * scene.g_unit
+	var fine: float
+	if absf(nw - se) <= absf(ne - sw):  # (cut from north-west to south-east)
+		fine = nw + (ne - nw) * fx + (se - ne) * fy if fx >= fy else nw + (sw - nw) * fy + (se - sw) * fx
+	else:
+		fine = nw + (ne - nw) * fx + (sw - nw) * fy if fx + fy <= 1.0 else se + (sw - se) * (1.0 - fx) + (ne - se) * (1.0 - fy)
+	return maxf(coarse, fine)
 
 
 func _read_heights() -> void:           # the surface's corners: every STEP-th of the ground's heights
@@ -1101,156 +1206,6 @@ func _ground_piece(ia: int, ib: int, ja: int, jb: int, piece: Dictionary) -> Arr
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
-
-
-## Each thermal's cumulus as puffs (each: its middle in the scene's axes, its radius across and up), the same at
-## every start: a body over the thermal, a ring of smaller puffs round it, a cauliflower top; their flat base
-## CLOUD_OVER over the thermal's top. Some 2.5 times the thermal's width across, nearly as tall, the stronger the
-## taller: where a glider pilot looks for lift, the cloud it builds.
-func _cloud_puffs() -> Array:
-	var out := []
-	var rng := RandomNumberGenerator.new()
-	for n in scene.thermals.size():
-		var t: Dictionary = scene.thermals[n]
-		rng.seed = 7919 * (n + 1)
-		var base: float = t.top + CLOUD_OVER
-		var r: float = t.r * rng.randf_range(2.2, 3.0)
-		var h: float = r * rng.randf_range(0.7, 1.05) * clampf(t.w / 4.0, 0.75, 1.2)
-		var puffs := [[Vector3(t.x, t.y, base + 0.3 * h), 0.62 * r, 0.62 * h]]
-		var ring := rng.randi_range(5, 7)
-		var turn := rng.randf() * TAU
-		for k in ring:
-			var a := turn + TAU * k / ring + rng.randf_range(-0.3, 0.3)
-			var d := r * rng.randf_range(0.45, 0.65)
-			var size := rng.randf_range(0.32, 0.48)
-			puffs.append([Vector3(t.x + cos(a) * d, t.y + sin(a) * d, base + h * rng.randf_range(0.12, 0.3)),
-					size * r, size * h * 1.1])
-		for k in rng.randi_range(2, 4):
-			var a := rng.randf() * TAU
-			var d := r * rng.randf_range(0.0, 0.3)
-			var size := rng.randf_range(0.28, 0.4)
-			puffs.append([Vector3(t.x + cos(a) * d, t.y + sin(a) * d, base + h * rng.randf_range(0.55, 0.75)),
-					size * r, size * h * 1.2])
-		out.append({base = base, puffs = puffs, mid = Vector3(t.x, t.y, base + 0.5 * h),
-				reach = sqrt(r * r + 0.5 * h * 0.5 * h) * 1.3})
-	return out
-
-
-## The clouds' puffs, drawn as one: a lumpy sphere (subdivided three times, its lumps noise) turned at random for
-## each puff and stretched to its radii; flattened onto its cloud's base by the shader (cloud.gdshader: the base in
-## each puff's own data).
-func _cloud_mesh(clouds: Array) -> MultiMesh:
-	var ball := _icosphere(3)
-	var dirs: PackedVector3Array = ball[0]
-	var tris: PackedInt32Array = ball[1]
-	var noise := FastNoiseLite.new()
-	noise.seed = 31
-	noise.frequency = 1.4
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in dirs:
-		st.add_vertex(v * (1.0 + 0.14 * noise.get_noise_3dv(v)))
-	for k in range(0, tris.size(), 3):   # (Godot's front faces turn clockwise)
-		st.add_index(tris[k])
-		st.add_index(tris[k + 2])
-		st.add_index(tris[k + 1])
-	st.generate_normals()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = st.commit()
-	var count := 0
-	for cloud: Dictionary in clouds:
-		count += (cloud.puffs as Array).size()
-	mm.instance_count = count
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 577
-	var n := 0
-	for cloud: Dictionary in clouds:
-		for puff: Array in cloud.puffs:
-			var a: float = puff[1]
-			var axis := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
-			var turn := Basis(axis.normalized() if axis.length() > 0.1 else Vector3.UP, rng.randf() * TAU)
-			mm.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(a, puff[2], a)) * turn, _g(puff[0])))
-			mm.set_instance_custom_data(n, Color(cloud.base, 0.0, 0.0, 0.0))
-			n += 1
-	return mm
-
-
-func _icosphere(subdivisions: int) -> Array:   # a unit sphere's corners, its triangles' (anticlockwise from outside)
-	var t := (1.0 + sqrt(5.0)) / 2.0
-	var verts := PackedVector3Array([Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
-			Vector3(0, -1, t), Vector3(0, 1, t), Vector3(0, -1, -t), Vector3(0, 1, -t),
-			Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)])
-	for k in verts.size():
-		verts[k] = verts[k].normalized()
-	var tris := PackedInt32Array([0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2,
-			10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7,
-			9, 8, 1])
-	for s in subdivisions:
-		var mids := {}
-		var finer := PackedInt32Array()
-		for k in range(0, tris.size(), 3):
-			var m := []
-			for e in 3:
-				var i0 := tris[k + e]
-				var i1 := tris[k + (e + 1) % 3]
-				var key := Vector2i(mini(i0, i1), maxi(i0, i1))
-				if not mids.has(key):
-					mids[key] = verts.size()
-					verts.append((verts[i0] + verts[i1]).normalized())
-				m.append(mids[key])
-			finer.append_array([tris[k], m[0], m[2], tris[k + 1], m[1], m[0], tris[k + 2], m[2], m[1],
-					m[0], m[1], m[2]])
-		tris = finer
-	return [verts, tris]
-
-
-## The clouds' shadows on the surface's corners: a corner's ray towards the sun through a puff (its edge soft, over
-## its outer 40 per cent). Only the corners a cloud can shade are tried (the sun's ray from each, up to its height).
-func _cloud_shadows(clouds: Array) -> PackedFloat32Array:
-	var shade := PackedFloat32Array()
-	shade.resize(_nx * _ny)
-	var sun := scene.sun.normalized()
-	if sun.z <= 0.05:
-		return shade
-	var low := INF
-	var high := -INF
-	for z in _h:
-		low = minf(low, z)
-		high = maxf(high, z)
-	var lean := Vector2(sun.x, sun.y) / sun.z      # (the ray's way across for each metre up)
-	for cloud: Dictionary in clouds:
-		var mid: Vector3 = cloud.mid
-		var reach: float = cloud.reach
-		var e1 := Vector2(mid.x, mid.y) - lean * (mid.z - low)
-		var e2 := Vector2(mid.x, mid.y) - lean * (mid.z - high)
-		var pad := reach / sun.z
-		var j0 := maxi(0, floori((minf(e1.x, e2.x) - pad - scene.g_x0) / _step))
-		var j1 := mini(_nx - 1, ceili((maxf(e1.x, e2.x) + pad - scene.g_x0) / _step))
-		var i0 := maxi(0, floori((scene.g_y1 - maxf(e1.y, e2.y) - pad) / _step))
-		var i1 := mini(_ny - 1, ceili((scene.g_y1 - minf(e1.y, e2.y) + pad) / _step))
-		for i in range(i0, i1 + 1):
-			for j in range(j0, j1 + 1):
-				var p := Vector3(scene.g_x0 + j * _step, scene.g_y1 - i * _step, _h[i * _nx + j])
-				var d := mid - p
-				var along := d.dot(sun)
-				if along <= 0.0 or d.length_squared() - along * along > reach * reach:
-					continue
-				var most := shade[i * _nx + j]
-				for puff: Array in cloud.puffs:
-					var a: float = puff[1]
-					var k: float = a / (puff[2] as float)   # (the puff made round: its heights by k)
-					var q: Vector3 = puff[0] - p
-					q.z *= k
-					var u := Vector3(sun.x, sun.y, sun.z * k).normalized()
-					var t := q.dot(u)
-					if t <= 0.0:
-						continue
-					var off := sqrt(maxf(0.0, q.length_squared() - t * t)) / a
-					most = maxf(most, 1.0 - smoothstep(0.6, 1.0, off))
-				shade[i * _nx + j] = most
-	return shade
 
 
 ## Beyond the scene: the land carried on from its edge, its heights and its colours there, smoothed as it goes out
@@ -1719,6 +1674,8 @@ func _draw_hud() -> void:
 	_write(Vector2(12, h / 2.0 + 19), "km/h", 10, HORIZONTAL_ALIGNMENT_LEFT)
 	_write(Vector2(w - 12, h / 2.0 + 5), "%d" % roundi(g.z), 16, HORIZONTAL_ALIGNMENT_RIGHT)
 	_write(Vector2(w - 12, h / 2.0 + 19), "m", 10, HORIZONTAL_ALIGNMENT_RIGHT)
+	if view_fov < FOV - 0.5 and not aim_on:     # zoomed (the wheel over the view)
+		_write(Vector2(12, h / 2.0 + 37), "zoom ×%.1f" % (FOV / view_fov), 11, HORIZONTAL_ALIGNMENT_LEFT, DIM)
 	var share: float = QUALITY[quality][1]
 	if share < 1.0:                     # (drawn at fewer pixels than the window's: the graphics card too slow)
 		_write(Vector2(w - 12, h / 2.0 + 55), "drawn at %d%%" % roundi(share * 100.0), 10, HORIZONTAL_ALIGNMENT_RIGHT, DIM)

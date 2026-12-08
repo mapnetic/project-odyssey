@@ -1,6 +1,7 @@
 extends RefCounted
 ## A trial of the quadcopter (quad.gd) and the glider that carries it: the glider flown at first, two aboard; D in
-## the air: one out under the glider, flown, the glider circling over it on its own (round it, at its height); up
+## the air: one dropped under the glider, falling, stopped by itself 30 m over the ground (or by Space where it is),
+## flown, the glider circling over it on its own (round it, at its height); up
 ## and down by the keys (its height held when neither asks), full ahead (65 km/h), Space to a stop, a turn where it
 ## stands; by the mouse; set down beside the strip and up again; broken on a slope flown into (lost: one left); its
 ## battery (25 minutes hovering) and, empty, down where it is (lost); D far from the glider: not taken back; near
@@ -97,21 +98,41 @@ func start(a: Node) -> void:
 	a.refresh()
 	says("the panel: two aboard", "2 aboard" in a.hud["Glider"].text, a.hud["Glider"].text)
 
-	print("D in the air: one out")
+	print("D in the air: one dropped; it falls, then hovers by itself")
 	var z_plane: float = p.z
 	key(KEY_D)
-	says("the quadcopter flown, under the glider", a.glider == q and a.quad_out and q.state == G.AIR
-			and p.z - q.z > 5.0 and across() < 1.0)
-	says("the panel, the map and the cockpit view its own", a.hud["name:Glider"].text == "Quadcopter"
+	says("the quadcopter flown, dropped under the glider, falling, the glider's speed carried", a.glider == q
+			and a.quad_out and q.state == G.AIR and q.falling and p.z - q.z > 5.0 and across() < 1.0 and q.v > 10.0)
+	a.refresh()
+	says("the panel, the map and the cockpit view its own; the panel: falling", a.hud["name:Glider"].text == "Quadcopter"
 			and a.hud["name:Fuel"].text == "Battery" and c.glider == q and a.rts_map.glider == q
-			and a.rts_map.other == p and c.other == p)
-	keys(60.0)
+			and a.rts_map.other == p and c.other == p and a.hud["Glider"].text.begins_with("falling"), a.hud["Glider"].text)
+	var fell := 0.0
+	var lowest := INF
+	var low_at := 0.0
+	var spun := false
+	var battery: float = q.fuel
+	for i in 60 * 50:                   # (a minute)
+		q.step(0.02, 0, 0, 0, false)
+		a.tend(0.02)
+		fell = maxf(fell, -q.vz)
+		spun = spun or q.spinning > 0.0
+		if q.agl() < lowest:
+			lowest = q.agl()
+			low_at = i * 0.02
+	check("falling: the fastest", fell, 20.0, 32.5, "m/s")
+	says("its rotors started by themselves, its fall stopped: hovering, not broken", spun and not q.falling
+			and not q.braking and q.state == G.AIR and absf(q.vz) < 0.1 and a.quad_out, _said)
+	check("its lowest over the ground (it stops 30 m over it)", lowest, 26.0, 34.0, "m")
+	check("hovering: so far over the ground", q.agl(), 26.0, 34.0, "m")
+	check("the battery spent falling and hovering (40 s or so of hovering: 2.7%)", battery - q.fuel, 1.5, 3.5, "%")
 	check("a minute later, hovering: the glider circling it, so far", across(), 220.0, 380.0, "m")
 	check("at its height (off by)", absf(p.z - z_plane), 0.0, 15.0, "m")
 	a.refresh()
 	says("the glider seen in the quadcopter's view", c.model.visible)
 
 	print("the quadcopter by the keys")
+	q.z += 600.0                        # (flown high over the ground: nothing in its way)
 	var z0: float = q.z
 	keys(6.0, 0, -1)
 	check("↑ held: the rise", q.vz, 4.8, 5.0, "m/s")
@@ -208,6 +229,20 @@ func start(a: Node) -> void:
 	says("none left: D tells so", not a.quad_out and "No quadcopter" in a._banner_text)
 	a._reset(false)
 	says("R: two aboard again", a.quads == 2)
+
+	print("Space while it falls: its rotors on there")
+	a._reset(true)
+	p.z += 1500.0
+	key(KEY_D)
+	keys(3.0)
+	var at: float = q.agl()
+	keys(8.0, 0, 0, true)
+	says("Space 3 s after the drop: its fall stopped where it was, far over the ground", not q.falling
+			and q.state == G.AIR and absf(q.vz) < 0.3 and q.agl() > 1000.0 and at - q.agl() < 80.0,
+			"%d m over the ground, %d m under where Space was pressed" % [roundi(q.agl()), roundi(at - q.agl())])
+	key(KEY_D)                          # (near the glider still: back aboard)
+	says("taken back aboard from there", not a.quad_out, a._banner_text)
+	a._reset(false)
 
 	print("the battery")
 	key(KEY_D)

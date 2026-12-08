@@ -102,16 +102,23 @@ func painted() -> void:
 	print("the LiDAR view and the eye looking round (the cockpit's window filling the map)")
 	game._reset(false)
 	says("the scene has its LiDAR data (lidar.json)", c.lidar.ready_to_show)
-	var puffs: int = c._clouds.multimesh.instance_count if c._clouds != null else 0
-	var shaded := 0
-	for v in c._cloud_shade:
-		if v > 0.5:
-			shaded += 1
-	says("a cumulus over each thermal, flat based, its shadow on the land", c._clouds != null and c._clouds.visible
-			and puffs >= 5 * game.scene.thermals.size() and shaded > 0,
-			"%d thermals, %d puffs; %.1f%% of the land in their shadows" % [game.scene.thermals.size(), puffs,
-			100.0 * shaded / maxi(1, c._cloud_shade.size())])
 	c.set_full(true)
+	steps.push_front(func() -> void:
+		var e: Vector3 = c._eye()
+		var n: MeshInstance3D = c._near
+		var cut: Vector4 = (c._painted[0] as ShaderMaterial).get_shader_parameter("near_cut")
+		says("round the eye the ground at 20 m, its square round the eye, the whole surface leaving it out",
+				n != null and n.visible and n.material_override is ShaderMaterial
+				and Rect2(cut.x, cut.y, cut.z - cut.x, cut.w - cut.y).has_point(Vector2(e.x, e.y))
+				and cut.z - cut.x > 7000.0 and cut.w - cut.y > 7000.0,
+				"x %.0f..%.0f, y %.0f..%.0f" % [cut.x, cut.z, cut.y, cut.w])
+		var under := 0
+		for k in 400:                   # (the eye and what stands on the surface over the 20 m ground too)
+			var x := -4000.0 + 10.0 * k
+			var y := -1400.0 + 3.0 * k
+			if c._surface_height(x, y) < game.scene.ground_at(x, y) - 1.5:
+				under += 1
+		says("the surface's height under the eye over the 20 m ground's", under == 0, "%d of 400 places under" % under))
 	shot("lidar_0_painted", 6)
 
 
@@ -121,8 +128,8 @@ func lidar_on() -> void:
 			and c.lidar.ground_material.get_shader_parameter("calm") == 1.0 and c._env.sky == c._calm_sky)
 	says("the ground drawn by its points, not the land's picture",
 			c._ground.all(func(m: MeshInstance3D) -> bool: return m.material_override == c.lidar.ground_material))
-	says("beyond the scanned land: nothing; the strip as its outline; no clouds", not c._beyond.visible
-			and not c._strip.visible and c._strip_lines.visible and not c._clouds.visible)
+	says("beyond the scanned land: nothing; the strip as its outline; the 20 m ground's colours gone",
+			not c._beyond.visible and not c._strip.visible and c._strip_lines.visible and not c._near.visible)
 	steps.push_front(func() -> void:
 		var l: Node3D = c.lidar
 		says("the chunks near the strip drawn: their trees and buildings", l.chunks_shown > 0 and l.trees_shown > 0
@@ -238,9 +245,8 @@ func lidar_off() -> void:
 	c.look_yaw = 0.0
 	c.look_pitch = 0.0
 	key(KEY_L)
-	says("L a third time: the land's picture back, the far land, the strip, the clouds", not c.lidar_on
-			and not c.lidar.visible and c._beyond.visible and c._strip.visible and c._clouds.visible
-			and not game.lidar_box.button_pressed
+	says("L a third time: the land's picture back, the far land, the strip", not c.lidar_on and not c.lidar.visible
+			and c._beyond.visible and c._strip.visible and c._near.visible and not game.lidar_box.button_pressed
 			and range(c._ground.size()).all(func(k: int) -> bool:
 				return c._ground[k].material_override == c._painted[k] and c._painted[k] != c.lidar.ground_material)
 			and c._env.sky == c._sky and c._env.fog_enabled)

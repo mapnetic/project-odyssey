@@ -36,20 +36,29 @@ the game is played as Operator 14, flying probe 45 from orbit.
   towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed; its
   roll and its climb eased in and out, never a jolt).
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
-  air, lets one out under the glider (on the ground: beside it), and it is flown instead; the glider circles over it
-  on its own (300 m round it, at the height it had). Four rotors: it hovers, turns where it stands (90 degrees a
+  air, drops one under the glider (on the ground: sets it down beside it), and it is flown instead; the glider
+  circles over it on its own (300 m round it, at the height it had). **Dropped, it falls** with its rotors folded
+  (the glider's speed carried and lost to the air, some 115 km/h straight down at most; the camera looking on as
+  the ground comes up); its rotors start by themselves in time to stop it 30 m over the ground (braking at 1.4 g
+  at most, planned on the ground under it and where it goes in the next 3 s), or sooner where it is, Space (or ↑);
+  then it hovers. Meeting the ground still falling, it breaks. Four rotors: it hovers, turns where it stands (90 degrees a
   second), goes up to 65 km/h, rises 5 m/s and sinks 4, holds its height when nothing asks; its camera (the cockpit
   view) on a gimbal, held level, and the glider seen in it. Its battery lasts about 25 minutes hovering, less flying
   fast; empty, it comes down where it is, lost. It sets down anywhere not too steep (the last 15 m eased) and rises
   again; flown into a slope, it breaks, lost. D again within 500 m of the glider (and 150 m under it): back aboard,
   its battery charged there (6% a minute). R: back to the strip, two again. The same fields and steps as the glider
-  (it extends `glider.gd`), so the panel, the map and the cockpit view take either.
+  (it extends `glider.gd`), so the panel, the map and the cockpit view take either. The panel says "falling",
+  "rotors starting", "stopping its fall", "hovering".
 - `scripts/main.gd`: the flight: the keys, the mouse (V), the instruments' panel, the banner, the console and the
   cockpit view round the map (which draws the flight). `AIR := false`: the air (the thermals, the wind on the slopes)
   left out for now; the scene still has it, `true` brings it back.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a small window in the map's corner with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
-  (every 40 m, every 2nd of the ground's heights), and laid on it the land seen from straight above
+  (every 40 m, every 2nd of the ground's heights; **round the eye, 4 km each way, at every one of them, 20 m**:
+  the crests sharp; a grid of 401 x 401 corners moved with the eye in steps of 40 m, its heights read in its shader
+  from the ground's own, each square cut along the diagonal that climbs less as the whole surface's are; from
+  2.4 km to 3.8 km it turns into the 40 m surface, so its edge is that surface's and neither a step nor a crack
+  shows: `shaders/land_near.gdshader`; the eye kept over both), and laid on it the land seen from straight above
   (`land_<row>_<col>.jpg`): **the scene's final render made once more looking straight down**, 4.2 m per pixel (the same trees, houses, roads and fields, the
   same sun and shadows, the picture's own colours; 30 x 29 km in four pieces, a texture each). From altitude the
   seat's view reads as the map does. Close to the ground it is soft (a pixel is 4 m) and nothing stands on it: the
@@ -59,7 +68,8 @@ the game is played as Operator 14, flying probe 45 from orbit.
   the map's own formula (`map.json`), so the trees keep their sides and the paths their line, four times sharper
   than from above. Only where that camera saw the ground, and saw it well: how far each row of the picture climbs
   over the ground in front of it (to the south), per 40 m, worked out once; behind the crests and on the steep north
-  faces the picture from above, as before (`shaders/land_ground.gdshader`). The painting the more, the nearer the
+  faces the picture from above, as before (`shaders/land_ground.gdshader`, `land_near.gdshader`, both reading
+  `land_paint.gdshaderinc`). The painting the more, the nearer the
   eye looks the way that camera did (seen against it, the houses lean and the slopes face away): looking south, the
   picture from above. That picture is brought to the painting's colours place by place (every 80 m, worked out
   once: the painting's colour over its own where the painting saw the ground well, the coarser 4 m map's beyond the
@@ -70,14 +80,12 @@ the game is played as Operator 14, flying probe 45 from orbit.
   into it. Beyond the scene the land goes on from its edge (its heights and colours there, smoothed as it goes out)
   and melts into the horizon's colour within some 15 km: the world's edge is never seen as an edge (it was a flat
   grey plain). In it: the airstrip, the thermals within 6 km as
-  columns of yellow hoops (with T), **a cumulus over every thermal** (its flat base 150 m over the thermal's top,
-  some 2.5 times its width across, a cauliflower top; white on the sun's side, blue-grey in its shade, grey under
-  it, bright at its edge against the sun; puffs of one lumpy sphere drawn together, `shaders/cloud.gdshader`;
-  gone in the LiDAR view) and **its shadow on the land** (worked out once along the sun's rays: the morning sun
-  throws it 1.5 to 3 km to the west), and over it the heading, the speed, the height and the climb. The big picture
+  columns of yellow hoops (with T) (the clouds over them, tried on 8 Dec, dropped: too artificial), and over it the
+  heading, the speed, the height and the climb. The big picture
   stays the map; this is the eye. **It looks round:** drag the view and the eye turns (all the way round, up to 60
   degrees, down to straight under the glider), as a picture dragged by the hand; a double click in it looks ahead
-  again. While it looks away, the heading tape is the view's (the glider's own a blue mark on it), the nose's mark
+  again. **The wheel over it zooms** (the mother's 360-degree camera: up to 8 times, "zoom x2.0" under the speed;
+  dragged, the eye turns the finer). While it looks away, the heading tape is the view's (the glider's own a blue mark on it), the nose's mark
   stands where the glider points, and a line at the bottom says which way it looks.
   **V: flown by the mouse**, as War Thunder's mouse aim: the view fills the picture and the game holds the mouse
   (the pointer hidden); the eye looks from the seat where the aim points (a ring in its middle; the head turned in
@@ -86,7 +94,7 @@ the game is played as Operator 14, flying probe 45 from orbit.
   near the glider's way: 35 degrees round from its heading at most and 25 up or down from its path (the nose's mark
   stays in the view); as the glider turns, the aim is pulled round with it, so the mouse flies the glider and the
   eye does not wander round on its own. (`BEHIND`, off: the glider seen from behind instead, a model of it, a 15 m
-  motor glider; tried, and the seat's view kept.) The right button held looks all round while the aim stays; the wheel zooms (to 4 times); the arrows move the aim too; G turns the aim to the
+  motor glider; tried, and the seat's view kept.) The right button held looks all round while the aim stays; the wheel zooms (to 8 times); the arrows move the aim too; G turns the aim to the
   target and keeps it there (the height the player's), a move sideways lets it go; W S the throttle, Space the
   airbrakes. V again (or Esc, the console) gives the mouse back and the map.
   **L: the LiDAR view** (`scripts/lidar.gd`), the world as the probe's sensors see it, no sun, no shadows, in two
@@ -166,7 +174,9 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
 off. `quad.gd` checks the quadcopter: the glider flown at first, two aboard; D in the
-air (one out under the glider, flown; the glider circling round it at its height, and seen in its view); up and
+air (one dropped under the glider, falling at 32 m/s at most, its rotors started by themselves, hovering 30 m over
+the ground, not broken; flown; the glider circling round it at its height, and seen in its view); Space while it
+falls (stopped where it was, then back aboard); up and
 down by the keys (its height held when neither asks), full ahead (65 km/h), Space to a stop, a turn where it stands;
 by the mouse; D far from the glider (not taken back) and near it (aboard, charging); set down beside the strip and
 up again; broken on the ridge (lost), its battery run out (lost), none left; R; its battery (25 minutes hovering). `mouse.gd` checks the flight by the mouse: V, the eye in the seat, the mouse's moves (the aim kept within 35
@@ -174,12 +184,14 @@ degrees of the heading and 25 of the path, pulled round as the glider turns), it
 off and a dive, never a stall nor past the never-exceed, a turn about, a landing aimed at the strip, G to the
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
 the cockpit view's window with a mouse that is not there (moved, resized, filled, closed; dragged by its view it
-stays and the eye turns) and checks where it ends up. `console.gd` goes through the station's start, the login, the
+stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `console.gd` goes through the station's start, the login, the
 console and back and forth to the flight. `map.gd` handles the flight's view, the map, the same way (following the
 glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the small map, the glider
 behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
-over a forest and over Zarnesti, and finds the map's painting laid back on the ground after, the clouds gone and back. `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
+over a forest and over Zarnesti, and finds the map's painting laid back on the ground after; and the 20 m ground
+round the eye (its square round the eye, the whole surface leaving it out, the eye's height over it; gone in the
+LiDAR view and back). `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
 its way flown, F letting it go and following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
 nearer the eye hides it), locks the cockpit view on it with G (within a degree, still as the glider turns), frees
 it, clears it. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`). A trial starts in
