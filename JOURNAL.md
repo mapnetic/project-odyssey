@@ -472,6 +472,35 @@ Barsa's villages, the Rucar-Bran pass's northern side, the Magura's hills. 6000 
 - Map trial: the coarse level holding the blocks, a place on it off the blocks, beyond every map. All the trials pass.
   Pictures sent.
 
+## War or exploration? (8 Dec 2026, under discussion)
+
+Adrian: "I keep thinking, and it is hard for me not to make a game about war... the terrain looks good... but
+something about exploration would be more to my liking... but I think it [war] would catch on more... no idea".
+
+Claude's view: exploration at the core, with the stakes that make war games catch on.
+- The genre's appeal is not the game's. War games are many and made by large studios (Total War, Company of Heroes,
+  Arma, WARNO); a small one is measured against them on units, AI and balance. An exploration game with this land
+  has far fewer rivals.
+- The land is what is unique here. In exploration it is the content, looked at all the time; in war it becomes the
+  ground under the units, and the hard work (units, combat, AI) is all outside what is built.
+- Adrian's ideas keep coming back to exploration (the field team at Arad, the probes on a silent Earth, the world
+  beautiful as it is, not ruined, the waters going down). A game worked on for months or years has to please its
+  maker; one made only for the market is the one most often dropped.
+- The moment: a war game in the Carpathians, with the war in Ukraine so near, is hard to strike the right tone in.
+- What war games give that can be borrowed: stakes (a danger, a mission, time running, choices with consequences).
+  Exploration without stakes is a walk; with them, tension (This War of Mine: war without combat; Subnautica,
+  Outer Wilds, The Long Dark: exploration with danger).
+- Ways in between: (1) **reconnaissance**: fly and observe, never fight; find, report, choose what to tell (the
+  map, the target, the LiDAR view, the planned thermal, sound and radio layers are reconnaissance tools); (2)
+  **mountain rescue**: a walker missing on Piatra Craiului, a few clues (where last seen, a phone's signal, a
+  thermal trace), the weather turning, time running (Salvamont: very Romanian, and the ridge is one of its busiest
+  places); (3) **the empty world with a danger in it**: the probes, the waters going down, with what can stop the
+  player (the weather, the fuel, the probe failing, a place one does not come back from).
+- What comes next technically (a larger map, zooming out with height, loading the pieces round the glider, the
+  lines of sight, the target) serves either; the choice blocks nothing now. Offered: a short mountain-rescue mission
+  on today's map in about a day (someone missing, clues, the glider searching, the find marked), to feel
+  exploration with stakes rather than think it through. Not decided.
+
 ## A settlement game, or terraforming? (8 Dec 2026, under discussion)
 
 Adrian, brainstorming the game's purpose: "a terraforming game would work too... or building settlements? we make it
@@ -1241,3 +1270,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The 4 m level round Piatra Craiului** (24 x 24 km, 77 minutes, about 450 km2 an hour; Romania about 22 days
   here): under the 1 m blocks in the game, its colours matched to theirs by `tools/map_match.py`; no line where the
   blocks end; good from high up, soft close in. All the trials pass; pictures sent.
+- War or exploration (Adrian: war would catch on more, exploration is more to his liking; section "War or
+  exploration?"): Claude's view, exploration at the core with war games' stakes (reconnaissance, mountain rescue,
+  the empty world with a danger in it); a one-day mountain-rescue mission offered.
