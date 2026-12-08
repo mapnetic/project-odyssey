@@ -553,6 +553,33 @@ looking round, not as flying.
   mark is drawn as the wings lie in the view. Looking into a steep turn at the aim's limit, the nose goes out of
   the view's foot, as it would from a real seat. `mouse.gd` checks the tilt (40 degrees banked: 40 tilted).
 
+## The probe: a balloon, propellers, a glider's wings (8 Dec 2026, under discussion)
+
+Adrian, offered a first mission (find probe 44): "wait, not quite like that... I'd go for my probe being like the
+probe in the documentary with the alien world... to have a hydrogen/helium balloon and propellers... and to be able
+to both glide and fly at a fixed point [hover]... what do you think? now, if it moves too slowly it's boring... I
+think it's hard to find a comfortable zone". (Probably Alien Planet, 2005: its probes Ike and Leo.)
+
+Claude's view: yes; it suits a game of exploring better than the glider alone, and the speed is solved by giving
+the probe two speeds rather than one middle one.
+- **Hovering** is what exploring wants: stop over a place, look round, scan it, come down anywhere (no strip
+  needed), go up again. The balloon holds it up for nothing (no fuel), so it can stay out a long time.
+- **Two ways of flying, one probe:** the balloon full, it floats (0 to about 35 km/h on its propellers, climbs or
+  sinks on its gas, stops dead where it is: for looking, scanning, landing); the balloon drawn in (pumped into its
+  tanks, or the envelope folded along the body), it is a glider (80 to 220 km/h, as the glider flies today: down to
+  gain speed, the long glide across the valleys). The change takes a few seconds. The rhythm is the fun: up slowly
+  and quietly on the gas, looking; then the gas in and the long fast glide to the next place; then the balloon out
+  and the hover there. Slow when looking, fast when travelling, the player choosing.
+- **It is real:** underwater gliders (Slocum) fly so, changing their buoyancy to sink and rise and their wings
+  turning it into forward way; hybrid airships (Airlander 10) lift by gas and by their hull's shape; aerobots of
+  that kind are proposed for Venus and Titan. A probe built so is believable.
+- **Against boredom besides:** the time already speeds up (1x to 8x, the panel); a "fly there" from the map can come
+  later.
+- First step proposed: the hover in the flight as it is (a key: the balloon out, the probe slows to a stop and
+  floats; the mouse steers, W S its propellers, up and down by the aim; the key again: the gas in, it noses down and
+  glides), its speeds in constants easy to change, to find on the laptop what feels right. The probe's look (the
+  balloon over a body, the propellers, the wings) after. Waiting for Adrian's word.
+
 ## War or exploration? (8 Dec 2026, under discussion)
 
 Adrian: "I keep thinking, and it is hard for me not to make a game about war... the terrain looks good... but
@@ -1384,3 +1411,7 @@ communication windows (the station sees an area only while it passes over); the 
   within 35 degrees of the heading and 25 of the path; the model left behind a switch. All the trials pass.
 - **The horizon tilts in the turns** (Adrian asked): the head turned in the banked seat towards the aim. All the
   trials pass; a picture sent.
+- **The probe as a balloon and a glider** (Adrian: like the documentary's probe, a hydrogen or helium balloon and
+  propellers, gliding and hovering; worried that slow is boring): Claude's view, two speeds rather than a middle
+  one (the balloon full: float, look, land anywhere; the gas in: a fast glider), as underwater gliders and hybrid
+  airships work. Recorded; the hover as a first step offered.
