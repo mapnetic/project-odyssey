@@ -330,7 +330,7 @@ func _refresh() -> void:            # the probe's state and the clock, as they a
 	_state["State"].add_theme_color_override("font_color", col)
 	_state["Above the ground"].text = "%d m" % roundi(g.agl())
 	_state["Speed"].text = "%d km/h" % roundi(g.v * 3.6)
-	_state["Fuel"].text = "%d %%" % roundi(100.0 * g.fuel / Glider.FUEL_L)
+	_state["Fuel"].text = "%d %%" % roundi(100.0 * g.fuel_share())
 	_state["Flights"].text = str(g.flights)
 	_state["Time in the air"].text = "%d:%02d" % [int(g.time_air) / 60, int(g.time_air) % 60]
 	_state["Flown"].text = "%.1f km" % (g.dist / 1000.0)

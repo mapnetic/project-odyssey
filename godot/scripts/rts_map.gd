@@ -99,6 +99,7 @@ var show_air := true            # the thermals shown (T)
 var follow := true              # the view kept on the glider (F)
 var target: Variant = null      # the place picked (the scene's x, y, z), or null
 var seen_part := 1.0            # how much of the glider the land leaves in sight of the eye
+var _mother_model: Array = []       # the mother probe's shape, the same way (made once: its envelope's rounds)
 var trail := PackedVector2Array()          # the way flown, at its height (the map's pixels)
 var trail_ground := PackedVector2Array()   # and under it, on the ground
 var _dir := ""
@@ -692,6 +693,29 @@ func _fan(pts: PackedVector2Array, col: Color) -> void:   # a filled shape, as t
 	RenderingServer.canvas_item_add_triangle_array(top.get_canvas_item(), idx, points, cols)
 
 
+func _model() -> Array:                 # the shape of what flies: the glider's, or the mother probe's
+	if glider.kind() != "mother":
+		return MODEL
+	if _mother_model.is_empty():        # an envelope 12 m long over its gondola, red fins, two propellers' pods
+		var top_round: Array[Vector3] = []
+		var side_round: Array[Vector3] = []
+		for i in 18:
+			var t := TAU * i / 18.0
+			top_round.append(Vector3(6.0 * cos(t), 1.8 * sin(t), 3.0))
+			side_round.append(Vector3(6.0 * cos(t), 0.0, 3.0 + 1.8 * sin(t)))
+		_mother_model = [{c = Color("f2f1ea"), top = true, p = top_round}, {c = Color("e6e5dd"), top = false, p = side_round}]
+		for s: float in [-1.0, 1.0]:
+			_mother_model.append({c = Color("e0432c"), top = true, p = [Vector3(-4.2, 1.2 * s, 3.0),
+					Vector3(-6.4, 2.8 * s, 3.0), Vector3(-6.7, 2.8 * s, 3.0), Vector3(-6.2, 0.4 * s, 3.0)]})
+			_mother_model.append({c = Color("5a646b"), top = false, p = [Vector3(0.8, 2.0 * s, 1.3),
+					Vector3(0.8, 2.7 * s, 1.3), Vector3(-0.7, 2.7 * s, 1.3), Vector3(-0.7, 2.0 * s, 1.3)]})
+		_mother_model.append({c = Color("e0432c"), top = false, p = [Vector3(-4.2, 0, 4.4), Vector3(-6.4, 0, 5.7),
+				Vector3(-6.7, 0, 5.7), Vector3(-6.2, 0, 3.4)]})
+		_mother_model.append({c = Color("4a5258"), top = false, p = [Vector3(1.2, 0, 0.3), Vector3(0.9, 0, -0.3),
+				Vector3(-0.9, 0, -0.3), Vector3(-1.2, 0, 0.3), Vector3(-0.6, 0, 1.3), Vector3(0.6, 0, 1.3)]})
+	return _mother_model
+
+
 func _larger() -> float:                # how many times larger than life the glider is drawn
 	return maxf(1.0, WING_PX / (SPAN * view_s / float(info.mpp)))
 
@@ -760,7 +784,7 @@ func _draw_glider() -> void:            # the glider, lit by the sun, faint as m
 	var o := Vector3(glider.x, glider.y, glider.z)
 	var alpha := lerpf(0.3, 1.0, seen_part)
 	var polys: Array[Dictionary] = []
-	for m: Dictionary in MODEL:
+	for m: Dictionary in _model():
 		var w: Array[Vector3] = []
 		var pts := PackedVector2Array()
 		var depth := 0.0
@@ -819,7 +843,7 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 		var sh := sin(glider.hdg)
 		var ch := cos(glider.hdg)
 		var col := Color(0, 0, 0, 0.5 * maxf(0.35, 1.0 - hit.z / 4000.0))
-		for m: Dictionary in MODEL:
+		for m: Dictionary in _model():
 			if not m.top:
 				continue
 			var pts := PackedVector2Array()

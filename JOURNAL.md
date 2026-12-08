@@ -607,6 +607,16 @@ the probe two speeds rather than one middle one.
   - Today's glider flight and mouse flight become the drone's (an electric motor, a battery): nothing built is
     lost; the mother's flight is the new part.
   - First steps offered: the mother's slow flight and hover; then a drone launched from it and flown back to it.
+- **Step 1 done** (Adrian: "yes, start with step 1"): `probe.gd`, the mother probe, what flies at first. Up to
+  60 km/h on its propellers (full ahead in about 25 s, Space to a stop in under 6, the propellers off to floating
+  still in about 15); it turns where it stands (25 degrees a second); up and down on its air bag up to 3 m/s, and
+  its height held when nothing asks; a ceiling of 3000 to 3600 m (the envelope full); it sets down anywhere flat
+  enough (its autopilot eases the last 40 m to 1.2 m/s) and rises again; it breaks on a slope flown into. The
+  battery: about 3 hours at full ahead, the sun filling it while it floats (and at half ahead it gains). By the
+  mouse: it turns to the aim; the aim up or down 20 degrees, the quickest rise or sink; level, its height held. On
+  the map an airship (a white envelope, red fins); the panel says Propellers, Battery, Mother probe, "Full ahead
+  to it" (the time to the target). D: the glider instead, D again: the mother (the drone's launch is step 2).
+  `mother.gd` (29 checks); the old trials fly the glider.
 
 ## War or exploration? (8 Dec 2026, under discussion)
 
@@ -1446,3 +1456,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The mother probe and its fast drones** (Adrian's idea, instead of the assumed tanks): all of today's techniques
   (Ingenuity with Perseverance, the Macon's Sparrowhawks, Gremlins); the mother slow and lasting, the drones fast
   and short; today's flight becomes the drone's. Recorded; first steps offered.
+- **The mother probe, step 1** (Adrian: "yes, start with step 1"): `probe.gd`, a small airship flown at first
+  (60 km/h at most, turning where it stands, up and down on its air bag, its height held, set down anywhere, the
+  battery and the sun); D: the glider. All the trials pass; pictures sent.

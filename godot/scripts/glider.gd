@@ -86,6 +86,14 @@ func power() -> float:
 	return throttle if fuel > 0.0 else 0.0
 
 
+func kind() -> String:              # what flies: "glider" (probe.gd: "mother")
+	return "glider"
+
+
+func fuel_share() -> float:         # the tank (the mother: its battery) as a share of full
+	return fuel / FUEL_L
+
+
 func agl() -> float:
 	return maxf(0.0, z - scene.ground_at(x, y) - GEAR_M)
 

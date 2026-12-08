@@ -54,6 +54,7 @@ func shot(name: String) -> void:         # (a picture, two frames on: once it is
 
 
 func start(a_game: Node) -> void:
+	a_game._set_craft(false)          # (the glider, the drone to be: the mother probe has mother.gd)
 	game = a_game
 	var args := OS.get_cmdline_user_args()
 	var at := args.find("--out")

@@ -6,9 +6,12 @@ extends Control
 ## console over everything (console.gd), the target picked on the map (in the cockpit view; G: the eye kept on it).
 ## V: flown by the mouse, as War Thunder's mouse aim (the cockpit view filling the picture, the mouse held by the
 ## game: where it points the glider goes; glider.gd step_aim).
+## What flies: the mother probe (probe.gd: a small airship, slow, floating, turning where it stands), or, D, the
+## glider (the drone to be launched from it; for now from the strip). `glider` is the one flown.
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
+const Probe := preload("res://scripts/probe.gd")
 const Cockpit := preload("res://scripts/cockpit.gd")
 const RtsMap := preload("res://scripts/rts_map.gd")
 const Console := preload("res://scripts/console.gd")
@@ -29,7 +32,9 @@ const TARGET := Color(1.0, 0.45, 0.85)
 const AIM_KEYS := deg_to_rad(50.0)  # a second: the aim moved by an arrow held, flown by the mouse
 
 var scene: SceneData
-var glider: Glider
+var glider: Glider                  # what is flown: the mother probe or the drone
+var mother: Probe
+var drone: Glider
 var font: Font
 var show_air := true
 var show_cockpit := true
@@ -49,6 +54,7 @@ var cockpit: Cockpit                # the view from the glider's seat, in its sm
 var cockpit_box: CheckBox
 var lidar_box: CheckBox
 var mouse_box: CheckBox
+var help_grid: GridContainer        # the keys, as what is flown takes them
 var rts_map: RtsMap                 # the land as a whole, the glider on it: the flight's view
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
 var vario_bar: Control
@@ -72,9 +78,13 @@ func _ready() -> void:
 		return
 	if not AIR:
 		scene.has_air = false
-	glider = Glider.new(scene)
-	glider.said.connect(_say)
-	glider.air_start = AIR_START
+	mother = Probe.new(scene)
+	drone = Glider.new(scene)
+	for c: Glider in [drone, mother]:
+		c.said.connect(_say)
+		c.air_start = AIR_START
+		c.reset(false)
+	glider = mother
 
 	rts_map = RtsMap.new()
 	add_child(rts_map)
@@ -242,6 +252,24 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			_reset(true)
 		KEY_X:
 			glider.throttle = 0.0
+		KEY_D:
+			_set_craft(glider != mother)
+
+
+## The mother probe flown (true), or the drone; the other stays where it is (D).
+func _set_craft(to_mother: bool) -> void:
+	var c: Glider = mother if to_mother else drone
+	if c == glider:
+		return
+	glider = c
+	cockpit.glider = c
+	rts_map.glider = c
+	rts_map.clear_trail()
+	rts_map.set_follow(true, true)
+	_name_rows()
+	_fill_help()
+	_say("The mother probe: slow, it floats, turns where it stands, sets down anywhere. D: the drone." if to_mother
+			else "The drone (the glider: one day launched from the mother probe; for now from the strip). D: the mother probe.", false)
 
 
 func _set_air(on: bool) -> void:
@@ -372,7 +400,9 @@ func _build_hud() -> void:
 		grid.columns = 2
 		grid.add_theme_constant_override("v_separation", 1)
 		for n: String in names:
-			grid.add_child(_label(n, DIM))
+			var name_label := _label(n, DIM)
+			hud["name:" + n] = name_label
+			grid.add_child(name_label)
 			var v := _label("")
 			v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -455,27 +485,13 @@ func _build_hud() -> void:
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(legend)
 
-	var help := GridContainer.new()
-	help.columns = 2
-	help.add_theme_constant_override("h_separation", 10)
-	help.add_theme_constant_override("v_separation", 1)
-	for item: Array in [["V", "fly with the mouse (as War Thunder): it goes where you aim; right button: look round; wheel: zoom; G: to the target; V again: the map"],
-			["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
-			["← →", "bank (it stays banked and circles); the other arrow levels it"],
-			["Space", "airbrakes; on the ground, the brake"], ["R  A", "to the strip; start in the air"],
-			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow the glider"],
-			["M", "the whole map; again: back to the glider"],
-			["Click", "the target; right click: none"],
-			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
-			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
-			["View", "drag it: look round; double click it: ahead"],
-			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
-		help.add_child(_label(item[0], INK, 12))
-		var d := _label(item[1], DIM, 12)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		help.add_child(d)
-	box.add_child(help)
+	help_grid = GridContainer.new()
+	help_grid.columns = 2
+	help_grid.add_theme_constant_override("h_separation", 10)
+	help_grid.add_theme_constant_override("v_separation", 1)
+	box.add_child(help_grid)
+	_fill_help()
+	_name_rows()
 	var credit := _label(scene.credit, Color(DIM, 0.7), 10)
 	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	credit.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
@@ -490,6 +506,44 @@ func _build_hud() -> void:
 	banner.add_child(banner_label)
 	banner.visible = false
 	add_child(banner)
+
+
+func _fill_help() -> void:              # the keys, as what is flown takes them
+	for c in help_grid.get_children():
+		c.queue_free()
+	var m := glider == mother
+	var own := [["W S", "the propellers ahead (to 60 km/h); X: off"], ["↑ ↓", "up, down (its air bag); neither: it holds its height"],
+			["← →", "turn (where it stands, too)"], ["Space", "stop (the propellers reversed)"],
+			["D", "the drone (the glider)"]] if m else [
+			["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
+			["← →", "bank (it stays banked and circles); the other arrow levels it"],
+			["Space", "airbrakes; on the ground, the brake"], ["D", "the mother probe"]]
+	var flown := "fly with the mouse (as War Thunder): it goes where you aim%s; right button: look round; wheel: zoom; G: to the target; V again: the map" % (
+			" (up or down: it rises or sinks)" if m else "")
+	for item: Array in [["V", flown]] + own + [["R  A", "to the strip; start in the air"],
+			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
+			["M", "the whole map; again: back to it"],
+			["Click", "the target; right click: none"],
+			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
+			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
+			["View", "drag it: look round; double click it: ahead"],
+			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
+		help_grid.add_child(_label(item[0], INK, 12))
+		var d := _label(item[1], DIM, 12)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		help_grid.add_child(d)
+
+
+func _name_rows() -> void:              # the panel's rows named for what is flown
+	var m := glider == mother
+	var names := {"Throttle": "Propellers" if m else "Throttle", "Fuel": "Battery" if m else "Fuel",
+			"Glider": "Mother probe" if m else "Glider", "Glide to it": "Full ahead to it" if m else "Glide to it"}
+	for n: String in names:
+		hud["name:" + n].text = names[n]
+	hud["name:Glide"].visible = not m
+	hud["Glide"].visible = not m
+	follow_box.text = "Follow the probe (F)" if m else "Follow the glider (F)"
 
 
 func _draw_vario() -> void:             # the climb as a bar from the middle: green to the right, red to the left
@@ -517,9 +571,10 @@ func _show(row: String, text: String, col := INK) -> void:
 
 func _update_hud() -> void:
 	var g := glider
+	var m := g == mother
 	var flying := g.state == Glider.AIR
 	var kmh := roundi(g.v * Glider.KMH)
-	_show("Speed", ("set %d    %d km/h" % [roundi(g.vset * Glider.KMH), kmh]) if flying and not cockpit.aim_on else "%d km/h" % kmh)
+	_show("Speed", ("set %d    %d km/h" % [roundi(g.vset * Glider.KMH), kmh]) if flying and not cockpit.aim_on and not m else "%d km/h" % kmh)
 	_show("Climb", _signed(g.vz), UP if g.vz > 0.05 else DOWN if g.vz < -0.05 else INK)
 	vario_bar.queue_redraw()
 	var w := g.air.x + g.air.y + g.air.z
@@ -544,17 +599,25 @@ func _update_hud() -> void:
 	_show("Bank", ("%d° %s" % [bank, "right" if g.bank > 0.0 else "left"]) if bank > 0 else "level")
 	var brakes := ""
 	if g.brake:
-		brakes = "airbrakes  " if flying else "brake  "
+		brakes = "stop  " if m else "airbrakes  " if flying else "brake  "
 	_show("Throttle", "%s%d%%" % [brakes, roundi(g.throttle * 100.0)])
 	hud.throttle_bar.value = g.throttle
 	var fuel := "%.1f L" % g.fuel
-	if g.power() > 0.02:
+	if m:                               # the battery: how long it lasts so, or the sun filling it
+		var way := mother.charging()
+		fuel = "%d%%" % roundi(g.fuel)
+		if way < -0.01:
+			var left := g.fuel / -way                # minutes
+			fuel = "%s    %s" % [("%d min" % roundi(left)) if left < 90.0 else ("%.1f h" % (left / 60.0)), fuel]
+		elif g.fuel < 99.5:
+			fuel = "the sun charging    " + fuel
+	elif g.power() > 0.02:
 		var left := g.fuel / (g.power() * Glider.FUEL_L / Glider.FUEL_FULL_MIN)      # minutes
 		fuel = "%s    %s" % [("%d s" % roundi(left * 60.0)) if left < 1.0 else ("%d min" % roundi(left)), fuel]
 	_show("Fuel", fuel)
-	hud.fuel_bar.value = g.fuel / Glider.FUEL_L
-	hud.fuel_bar.add_theme_stylebox_override("fill", _flat(DOWN if g.fuel / Glider.FUEL_L < 0.2 else ACCENT, 3))
-	var slowest := flying and g.v < Glider.V_STALL * sqrt(1.0 / cos(g.bank)) * 1.06
+	hud.fuel_bar.value = g.fuel_share()
+	hud.fuel_bar.add_theme_stylebox_override("fill", _flat(DOWN if g.fuel_share() < 0.2 else ACCENT, 3))
+	var slowest := flying and not m and g.v < Glider.V_STALL * sqrt(1.0 / cos(g.bank)) * 1.06
 	var text := "in the air"
 	var col := INK
 	if g.state == Glider.CRASHED:
@@ -567,6 +630,8 @@ func _update_hud() -> void:
 		text = "half behind a crest"; col = WARN
 	elif slowest:
 		text = "at its slowest"
+	elif m and g.v < 0.3:
+		text = "floating still"
 	_show("Glider", text, col)
 	follow_box.set_pressed_no_signal(rts_map.follow)
 	if target == null:
@@ -577,7 +642,10 @@ func _update_hud() -> void:
 		var bearing := roundi(fposmod(rad_to_deg(atan2(to.x, to.y)), 360.0)) % 360
 		_show("Target", "%s · %03d°" % [_far(to.length()), bearing], TARGET)
 		var over: float = g.z - target.z
-		if over <= 0.0:
+		if m:                           # the mother: how long at full ahead
+			var t := to.length() / Probe.M_V_AHEAD
+			_show("Glide to it", ("%d min" % roundi(t / 60.0)) if t >= 60.0 else ("%d s" % roundi(t)), UP)
+		elif over <= 0.0:
 			_show("Glide to it", "below it", DOWN)
 		else:
 			var need := to.length() / over          # (it glides 1:38 at best, in still air)

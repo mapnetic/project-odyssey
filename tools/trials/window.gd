@@ -51,6 +51,7 @@ func wheel(at: Vector2) -> void:         # a notch up: pressed and let go, as a 
 
 
 func start(a_game: Node) -> void:
+	a_game._set_craft(false)          # (the glider, the drone to be: the mother probe has mother.gd)
 	game = a_game
 
 
