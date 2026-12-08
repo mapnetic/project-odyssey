@@ -1,0 +1,273 @@
+extends RefCounted
+## A trial of the quadcopter (quad.gd) and the glider that carries it: the glider flown at first, two aboard; D in
+## the air: one out under the glider, flown, the glider circling over it on its own (round it, at its height); up
+## and down by the keys (its height held when neither asks), full ahead (65 km/h), Space to a stop, a turn where it
+## stands; by the mouse; set down beside the strip and up again; broken on a slope flown into (lost: one left); its
+## battery (25 minutes hovering) and, empty, down where it is (lost); D far from the glider: not taken back; near
+## it: aboard, charging; R: two again. It prints the lines, then quits (exit code 1 when something is off). With
+## --out <folder>: pictures on the way.
+##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
+## (a screen is needed: on a machine without one, under xvfb-run)
+
+var bad := 0
+var game: Node
+var q: Object                           # the quadcopter
+var p: Object                           # the glider
+var c: Control
+var out := ""
+var shots: Array = []
+var n := -1
+var wait := 0
+var G: Script
+var _said := ""
+
+
+func check(what: String, value: float, lo: float, hi: float, unit := "") -> void:
+	var ok := value >= lo and value <= hi
+	if not ok:
+		bad += 1
+	print("  %s %s: %.2f %s (should be %s to %s)" % ["ok  " if ok else "OFF ", what, value, unit, lo, hi])
+
+
+func says(what: String, ok: bool, detail := "") -> void:
+	if not ok:
+		bad += 1
+	print("  %s %s%s" % ["ok  " if ok else "OFF ", what, (": " + detail) if detail != "" else ""])
+
+
+func key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = pressed
+		game.get_viewport().push_input(e)
+
+
+func heard(text: String, _keep: bool) -> void:
+	_said = text
+
+
+# the quadcopter flown by the keys so long (the game's own step besides: the glider circling, the quadcopter lost)
+func keys(seconds: float, turn := 0, nose := 0, brake := false) -> Dictionary:
+	var seen := {fastest_sink = 0.0, sink_at_touch = 0.0}
+	for i in roundi(seconds * 50.0):
+		var was_air: bool = q.state == G.AIR
+		var vz: float = q.vz
+		q.step(0.02, 0, turn, nose, brake)
+		game.tend(0.02)
+		seen.fastest_sink = maxf(seen.fastest_sink, -q.vz)
+		if was_air and q.state == G.GROUND:
+			seen.sink_at_touch = -vz
+		if not game.quad_out:
+			break
+	return seen
+
+
+func aimed(seconds: float, hdg: float, up: float) -> void:   # by the mouse at an aim so long
+	for i in roundi(seconds * 50.0):
+		q.step_aim(0.02, 0, hdg, up, false)
+		game.tend(0.02)
+
+
+func off_by(a: float, b: float) -> float:          # degrees between two headings (radians)
+	return absf(rad_to_deg(wrapf(a - b, -PI, PI)))
+
+
+func across() -> float:                            # the glider from the quadcopter, across the ground
+	return Vector2(p.x - q.x, p.y - q.y).length()
+
+
+func start(a: Node) -> void:
+	game = a
+	q = a.quad
+	p = a.plane
+	c = a.cockpit
+	G = p.get_script()
+	var args := OS.get_cmdline_user_args()
+	if args.find("--out") >= 0 and args.find("--out") + 1 < args.size():
+		out = args[args.find("--out") + 1]
+	var sc: Object = a.scene
+	q.said.connect(heard)
+	a.plane.said.connect(heard)
+
+	print("the glider flown at first, two quadcopters aboard")
+	says("the glider flown", a.glider == a.plane and a.hud["name:Glider"].text == "Glider")
+	a._reset(true)
+	a.refresh()
+	says("the panel: two aboard", "2 aboard" in a.hud["Glider"].text, a.hud["Glider"].text)
+
+	print("D in the air: one out")
+	var z_plane: float = p.z
+	key(KEY_D)
+	says("the quadcopter flown, under the glider", a.glider == q and a.quad_out and q.state == G.AIR
+			and p.z - q.z > 5.0 and across() < 1.0)
+	says("the panel, the map and the cockpit view its own", a.hud["name:Glider"].text == "Quadcopter"
+			and a.hud["name:Fuel"].text == "Battery" and c.glider == q and a.rts_map.glider == q
+			and a.rts_map.other == p and c.other == p)
+	keys(60.0)
+	check("a minute later, hovering: the glider circling it, so far", across(), 220.0, 380.0, "m")
+	check("at its height (off by)", absf(p.z - z_plane), 0.0, 15.0, "m")
+	a.refresh()
+	says("the glider seen in the quadcopter's view", c.model.visible)
+
+	print("the quadcopter by the keys")
+	var z0: float = q.z
+	keys(6.0, 0, -1)
+	check("↑ held: the rise", q.vz, 4.8, 5.0, "m/s")
+	keys(4.0)
+	var z1: float = q.z
+	keys(5.0)
+	check("neither arrow: its height held (5 s)", absf(q.z - z1), 0.0, 0.5, "m")
+	says("it rose", z1 > z0 + 25.0, "%d m" % roundi(z1 - z0))
+	keys(5.0, 0, 1)
+	check("↓ held: the sink", -q.vz, 3.8, 4.0, "m/s")
+	keys(3.0)
+	q.throttle = 1.0
+	keys(10.0)
+	check("full ahead: the speed", q.v * 3.6, 64.0, 65.5, "km/h")
+	keys(3.0, 0, 0, true)
+	check("Space: to a stop in 3 s", q.v * 3.6, 0.0, 0.5, "km/h")
+	q.throttle = 1.0
+	keys(6.0)
+	q.throttle = 0.0
+	keys(5.0)
+	check("ahead to none: still again in 5 s", q.v * 3.6, 0.0, 1.0, "km/h")
+	var h0: float = q.hdg
+	keys(1.5, 1)
+	check("→ held 1.5 s, standing: turned", rad_to_deg(wrapf(q.hdg - h0, -PI, PI)), 105.0, 125.0, "degrees")
+	keys(1.0)
+
+	print("by the mouse")
+	h0 = q.hdg
+	aimed(3.0, h0 + deg_to_rad(35.0), 0.0)
+	check("aimed 35 degrees right: turned to it, off by", off_by(q.hdg, h0 + deg_to_rad(35.0)), 0.0, 1.0, "degrees")
+	aimed(4.0, q.hdg, deg_to_rad(20.0))
+	check("aimed 20 degrees up: the quickest rise", q.vz, 4.8, 5.0, "m/s")
+	aimed(4.0, q.hdg, deg_to_rad(-10.0))
+	check("10 degrees down: half the quickest sink", -q.vz, 1.9, 2.1, "m/s")
+	aimed(4.0, q.hdg, 0.0)
+	check("level: its height held", absf(q.vz), 0.0, 0.1, "m/s")
+
+	print("D far from the glider: not taken back")
+	q.x = p.x + 2000.0
+	key(KEY_D)
+	says("2 km away: still out, and told why", a.quad_out and a.glider == q and "Too far" in a._banner_text, a._banner_text)
+
+	print("set down anywhere, and up again")
+	var st: Dictionary = sc.strip
+	var h := deg_to_rad(st.heading)
+	var fx := 0.0
+	var fy := 0.0
+	for side: float in [1.0, -1.0, 2.0, -2.0]:          # flat ground beside the strip, off it
+		fx = st.x + side * 250.0 * cos(h)
+		fy = st.y - side * 250.0 * sin(h)
+		if sc.slope_at(fx, fy).z < 5.0 and not sc.on_strip(fx, fy, 30.0):
+			break
+	q.x = fx; q.y = fy; q.z = sc.ground_at(fx, fy) + 80.0; q.vz = 0.0; q.v = 0.0
+	var seen := keys(60.0, 0, 1)
+	says("↓ held to the ground: set down beside the strip", q.state == G.GROUND and a.quad_out, _said)
+	check("its sink eased onto the ground", seen.sink_at_touch, 0.6, 1.4, "m/s")
+	keys(1.0, 0, -1)
+	says("↑: up again from there", q.state == G.AIR)
+
+	print("D near the glider: aboard")
+	q.x = p.x + 300.0; q.y = p.y; q.z = p.z - 80.0
+	var charge: float = q.fuel
+	key(KEY_D)
+	a.refresh()
+	says("300 m off, 80 m under it: taken back, the glider flown", not a.quad_out and a.glider == p and c.other == null
+			and a.rts_map.other == null and not c.model.visible, a._banner_text)
+	for i in 60 * 50:
+		p.step(0.02, 0, 0, 0, false)
+		a.tend(0.02)
+	check("a minute aboard: its battery charged by", q.fuel - charge, 5.5, 6.5, "%")
+
+	print("lost")
+	a._reset(true)
+	key(KEY_D)
+	q.z = sc.ground_at(q.x, q.y) + 20.0
+	q.throttle = 1.0
+	var t := 0.0
+	while a.quad_out and t < 900.0:
+		q.step(0.02, 0, 0, 0, false)
+		a.tend(0.02)
+		t += 0.02
+	says("full ahead into the ridge: broken, lost, the glider flown again", not a.quad_out and a.glider == p
+			and a.quads == 1, a._banner_text)
+	key(KEY_D)
+	q.fuel = 2.0
+	t = 0.0
+	while a.quad_out and t < 600.0:
+		q.step(0.02, 0, 0, 0, false)
+		a.tend(0.02)
+		t += 0.02
+	says("its battery run out: down where it was, lost", not a.quad_out and a.quads == 0 and "battery" in a._banner_text,
+			a._banner_text)
+	key(KEY_D)
+	says("none left: D tells so", not a.quad_out and "No quadcopter" in a._banner_text)
+	a._reset(false)
+	says("R: two aboard again", a.quads == 2)
+
+	print("the battery")
+	key(KEY_D)
+	says("on the strip: set down beside the glider", a.quad_out and q.state == G.GROUND)
+	keys(1.0, 0, -1)
+	keys(600.0)
+	check("10 min hovering: the battery", q.fuel, 58.0, 62.0, "%")
+	q.said.disconnect(heard)
+	a.plane.said.disconnect(heard)
+
+	if out != "":
+		shots = [
+			["quad_1_map", func() -> void:
+				a._reset(true)
+				key(KEY_D)
+				a.cockpit.set_full(false)
+				for i in 40 * 50:
+					q.step(0.02, 0, 0, 0, false)
+					a.tend(0.02)],
+			["quad_2_up", func() -> void:
+				a._set_mouse_flight(true)
+				var to := Vector3(p.x - q.x, p.y - q.y, p.z - q.z)
+				c.aim_yaw = atan2(to.x, to.y)
+				q.hdg = c.aim_yaw
+				c.aim_pitch = 0.0
+				c._free = Vector2(0.0, atan2(to.z, Vector2(to.x, to.y).length()))
+				c.free_look = true
+				c.zoom_by(20.0)],              # (the wheel turned in all the way: the glider, 300 m off, seen close)
+			["quad_3_low", func() -> void:  # low over the strip's valley, looking along it
+				c.free_look = false
+				c._free = Vector2.ZERO
+				c.zoom_by(-20.0)
+				q.x = st.x; q.y = st.y; q.z = sc.ground_at(q.x, q.y) + 30.0
+				q.hdg = deg_to_rad(st.heading)
+				c.aim_yaw = q.hdg
+				c.aim_pitch = 0.0],
+		]
+	else:
+		finish()
+
+
+func finish() -> void:
+	print("the quadcopter: %s" % ("all as it should be" if bad == 0 else "%d off" % bad))
+	game.get_tree().quit(1 if bad > 0 else 0)
+
+
+func tick(_a: Node, _d: float) -> bool:
+	if shots.is_empty():
+		return true
+	if wait > 0:
+		wait -= 1
+		game.refresh(1.0)
+		if wait == 0:
+			game.get_viewport().get_texture().get_image().save_png(out.path_join(shots[n][0] + ".png"))
+		return true
+	n += 1
+	if n >= shots.size():
+		finish()
+		return true
+	shots[n][1].call()
+	game.refresh(1.0)
+	wait = 4
+	return true

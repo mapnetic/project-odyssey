@@ -617,6 +617,26 @@ the probe two speeds rather than one middle one.
   the map an airship (a white envelope, red fins); the panel says Propellers, Battery, Mother probe, "Full ahead
   to it" (the time to the target). D: the glider instead, D again: the mother (the drone's launch is step 2).
   `mother.gd` (29 checks); the old trials fly the glider.
+- **Back to the plane; a quadcopter from it** (Adrian: "meh... I don't know if I like it... honestly it was better
+  with a kind of airplane, and if I want to investigate something I send a quadcopter... I somehow see it better
+  that way"). Claude: agreed; it keeps the two speeds (the glider far and fast, the quadcopter close and slow) and
+  both machines are plain today's: a light plane carrying small drones is done (the Gremlins above; small drones
+  launched from aircraft in flight, the Altius-600 from a Black Hawk helicopter in 2021). What is assumed: that it
+  is caught back in flight (Gremlins did it with a C-130; here near enough is enough, D). The airship left aside (it
+  stays in git, d22f341). Done: `quad.gd` (in place of `probe.gd`), the glider flown at first again, two quadcopters
+  aboard:
+  - D in the air: one out, 12 m under the glider (on the ground: beside it), and it is flown; the glider circles
+    over it on its own, 300 m round it, at the height it had (its throttle as the height asks). The cockpit view is
+    the quadcopter's camera (held level on its gimbal), and the glider is seen in it, circling.
+  - The quadcopter: up to 65 km/h (still again in about 4 s, with Space in 2), turning where it stands (90 degrees
+    a second), up 5 m/s, down 4, its height held; by the mouse it turns to the aim and rises or sinks by it. It
+    sets down anywhere not too steep (the last 15 m eased to about 1 m/s) and rises again.
+  - Its battery: 25 minutes hovering, less flying fast (a third more at full ahead); empty, it comes down where it
+    is and is lost; flown into a slope, broken and lost: the glider flown again, one fewer aboard. R: two again.
+  - D again within 500 m of the glider and 150 m under it: back aboard, charged there (6% a minute). Too far: the
+    panel and a message say how far.
+  - On the map the quadcopter is drawn (four arms, the rotors, the front two red) and the glider beside it.
+  - `quad.gd` (31 checks); the other trials fly the glider as before.
 
 ## War or exploration? (8 Dec 2026, under discussion)
 
@@ -1459,3 +1479,7 @@ communication windows (the station sees an area only while it passes over); the 
 - **The mother probe, step 1** (Adrian: "yes, start with step 1"): `probe.gd`, a small airship flown at first
   (60 km/h at most, turning where it stands, up and down on its air bag, its height held, set down anywhere, the
   battery and the sun); D: the glider. All the trials pass; pictures sent.
+- **Back to the plane, a quadcopter from it** (Adrian did not like the airship: "it was better with a kind of
+  airplane, and if I want to investigate something I send a quadcopter"): the glider flown at first again; D lets
+  a quadcopter out (two aboard) and the glider circles over it; D near the glider takes it back. All the trials
+  pass; pictures sent.

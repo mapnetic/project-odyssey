@@ -86,7 +86,7 @@ func power() -> float:
 	return throttle if fuel > 0.0 else 0.0
 
 
-func kind() -> String:              # what flies: "glider" (probe.gd: "mother")
+func kind() -> String:              # what flies: "glider" (quad.gd: "quad")
 	return "glider"
 
 

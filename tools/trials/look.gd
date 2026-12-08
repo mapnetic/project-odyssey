@@ -10,7 +10,6 @@ var wait := 0
 
 
 func start(game: Node) -> void:
-	game._set_craft(false)          # (the glider, the drone to be: the mother probe has mother.gd)
 	var args := OS.get_cmdline_user_args()
 	var at := args.find("--out")
 	if at >= 0 and at + 1 < args.size():

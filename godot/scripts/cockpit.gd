@@ -96,7 +96,8 @@ const PILLAR := 400.0               # m: the target's pillar, up from its place
 const LOCK_TURN := 8.0              # 1/s: how fast the eye comes round to the target, kept on it
 
 var scene: SceneData
-var glider: Glider
+var glider: Glider                  # what is flown: the eye is its (the glider's seat, or the quadcopter's camera)
+var other: Glider = null            # and what else flies, seen in the view (the glider circling over its quadcopter)
 var font: Font
 var sub: SubViewport
 var camera: Camera3D
@@ -114,7 +115,7 @@ var aim_pitch := 0.0                # and up from the level
 var free_look := false              # the right button held: the eye looks round, the aim stays
 var view_fov := FOV                 # degrees, top to bottom (the wheel, flown by the mouse)
 var _free := Vector2.ZERO           # how far the eye looks from the aim (right, up), radians
-var model: MeshInstance3D           # the glider, seen from behind while the mouse flies it (BEHIND)
+var model: MeshInstance3D           # the glider's model: seen from its quadcopter (other), or from behind (BEHIND)
 var _full_before := false           # filling the picture before the mouse flew it
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
@@ -660,6 +661,11 @@ func refresh(show_thermals: bool) -> void:
 		_aim_camera()
 	else:
 		_seat_camera()
+	if not BEHIND:                      # the glider seen from its quadcopter, where it circles
+		model.visible = other != null
+		if other != null:
+			var ox := other.axes()
+			model.transform = Transform3D(Basis(_g(ox[1]), _g(ox[2]), _g(-ox[0])), _g(Vector3(other.x, other.y, other.z)))
 	var eye := _eye()
 	if aim_on:                          # (the eye behind the glider)
 		eye = Vector3(camera.position.x, -camera.position.z, camera.position.y)

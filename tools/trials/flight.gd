@@ -26,7 +26,6 @@ func run(g: Object, seconds: float, throttle := 0, turn := 0, nose := 0, brake :
 
 
 func start(game: Node) -> void:
-	game._set_craft(false)          # (the glider, the drone to be: the mother probe has mother.gd)
 	var g: Object = game.glider
 	var sc: Object = game.scene
 	var st: Dictionary = sc.strip

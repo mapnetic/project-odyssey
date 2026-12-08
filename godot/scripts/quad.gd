@@ -1,0 +1,165 @@
+extends "res://scripts/glider.gd"
+## The quadcopter (Adrian, 8 Dec 2026: "a type of airplane, and if I want to investigate something I send a
+## quadcopter"): carried by the glider (two aboard), launched from it in flight (D), flown close to what is to be
+## looked at, taken back aboard near it (D again), its battery charged there. Four rotors: it hovers, turns where it
+## stands, goes up to 65 km/h, rises 5 m/s and sinks 4; its camera on a gimbal, held level (the cockpit view is its
+## camera while it flies). Its battery lasts about 25 minutes hovering, less flying fast; empty, it comes down where
+## it is. It sets down anywhere not too steep (the last 15 m eased) and rises again; it breaks on a slope flown into.
+## It is flown as the glider is (the same fields, the same steps): by the keys (step: W S the rotors' push ahead,
+## ← → turn, ↑ ↓ up and down, Space stop) or by the mouse (step_aim: it turns to the aim; the aim up or down, it rises
+## or sinks; level, it holds its height).
+
+const Q_V_AHEAD := 18.0             # m/s: full ahead, 65 km/h
+const Q_ACC := 4.0                  # m/s2: to a faster speed at most,
+const Q_DEC := 5.0                  # to a slower one (it holds still where nothing pushes),
+const Q_STOP := 8.0                 # and Space: to a stop
+const Q_TAU := 0.6                  # s: how slowly the speed comes to the one asked (still again in 4 s from full ahead)
+const Q_YAW := deg_to_rad(90.0)     # a second: the quickest turn
+const Q_YAW_TAU := 0.25             # s: how slowly the turn comes and goes
+const Q_YAW_PER := 4.0              # the turn (rad/s) for each radian the aim is off the heading
+const Q_UP := 5.0                   # m/s: the quickest rise,
+const Q_DOWN := 4.0                 # and sink
+const Q_VZ_TAU := 0.6               # s: how slowly the rise comes to the one asked
+const Q_AIM_FULL := deg_to_rad(20.0)    # the aim so far up or down: the quickest rise or sink
+const Q_CEILING := [4500.0, 5000.0] # m: the rotors' air too thin: the rise fades between these and stops
+const Q_EASE := [15.0, 1.0]         # under 15 m over the ground the sink eased to 1 m/s at most
+const Q_LAND_V := 2.5               # m/s: set down slower than this across the ground,
+const Q_LAND_SINK := 2.0            # and than this down onto it,
+const Q_LAND_SLOPE := 25.0          # on ground no steeper than this (degrees)
+const Q_MINUTES := 25.0             # minutes of hovering on a full battery (flying fast: a quarter fewer)
+const Q_LOW := 25.0                 # % : the battery low, said once
+
+var yaw_rate := 0.0                 # rad/s: how fast it turns now
+var _low_said := false
+
+
+func _init(s: SceneData) -> void:
+	super(s)
+	fuel = 100.0
+
+
+func kind() -> String:
+	return "quad"
+
+
+func fuel_share() -> float:         # the battery, 0 to 1
+	return fuel / 100.0
+
+
+func draining() -> float:           # % a minute, flying as it flies now (aboard or on the ground: nothing)
+	if state != AIR:
+		return 0.0
+	return 100.0 / Q_MINUTES * (1.0 + 0.33 * pow(v / Q_V_AHEAD, 2.0))
+
+
+## Launched from the glider: under it (on the ground: beside it), still, facing as it faces.
+func launch(from: Object) -> void:          # (from: the glider)
+	x = from.x; y = from.y; hdg = from.hdg
+	v = 0.0; vz = 0.0; vset = 0.0; bank = 0.0; pitch = 0.0; path = 0.0; yaw_rate = 0.0; throttle = 0.0
+	brake = false; why = ""; time_air = 0.0; dist = 0.0; _low_said = fuel < Q_LOW
+	if from.state == AIR and from.agl() > 25.0:
+		z = from.z - 12.0
+		state = AIR
+		flights = 1
+		said.emit("The quadcopter out (battery %d%%), the glider circling over it. D near the glider: back aboard." % roundi(fuel), false)
+	else:
+		x += 6.0 * cos(hdg); y -= 6.0 * sin(hdg)
+		z = scene.ground_at(x, y) + GEAR_M
+		state = GROUND
+		flights = 0
+		said.emit("The quadcopter set down beside the glider (battery %d%%). ↑: up; D beside the glider: back aboard." % roundi(fuel), false)
+	top = z
+	air = Vector3.ZERO
+
+
+## By the keys: throttle (-1, 0, 1: S, W), turn (-1, 0, 1: ← →), nose (-1: ↑, up; 1: ↓, down), brake (Space: stop).
+func step(dt: float, c_throttle: int, c_turn: int, c_nose: int, c_brake: bool) -> void:
+	if state == CRASHED:
+		return
+	_controls(dt, c_throttle, c_brake)
+	_move(dt, c_turn * Q_YAW, Q_UP if c_nose < 0 else -Q_DOWN if c_nose > 0 else 0.0)
+
+
+## By the mouse: turned towards the aim (aim_hdg radians from the north), rising or sinking by how far the aim is
+## up or down (aim_path), holding its height when it is level.
+func step_aim(dt: float, c_throttle: int, aim_hdg: float, aim_path: float, c_brake: bool) -> void:
+	if state == CRASHED:
+		return
+	_controls(dt, c_throttle, c_brake)
+	var up := clampf(aim_path / Q_AIM_FULL, -1.0, 1.0)
+	_move(dt, clampf(wrapf(aim_hdg - hdg, -PI, PI) * Q_YAW_PER, -Q_YAW, Q_YAW), up * (Q_UP if up > 0.0 else Q_DOWN))
+
+
+func _controls(dt: float, c_throttle: int, c_brake: bool) -> float:   # the push ahead, the battery
+	throttle = clampf(throttle + c_throttle * dt / 0.8, 0.0, 1.0)
+	fuel = maxf(0.0, fuel - draining() / 60.0 * dt)
+	if fuel < Q_LOW and not _low_said and state == AIR:
+		_low_said = true
+		said.emit("The quadcopter's battery at %d%%: time to bring it back to the glider." % roundi(Q_LOW), false)
+	brake = c_brake
+	return power()
+
+
+func _move(dt: float, turn_want: float, vz_want: float) -> void:
+	if fuel <= 0.0:                     # empty: nothing ahead, down where it is (eased over the ground)
+		turn_want = 0.0
+		vz_want = -Q_DOWN
+		throttle = 0.0
+	if state == GROUND:
+		v = 0.0; vz = 0.0; yaw_rate = 0.0; bank = 0.0; pitch = 0.0; path = 0.0
+		z = scene.ground_at(x, y) + GEAR_M
+		if vz_want > 0.3 and fuel > 0.0:
+			state = AIR
+			flights += 1
+		return
+	var want := 0.0 if brake else power() * Q_V_AHEAD
+	var acc := -Q_STOP if brake else clampf((want - v) / Q_TAU, -Q_DEC, Q_ACC)
+	if absf(want - v) < 0.02 and not brake:
+		acc = (want - v) / maxf(dt, 1e-3)
+	v = maxf(0.0, v + acc * dt)
+	vset = v
+	yaw_rate += (turn_want - yaw_rate) * minf(1.0, dt / Q_YAW_TAU)
+	hdg = fposmod(hdg + yaw_rate * dt, TAU)
+	var room := clampf((Q_CEILING[1] - z) / (Q_CEILING[1] - Q_CEILING[0]), 0.0, 1.0)
+	vz_want = minf(vz_want, Q_UP * room)
+	var over := z - scene.ground_at(x, y) - GEAR_M
+	if over < Q_EASE[0]:
+		vz_want = maxf(vz_want, -lerpf(Q_EASE[1], Q_DOWN, clampf(over / Q_EASE[0], 0.0, 1.0)))
+	vz += (vz_want - vz) * minf(1.0, dt / Q_VZ_TAU)
+	bank = 0.0; pitch = 0.0; path = 0.0 # (its camera's gimbal holds the view level)
+	_advance_quad(dt)
+
+
+# moved; where it meets the ground, set down or broken on it
+func _advance_quad(dt: float) -> void:
+	x += sin(hdg) * v * dt
+	y += cos(hdg) * v * dt
+	z += vz * dt
+	time_air += dt
+	dist += v * dt
+	top = maxf(top, z)
+	var g := scene.ground_at(x, y)
+	if z > g + GEAR_M:
+		return
+	var sl := scene.slope_at(x, y)
+	var into := maxf(0.0, (sl.x * sin(hdg) + sl.y * cos(hdg)) * v)    # its speed into a slope rising ahead
+	z = g + GEAR_M
+	if v > Q_LAND_V and into > 0.5:
+		_crash("the quadcopter flew into the slope at %d km/h" % roundi(v * KMH))
+	elif -vz > Q_LAND_SINK + 0.3:
+		_crash("the quadcopter came down at %.1f m/s" % -vz)
+	elif v > Q_LAND_V:
+		_crash("the quadcopter met the ground at %d km/h" % roundi(v * KMH))
+	elif sl.z > Q_LAND_SLOPE:
+		_crash("the slope is too steep for the quadcopter (%d degrees)" % roundi(sl.z))
+	else:
+		state = GROUND
+		vz = 0.0; v = 0.0; yaw_rate = 0.0
+		if fuel > 0.0:
+			said.emit("The quadcopter set down (battery %d%%). ↑: up again." % roundi(fuel), false)
+
+
+func _crash(reason: String) -> void:
+	state = CRASHED
+	why = reason
+	v = 0.0; vz = 0.0; throttle = 0.0

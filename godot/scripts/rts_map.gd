@@ -94,12 +94,13 @@ var world: Node2D               # the land beyond the map, and the map's pieces 
 var top: Node2D                 # the flight, the small map, over them
 var mouse_in := true            # the pointer in the window (out of it, its edge does not move the view)
 var scene: SceneData            # the flight: its ground, its strip, its thermals, the sun; the glider
-var glider: Glider
+var glider: Glider                  # what is flown (its trail, its height, followed)
+var other: Glider = null            # and what else flies (the glider, circling, while its quadcopter is flown)
 var show_air := true            # the thermals shown (T)
 var follow := true              # the view kept on the glider (F)
 var target: Variant = null      # the place picked (the scene's x, y, z), or null
 var seen_part := 1.0            # how much of the glider the land leaves in sight of the eye
-var _mother_model: Array = []       # the mother probe's shape, the same way (made once: its envelope's rounds)
+var _quad_model: Array = []         # the quadcopter's shape, the same way (made once: its rotors' rounds)
 var trail := PackedVector2Array()          # the way flown, at its height (the map's pixels)
 var trail_ground := PackedVector2Array()   # and under it, on the ground
 var _dir := ""
@@ -693,27 +694,25 @@ func _fan(pts: PackedVector2Array, col: Color) -> void:   # a filled shape, as t
 	RenderingServer.canvas_item_add_triangle_array(top.get_canvas_item(), idx, points, cols)
 
 
-func _model() -> Array:                 # the shape of what flies: the glider's, or the mother probe's
-	if glider.kind() != "mother":
+func _model(c: Glider) -> Array:        # the shape of what flies: the glider's, or the quadcopter's
+	if c.kind() != "quad":
 		return MODEL
-	if _mother_model.is_empty():        # an envelope 12 m long over its gondola, red fins, two propellers' pods
-		var top_round: Array[Vector3] = []
-		var side_round: Array[Vector3] = []
-		for i in 18:
-			var t := TAU * i / 18.0
-			top_round.append(Vector3(6.0 * cos(t), 1.8 * sin(t), 3.0))
-			side_round.append(Vector3(6.0 * cos(t), 0.0, 3.0 + 1.8 * sin(t)))
-		_mother_model = [{c = Color("f2f1ea"), top = true, p = top_round}, {c = Color("e6e5dd"), top = false, p = side_round}]
-		for s: float in [-1.0, 1.0]:
-			_mother_model.append({c = Color("e0432c"), top = true, p = [Vector3(-4.2, 1.2 * s, 3.0),
-					Vector3(-6.4, 2.8 * s, 3.0), Vector3(-6.7, 2.8 * s, 3.0), Vector3(-6.2, 0.4 * s, 3.0)]})
-			_mother_model.append({c = Color("5a646b"), top = false, p = [Vector3(0.8, 2.0 * s, 1.3),
-					Vector3(0.8, 2.7 * s, 1.3), Vector3(-0.7, 2.7 * s, 1.3), Vector3(-0.7, 2.0 * s, 1.3)]})
-		_mother_model.append({c = Color("e0432c"), top = false, p = [Vector3(-4.2, 0, 4.4), Vector3(-6.4, 0, 5.7),
-				Vector3(-6.7, 0, 5.7), Vector3(-6.2, 0, 3.4)]})
-		_mother_model.append({c = Color("4a5258"), top = false, p = [Vector3(1.2, 0, 0.3), Vector3(0.9, 0, -0.3),
-				Vector3(-0.9, 0, -0.3), Vector3(-1.2, 0, 0.3), Vector3(-0.6, 0, 1.3), Vector3(0.6, 0, 1.3)]})
-	return _mother_model
+	if _quad_model.is_empty():          # (drawn far larger than life, as the glider is: some 14 m across, to be seen)
+		_quad_model = []
+		for corner: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1)]:
+			var a := corner * 4.2
+			var side := Vector2(-corner.y, corner.x).normalized() * 0.35
+			_quad_model.append({c = Color("3c4449"), top = true, p = [Vector3(side.x, side.y, 0.3),
+					Vector3(a.x + side.x, a.y + side.y, 0.3), Vector3(a.x - side.x, a.y - side.y, 0.3),
+					Vector3(-side.x, -side.y, 0.3)]})                            # an arm
+			var disc: Array[Vector3] = []
+			for i in 14:
+				var t := TAU * i / 14.0
+				disc.append(Vector3(a.x + 2.4 * cos(t), a.y + 2.4 * sin(t), 0.6))
+			_quad_model.append({c = Color("e0432c") if corner.x > 0.0 else Color("dfe4e6"), top = false, p = disc})   # a rotor (the front ones red)
+		_quad_model.append({c = Color("4a5258"), top = true, p = [Vector3(1.4, 0, 0.4), Vector3(0.4, 1.0, 0.4),
+				Vector3(-1.2, 0.8, 0.4), Vector3(-1.2, -0.8, 0.4), Vector3(0.4, -1.0, 0.4)]})   # the body, its nose ahead
+	return _quad_model
 
 
 func _larger() -> float:                # how many times larger than life the glider is drawn
@@ -778,13 +777,12 @@ func _draw_ground_things() -> void:     # the strip and the thermals, laid on th
 			_ellipse(_at(t.x, t.y, glider.z), r, Color(1, 1, 1, 0.85), 2.0)
 
 
-func _draw_glider() -> void:            # the glider, lit by the sun, faint as much as the land hides it
+func _draw_glider(c: Glider, alpha: float) -> void:   # what flies, lit by the sun, faint as much as the land hides it
 	var k := _larger()
-	var ax := glider.axes()
-	var o := Vector3(glider.x, glider.y, glider.z)
-	var alpha := lerpf(0.3, 1.0, seen_part)
+	var ax := c.axes()
+	var o := Vector3(c.x, c.y, c.z)
 	var polys: Array[Dictionary] = []
-	for m: Dictionary in _model():
+	for m: Dictionary in _model(c):
 		var w: Array[Vector3] = []
 		var pts := PackedVector2Array()
 		var depth := 0.0
@@ -843,7 +841,7 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 		var sh := sin(glider.hdg)
 		var ch := cos(glider.hdg)
 		var col := Color(0, 0, 0, 0.5 * maxf(0.35, 1.0 - hit.z / 4000.0))
-		for m: Dictionary in _model():
+		for m: Dictionary in _model(glider):
 			if not m.top:
 				continue
 			var pts := PackedVector2Array()
@@ -855,7 +853,9 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 	if glider.agl() > 3.0:              # straight down to its place on the ground (upright on the map, as all that is)
 		top.draw_dashed_line(me, under, Color(1, 1, 1, 0.75), 1.5, 5.0, true, true)
 		_ellipse(under, Vector2(6, 3), Color(1, 1, 1, 0.35 if cover(glider.x, glider.y, gz) > 3.0 else 0.9))
-	_draw_glider()
+	if other != null:                   # (the glider circling over its quadcopter)
+		_draw_glider(other, 0.85)
+	_draw_glider(glider, lerpf(0.3, 1.0, seen_part))
 	if glider.agl() > 3.0:
 		_label(me + Vector2(0, -0.5 * WING_PX - 6.0), "%d m" % roundi(glider.agl()), Color.WHITE)
 	if not Rect2(Vector2.ZERO, size).has_point(me):   # out of the view: an arrow at its edge, its way

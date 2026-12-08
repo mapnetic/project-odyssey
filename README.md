@@ -33,15 +33,15 @@ the game is played as Operator 14, flying probe 45 from orbit.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   crashes), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
   towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed).
-- `scripts/probe.gd`: **the mother probe** (step 5), what flies at first: a small airship of today's techniques
-  (a helium envelope; an air bag inside it pumped full to sink, emptied to rise, trimmed to float level, as Phoenix
-  and JPL's Venus aerobot do; two propellers on swivels; solar cells and a battery). Slow (up to 60 km/h; it
-  turns where it stands, 25 degrees a second; it rises or sinks up to 3 m/s; it holds still and holds its height
-  when nothing asks otherwise), lasting (full ahead spends its battery in about 3 hours, the sun fills it while it
-  floats), its ceiling 3000 to 3600 m; it sets down anywhere flat enough (its own autopilot eases the last 40 m to
-  1.2 m/s) and rises again from there; it breaks on a slope flown into faster than 14 km/h. The same fields and
-  steps as the glider (it extends `glider.gd`), so the panel, the map and the cockpit view take either. D: the
-  glider instead (the drone to be launched from the mother; for now from the strip), D again: the mother.
+- `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
+  air, lets one out under the glider (on the ground: beside it), and it is flown instead; the glider circles over it
+  on its own (300 m round it, at the height it had). Four rotors: it hovers, turns where it stands (90 degrees a
+  second), goes up to 65 km/h, rises 5 m/s and sinks 4, holds its height when nothing asks; its camera (the cockpit
+  view) on a gimbal, held level, and the glider seen in it. Its battery lasts about 25 minutes hovering, less flying
+  fast; empty, it comes down where it is, lost. It sets down anywhere not too steep (the last 15 m eased) and rises
+  again; flown into a slope, it breaks, lost. D again within 500 m of the glider (and 150 m under it): back aboard,
+  its battery charged there (6% a minute). R: back to the strip, two again. The same fields and steps as the glider
+  (it extends `glider.gd`), so the panel, the map and the cockpit view take either.
 - `scripts/main.gd`: the flight: the keys, the mouse (V), the instruments' panel, the banner, the console and the
   cockpit view round the map (which draws the flight). `AIR := false`: the air (the thermals, the wind on the slopes)
   left out for now; the scene still has it, `true` brings it back.
@@ -141,11 +141,11 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
-off. `mother.gd` checks the mother probe: what flies at first and its panel; up and down by the keys (its height
-held when neither asks); full ahead (60 km/h), Space to a stop, the propellers off to floating still; a turn where
-it stands; by the mouse (turned to the aim, up or down by it); its ceiling; set down beside the strip (the sink
-eased) and up again; broken on the ridge flown into; its battery and the sun; D, the glider and back. The others
-fly the glider (they take it with D first). `mouse.gd` checks the flight by the mouse: V, the eye in the seat, the mouse's moves (the aim kept within 35
+off. `quad.gd` checks the quadcopter: the glider flown at first, two aboard; D in the
+air (one out under the glider, flown; the glider circling round it at its height, and seen in its view); up and
+down by the keys (its height held when neither asks), full ahead (65 km/h), Space to a stop, a turn where it stands;
+by the mouse; D far from the glider (not taken back) and near it (aboard, charging); set down beside the strip and
+up again; broken on the ridge (lost), its battery run out (lost), none left; R; its battery (25 minutes hovering). `mouse.gd` checks the flight by the mouse: V, the eye in the seat, the mouse's moves (the aim kept within 35
 degrees of the heading and 25 of the path, pulled round as the glider turns), its right button and wheel through the game's own input, then the glider flown at an aim (the take-off and climb-out, a turn, a pull straight up with the engine
 off and a dive, never a stall nor past the never-exceed, a turn about, a landing aimed at the strip, G to the
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
@@ -158,7 +158,7 @@ looks round in it (dragged, all the way round, down to its limit, a double click
 over a forest and over Zarnesti. `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
 its way flown, F letting it go and following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
 nearer the eye hides it), locks the cockpit view on it with G (within a degree, still as the glider turns), frees
-it, clears it. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`). A trial starts in
+it, clears it. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`). A trial starts in
 the flight, not on the console. The last six need a screen (on a machine without one: under `xvfb-run`, as the
 second line with `xvfb-run -a` before it).
 
@@ -182,11 +182,11 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   climb to the ridge, not two). A landing holds when it is gentle, level, slow and on ground flat enough, on the
   strip or on any field (and it can take off again from there); otherwise it is a crash. R: back to the strip; A: a
   start in the air; 1x, 2x, 4x, 8x: the clock.
-- **Step 5 (8 Dec 2026):** **the mother probe** (`probe.gd`, above). Adrian: the probe as in the documentary, a
-  balloon and propellers, gliding and hovering; then, for a believable machine, a slow balloon that lasts and fast
-  drones launched from it (the journal: "The probe: a balloon, propellers, a glider's wings"). This step: the
-  mother's own flight, by the keys and by the mouse; the glider stays as the drone to be (D). Next: a drone
-  launched from the mother and flown back to it.
+- **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
+  documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
+  better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies
+  far and fast; the quadcopter, let out from it, looks close and slow, and comes back to it (the journal: "The
+  probe: a balloon, propellers, a glider's wings").
 - **Step 4 (8 Dec 2026):** flown by the mouse (V, above), and a freer machine: the engine climbs about 4.3 m/s and
   its 20 litres last an hour at full throttle (they were 2.7 m/s and 14 minutes), the roll to take-off is shorter
   (about 100 m, 9.5 s). The air of step 3 is left out for now (Adrian: a freer flight first, the thermals perhaps

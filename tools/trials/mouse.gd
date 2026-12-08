@@ -79,7 +79,6 @@ func off_by(a: float, b: float) -> float:          # degrees between two heading
 
 
 func start(a: Node) -> void:
-	a._set_craft(false)          # (the glider, the drone to be: the mother probe has mother.gd)
 	game = a
 	g = a.glider
 	c = a.cockpit

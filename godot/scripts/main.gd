@@ -6,12 +6,13 @@ extends Control
 ## console over everything (console.gd), the target picked on the map (in the cockpit view; G: the eye kept on it).
 ## V: flown by the mouse, as War Thunder's mouse aim (the cockpit view filling the picture, the mouse held by the
 ## game: where it points the glider goes; glider.gd step_aim).
-## What flies: the mother probe (probe.gd: a small airship, slow, floating, turning where it stands), or, D, the
-## glider (the drone to be launched from it; for now from the strip). `glider` is the one flown.
+## What flies: the glider, and, D, a quadcopter launched from it (quad.gd: to look at something close; two
+## aboard), the glider circling over it on its own meanwhile; D near the glider takes it back. `glider` is the one
+## flown.
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
-const Probe := preload("res://scripts/probe.gd")
+const Quad := preload("res://scripts/quad.gd")
 const Cockpit := preload("res://scripts/cockpit.gd")
 const RtsMap := preload("res://scripts/rts_map.gd")
 const Console := preload("res://scripts/console.gd")
@@ -30,11 +31,18 @@ const UP := Color("7fe0a8")
 const DOWN := Color("ff8a6a")
 const TARGET := Color(1.0, 0.45, 0.85)
 const AIM_KEYS := deg_to_rad(50.0)  # a second: the aim moved by an arrow held, flown by the mouse
+const QUADS := 2                    # quadcopters aboard the glider at the start
+const DOCK := Vector2(500.0, 150.0) # m: the quadcopter taken back aboard this near the glider, across and down
+const ORBIT := 300.0                # m: the glider circles the quadcopter so wide, meanwhile
+const CHARGE := 6.0                 # % a minute: the quadcopter's battery charged aboard
 
 var scene: SceneData
-var glider: Glider                  # what is flown: the mother probe or the drone
-var mother: Probe
-var drone: Glider
+var glider: Glider                  # what is flown: the plane (the glider) or its quadcopter
+var plane: Glider
+var quad: Quad
+var quads := QUADS                  # quadcopters left (one may be out)
+var quad_out := false
+var _orbit_z := 0.0                 # the height the glider circles at while the quadcopter is out
 var font: Font
 var show_air := true
 var show_cockpit := true
@@ -78,13 +86,12 @@ func _ready() -> void:
 		return
 	if not AIR:
 		scene.has_air = false
-	mother = Probe.new(scene)
-	drone = Glider.new(scene)
-	for c: Glider in [drone, mother]:
-		c.said.connect(_say)
-		c.air_start = AIR_START
-		c.reset(false)
-	glider = mother
+	plane = Glider.new(scene)
+	plane.said.connect(_say)
+	plane.air_start = AIR_START
+	quad = Quad.new(scene)
+	quad.said.connect(_say)
+	glider = plane
 
 	rts_map = RtsMap.new()
 	add_child(rts_map)
@@ -148,12 +155,27 @@ func _process(delta: float) -> void:
 	if cockpit.aim_on and (c_turn != 0 or c_nose != 0):     # (flown by the mouse, the arrows move the aim too)
 		cockpit.aim_by(Vector2(c_turn, c_nose) * AIM_KEYS * minf(delta, 0.1) / Cockpit.AIM_PER_PX)
 	while dt > 0.0:
+		var step := minf(dt, 0.02)
 		if cockpit.aim_on:
-			glider.step_aim(minf(dt, 0.02), c_throttle, cockpit.aim_yaw, cockpit.aim_pitch, Input.is_key_pressed(KEY_SPACE))
+			glider.step_aim(step, c_throttle, cockpit.aim_yaw, cockpit.aim_pitch, Input.is_key_pressed(KEY_SPACE))
 		else:
-			glider.step(minf(dt, 0.02), c_throttle, c_turn, c_nose, Input.is_key_pressed(KEY_SPACE))
-		dt -= 0.02
+			glider.step(step, c_throttle, c_turn, c_nose, Input.is_key_pressed(KEY_SPACE))
+		tend(step)
+		dt -= step
 	refresh(delta)
+
+
+## What goes on besides what is flown, a step of dt: the glider circling while the quadcopter is out, the quadcopter
+## lost (broken, or down with its battery empty), or charged aboard.
+func tend(dt: float) -> void:
+	if not quad_out:
+		quad.fuel = minf(100.0, quad.fuel + CHARGE / 60.0 * dt)
+		return
+	_orbit_step(dt)
+	if quad.state == Glider.CRASHED:
+		_lose_quad(quad.why)
+	elif quad.fuel <= 0.0 and quad.state == Glider.GROUND:
+		_lose_quad("its battery ran out %s from the glider" % _far(Vector2(quad.x - plane.x, quad.y - plane.y).length()))
 
 
 ## Flown by the mouse: its moves, its right button and its wheel are the flight's (held by the game, the pointer
@@ -253,23 +275,71 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 		KEY_X:
 			glider.throttle = 0.0
 		KEY_D:
-			_set_craft(glider != mother)
+			if quad_out:
+				_dock_quad()
+			else:
+				_launch_quad()
 
 
-## The mother probe flown (true), or the drone; the other stays where it is (D).
-func _set_craft(to_mother: bool) -> void:
-	var c: Glider = mother if to_mother else drone
-	if c == glider:
+## D: a quadcopter launched from the glider and flown; the glider circles over it, holding its height.
+func _launch_quad() -> void:
+	if plane.state == Glider.CRASHED:
 		return
+	if quads <= 0:
+		_say("No quadcopter left aboard. R: back to the strip (two again).", false)
+		return
+	quad.launch(plane)
+	quad_out = true
+	_orbit_z = plane.z
+	_fly(quad)
+
+
+## D again: the quadcopter taken back aboard, when it is near enough (DOCK); its battery charged there.
+func _dock_quad() -> void:
+	var across := Vector2(quad.x - plane.x, quad.y - plane.y).length()
+	var under := plane.z - quad.z
+	if plane.state == Glider.GROUND:
+		across = Vector2(quad.x - plane.x, quad.y - plane.y).length()
+		under = 0.0
+	if across > DOCK.x or absf(under) > DOCK.y:
+		_say("Too far from the glider to be taken back: it is %s away, %d m %s. Come within %d m, %d m under it." % [
+				_far(across), roundi(absf(under)), "up" if under > 0.0 else "down", roundi(DOCK.x), roundi(DOCK.y)], false)
+		return
+	quad_out = false
+	_fly(plane)
+	_say("The quadcopter back aboard (its battery %d%%, charging). D: out again." % roundi(quad.fuel), false)
+
+
+func _lose_quad(why: String) -> void:   # crashed, or down with its battery empty: it stays where it is
+	quads -= 1
+	quad_out = false
+	_fly(plane)
+	_say("The quadcopter is lost: %s. %d left aboard." % [why, quads], true)
+
+
+func _fly(c: Glider) -> void:           # what is flown now: the cockpit view, the map, the panel follow it
 	glider = c
 	cockpit.glider = c
+	cockpit.other = plane if c == quad else null
 	rts_map.glider = c
+	rts_map.other = plane if c == quad else null
 	rts_map.clear_trail()
 	rts_map.set_follow(true, true)
 	_name_rows()
 	_fill_help()
-	_say("The mother probe: slow, it floats, turns where it stands, sets down anywhere. D: the drone." if to_mother
-			else "The drone (the glider: one day launched from the mother probe; for now from the strip). D: the mother probe.", false)
+
+
+## The glider on its own while the quadcopter flies: round it, ORBIT wide, to the right, at the height it had; the
+## throttle as the height asks.
+func _orbit_step(dt: float) -> void:
+	if plane.state != Glider.AIR:
+		return
+	var out := Vector2(plane.x - quad.x, plane.y - quad.y)
+	var d := maxf(out.length(), 1.0)
+	out /= d
+	var way := Vector2(out.y, -out.x) - out * clampf(1.5 * (d - ORBIT) / ORBIT, -1.0, 1.0)
+	var c_throttle := 1 if plane.z < _orbit_z - 3.0 else (-1 if plane.z > _orbit_z + 3.0 else 0)
+	plane.step_aim(dt, c_throttle, atan2(way.x, way.y), clampf((_orbit_z - plane.z) * 0.01, -0.1, 0.1), false)
 
 
 func _set_air(on: bool) -> void:
@@ -335,8 +405,13 @@ func _far(metres: float) -> String:
 	return "%d m" % roundi(metres) if metres < 1000.0 else "%.1f km" % (metres / 1000.0)
 
 
-func _reset(in_air: bool) -> void:
-	glider.reset(in_air)
+func _reset(in_air: bool) -> void:     # the glider back to the strip (or in the air), its quadcopters aboard, charged
+	quad_out = false
+	quads = QUADS
+	quad.fuel = 100.0
+	if glider != plane:
+		_fly(plane)
+	plane.reset(in_air)
 	rts_map.clear_trail()
 	rts_map.set_follow(true, true)
 
@@ -511,13 +586,14 @@ func _build_hud() -> void:
 func _fill_help() -> void:              # the keys, as what is flown takes them
 	for c in help_grid.get_children():
 		c.queue_free()
-	var m := glider == mother
-	var own := [["W S", "the propellers ahead (to 60 km/h); X: off"], ["↑ ↓", "up, down (its air bag); neither: it holds its height"],
-			["← →", "turn (where it stands, too)"], ["Space", "stop (the propellers reversed)"],
-			["D", "the drone (the glider)"]] if m else [
+	var m := glider == quad
+	var own := [["W S", "ahead (to 65 km/h); X: none"], ["↑ ↓", "up, down; neither: it holds its height"],
+			["← →", "turn (where it stands, too)"], ["Space", "stop"],
+			["D", "back aboard (within %d m of the glider, %d m under it)" % [roundi(DOCK.x), roundi(DOCK.y)]]] if m else [
 			["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
-			["Space", "airbrakes; on the ground, the brake"], ["D", "the mother probe"]]
+			["Space", "airbrakes; on the ground, the brake"],
+			["D", "a quadcopter out, to look close (the glider circles over it)"]]
 	var flown := "fly with the mouse (as War Thunder): it goes where you aim%s; right button: look round; wheel: zoom; G: to the target; V again: the map" % (
 			" (up or down: it rises or sinks)" if m else "")
 	for item: Array in [["V", flown]] + own + [["R  A", "to the strip; start in the air"],
@@ -536,14 +612,14 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 
 
 func _name_rows() -> void:              # the panel's rows named for what is flown
-	var m := glider == mother
-	var names := {"Throttle": "Propellers" if m else "Throttle", "Fuel": "Battery" if m else "Fuel",
-			"Glider": "Mother probe" if m else "Glider", "Glide to it": "Full ahead to it" if m else "Glide to it"}
+	var m := glider == quad
+	var names := {"Throttle": "Ahead" if m else "Throttle", "Fuel": "Battery" if m else "Fuel",
+			"Glider": "Quadcopter" if m else "Glider", "Glide to it": "Full ahead to it" if m else "Glide to it"}
 	for n: String in names:
 		hud["name:" + n].text = names[n]
 	hud["name:Glide"].visible = not m
 	hud["Glide"].visible = not m
-	follow_box.text = "Follow the probe (F)" if m else "Follow the glider (F)"
+	follow_box.text = "Follow the quadcopter (F)" if m else "Follow the glider (F)"
 
 
 func _draw_vario() -> void:             # the climb as a bar from the middle: green to the right, red to the left
@@ -571,7 +647,7 @@ func _show(row: String, text: String, col := INK) -> void:
 
 func _update_hud() -> void:
 	var g := glider
-	var m := g == mother
+	var m := g == quad
 	var flying := g.state == Glider.AIR
 	var kmh := roundi(g.v * Glider.KMH)
 	_show("Speed", ("set %d    %d km/h" % [roundi(g.vset * Glider.KMH), kmh]) if flying and not cockpit.aim_on and not m else "%d km/h" % kmh)
@@ -603,14 +679,10 @@ func _update_hud() -> void:
 	_show("Throttle", "%s%d%%" % [brakes, roundi(g.throttle * 100.0)])
 	hud.throttle_bar.value = g.throttle
 	var fuel := "%.1f L" % g.fuel
-	if m:                               # the battery: how long it lasts so, or the sun filling it
-		var way := mother.charging()
+	if m:                               # the battery: how long it lasts, flying so
 		fuel = "%d%%" % roundi(g.fuel)
-		if way < -0.01:
-			var left := g.fuel / -way                # minutes
-			fuel = "%s    %s" % [("%d min" % roundi(left)) if left < 90.0 else ("%.1f h" % (left / 60.0)), fuel]
-		elif g.fuel < 99.5:
-			fuel = "the sun charging    " + fuel
+		if quad.draining() > 0.0:
+			fuel = "%d min    %s" % [roundi(g.fuel / quad.draining()), fuel]
 	elif g.power() > 0.02:
 		var left := g.fuel / (g.power() * Glider.FUEL_L / Glider.FUEL_FULL_MIN)      # minutes
 		fuel = "%s    %s" % [("%d s" % roundi(left * 60.0)) if left < 1.0 else ("%d min" % roundi(left)), fuel]
@@ -631,7 +703,14 @@ func _update_hud() -> void:
 	elif slowest:
 		text = "at its slowest"
 	elif m and g.v < 0.3:
-		text = "floating still"
+		text = "hovering"
+	if m:                               # how far the glider is: near enough to be taken back aboard?
+		var across := Vector2(quad.x - plane.x, quad.y - plane.y).length()
+		text += "  ·  glider %s" % _far(across)
+		if col == INK and (across > DOCK.x or absf(plane.z - quad.z) > DOCK.y):
+			col = DIM
+	else:
+		text += "  ·  %d aboard" % quads
 	_show("Glider", text, col)
 	follow_box.set_pressed_no_signal(rts_map.follow)
 	if target == null:
@@ -642,8 +721,8 @@ func _update_hud() -> void:
 		var bearing := roundi(fposmod(rad_to_deg(atan2(to.x, to.y)), 360.0)) % 360
 		_show("Target", "%s · %03d°" % [_far(to.length()), bearing], TARGET)
 		var over: float = g.z - target.z
-		if m:                           # the mother: how long at full ahead
-			var t := to.length() / Probe.M_V_AHEAD
+		if m:                           # the quadcopter: how long at full ahead
+			var t := to.length() / Quad.Q_V_AHEAD
 			_show("Glide to it", ("%d min" % roundi(t / 60.0)) if t >= 60.0 else ("%d s" % roundi(t)), UP)
 		elif over <= 0.0:
 			_show("Glide to it", "below it", DOWN)
