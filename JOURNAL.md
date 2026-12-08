@@ -725,6 +725,37 @@ it?"). Claude's view:
   real colours as the years pass; later, a render without vegetation for the bare stage. The rivers flow in
   today's beds once the sea is gone (they are in the relief and in the render already).
 
+## The veiled air: why the LiDAR (8 Dec 2026, under discussion)
+
+Adrian, for the lore: "I thought that in reality the real visibility [is very poor] (fog, a volcanic eruption or
+whatever) and that is why the LiDAR is used."
+
+Claude's view: yes, it gives the LiDAR a reason and the quadcopter a job; but the veil has to be the right kind,
+or the LiDAR is as blind as the eye.
+- **Fog and ash blind the LiDAR too:** a LiDAR's light is near infrared (905 or 1550 nm). Fog's droplets (1 to
+  20 micrometres) and volcanic ash (micrometres to millimetres) are larger than that and scatter it about as much
+  as daylight: in thick fog a LiDAR sees a few tens of metres, as the eye does. What sees through fog, cloud and
+  ash is radar (SAR, millimetre waves), coarse and colourless. Ash would also wear out propellers and engines (it
+  grounds aircraft).
+- **A fine haze does not:** particles smaller than a micrometre (smoke, or the sulphuric droplets of a far
+  eruption) scatter the visible light strongly and the infrared far less; cameras in the short-wave infrared see
+  through haze, and a LiDAR also times its own pulse and keeps only the return from the ground. Under such a haze
+  the eye sees some hundreds of metres, the LiDAR several times that.
+- **A real precedent, and it fits the story:** Laki, Iceland, 1783: a fissure eruption of eight months, and over
+  Europe a "dry fog" for the whole summer (the sun dim and red at noon, written about by Benjamin Franklin). An
+  eruption far away (Iceland, or the Campi Flegrei), the haze over Romania, and nothing broken here: the world
+  whole, as the premise wants ("no ruins, no catastrophe"). Why the sky is veiled can be part of the mystery
+  (before the people left, or after?).
+- **Thick fog as a place, not the weather:** fog lying in the valleys at dawn, where even the LiDAR is blind: a
+  hazard, and a reason to wait or go round.
+- **In the game:** the colour picture (the cockpit view, the probe's camera) fades in the haze beyond some hundreds
+  of metres, yellow-grey; the LiDAR view stays clear to its range, so it becomes the main sense in flight. The
+  quadcopter's job follows: down close, under the haze, to see in colour what the LiDAR shows only as shapes. The
+  big map: the ship's picture from before the haze (taken while it approached), so what has changed since is
+  not known: another reason to go and look.
+- First step offered: the haze in the cockpit view (fog in Godot's environment: cheap, it runs on the laptop), its
+  thickness in a constant to try; the LiDAR view left clear.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -1483,3 +1514,7 @@ communication windows (the station sees an area only while it passes over); the 
   airplane, and if I want to investigate something I send a quadcopter"): the glider flown at first again; D lets
   a quadcopter out (two aboard) and the glider circles over it; D near the glider takes it back. All the trials
   pass; pictures sent.
+- **The veiled air, for the lore** (Adrian: in reality the visibility is very poor, fog or an eruption, and that is
+  why the LiDAR is used): Claude's view, a fine haze (as Laki's "dry fog" over Europe in 1783) rather than fog or
+  ash, which blind the LiDAR too; the colour picture fading, the LiDAR the main sense, the quadcopter down close for
+  colour. Recorded; the haze in the cockpit view offered as a step.
