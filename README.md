@@ -347,7 +347,8 @@ python ../project-odyssey/tools/map_render.py --square 3584 --window=-6472,-243.
 camera to look south (painted-map's `DIORAMA_TILE` takes the heading as a 5th number; the picture plane `u = -x`,
 `v = -y sin(pitch) + z cos(pitch)`, the picture's right the west; `map.json` says `"heading": 180`). One block of
 7.4 x 7.4 km at 1 m a pixel round the whole ridge, the same sun and gain as the others: the north faces the map's
-camera never sees.
+camera never sees. 7400 x 4244 px, 1.07 million trees; 68 minutes (the preparation 4, four squares of 3780 px at
+15 to 18); 8.2 MB in four pieces.
 
 ```
 # the ridge's southern half, south of -1_0 (its v0 the block's less 4015 px, plus the 128 over it)
