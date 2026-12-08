@@ -168,7 +168,7 @@ func flown() -> void:
 	var g: Object = game.glider
 	says("a second on: it flew, and the view kept it in its middle", Vector2(g.x - was.x, g.y - was.y).length() > 15.0
 			and near(on_screen(m.probe_px()), m.size / 2.0, 30.0), str(on_screen(m.probe_px())))
-	says("the panel: in the air, in sight", game.hud["Glider"].text == "in the air", game.hud["Glider"].text)
+	says("the panel: in the air, in sight", game.hud["Glider"].text.begins_with("in the air  ·"), game.hud["Glider"].text)
 	shot("map_2_air")
 
 
@@ -251,7 +251,7 @@ func behind() -> void:                  # the glider where the land hides it mos
 	game.glider.vset = 25.0
 	steps.push_front(func() -> void:
 		says("behind a crest (%d m of land between it and the eye): faint, the panel says so" % roundi(most),
-				m.seen_part < 0.05 and game.hud["Glider"].text == "behind the mountain",
+				m.seen_part < 0.05 and game.hud["Glider"].text.begins_with("behind the mountain  ·"),
 				"seen %.2f, \"%s\"" % [m.seen_part, game.hud["Glider"].text])
 		shot("map_4_behind"))
 	wait = 3
