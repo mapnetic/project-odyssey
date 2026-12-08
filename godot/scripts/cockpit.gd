@@ -56,6 +56,11 @@ const HOOP := 300.0                 # m: a thermal's hoops this far apart
 const SKY_TOP := Color(0.27, 0.47, 0.80)
 const HORIZON := Color(0.76, 0.83, 0.90)
 const FAR_LAND := Color(0.44, 0.52, 0.36)
+const SEEN_WELL := Vector2(12.0, 26.0)  # m: the map's picture rows climbing over the ground behind, per 60 m:
+                                        # from not seen well (the painting not laid; a graze smears it) to well
+const FACING := Vector2(0.0, 0.75)  # the eye's ray against the map's camera's (the cosine): the painting from not at
+                                    # all (at right angles, 90 degrees) to wholly (within 41 degrees)
+const LAND_LOW := 3                 # the land's pictures' smaller copies: halved 3 times (34 m a pixel)
 const STRIP := [Color(0.76, 0.83, 0.54), Color(0.70, 0.78, 0.49)]   # mown in bands: the roll reads by them
 const THERMAL := Color(1.0, 0.9, 0.4)
 const INK := Color(0.95, 0.97, 0.98)
@@ -119,6 +124,7 @@ var _full_before := false           # filling the picture before the mouse flew 
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
 var land_textures: Array = []      # the land's pictures from above, by rows and columns (the map lays them beyond itself)
+var _land_low: Array = []           # their smaller copies (LAND_LOW), for their colours round about
 var _lidar_set := false             # its ground told the surface's heights
 var _view: TextureRect
 var _overlay: Control
@@ -278,8 +284,9 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 
 
 ## The map's detailed blocks (the oblique render: pieces, as RtsMap.pieces_3d gives them; info, its frame) laid on
-## the ground from the direction they were taken (land_ground.gdshader), where that camera saw the ground well; the
-## picture from above under them, brought to the map's colours (tint, as the map brings it).
+## the ground from the direction they were taken (land_ground.gdshader), where that camera saw the ground well, the
+## more the nearer the eye looks the way that camera did; the picture from above under them, brought to the
+## painting's colours place by place (beyond the painting, to tint: the map's for the land beyond).
 func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 	if not ready_to_show or info.is_empty():
 		return
@@ -297,8 +304,13 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 			top = maxf(top, s)
 	var seen := ImageTexture.create_from_image(Image.create_from_data(_nx, _ny, false, Image.FORMAT_RF,
 			gain.to_byte_array()))
+	var fix := _land_fix(pieces, info, gain, Color(tint.r, tint.g, tint.b).srgb_to_linear())
+	var fix_n := Vector2i(fix.get_width(), fix.get_height())
+	_beyond.mesh = _beyond_mesh(func(x: float, y: float) -> Color: return _fix_at(fix, x, y))
+	fix.convert(Image.FORMAT_RGBAH)
+	var fix_tex := ImageTexture.create_from_image(fix)
 	var shader: Shader = load("res://shaders/land_ground.gdshader")
-	var use := pieces.slice(0, 6)
+	var use := pieces.filter(func(p: Dictionary) -> bool: return is_equal_approx(float(p.k), 1.0)).slice(0, 6)
 	for n in use.size():                # (where a piece lies over one before it, its side fades in over the overlap,
 		var at: Vector4 = use[n].at     # its edge never seen: the map's pieces join so only at their blocks' edges)
 		var f: Vector4 = use[n].fade
@@ -313,18 +325,24 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 				if Rect2(o.x, o.y, o.z, o.w).has_point(inside[side]):
 					f[side] = 32.0
 		use[n] = {tex = use[n].tex, at = at, fade = f}
-	var linear := Vector3(pow(tint.r, 2.2), pow(tint.g, 2.2), pow(tint.b, 2.2))
 	for k in _ground.size():
 		var m := ShaderMaterial.new()
 		m.shader = shader
-		m.set_shader_parameter("land", (_painted[k] as StandardMaterial3D).albedo_texture)
-		m.set_shader_parameter("land_tint", linear)
+		var land: Material = _painted[k]
+		m.set_shader_parameter("land", land.albedo_texture if land is StandardMaterial3D
+				else land.get_shader_parameter("land"))
+		m.set_shader_parameter("fix", fix_tex)
+		m.set_shader_parameter("fix_at", Vector4(scene.g_x0, scene.g_y1, 2.0 * _step, 0.0))
+		m.set_shader_parameter("fix_n", Vector2(fix_n))
 		m.set_shader_parameter("seen", seen)
 		m.set_shader_parameter("seen_at", Vector4(scene.g_x0, scene.g_y1, _step, 0.0))
 		m.set_shader_parameter("seen_n", Vector2(_nx, _ny))
+		m.set_shader_parameter("seen_ramp", SEEN_WELL)
 		m.set_shader_parameter("frame", Vector4(float(info.u0), float(info.v0) + float(info.size) * sn,
 				float(info.mpp), 0.0))
 		m.set_shader_parameter("pitch_sc", Vector2(sn, cs))
+		m.set_shader_parameter("paint_dir", _g(Vector3(0.0, cs, -sn)))
+		m.set_shader_parameter("facing_ramp", FACING)
 		m.set_shader_parameter("pieces", use.size())
 		for n in use.size():
 			m.set_shader_parameter("map%d" % n, use[n].tex)
@@ -333,6 +351,104 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 		_painted[k] = m
 		if not lidar_on:
 			_ground[k].material_override = m
+
+
+## What brings the picture from above to the painting's colours, at every other corner of the surface (120 m; RGB,
+## linear light, to multiply by): where the painting saw the ground well, its colour over the picture's own there
+## (both their smaller copies: some 35 m round); where it did not (behind the crests, the steep north faces),
+## filled in from round about; beyond the painting, tint. The finest piece of the map over a place is the one read.
+func _land_fix(pieces: Array, info: Dictionary, gain: PackedFloat32Array, tint: Color) -> Image:
+	var sn := sin(deg_to_rad(float(info.pitch)))
+	var cs := cos(deg_to_rad(float(info.pitch)))
+	var u0 := float(info.u0)
+	var top := float(info.v0) + float(info.size) * sn
+	var mpp := float(info.mpp)
+	var refs := pieces.filter(func(p: Dictionary) -> bool: return p.low != null)
+	refs.reverse()                      # (the finest last drawn: read first)
+	var fx := (_nx + 1) / 2
+	var fy := (_ny + 1) / 2
+	var val := PackedColorArray()
+	var wt := PackedFloat32Array()
+	val.resize(fx * fy)
+	wt.resize(fx * fy)
+	for i2 in fy:
+		var i := mini(i2 * 2, _ny - 1)
+		var y := scene.g_y1 - i * _step
+		for j2 in fx:
+			var j := mini(j2 * 2, _nx - 1)
+			var x := scene.g_x0 + j * _step
+			var k := i2 * fx + j2
+			var p := Vector2((x - u0) / mpp, (top - (y * sn + _h[i * _nx + j] * cs)) / mpp)
+			var paint := Color(0, 0, 0, 0)
+			for r: Dictionary in refs:
+				var at: Vector4 = r.at
+				var low: Image = r.low
+				var q := Vector2((p.x - at.x) / at.z * low.get_width(), (p.y - at.y) / at.w * low.get_height())
+				if q.x >= 1.0 and q.y >= 1.0 and q.x <= low.get_width() - 1.0 and q.y <= low.get_height() - 1.0:
+					paint = SceneData.sample(low, q.x, q.y).srgb_to_linear()
+					paint.a = 1.0
+					break
+			if paint.a == 0.0:          # (beyond the painting)
+				val[k] = tint
+				wt[k] = 1.0
+				continue
+			wt[k] = smoothstep(SEEN_WELL.x, SEEN_WELL.y, gain[i * _nx + j])
+			if wt[k] > 0.0:
+				var own := _land_colour(x, y).srgb_to_linear()
+				val[k] = Color(clampf(paint.r / maxf(own.r, 0.003), 0.3, 3.0),
+						clampf(paint.g / maxf(own.g, 0.003), 0.3, 3.0), clampf(paint.b / maxf(own.b, 0.003), 0.3, 3.0))
+	var filled := _fill(val, wt, fx, fy)
+	var out := Image.create(fx, fy, false, Image.FORMAT_RGBAF)
+	for k in filled.size():
+		var c := filled[k]
+		c.a = 1.0
+		out.set_pixel(k % fx, k / fx, c)
+	return out
+
+
+## A field's gaps filled in from round about (pull-push: averaged down to ever coarser grids by the weights, wt:
+## 0 a gap, 1 known; then each grid's gaps taken from the coarser one, smoothly, coming back up).
+func _fill(val: PackedColorArray, wt: PackedFloat32Array, w: int, h: int) -> PackedColorArray:
+	if w <= 1 and h <= 1:
+		return val
+	var cw := (w + 1) / 2
+	var ch := (h + 1) / 2
+	var cval := PackedColorArray()
+	var cwt := PackedFloat32Array()
+	cval.resize(cw * ch)
+	cwt.resize(cw * ch)
+	for i in ch:
+		for j in cw:
+			var sum := Color(0, 0, 0, 0)
+			var s := 0.0
+			for di in 2:
+				var row := mini(i * 2 + di, h - 1) * w
+				for dj in 2:
+					var e := row + mini(j * 2 + dj, w - 1)
+					sum += val[e] * wt[e]
+					s += wt[e]
+			cval[i * cw + j] = sum / s if s > 0.0 else Color(0, 0, 0, 0)
+			cwt[i * cw + j] = minf(s, 1.0)
+	var coarse := _fill(cval, cwt, cw, ch)
+	var out := PackedColorArray()
+	out.resize(w * h)
+	for i in h:
+		var ci := clampf((i + 0.5) / 2.0 - 0.5, 0.0, ch - 1.0)
+		var i0 := int(ci)
+		var i1 := mini(i0 + 1, ch - 1)
+		for j in w:
+			var cj := clampf((j + 0.5) / 2.0 - 0.5, 0.0, cw - 1.0)
+			var j0 := int(cj)
+			var j1 := mini(j0 + 1, cw - 1)
+			var a := cj - j0
+			var up := coarse[i0 * cw + j0].lerp(coarse[i0 * cw + j1], a).lerp(
+					coarse[i1 * cw + j0].lerp(coarse[i1 * cw + j1], a), ci - i0)
+			out[i * w + j] = up.lerp(val[i * w + j], minf(wt[i * w + j], 1.0))
+	return out
+
+
+func _fix_at(fix: Image, x: float, y: float) -> Color:    # the field above at a place (RGB, to multiply by)
+	return SceneData.sample(fix, (x - scene.g_x0) / (2.0 * _step) + 0.5, (scene.g_y1 - y) / (2.0 * _step) + 0.5)
 
 
 ## Kept inside the picture's part of the window (area); until it is put somewhere by hand, in its lower right corner.
@@ -821,15 +937,20 @@ func _land_textures() -> Array:         # the land's pieces, as the scene lists 
 	var out := []                       # editor to import); none when one of them is missing
 	if scene.land.is_empty() or not scene.land.has("pieces"):
 		return out
+	_land_low = []
 	for row: Array in scene.land.pieces:
 		var textures := []
+		var lows := []
 		for piece: Dictionary in row:
 			var img := Image.load_from_file(ProjectSettings.globalize_path(scene.dir.path_join(piece.file)))
 			if img == null or img.is_empty():
+				_land_low = []
 				return []
 			img.generate_mipmaps()
 			textures.append(ImageTexture.create_from_image(img))
+			lows.append(SceneData.mip(img, LAND_LOW))
 		out.append(textures)
+		_land_low.append(lows)
 	return out
 
 
@@ -960,8 +1081,9 @@ func _ground_piece(ia: int, ib: int, ja: int, jb: int, piece: Dictionary) -> Arr
 
 
 ## Beyond the scene: the land carried on from its edge, its heights and its colours there, smoothed as it goes out
-## and melting into the horizon's colour (the world's edge never seen as an edge; the scene itself untouched).
-func _beyond_mesh() -> ArrayMesh:
+## and melting into the horizon's colour (the world's edge never seen as an edge; the scene itself untouched). fix:
+## what brings the land's colours to the map's at a place (x, y: RGB in linear light, to multiply by), once known.
+func _beyond_mesh(fix := Callable()) -> ArrayMesh:
 	var x0 := scene.g_x0
 	var y1 := scene.g_y1
 	var rim: Array[Vector3] = []        # the surface's edge, round it (east, north, height)
@@ -978,17 +1100,15 @@ func _beyond_mesh() -> ArrayMesh:
 	var heights := PackedFloat32Array()
 	var colours := PackedColorArray()
 	var mean := 0.0
-	var images := []                    # (the land's pictures read back once, for the colours at its edge)
-	for row: Array in land_textures:
-		var r := []
-		for t: ImageTexture in row:
-			r.append(t.get_image())
-		images.append(r)
 	for p in rim:
 		heights.append(p.z)
 		mean += p.z / n
-		var inside := (middle - Vector2(p.x, p.y)).normalized() * 150.0   # (a little in from the picture's edge)
-		colours.append(_land_colour(images, p.x + inside.x, p.y + inside.y))
+		var at := Vector2(p.x, p.y) + (middle - Vector2(p.x, p.y)).normalized() * 150.0   # (a little in from the edge)
+		var c := _land_colour(at.x, at.y)
+		if fix.is_valid():              # (brought to the map's colours, as the land inside)
+			c = c.srgb_to_linear() * (fix.call(at.x, at.y) as Color)
+			c = Color(c.r, c.g, c.b).linear_to_srgb()
+		colours.append(c)
 	var far_land := Color(0, 0, 0)      # the edge's colours on the whole (the scene's "colour" is in linear light)
 	for c in colours:
 		far_land += c / n
@@ -1033,25 +1153,20 @@ func _beyond_mesh() -> ArrayMesh:
 	return _coloured(verts, vcols)
 
 
-func _land_colour(images: Array, x: float, y: float) -> Color:   # the land's picture at a place, its mean over 40 m
+func _land_colour(x: float, y: float) -> Color:   # the land's picture at a place, over some 35 m (its smaller copies)
 	var land := scene.land
 	var gx: float = (x - land.x0) / land.px
 	var gy: float = (land.y1 - y) / land.px
-	var sum := Color(0, 0, 0, 0)
-	var count := 0
-	for r in images.size():
-		for c in images[r].size():
+	for r in _land_low.size():
+		for c in _land_low[r].size():
 			var piece: Dictionary = land.pieces[r][c]
-			var img: Image = images[r][c]
-			var px := int(gx - piece.i)
-			var py := int(gy - piece.j)
-			if px < 4 or py < 4 or px >= img.get_width() - 4 or py >= img.get_height() - 4:
-				continue
-			for dy in range(-4, 5, 2):
-				for dx in range(-4, 5, 2):
-					sum += img.get_pixel(px + dx, py + dy)
-					count += 1
-			return Color(sum.r / count, sum.g / count, sum.b / count)
+			var img: Image = _land_low[r][c]
+			var per := float(piece.nx) / img.get_width()    # (the picture's pixels in one of the copy's)
+			var px := (gx - float(piece.i) + 0.5) / per
+			var py := (gy - float(piece.j) + 0.5) / per
+			if px >= 1.0 and py >= 1.0 and px <= img.get_width() - 1.0 and py <= img.get_height() - 1.0:
+				var col := SceneData.sample(img, px, py)
+				return Color(col.r, col.g, col.b)
 	return FAR_LAND
 
 

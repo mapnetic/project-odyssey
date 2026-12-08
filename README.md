@@ -59,8 +59,13 @@ the game is played as Operator 14, flying probe 45 from orbit.
   the map's own formula (`map.json`), so the trees keep their sides and the paths their line, four times sharper
   than from above. Only where that camera saw the ground, and saw it well: how far each row of the picture climbs
   over the ground in front of it (to the south), per 60 m, worked out once; behind the crests and on the steep north
-  faces the picture from above, as before (`shaders/land_ground.gdshader`). The picture from above is brought to
-  the painting's colours (the map's tint for the land beyond, in linear light).
+  faces the picture from above, as before (`shaders/land_ground.gdshader`). The painting the more, the nearer the
+  eye looks the way that camera did (seen against it, the houses lean and the slopes face away): looking south, the
+  picture from above. That picture is brought to the painting's colours place by place (every 120 m, worked out
+  once: the painting's colour over its own where the painting saw the ground well, the coarser 4 m map's beyond the
+  1 m blocks, filled in from round about behind the crests; beyond the map, its tint for the land beyond), so the
+  two never meet with a change of colour and turning round changes only the detail. The land beyond the scene
+  takes the same colours at its edge.
   A sky paling to the horizon, with the scene's own sun in it (where its picture is lit from); the far land paling
   into it. Beyond the scene the land goes on from its edge (its heights and colours there, smoothed as it goes out)
   and melts into the horizon's colour within some 15 km: the world's edge is never seen as an edge (it was a flat

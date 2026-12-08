@@ -847,6 +847,19 @@ from straight above laid on the heights: the weakest look the game has. The main
   What it does not do well yet: the painting was taken from the south, so from the east or the west the houses lean
   (their roofs and south walls laid on the ground a little south of them), and looking south the steep north faces
   are a patchwork where the two pictures meet (the picture from above lighter than the painting).
+- **2b** (Adrian: "yes, do 2b and then the clouds"):
+  - The painting weighed by the way the eye looks: wholly within some 40 degrees of the way its camera looked (north,
+    35 degrees down), none at right angles to it. From the mother looking north the painting; looking east or west
+    half of each (the houses lean half as much); looking south the picture from above. Each point of the ground by
+    its own ray, so it changes smoothly across the view and as the mother turns.
+  - The picture from above brought to the painting's colours place by place, not by one tint: every 120 m, the
+    painting's colour over the picture's own (both their smaller copies, made already as their mipmaps: some 35 m
+    round) where the painting saw the ground well; the 4 m map gives it beyond the 1 m blocks; behind the crests
+    filled in from round about (averaged down to coarser grids and back up: pull-push); beyond the map, the map's
+    tint. So the two pictures meet without a patchwork, and turning changes only the detail, not the colours. The
+    land beyond the scene takes the same colours at its edge. It costs some 0.7 s once, when the map is ready.
+  - The ring beyond the scene now reads the land's colours from those smaller copies too (it read the four pictures
+    back from the graphics card, some 200 MB, at every start).
 
 ## Operator 14: the game's design bible (8 Dec 2026)
 
@@ -1674,3 +1687,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The painting laid on the 3D ground** (step 2): where the map's 1 m blocks reach, the 3D view shows the map's
   own oblique render on the relief, from the direction it was taken; behind the crests and on the steep north faces
   the picture from above, in the painting's tint. The trials pass; pictures sent.
+- **2b: the painting by the way the eye looks, the colours matched place by place**: the painting wholly looking
+  north, none looking south (the houses no longer lean); the picture from above brought to the painting's colours
+  every 120 m (the 4 m map beyond the 1 m blocks), so no patchwork where they meet. The trials pass; pictures sent.

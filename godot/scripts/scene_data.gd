@@ -152,3 +152,35 @@ func air_at(x: float, y: float, z: float) -> Vector3:
 	if z < air_base:
 		sink = -air_sink * low * clampf(1.0 - thermal / (2.0 * air_sink), 0.0, 1.0)   # (none inside a thermal)
 	return Vector3(thermal, slope_wind, sink)
+
+
+## One of a picture's smaller copies, made already with its mipmaps: level n, its sides halved n times (a mean over
+## 2^n pixels each way: nothing computed). Without mipmaps, or none that small, the picture halved n times here.
+static func mip(img: Image, level: int) -> Image:
+	if img.has_mipmaps() and level >= 1 and level < img.get_mipmap_count():
+		var w := img.get_width()
+		var h := img.get_height()
+		for n in level:
+			w = maxi(1, w >> 1)
+			h = maxi(1, h >> 1)
+		var at := img.get_mipmap_offset(level)
+		var size := img.get_mipmap_offset(level + 1) - at
+		var per := img.get_mipmap_offset(1) / (img.get_width() * img.get_height())   # (bytes a pixel)
+		if size == w * h * per:
+			return Image.create_from_data(w, h, false, img.get_format(), img.get_data().slice(at, at + size))
+	var out := img.duplicate() as Image
+	out.clear_mipmaps()
+	for n in level:
+		out.shrink_x2()
+	return out
+
+
+## A picture's colour between its pixels (x, y in its pixels: a pixel's middle at +0.5), its edge held beyond it.
+static func sample(img: Image, x: float, y: float) -> Color:
+	var fx := clampf(x - 0.5, 0.0, img.get_width() - 1.001)
+	var fy := clampf(y - 0.5, 0.0, img.get_height() - 1.001)
+	var i := int(fx)
+	var j := int(fy)
+	var a := fx - i
+	return img.get_pixel(i, j).lerp(img.get_pixel(i + 1, j), a).lerp(
+			img.get_pixel(i, j + 1).lerp(img.get_pixel(i + 1, j + 1), a), fy - j)

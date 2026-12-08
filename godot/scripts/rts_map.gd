@@ -116,6 +116,7 @@ var _bounds := Rect2()          # where the view may go: the detailed map and th
 var _beyond: Node2D
 var _beyond_meshes: Array[Dictionary] = []   # the land beyond, a mesh for each of its pictures (north first)
 var _pieces: Array[Sprite2D] = []
+var _lows: Array[Image] = []           # each piece's smaller copy (a pixel: some 32 of the frame's), for the 3D view
 var _strip_px := PackedVector2Array()      # the strip's outline (the map's pixels)
 var _thermals: Array[Dictionary] = []      # each thermal as the map shows it
 var _press := Vector2.INF       # where the left button went down (a click if it comes up there)
@@ -193,6 +194,7 @@ func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
 					push_error("the map's piece %s/%s could not be read" % [b.name, p.file])
 					return
 				img.generate_mipmaps()
+				_lows.append(SceneData.mip(img, maxi(1, roundi(log(32.0 / k) / log(2.0)))))
 				var s := Sprite2D.new()
 				s.texture = ImageTexture.create_from_image(img)
 				s.centered = false
@@ -235,18 +237,18 @@ func _feather(k: int, r: Rect2) -> Vector4:
 	return f
 
 
-## The detailed map's finest pieces, for the cockpit view to lay on its ground (the same textures: nothing loaded
-## twice): each its texture, where it lies on the frame (x, y, width, height: px) and its fade at the sides (px), in
-## the order they are drawn (each over those before it).
+## The map's pieces, for the cockpit view to lay on its ground (the same textures: nothing loaded twice): each its
+## texture, where it lies on the frame (x, y, width, height: px), its fade at the sides (its own px), its level (k:
+## the frame's px in one of its own; 1, the finest) and its smaller copy (low), in the order they are drawn (each over
+## those before it: the coarser first).
 func pieces_3d() -> Array:
 	var out := []
-	for s: Sprite2D in _pieces:
-		if not is_equal_approx(s.scale.x, 1.0):
-			continue
+	for n in _pieces.size():
+		var s: Sprite2D = _pieces[n]
 		var m: ShaderMaterial = s.material
-		var size := Vector2(s.texture.get_width(), s.texture.get_height())
+		var size := Vector2(s.texture.get_width(), s.texture.get_height()) * s.scale.x
 		out.append({tex = s.texture, at = Vector4(s.position.x, s.position.y, size.x, size.y),
-				fade = m.get_shader_parameter("feather")})
+				fade = m.get_shader_parameter("feather"), k = s.scale.x, low = _lows[n]})
 	return out
 
 
