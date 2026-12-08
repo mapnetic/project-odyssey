@@ -441,6 +441,17 @@ sharpened. The game already does it inside the scene (the graphics card's mipmap
 climbs; (2) a test of a coarse level over a much larger region round Piatra Craiului (Bucegi, Fagaras, Brasov),
 for the map from high up and for the cockpit view's horizon (beyond 30 km it now fades to nothing).
 
+**Everything as seen from 5000 m?** (Adrian: "what if we make the map at 5000 m? everything at 5000? the same
+quality? can we do all of Romania?"). Claude: from 5000 m, with an ordinary field of view (about 60 degrees), the
+eye takes in about 6 km across; on the laptop's screen that is 3 to 4 m a pixel. So the map at about 4 m a pixel
+looks from there as the 1 m map does (shown on a picture of Zarnesti: the 1 m render shrunk by four, standing in
+for a 4 m render, against the 1 m one; the same from afar, soft close up: the houses run together). All of Romania
+at 4 m: about 440 hours here (the rate of the land from above: 870 km2 in 96 minutes at 4.2 m), some 18 days, or
+about a day with twenty machines; about 4.5 GB. Not the same quality close to the ground: there, 1 m blocks only
+where the game flies low (airfields, landing places, the chapters' places). What it would also take: the data for
+every area fetched and prepared (some 275 areas of 30 x 29 km, a pipeline to build), the colours made one across
+them (the gain, the rock), and the game loading the pieces round the glider as it flies. Not decided.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -1142,3 +1153,5 @@ communication windows (the station sees an area only while it passes over); the 
   beside it in the game; the join does not show (the colours and trees one; the rock drawn differently, hidden by
   the fade). All the trials pass; pictures sent.
 - Higher up, a wider view without stutter (Adrian): yes, by levels of detail; Claude's view and proposal recorded.
+- Everything as seen from 5000 m, all of Romania (Adrian): about 4 m a pixel would do; about 18 days here, a day
+  with twenty machines; 1 m only where the game flies low. A comparison picture sent.
