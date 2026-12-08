@@ -12,10 +12,10 @@ extends Control
 ## far it is (an arrow at the view's edge when it is out of it), a mark on the heading's tape; G keeps the eye on it
 ## (as the glider flies and turns), until the view is dragged or double clicked.
 ## Flown by the mouse (V, as War Thunder's mouse aim; set_aim): the view fills the picture, the eye looks where the
-## aim points (a ring in its middle, the horizon kept level), and the glider turns and climbs after it (glider.gd,
-## step_aim; its nose a small wing banked as it is). The aim keeps near the glider's way (35 degrees round from its
-## heading at most, 25 up or down from its path; as it turns, the aim is pulled round with it): the mouse flies the
-## glider, the eye does not wander off. The right button held looks all round, the aim staying; the wheel zooms; G
+## aim points (a ring in its middle; the head turned in the seat, so the horizon tilts as the glider banks), and
+## the glider turns and climbs after it (glider.gd, step_aim; its nose a small wing, as its wings lie in the view).
+## The aim keeps near the glider's way (35 degrees round from its heading at most, 25 up or down from its path; as
+## it turns, the aim is pulled round with it): the mouse flies the glider, the eye does not wander off. The right button held looks all round, the aim staying; the wheel zooms; G
 ## sends the glider to the target (the aim turned to it, its height the player's). BEHIND (off): the glider seen
 ## from behind instead, a model of it.
 ## L: the world as the probe's sensors see it (a LiDAR, lidar.gd): the ground's shape, the trees as clouds of
@@ -680,8 +680,9 @@ func _eye() -> Vector3:                 # where the eye is: the glider, a little
 	return Vector3(glider.x, glider.y, maxf(glider.z + 1.0, _surface_height(glider.x, glider.y) + EYE))
 
 
-## Flown by the mouse: the eye looks where the aim points (the right button: all round), its horizon level, from the
-## seat (BEHIND: from behind the glider, on the aim's line through it); on the target, the aim turned towards it.
+## Flown by the mouse: the eye looks where the aim points (the right button: all round), from the seat: the head
+## turned in the glider towards it, so the horizon tilts as the glider banks (BEHIND: from behind the glider, on the
+## aim's line through it, the horizon level); on the target, the aim turned towards it.
 func _aim_camera() -> void:
 	var dt := clampf(get_process_delta_time(), 0.001, 0.1)   # (none yet before the first frame)
 	if locked and target != null:
@@ -695,8 +696,13 @@ func _aim_camera() -> void:
 	var b := Basis(Vector3.UP, -yaw) * Basis(Vector3.RIGHT, pit)
 	look_yaw = wrapf(yaw - glider.hdg, -PI, PI)        # (how far from the nose, for what reads it)
 	look_pitch = pit - glider.pitch
-	if not BEHIND:
-		camera.transform = Transform3D(b, _g(_eye()))
+	if not BEHIND:                      # the way to look, in the seat's frame (x right, y up, z back): the head so
+		var ax := glider.axes()         # turned, the seat banked and pitched as the glider is
+		var seat := Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0]))
+		var l := seat.transposed() * -b.z
+		look_yaw = atan2(l.x, -l.z)
+		look_pitch = atan2(l.y, Vector2(l.x, l.z).length())
+		camera.transform = Transform3D(seat * Basis(Vector3.UP, -look_yaw) * Basis(Vector3.RIGHT, look_pitch), _g(_eye()))
 		return
 	var ax := glider.axes()
 	var at := _g(Vector3(glider.x, glider.y,
@@ -1230,7 +1236,10 @@ func _draw_hud() -> void:
 	if nose != null:                    # (flown by the mouse: a small wing, banked as the glider is)
 		var c: Vector2 = nose
 		var col := LOOK if away or aim_on else INK
-		var r := g.bank if aim_on else 0.0
+		var r := 0.0                    # (its wings as they lie in the view)
+		if aim_on:
+			var wing := camera.global_transform.basis.transposed() * _g(g.axes()[1])
+			r = atan2(-wing.y, wing.x)
 		for seg: Array in [[-26, 0, -9, 0], [9, 0, 26, 0], [-9, 0, 0, 7], [9, 0, 0, 7]]:
 			_line(c + Vector2(seg[0], seg[1]).rotated(r), c + Vector2(seg[2], seg[3]).rotated(r), col)
 	if aim_on:                          # the aim: a ring where it points (in the middle, unless the eye looks round)

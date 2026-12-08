@@ -50,8 +50,9 @@ the game is played as Operator 14, flying probe 45 from orbit.
   again. While it looks away, the heading tape is the view's (the glider's own a blue mark on it), the nose's mark
   stands where the glider points, and a line at the bottom says which way it looks.
   **V: flown by the mouse**, as War Thunder's mouse aim: the view fills the picture and the game holds the mouse
-  (the pointer hidden); the eye looks from the seat where the aim points (a ring in its middle, the horizon kept
-  level) and the glider turns and climbs after it (its nose a small wing, banked as the glider is). The aim keeps
+  (the pointer hidden); the eye looks from the seat where the aim points (a ring in its middle; the head turned in
+  the seat, so the horizon tilts as the glider banks) and the glider turns and climbs after it (its nose a small
+  wing, as its wings lie in the view). The aim keeps
   near the glider's way: 35 degrees round from its heading at most and 25 up or down from its path (the nose's mark
   stays in the view); as the glider turns, the aim is pulled round with it, so the mouse flies the glider and the
   eye does not wander round on its own. (`BEHIND`, off: the glider seen from behind instead, a model of it, a 15 m

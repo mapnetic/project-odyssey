@@ -547,6 +547,11 @@ looking round, not as flying.
   and 25 up or down so the nose's mark stays in the view (the view is about 80 degrees across beside the panel).
   The model and the view from behind stay behind `BEHIND := false` in `cockpit.gd` (for a replay, or the map, one
   day). `mouse.gd` checks the eye in the seat and the new limits.
+- **The horizon tilts in the turns** (Adrian: "yes, make the horizon tilt in the turn"). The head is turned in the
+  seat towards the aim, the seat banked and pitched as the glider is (as the keys' seat view already was): the aim
+  stays in the middle and the horizon leans as the glider banks (its right side up in a right turn). The nose's
+  mark is drawn as the wings lie in the view. Looking into a steep turn at the aim's limit, the nose goes out of
+  the view's foot, as it would from a real seat. `mouse.gd` checks the tilt (40 degrees banked: 40 tilted).
 
 ## War or exploration? (8 Dec 2026, under discussion)
 
@@ -1377,3 +1382,5 @@ communication windows (the station sees an area only while it passes over); the 
   pulled round as it turns. All the trials pass; pictures sent.
 - **Back to first person** (Adrian: he does not like the view from behind): the seat's view again, the aim kept
   within 35 degrees of the heading and 25 of the path; the model left behind a switch. All the trials pass.
+- **The horizon tilts in the turns** (Adrian asked): the head turned in the banked seat towards the aim. All the
+  trials pass; a picture sent.

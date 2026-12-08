@@ -106,6 +106,13 @@ func start(a: Node) -> void:
 	says("the eye in the seat: the glider not seen from outside", not c.model.visible)
 	check("the eye from the glider", cam.position.distance_to(at), 0.0, 3.0, "m")
 	check("looking along its nose, off by", rad_to_deg((-cam.basis.z).angle_to(c.aim_dir())), 0.0, 0.5, "degrees")
+	g.bank = deg_to_rad(40.0)
+	c.refresh(false)
+	check("banked 40 degrees right: the view tilted with it (the horizon up on the right)",
+			rad_to_deg(asin(-cam.basis.x.y)), 39.0, 41.0, "degrees")
+	check("and still looking where the aim points, off by", rad_to_deg((-cam.basis.z).angle_to(c.aim_dir())), 0.0, 0.5, "degrees")
+	g.bank = 0.0
+	c.refresh(false)
 	var yaw0: float = c.aim_yaw
 	mouse_move(Vector2(100, 0))
 	check("the mouse moved 100 px right: the aim turns right", rad_to_deg(wrapf(c.aim_yaw - yaw0, -PI, PI)), 12.0, 13.2, "degrees")
