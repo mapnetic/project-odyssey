@@ -1522,6 +1522,5 @@ communication windows (the station sees an area only while it passes over); the 
   why the LiDAR is used): Claude's view, a fine haze (as Laki's "dry fog" over Europe in 1783) rather than fog or
   ash, which blind the LiDAR too; the colour picture fading, the LiDAR the main sense, the quadcopter down close for
   colour. Recorded; the haze in the cockpit view offered as a step.
-
 - **The veiled air set aside** (Adrian: it would lose the main character, the beautiful rendering): the render stays
   clear; the LiDAR keeps its real reasons (under the trees, the exact heights, by night).
