@@ -93,7 +93,7 @@ func start(a_game: Node) -> void:
 		out = args[at + 1]
 	m = game.rts_map
 	steps = [shown, in_the_air, flown, zoomed, whole, dragged, edges, small_map, behind, other_block, beyond, beyond_target,
-			all_of_it]
+			beyond_all, all_of_it]
 
 
 func tick(_game: Node, _delta: float) -> bool:
@@ -134,9 +134,18 @@ func shown() -> void:
 	says("on the strip: the glider in the view's middle, following it", m.follow
 			and near(on_screen(m.probe_px()), m.size / 2.0, 2.0), str(on_screen(m.probe_px())))
 	says("the land beyond the map laid round it (%d pieces)" % m._beyond_meshes.size(), m._beyond_meshes.size() >= 1)
-	for k in range(1, m.blocks.size()):
-		var b: Dictionary = m.blocks[k]
-		var over: Rect2 = (b.at as Rect2).intersection(m.blocks[0].at)
+	var first: Dictionary = m.block("0_0")
+	for b: Dictionary in m.blocks:
+		if b.name == "0_0":
+			continue
+		if b.k != 1.0:                  # a coarser level: under the blocks, all of them in it
+			var holds := true
+			for f: Dictionary in m.blocks:
+				holds = holds and (f.k != 1.0 or (b.at as Rect2).encloses(f.at))
+			says("the coarser level %s (%d m a pixel) under the blocks, %.0f x %.0f km, holding them" % [b.name,
+					roundi(b.info.mpp), b.at.size.x / 1000.0, b.at.size.y / 1000.0 / m._sin], holds)
+			continue
+		var over: Rect2 = (b.at as Rect2).intersection(first.at)
 		var narrow := minf(over.size.x, over.size.y)
 		says("the block %s beside the first, at %s, over it by %d px" % [b.name, str((b.at as Rect2).position), roundi(narrow)],
 				over.has_area() and narrow <= 256.0)
@@ -254,18 +263,29 @@ func other_block() -> void:             # along the north-western wall: on the b
 	put(-4700.0, -2200.0, 500.0, 215.0)
 	steps.push_front(func() -> void:
 		says("on the block west of the first: the detailed map, in the view's middle", m.in_detail(m.probe_px())
-				and not (m.blocks[0].at as Rect2).has_point(m.probe_px()) and near(on_screen(m.probe_px()), m.size / 2.0, 30.0),
+				and not (m.block("0_0").at as Rect2).has_point(m.probe_px()) and near(on_screen(m.probe_px()), m.size / 2.0, 30.0),
 				str(m.probe_px()))
 		shot("map_5_west_block"))
 	wait = 3
 
 
-func beyond() -> void:                  # over the ridge's south-western end, beyond the detailed map
+func beyond() -> void:                  # over the ridge's south-western end, off the detailed map
 	put(-4700.0, -5200.0, 500.0, 215.0)
 	steps.push_front(func() -> void:
-		says("beyond the detailed map: still followed, in the view's middle", not m.in_detail(m.probe_px())
+		var here: float = m.mpp_at(m.probe_px())
+		says("off the detailed map (%s): still followed, in the view's middle" % ("beyond the maps" if here == 0.0
+				else "on the coarser map, %d m a pixel" % roundi(here)), not m.in_detail(m.probe_px())
 				and near(on_screen(m.probe_px()), m.size / 2.0, 30.0), "%s on %s" % [m.probe_px(), on_screen(m.probe_px())])
 		shot("map_6_beyond"))
+	wait = 3
+
+
+func beyond_all() -> void:              # east of Zarnesti, beyond every map: the land from above
+	put(16000.0, -5000.0, 500.0, 90.0)
+	steps.push_front(func() -> void:
+		says("beyond every map: the land from above, still followed", m.mpp_at(m.probe_px()) == 0.0
+				and near(on_screen(m.probe_px()), m.size / 2.0, 30.0), "%s" % m.probe_px())
+		shot("map_7_beyond_all"))
 	wait = 3
 
 
@@ -284,4 +304,4 @@ func all_of_it() -> void:
 	for k in 60:
 		wheel(m.size / 2.0, false)
 	says("the wheel out to the whole land", is_equal_approx(m.view_s, m.fit_all), "%.4f, the whole land %.4f" % [m.view_s, m.fit_all])
-	shot("map_7_all")
+	shot("map_8_all")

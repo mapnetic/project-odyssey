@@ -8,7 +8,9 @@ extends Control
 ## On the ground: the strip; the thermals (T: their feet, their columns of rings, their rise; near the glider, the
 ## ring at its height: inside it, it rises); the wind in the upper right corner.
 ## The detailed map is made of blocks (maps/<col>_<row>/: each 7 x 7 km rendered on its own, all on one picture
-## plane), laid where their windows say, each fading into the one drawn before it over their overlap. Beyond them
+## plane), laid where their windows say, each fading into the one drawn before it over their overlap. Under them a
+## coarser level may lie (maps/4m_<col>_<row>/: the same picture plane at 4 m a pixel, over a far larger window),
+## the finer blocks fading into it at their edges. Beyond them
 ## (the scene holds 30 x 29 km) the land as the engine paints it from straight above (the cockpit view's land
 ## pictures), laid on the ground's heights every BEYOND m and seen the same way: coarser, but the flight goes on over
 ## it (its cells drawn from the north to the south: the nearer over the farther); tinted to the map's colours, the
@@ -158,13 +160,14 @@ func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
 			info = data
 			_sin = sin(deg_to_rad(float(info.pitch)))
 			_cos = cos(deg_to_rad(float(info.pitch)))
-		elif not is_equal_approx(float(data.pitch), float(info.pitch)) or not is_equal_approx(float(data.mpp), float(info.mpp)):
-			push_error("the map's block %s: another picture plane (pitch, mpp): left out" % n)
+		elif not is_equal_approx(float(data.pitch), float(info.pitch)):
+			push_error("the map's block %s: another picture plane (pitch): left out" % n)
 			continue
 		var mpp := float(info.mpp)
+		var k := float(data.mpp) / mpp  # (a coarser level's pixel: k of the frame's)
 		var at := Rect2(Vector2((float(data.u0) - float(info.u0)) / mpp, (float(info.v0) + float(info.size) * _sin
-				- float(data.v0) - float(data.size) * _sin) / mpp).round(), Vector2(int(data.width), int(data.height)))
-		var b := {name = n, dir = bdir, info = data, at = at, small = null}
+				- float(data.v0) - float(data.size) * _sin) / mpp).round(), Vector2(int(data.width), int(data.height)) * k)
+		var b := {name = n, dir = bdir, info = data, at = at, k = k, small = null}
 		var img := Image.load_from_file(ProjectSettings.globalize_path(bdir.path_join(data.small)))
 		if img != null and not img.is_empty():
 			img.generate_mipmaps()
@@ -173,11 +176,14 @@ func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
 		detail = at if blocks.size() == 1 else detail.merge(at)
 	if blocks.is_empty():
 		return
+	blocks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:   # (drawn: the coarser under the finer)
+		return a.k > b.k if a.k != b.k else names.find(a.name) < names.find(b.name))
 	_bounds = detail
 	var fade := load("res://shaders/map_piece.gdshader")
-	for k in blocks.size():
-		var b: Dictionary = blocks[k]
+	for n in blocks.size():
+		var b: Dictionary = blocks[n]
 		var at: Rect2 = b.at
+		var k: float = b.k
 		for row: Array in b.info.pieces:
 			for p: Dictionary in row:
 				var img := Image.load_from_file(ProjectSettings.globalize_path(b.dir.path_join(p.file)))
@@ -188,13 +194,14 @@ func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
 				var s := Sprite2D.new()
 				s.texture = ImageTexture.create_from_image(img)
 				s.centered = false
-				var r := Rect2(at.position + Vector2(p.i, p.j), Vector2(img.get_width(), img.get_height()))
+				var r := Rect2(at.position + Vector2(p.i, p.j) * k, Vector2(img.get_width(), img.get_height()) * k)
 				s.position = r.position
+				s.scale = Vector2(k, k)
 				s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				var m := ShaderMaterial.new()          # (faded where it is the block's edge)
+				var m := ShaderMaterial.new()          # (faded where it is the block's edge: in its own pixels)
 				m.shader = fade
-				m.set_shader_parameter("px", r.size)
-				m.set_shader_parameter("feather", _feather(k, r))
+				m.set_shader_parameter("px", r.size / k)
+				m.set_shader_parameter("feather", _feather(n, r) / k)
 				s.material = m
 				s.use_parent_material = false
 				_pieces.append(s)
@@ -202,9 +209,9 @@ func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
 	ready_to_show = true
 
 
-## How a piece of block k fades at each side (left, top, right, bottom; px, 0: not at all): where it is its block's
-## edge, into the land beyond (FEATHER), or over the overlap with a block drawn before it (a block drawn after it
-## fades over it instead).
+## How a piece of block k fades at each side (left, top, right, bottom; the frame's px, 0: not at all): where it
+## is its block's edge, into what lies under it (a coarser level, or the land beyond: FEATHER), or over the overlap
+## with a block of its own level drawn before it (one drawn after it fades over it instead).
 func _feather(k: int, r: Rect2) -> Vector4:
 	var at: Rect2 = blocks[k].at
 	var f := Vector4.ZERO
@@ -218,7 +225,7 @@ func _feather(k: int, r: Rect2) -> Vector4:
 		var w := FEATHER
 		for o in blocks.size():
 			var ot: Rect2 = blocks[o].at
-			if o != k and ot.has_point(sides[n][1]):
+			if o != k and blocks[o].k == blocks[k].k and ot.has_point(sides[n][1]):
 				var over := at.intersection(ot).size
 				w = (over.x if sides[n][2] == 0 else over.y) if o < k else 0.0
 				break
@@ -226,11 +233,24 @@ func _feather(k: int, r: Rect2) -> Vector4:
 	return f
 
 
-func in_detail(p: Vector2) -> bool:     # a pixel of the frame on the detailed map (on one of its blocks)
+func in_detail(p: Vector2) -> bool:     # a pixel of the frame on the detailed map (a block of the finest level)
+	return mpp_at(p) == float(info.mpp)
+
+
+func mpp_at(p: Vector2) -> float:       # the finest map under a pixel of the frame: its metres a pixel (0: none)
+	var best := 0.0
 	for b in blocks:
 		if (b.at as Rect2).has_point(p):
-			return true
-	return false
+			var mpp := float(b.info.mpp)
+			best = mpp if best == 0.0 else minf(best, mpp)
+	return best
+
+
+func block(name: String) -> Dictionary:  # a block by its folder's name ({} if there is none)
+	for b in blocks:
+		if b.name == name:
+			return b
+	return {}
 
 
 ## The flight it shows: the glider, its scene (the ground, the strip, the thermals); the land's pictures from above
@@ -819,8 +839,10 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 		top.draw_set_transform(e, (me - e).angle(), Vector2.ONE)
 		top.draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(-8, 9), Vector2(-8, -9)]), WARN)
 		top.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if not in_detail(probe_px()):       # beyond the detailed map
-		var note := "Beyond the detailed map: the land from above"
+	var here := mpp_at(probe_px())
+	if here != float(info.mpp):         # off the detailed map: on a coarser one, or beyond them all
+		var note := ("Beyond the detailed map: the land from above" if here == 0.0
+				else "A coarser map here: %d m a pixel" % roundi(here))
 		var w := font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		top.draw_rect(Rect2(PAD, PAD, w + 20.0, 26.0), Color(0, 0, 0, 0.6))
 		top.draw_string(font, Vector2(PAD + 10.0, PAD + 17.0), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
