@@ -472,6 +472,26 @@ Barsa's villages, the Rucar-Bran pass's northern side, the Magura's hills. 6000 
 - Map trial: the coarse level holding the blocks, a place on it off the blocks, beyond every map. All the trials pass.
   Pictures sent.
 
+**From what height would the cockpit view look as the map does?** (Adrian: "the FPV: from what altitude would it
+look the way the map looks now?"). Claude, for the cockpit view full screen on a 1080 px tall screen (60 degrees
+top to bottom: a screen pixel 0.97 milliradians), looking down 35 degrees as the map does (an FPV drone's wide lens
+on HD video gives about the same): the map at 2 m a screen pixel (the zoom the game starts with) is the view from
+about 1000 to 1200 m above the ground; at 1 m (the most detail) from 500 to 600 m; at 4 m (the 4 m level, seen
+wide) from 2000 to 2400 m. But the cockpit view does not look so at those heights today:
+- Its ground is the land from above at 4.2 m a pixel: as sharp as the map only from 2000 to 2400 m up; at 1000 m
+  twice as soft, at 500 m four times.
+- The map's picture cannot be laid on the cockpit view's ground: it is rendered obliquely from the south, the trees
+  and houses seen from their side, wrong from any other way. The cockpit view needs a render straight down (the
+  trees from above, their shadows) at 1 to 2 m a pixel.
+- Perspective: the view sharp at its foot and softer towards the horizon, where the map is the same everywhere; the
+  trees and houses painted flat on the ground (the map's have their volume), little seen from 1000 m.
+- A glider here flies mostly 300 to 1500 m above the ground (100 to 300 m along the crest): for the cockpit view to
+  look as the map does there, 1 to 2 m a pixel. A render straight down at 2 m of about 15 x 15 km round the ridge and
+  the strip: some 2 hours here, about 56 MB on the graphics card compressed, laid over the 4.2 m ground as the map's
+  levels are. Under about 300 m (and for a drone at tens of metres) pictures are not enough: the trees drawn in 3D
+  from the data already exported for the LiDAR view (2.6 million, each with its height and crown), as flight
+  simulators do. Offered: a comparison picture (the cockpit view from 1000 and 2000 m beside the map). Not started.
+
 ## War or exploration? (8 Dec 2026, under discussion)
 
 Adrian: "I keep thinking, and it is hard for me not to make a game about war... the terrain looks good... but
@@ -1273,3 +1293,6 @@ communication windows (the station sees an area only while it passes over); the 
 - War or exploration (Adrian: war would catch on more, exploration is more to his liking; section "War or
   exploration?"): Claude's view, exploration at the core with war games' stakes (reconnaissance, mountain rescue,
   the empty world with a danger in it); a one-day mountain-rescue mission offered.
+- From what height the cockpit view would look as the map does (Adrian): about 1000 to 1200 m above the ground at
+  the game's zoom, 500 to 600 m at the most detail; today's 4.2 m ground matches only from about 2000 m; a render
+  straight down at 1 to 2 m, and 3D trees low down, would close it. Recorded.
