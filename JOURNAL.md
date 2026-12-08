@@ -552,6 +552,15 @@ looking round, not as flying.
   stays in the middle and the horizon leans as the glider banks (its right side up in a right turn). The nose's
   mark is drawn as the wings lie in the view. Looking into a steep turn at the aim's limit, the nose goes out of
   the view's foot, as it would from a real seat. `mouse.gd` checks the tilt (40 degrees banked: 40 tilted).
+- **Smoother** (Adrian: "fly with the mouse, I don't like it... it's too choppy, the plane moves too abruptly").
+  Measured: the bank went at once to 3 times the aim's offset (an aim 30 degrees aside: banked 65), at 110 degrees
+  a second, starting and stopping in one step (thousands of degrees a second, a second); the hand's tremble of 3
+  degrees rocked it 9 degrees each way, and the horizon with it. Now the roll and the path each ease towards what
+  is asked (closed in 0.5 and 0.6 s), no faster than 45 and 20 degrees a second, and those rates gather and fall
+  away at most 120 and 60 degrees a second, a second: no jolt. The bank is twice the aim's offset (60 at most): an
+  aim 30 degrees aside, banked 40, on it in 3.5 s, no overshoot; a 90 degree turn in 6.6 s; the tremble of 3
+  degrees: 1.6. At the lift-off the nose is pulled up at once, and the wheel brushing the ground in the first two
+  seconds is not a landing (it took off and touched down again each step).
 
 ## The probe: a balloon, propellers, a glider's wings (8 Dec 2026, under discussion)
 
@@ -1524,3 +1533,6 @@ communication windows (the station sees an area only while it passes over); the 
   colour. Recorded; the haze in the cockpit view offered as a step.
 - **The veiled air set aside** (Adrian: it would lose the main character, the beautiful rendering): the render stays
   clear; the LiDAR keeps its real reasons (under the trees, the exact heights, by night).
+- **The mouse flight smoother** (Adrian: too choppy, the plane moves too abruptly): the roll and the climb eased,
+  their rates and accelerations bounded; the bank twice the aim's offset, not three times; the tremble of the hand
+  no longer rocks the horizon.

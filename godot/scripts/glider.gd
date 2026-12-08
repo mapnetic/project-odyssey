@@ -29,10 +29,17 @@ const ROUGH_DRAG := 0.7             # the rough ground off the strip
 const BANK_MAX := deg_to_rad(50.0)
 const BANK_RATE := deg_to_rad(45.0)
 # flown by the mouse (step_aim)
-const AIM_BANK_MAX := deg_to_rad(70.0)
-const AIM_BANK_PER := 3.0           # degrees of bank for each degree the aim is off the heading
-const AIM_ROLL_RATE := deg_to_rad(110.0)
-const AIM_PATH_RATE := deg_to_rad(40.0)   # a second: how fast the path's angle follows the aim's
+const AIM_BANK_MAX := deg_to_rad(60.0)
+const AIM_BANK_PER := 2.0           # degrees of bank for each degree the aim is off the heading
+# the roll and the path come and go smoothly (Adrian: "too choppy, the plane moves too abruptly"): each eases
+# towards what is asked (so many seconds to close the gap), no faster than a rate, and that rate itself gathers
+# and falls away no faster than an acceleration (never a jolt)
+const AIM_ROLL_TAU := 0.5           # s
+const AIM_ROLL_RATE := deg_to_rad(45.0)   # a second
+const AIM_ROLL_ACC := deg_to_rad(120.0)   # a second, a second
+const AIM_PATH_TAU := 0.6
+const AIM_PATH_RATE := deg_to_rad(20.0)
+const AIM_PATH_ACC := deg_to_rad(60.0)
 const AIM_PATH_MAX := deg_to_rad(60.0)    # the path at most so steep, up or down
 const AIM_SPEED_K := 0.05           # rad of path for each m/s the speed is from the stall's (or the never-exceed's) margin
 const AIM_SPARE := 3.0              # m/s: that margin
@@ -72,6 +79,8 @@ var air_start := Vector4(0.0, 0.0, 700.0, 225.0)   # where "in the air" starts: 
 var _roll_key := 0                  # the arrow held, and whether the bank has stopped level under it
 var _roll_stop := false
 var _lifted := 0.0                  # s since it left the ground
+var _roll_rate := 0.0               # rad/s: the bank's way, flown by the mouse (smooth: AIM_ROLL_*)
+var _path_rate := 0.0               # rad/s: the path's
 
 
 func _init(s: SceneData) -> void:
@@ -102,6 +111,7 @@ func agl() -> float:
 func reset(in_air := false) -> void:
 	bank = 0.0; pitch = 0.0; path = 0.0; vz = 0.0; throttle = 0.0; fuel = FUEL_L; brake = false; why = ""
 	time_air = 0.0; dist = 0.0; flights = 0; _roll_key = 0; _roll_stop = false; _lifted = 99.0
+	_roll_rate = 0.0; _path_rate = 0.0
 	if not scene.strip.is_empty() and not in_air:
 		var h := deg_to_rad(scene.strip.heading)
 		var k: float = scene.strip.length / 2.0 - 60.0
@@ -136,6 +146,7 @@ func step(dt: float, c_throttle: int, c_turn: int, c_nose: int, c_brake: bool) -
 	if state == CRASHED:
 		return
 	var pw := _controls(dt, c_throttle, c_brake)
+	_roll_rate = 0.0; _path_rate = 0.0  # (by the keys: taken by the mouse again, it starts from still)
 	if state == GROUND:
 		_roll(dt, pw, c_turn)
 	else:
@@ -198,6 +209,7 @@ func _roll(dt: float, pw: float, c_turn: float) -> void:
 		vset = v
 		flights += 1
 		_lifted = 0.0
+		_path_rate = AIM_PATH_RATE      # (flown by the mouse: the nose pulled up as it leaves, off the ground at once)
 		said.emit("Airborne. ← → bank it: it stays banked and circles; the other arrow levels it. X cuts the engine.", false)
 
 
@@ -244,7 +256,9 @@ func _fly_aim(dt: float, pw: float, aim_hdg: float, aim_path: float) -> void:
 	var n_most := maxf(1.0, pow(v / (1.04 * 1.06 * V_STALL), 2.0))
 	var steepest := minf(AIM_BANK_MAX, acos(1.0 / n_most))
 	var off := wrapf(aim_hdg - hdg, -PI, PI)
-	bank = move_toward(bank, clampf(off * AIM_BANK_PER, -steepest, steepest), AIM_ROLL_RATE * dt)
+	bank = _ease(bank, clampf(off * AIM_BANK_PER, -steepest, steepest), "_roll_rate", AIM_ROLL_TAU, AIM_ROLL_RATE,
+			AIM_ROLL_ACC, dt)
+	bank = clampf(bank, -AIM_BANK_MAX, AIM_BANK_MAX)
 	var n := 1.0 / cos(bank)
 	var vmin := V_STALL * sqrt(n) * 1.04
 	var energy := -sink_at(v, n, brake) + pw * ENG_CLIMB + air.x + air.y + air.z   # m/s of height, were the speed held
@@ -254,7 +268,7 @@ func _fly_aim(dt: float, pw: float, aim_hdg: float, aim_path: float) -> void:
 	var want := clampf(aim_path, least, maxf(most, least))
 	if _lifted < 3.0 or (_lifted < 20.0 and agl() < 30.0):
 		want = maxf(want, deg_to_rad(6.0))          # (just off the ground: up to 30 m over it, not back onto it)
-	path = move_toward(path, want, AIM_PATH_RATE * dt)
+	path = _ease(path, want, "_path_rate", AIM_PATH_TAU, AIM_PATH_RATE, AIM_PATH_ACC, dt)
 	vz = v * sin(path)
 	v = clampf(v + GRAV * (energy - vz) / v * dt, V_STALL, V_NE)
 	vset = v
@@ -262,6 +276,15 @@ func _fly_aim(dt: float, pw: float, aim_hdg: float, aim_path: float) -> void:
 	var vh := v * cos(path)
 	pitch += (path + 0.09 * clampf((30.0 - v) / 12.0, -0.5, 1.0) - pitch) * minf(1.0, 4.0 * dt)
 	_advance(dt, vh)
+
+
+# a value eased towards what is asked: its rate (kept in the field named) as the gap asks (closed in tau seconds),
+# no faster than most, gathering or falling away no faster than acc
+func _ease(now: float, want: float, rate_field: String, tau: float, most: float, acc: float, dt: float) -> float:
+	var rate: float = get(rate_field)
+	rate = move_toward(rate, clampf((want - now) / tau, -most, most), acc * dt)
+	set(rate_field, rate)
+	return now + rate * dt
 
 
 # moved along its path; where it meets the ground, a landing or a crash
@@ -280,6 +303,8 @@ func _advance(dt: float, vh: float) -> void:
 	var sl := scene.slope_at(x, y)
 	var onto := -(vz - (sl.x * sin(hdg) + sl.y * cos(hdg)) * vh)
 	z = g + GEAR_M
+	if _lifted < 2.0 and onto < 1.0 and absf(bank) < LAND_BANK:
+		return                          # (just off the ground, its wheel brushing it: not a landing)
 	if onto > LAND_SINK:
 		_crash("it met the ground at %d m/s" % roundi(onto))
 	elif absf(bank) > LAND_BANK:

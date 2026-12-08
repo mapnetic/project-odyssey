@@ -32,7 +32,8 @@ the game is played as Operator 14, flying probe 45 from orbit.
   extent): the ground's height and slope, the air at any point.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   crashes), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
-  towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed).
+  towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed; its
+  roll and its climb eased in and out, never a jolt).
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
   air, lets one out under the glider (on the ground: beside it), and it is flown instead; the glider circles over it
   on its own (300 m round it, at the height it had). Four rotors: it hovers, turns where it stands (90 degrees a
