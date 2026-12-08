@@ -1,6 +1,6 @@
 extends RefCounted
 ## A trial of the flight by the mouse (V, as War Thunder's mouse aim): V fills the picture with the cockpit view, the
-## glider seen from behind, and hands it to the aim; the mouse's moves turn the aim (never far round from the
+## eye in the glider's seat, and hands it to the aim; the mouse's moves turn the aim (never far round from the
 ## glider's way), its right button looks round, its wheel zooms; then
 ## the glider flown towards an aim step by step: the take-off, a turn, a climb, a pull straight up with the engine off
 ## (never a stall), a dive (never past the never-exceed), a turn about, a landing on the strip, G to the target;
@@ -102,11 +102,10 @@ func start(a: Node) -> void:
 	check("the aim starts where the glider points", off_by(c.aim_yaw, g.hdg), 0.0, 0.01, "degrees")
 	c.refresh(false)
 	var cam: Camera3D = c.camera
-	var seen: Vector3 = c.model.position - cam.position
-	says("the glider seen", c.model.visible and not cam.is_position_behind(c.model.position))
-	check("the eye behind it, so far", seen.length(), 29.0, 32.0, "m")
-	check("its nose away from the eye: looking along it, off by",
-			rad_to_deg((-cam.basis.z).angle_to(-c.model.basis.z)), 0.0, 1.0, "degrees")
+	var at := Vector3(g.x, g.z, -g.y)
+	says("the eye in the seat: the glider not seen from outside", not c.model.visible)
+	check("the eye from the glider", cam.position.distance_to(at), 0.0, 3.0, "m")
+	check("looking along its nose, off by", rad_to_deg((-cam.basis.z).angle_to(c.aim_dir())), 0.0, 0.5, "degrees")
 	var yaw0: float = c.aim_yaw
 	mouse_move(Vector2(100, 0))
 	check("the mouse moved 100 px right: the aim turns right", rad_to_deg(wrapf(c.aim_yaw - yaw0, -PI, PI)), 12.0, 13.2, "degrees")
@@ -124,14 +123,14 @@ func start(a: Node) -> void:
 	mouse_button(MOUSE_BUTTON_WHEEL_DOWN, true)
 	mouse_button(MOUSE_BUTTON_WHEEL_DOWN, true)
 	mouse_move(Vector2(3000, 0))
-	check("moved far right: the aim round from the heading at most", off_by(c.aim_yaw, g.hdg), 44.9, 45.01, "degrees")
+	check("moved far right: the aim round from the heading at most", off_by(c.aim_yaw, g.hdg), 34.9, 35.01, "degrees")
 	mouse_move(Vector2(0, -3000))
-	check("and far up: over the path at most", rad_to_deg(c.aim_pitch - g.path), 29.9, 30.01, "degrees")
+	check("and far up: over the path at most", rad_to_deg(c.aim_pitch - g.path), 24.9, 25.01, "degrees")
 	mouse_move(Vector2(-3000, 3000))
-	check("and far left: the other way", rad_to_deg(wrapf(c.aim_yaw - g.hdg, -PI, PI)), -45.01, -44.9, "degrees")
+	check("and far left: the other way", rad_to_deg(wrapf(c.aim_yaw - g.hdg, -PI, PI)), -35.01, -34.9, "degrees")
 	g.hdg = fposmod(g.hdg + deg_to_rad(30.0), TAU)
 	c.refresh(false)
-	check("the glider turned away from it: the aim pulled round with it", rad_to_deg(wrapf(c.aim_yaw - g.hdg, -PI, PI)), -45.01, -44.9, "degrees")
+	check("the glider turned away from it: the aim pulled round with it", rad_to_deg(wrapf(c.aim_yaw - g.hdg, -PI, PI)), -35.01, -34.9, "degrees")
 
 	print("the take-off and the climb")
 	game._reset(false)
@@ -205,8 +204,7 @@ func start(a: Node) -> void:
 
 	print("V again: the map")
 	key(KEY_V)
-	says("the aim off, the cockpit view as it was, the glider not seen", not c.aim_on and c.full == was_full
-			and not a.mouse_box.button_pressed and not c.model.visible)
+	says("the aim off, the cockpit view as it was", not c.aim_on and c.full == was_full and not a.mouse_box.button_pressed)
 	key(KEY_V)
 	key(KEY_ESCAPE)
 	says("Esc: the console, the aim off", not c.aim_on and a.console.visible)

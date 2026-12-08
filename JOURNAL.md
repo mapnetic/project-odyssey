@@ -525,7 +525,7 @@ challenge or a sensor's layer later.
   the map (a click, and the glider goes) would be the map's own way. To see on Adrian's laptop: the feel (how fast
   the aim moves, how quickly the glider follows).
 
-## The glider seen from behind, the aim kept near its way (8 Dec 2026)
+## The aim kept near the glider's way; the view from behind tried and left (8 Dec 2026)
 
 Adrian, having tried V (at first he flew on with the arrows: V, or its box in the panel, starts it): "it is ok... but
 it is not like War Thunder... the flight... I mean I can still move the camera 360 degrees... you know what I
@@ -542,6 +542,11 @@ looking round, not as flying.
   round (round the glider now).
 - The seat's view stays for the keys' flight (V off). `mouse.gd` checks the glider seen, the eye behind it, the
   aim's limits and its pull round (36 checks); pictures sent.
+- **Back to the seat's view** (Adrian, the same day: "let's go back to first person view... I don't like 3rd
+  person"). The eye in the seat again, looking where the aim points; the aim's limits kept, made 35 degrees round
+  and 25 up or down so the nose's mark stays in the view (the view is about 80 degrees across beside the panel).
+  The model and the view from behind stay behind `BEHIND := false` in `cockpit.gd` (for a replay, or the map, one
+  day). `mouse.gd` checks the eye in the seat and the new limits.
 
 ## War or exploration? (8 Dec 2026, under discussion)
 
@@ -1370,3 +1375,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **Not like War Thunder yet** (Adrian: "I can still move the camera 360 degrees"): the glider now seen from behind
   (a model of it), the eye on the aim's line; the aim kept within 45 degrees of its heading and 30 of its path,
   pulled round as it turns. All the trials pass; pictures sent.
+- **Back to first person** (Adrian: he does not like the view from behind): the seat's view again, the aim kept
+  within 35 degrees of the heading and 25 of the path; the model left behind a switch. All the trials pass.

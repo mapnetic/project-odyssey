@@ -4,8 +4,8 @@ extends Control
 ## south, 35 degrees down; the glider, its shadow, the strip and the thermals drawn on it where they truly are).
 ## Here: the instruments' panel beside it, the keys, the cockpit view's window over it (cockpit.gd), the station's
 ## console over everything (console.gd), the target picked on the map (in the cockpit view; G: the eye kept on it).
-## V: flown by the mouse, as War Thunder's mouse aim (the cockpit view filling the picture, the glider seen from
-## behind, the mouse held by the game: where it points the glider goes; glider.gd step_aim).
+## V: flown by the mouse, as War Thunder's mouse aim (the cockpit view filling the picture, the mouse held by the
+## game: where it points the glider goes; glider.gd step_aim).
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
@@ -194,7 +194,7 @@ func _set_mouse_flight(on: bool) -> void:
 	mouse_box.set_pressed_no_signal(cockpit.aim_on)
 	_hold_mouse(cockpit.aim_on)
 	if cockpit.aim_on:
-		_say("Flown by the mouse, seen from behind: it goes where you aim. Right button: look round; V: back to the map.", false)
+		_say("Flown by the mouse: it goes where you aim. Right button: look round; wheel: zoom; V: back to the map.", false)
 
 
 ## The map, the instruments and the cockpit view brought up to the glider as it is now.
@@ -459,7 +459,7 @@ func _build_hud() -> void:
 	help.columns = 2
 	help.add_theme_constant_override("h_separation", 10)
 	help.add_theme_constant_override("v_separation", 1)
-	for item: Array in [["V", "fly with the mouse (as War Thunder), seen from behind: it goes where you aim; right button: look round; wheel: zoom; G: to the target; V again: the map"],
+	for item: Array in [["V", "fly with the mouse (as War Thunder): it goes where you aim; right button: look round; wheel: zoom; G: to the target; V again: the map"],
 			["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
 			["Space", "airbrakes; on the ground, the brake"], ["R  A", "to the strip; start in the air"],
