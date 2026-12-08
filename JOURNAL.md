@@ -835,6 +835,18 @@ from straight above laid on the heights: the weakest look the game has. The main
   colour within some 15 km (most of it in the first 5); the scene's sun in the sky, with its glow. On the way: the
   scene's "colour" (its land's mean) is in linear light, which made the old far plain dark grey; the edge's own
   colours are used now. The trials pass.
+- **2 done:** where the map's 1 m blocks reach, the ground in the 3D view shows the painting itself: each point of
+  the ground finds its pixel by the map's formula (the parallel camera 35 degrees down from the south), so from the
+  mother's height the view reads as the map does, with relief under it (the trees with their sides, the paths, the
+  village's roofs). Where that camera did not see the ground (behind the crests) or saw it at a graze (steep north
+  faces, where one pixel smears down the slope), the picture from above, faded between the two by how far each row
+  of the picture climbs over the ground in front of it (per 60 m, worked out once when the map is ready). The
+  picture from above takes the painting's tint, so the two meet without a change of colour. On the way: a light
+  band where two pieces of the map overlap (the "seen well" weight was applied once for each piece, so twice
+  there); now the pieces are joined first and weighed once.
+  What it does not do well yet: the painting was taken from the south, so from the east or the west the houses lean
+  (their roofs and south walls laid on the ground a little south of them), and looking south the steep north faces
+  are a patchwork where the two pictures meet (the picture from above lighter than the painting).
 
 ## Operator 14: the game's design bible (8 Dec 2026)
 
@@ -1659,3 +1671,6 @@ communication windows (the station sees an area only while it passes over); the 
   to make it better offered (the world's edge, the 1 m renders laid on the ground, clouds, finer relief).
 - **The world's edge melted into the sky** (step 1 of the 3D view from high up): the land carried on from the
   scene's edge into the horizon's colour, the sun in the sky. The trials pass; pictures sent.
+- **The painting laid on the 3D ground** (step 2): where the map's 1 m blocks reach, the 3D view shows the map's
+  own oblique render on the relief, from the direction it was taken; behind the crests and on the steep north faces
+  the picture from above, in the painting's tint. The trials pass; pictures sent.

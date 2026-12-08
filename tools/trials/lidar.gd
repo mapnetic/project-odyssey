@@ -231,6 +231,11 @@ func lidar_off() -> void:
 	key(KEY_L)
 	says("L a third time: the land's picture back, the far land, the strip", not c.lidar_on and not c.lidar.visible
 			and c._beyond.visible and c._strip.visible and not game.lidar_box.button_pressed
-			and c._ground.all(func(m: MeshInstance3D) -> bool: return m.material_override is StandardMaterial3D)
+			and range(c._ground.size()).all(func(k: int) -> bool:
+				return c._ground[k].material_override == c._painted[k] and c._painted[k] != c.lidar.ground_material)
 			and c._env.sky == c._sky and c._env.fog_enabled)
+	var laid: Array = c._painted.filter(func(m: Material) -> bool:
+		return m is ShaderMaterial and int(m.get_shader_parameter("pieces")) > 0)
+	says("the map's painting laid on the land's picture", laid.size() == c._painted.size(),
+			"%d of %d pieces of ground" % [laid.size(), c._painted.size()])
 	c.set_full(false)

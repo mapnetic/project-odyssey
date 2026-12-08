@@ -277,6 +277,64 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_recall()
 
 
+## The map's detailed blocks (the oblique render: pieces, as RtsMap.pieces_3d gives them; info, its frame) laid on
+## the ground from the direction they were taken (land_ground.gdshader), where that camera saw the ground well; the
+## picture from above under them, brought to the map's colours (tint, as the map brings it).
+func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
+	if not ready_to_show or info.is_empty():
+		return
+	var sn := sin(deg_to_rad(float(info.pitch)))
+	var cs := cos(deg_to_rad(float(info.pitch)))
+	# how well each corner of the surface was seen: how far its row on the picture climbs over the highest of the
+	# ground in front of it (to the south, nearer that camera); under 0, hidden behind it
+	var gain := PackedFloat32Array()
+	gain.resize(_nx * _ny)
+	for j in _nx:
+		var top := -INF
+		for i in range(_ny - 1, -1, -1):
+			var s := (scene.g_y1 - i * _step) * sn + _h[i * _nx + j] * cs
+			gain[i * _nx + j] = minf(s - top, 1000.0)
+			top = maxf(top, s)
+	var seen := ImageTexture.create_from_image(Image.create_from_data(_nx, _ny, false, Image.FORMAT_RF,
+			gain.to_byte_array()))
+	var shader: Shader = load("res://shaders/land_ground.gdshader")
+	var use := pieces.slice(0, 6)
+	for n in use.size():                # (where a piece lies over one before it, its side fades in over the overlap,
+		var at: Vector4 = use[n].at     # its edge never seen: the map's pieces join so only at their blocks' edges)
+		var f: Vector4 = use[n].fade
+		var mid := Vector2(at.x + at.z / 2.0, at.y + at.w / 2.0)
+		var inside := [Vector2(at.x + 1.0, mid.y), Vector2(mid.x, at.y + 1.0), Vector2(at.x + at.z - 1.0, mid.y),
+				Vector2(mid.x, at.y + at.w - 1.0)]
+		for side in 4:
+			if f[side] > 0.0:
+				continue
+			for m in n:
+				var o: Vector4 = use[m].at
+				if Rect2(o.x, o.y, o.z, o.w).has_point(inside[side]):
+					f[side] = 32.0
+		use[n] = {tex = use[n].tex, at = at, fade = f}
+	var linear := Vector3(pow(tint.r, 2.2), pow(tint.g, 2.2), pow(tint.b, 2.2))
+	for k in _ground.size():
+		var m := ShaderMaterial.new()
+		m.shader = shader
+		m.set_shader_parameter("land", (_painted[k] as StandardMaterial3D).albedo_texture)
+		m.set_shader_parameter("land_tint", linear)
+		m.set_shader_parameter("seen", seen)
+		m.set_shader_parameter("seen_at", Vector4(scene.g_x0, scene.g_y1, _step, 0.0))
+		m.set_shader_parameter("seen_n", Vector2(_nx, _ny))
+		m.set_shader_parameter("frame", Vector4(float(info.u0), float(info.v0) + float(info.size) * sn,
+				float(info.mpp), 0.0))
+		m.set_shader_parameter("pitch_sc", Vector2(sn, cs))
+		m.set_shader_parameter("pieces", use.size())
+		for n in use.size():
+			m.set_shader_parameter("map%d" % n, use[n].tex)
+			m.set_shader_parameter("at%d" % n, use[n].at)
+			m.set_shader_parameter("fade%d" % n, use[n].fade)
+		_painted[k] = m
+		if not lidar_on:
+			_ground[k].material_override = m
+
+
 ## Kept inside the picture's part of the window (area); until it is put somewhere by hand, in its lower right corner.
 func place(area: Rect2, ui: float) -> void:
 	if not ready_to_show:

@@ -108,6 +108,7 @@ func _ready() -> void:
 	cockpit.setup(scene, glider, font)
 	cockpit.closed.connect(_set_cockpit.bind(false))
 	rts_map.attach(scene, glider, cockpit.land_textures)   # (the land beyond the map: the cockpit view's pictures)
+	cockpit.lay_map(rts_map.pieces_3d(), rts_map.info, RtsMap.BEYOND_TINT)   # (the map's painting on its ground)
 	_build_hud()
 	move_child(cockpit, -1)             # (the cockpit view's window and the messages over the map and the panel)
 	move_child(banner, -1)

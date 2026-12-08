@@ -235,6 +235,21 @@ func _feather(k: int, r: Rect2) -> Vector4:
 	return f
 
 
+## The detailed map's finest pieces, for the cockpit view to lay on its ground (the same textures: nothing loaded
+## twice): each its texture, where it lies on the frame (x, y, width, height: px) and its fade at the sides (px), in
+## the order they are drawn (each over those before it).
+func pieces_3d() -> Array:
+	var out := []
+	for s: Sprite2D in _pieces:
+		if not is_equal_approx(s.scale.x, 1.0):
+			continue
+		var m: ShaderMaterial = s.material
+		var size := Vector2(s.texture.get_width(), s.texture.get_height())
+		out.append({tex = s.texture, at = Vector4(s.position.x, s.position.y, size.x, size.y),
+				fade = m.get_shader_parameter("feather")})
+	return out
+
+
 func in_detail(p: Vector2) -> bool:     # a pixel of the frame on the detailed map (a block of the finest level)
 	return mpp_at(p) == float(info.mpp)
 

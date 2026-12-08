@@ -54,6 +54,13 @@ the game is played as Operator 14, flying probe 45 from orbit.
   same sun and shadows, the picture's own colours; 30 x 29 km in four pieces, a texture each). From altitude the
   seat's view reads as the map does. Close to the ground it is soft (a pixel is 4 m) and nothing stands on it: the
   trees and the houses are in the picture, not in the world (standing ones: not made).
+  Over it, where the map's detailed blocks reach, **the map's painting itself** (1 m a pixel, seen 35 degrees down
+  from the south), laid on the ground from the direction it was taken: each point of the ground finds its pixel by
+  the map's own formula (`map.json`), so the trees keep their sides and the paths their line, four times sharper
+  than from above. Only where that camera saw the ground, and saw it well: how far each row of the picture climbs
+  over the ground in front of it (to the south), per 60 m, worked out once; behind the crests and on the steep north
+  faces the picture from above, as before (`shaders/land_ground.gdshader`). The picture from above is brought to
+  the painting's colours (the map's tint for the land beyond, in linear light).
   A sky paling to the horizon, with the scene's own sun in it (where its picture is lit from); the far land paling
   into it. Beyond the scene the land goes on from its edge (its heights and colours there, smoothed as it goes out)
   and melts into the horizon's colour within some 15 km: the world's edge is never seen as an edge (it was a flat
@@ -160,7 +167,7 @@ console and back and forth to the flight. `map.gd` handles the flight's view, th
 glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the small map, the glider
 behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
-over a forest and over Zarnesti. `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
+over a forest and over Zarnesti, and finds the map's painting laid back on the ground after. `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
 its way flown, F letting it go and following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
 nearer the eye hides it), locks the cockpit view on it with G (within a degree, still as the glider turns), frees
 it, clears it. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`). A trial starts in
