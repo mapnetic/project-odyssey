@@ -16,6 +16,7 @@ const HOUSES_REACH := Vector2(800.0, 2600.0)    # m: the buildings dim from here
 const TREE_STEP := 128                          # a chunk's trees drawn by a shared mesh for a multiple of so many
 const HOUSE_STEP := 32
 const HOUSE_CORNERS := 34                       # vertices a building (17 lines)
+const EDGE := 100.0                             # m: a chunk's buildings and crowns reach this far past its sides
 const SKY := Color(0.012, 0.018, 0.03)         # vivid: the dark
 const CALM_SKY := Color(0.07, 0.085, 0.11)      # calm: the sky over, paling to the haze at the horizon (linear light)
 const CALM_HAZE := Color(0.16, 0.18, 0.21)
@@ -31,6 +32,8 @@ var chunks_shown := 0
 var vertices_shown := 0                         # (their shared meshes' vertices: what the graphics card runs through)
 var _dir := ""
 var _heights: ImageTexture
+var _h: PackedFloat32Array                      # the cockpit's surface: its corners' heights, rows from the north
+var _ranges := {}                               # chunk -> the surface's lowest and highest under it (and round it)
 var _surface := Vector3.ZERO                    # the surface's first corner (x0, y1) and step
 var _surface_n := Vector2i.ZERO
 var _tree_material: ShaderMaterial
@@ -56,6 +59,7 @@ func setup(dir: String, heights: PackedFloat32Array, nx: int, ny: int, x0: float
 	_size = info.chunk.size
 	_cnx = int(info.chunk.nx)
 	_cny = int(info.chunk.ny)
+	_h = heights
 	_heights = ImageTexture.create_from_image(Image.create_from_data(nx, ny, false, Image.FORMAT_RF, heights.to_byte_array()))
 	_surface = Vector3(x0, y1, step)
 	_surface_n = Vector2i(nx, ny)
@@ -165,7 +169,32 @@ func _share(d: float) -> float:         # the share of a chunk's trees drawn thi
 	return 1.0 - 0.8 * smoothstep(0.5 * TREES_REACH.x, TREES_REACH.y, d)
 
 
+## The surface's lowest and highest corners under a chunk and EDGE round it: the shaders stand every tree and
+## building on that surface.
+func _surface_range(c: int, i: int, j: int) -> Vector2:
+	if _ranges.has(c):
+		return _ranges[c]
+	var x0: float = info.x0 + j * _size - EDGE
+	var top: float = info.y1 - i * _size + EDGE
+	var step := _surface.z
+	var ca := clampi(floori((x0 - _surface.x) / step), 0, _surface_n.x - 1)
+	var cb := clampi(ceili((x0 + _size + 2.0 * EDGE - _surface.x) / step), 0, _surface_n.x - 1)
+	var ra := clampi(floori((_surface.y - top) / step), 0, _surface_n.y - 1)
+	var rb := clampi(ceili((_surface.y - top + _size + 2.0 * EDGE) / step), 0, _surface_n.y - 1)
+	var lo := INF
+	var hi := -INF
+	for r in range(ra, rb + 1):
+		for col in range(ca, cb + 1):
+			var z := _h[r * _surface_n.x + col]
+			lo = minf(lo, z)
+			hi = maxf(hi, z)
+	_ranges[c] = Vector2(lo, hi)
+	return _ranges[c]
+
+
 ## The chunks near the eye (the scene's x east, y north, z up) drawn, the far ones dropped (when it has moved).
+## A chunk's box (what the engine culls by) spans the surface under it up to as far as its things rise: the data's
+## own heights are the diorama's, on another level (some 330 m under the scene's), so only their spread is taken.
 func update(eye: Vector3) -> void:
 	if not visible or not loaded or eye.distance_to(_was) < 40.0:
 		return
@@ -186,14 +215,17 @@ func update(eye: Vector3) -> void:
 			var y1: float = info.y1 - i * _size
 			var dx := maxf(0.0, maxf(x0 - eye.x, eye.x - x0 - _size))
 			var dy := maxf(0.0, maxf(eye.y - y1, y1 - _size - eye.y))
-			var dz := maxf(0.0, maxf(z[0] - eye.z, eye.z - z[1]))
+			var s := _surface_range(c, i, j)
+			var low := s.x - 5.0
+			var high := s.y + float(z[1] - z[0])     # (the spread: the tallest thing and the ground under it, and more)
+			var dz := maxf(0.0, maxf(low - eye.z, eye.z - high))
 			var d := sqrt(dx * dx + dy * dy + dz * dz)   # the chunk's nearest point
 			var t: Array = info.chunk.trees[c]
 			var h: Array = info.chunk.houses[c]
 			var trees := mini(t[1], ceili(t[1] * _share(d)) + 1) if d < TREES_REACH.y and t[1] > 0 else 0
 			var houses: int = h[1] if d < HOUSES_REACH.y and h[1] > 0 else 0
 			if trees > 0 or houses > 0:
-				want[c] = [trees, houses, x0, y1, z]
+				want[c] = [trees, houses, x0, y1, Vector2(low, high)]
 	for c: int in _chunks.keys():
 		if not want.has(c):
 			for m: Variant in _chunks[c].values():
@@ -207,7 +239,7 @@ func update(eye: Vector3) -> void:
 		var w: Array = want[c]
 		if not _chunks.has(c):
 			_chunks[c] = {trees = null, houses = null}
-		var box := AABB(Vector3(w[2], w[4][0], -w[3]), Vector3(_size, w[4][1] - w[4][0], _size))
+		var box := AABB(Vector3(w[2] - EDGE, w[4].x, -w[3] - EDGE), Vector3(_size + 2.0 * EDGE, w[4].y - w[4].x, _size + 2.0 * EDGE))
 		_chunks[c].trees = _drawn(_chunks[c].trees, w[0], TREE_STEP, TREE_POINTS, Mesh.PRIMITIVE_POINTS,
 				_tree_material, info.chunk.trees[c], box)
 		_chunks[c].houses = _drawn(_chunks[c].houses, w[1], HOUSE_STEP, HOUSE_CORNERS, Mesh.PRIMITIVE_LINES,

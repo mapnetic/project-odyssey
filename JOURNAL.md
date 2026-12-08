@@ -904,6 +904,18 @@ again vivid, again the land's picture (the window's title says which).
   black, the pulse sweeping. The calm one keeps the shapes and drops those.
 - `tools/trials/lidar.gd` goes through both styles (16 checks); all trials pass. Pictures sent to Adrian.
 
+**Things vanishing from the LiDAR view as the eye turns** (Adrian, 8 Dec, a picture from his laptop: "when I move
+the camera to a certain angle, data disappears from the LiDAR view... can we do something?"). Found: the engine
+culls each 500 m chunk by a box, and the boxes stood some 330 m under the land (`export_lidar.py` writes each chunk's
+heights from the diorama's own trees and houses, on the diorama's level, not the scene's). Looking down, the low
+boxes were still in view; looking level or up, the near chunks' boxes fell under the view's lower edge, and their
+trees and buildings went (from a place 80 m over Zarnesti, looking 14 degrees up, up to a tenth of the picture: the
+town's near houses). The same wrong heights made the chunks seem a little farther than they are, so they drew a few fewer trees than meant.
+Now `lidar.gd` makes each box from the cockpit's surface under the chunk (on which the shaders stand everything) up
+by the data's own spread (its tallest thing, and more), 100 m wider on each side (the buildings and crowns past its
+edge). A sweep of 45 angles, each drawn as it is and with nothing culled: before, up to 172 000 pixels differed;
+now at most 145 scattered single pixels (points and lines at the same depth drawn in another order).
+
 ## What we were building (the first prototype, 1 Dec 2026, set aside)
 
 A **post-apocalyptic exploration and survival game in the browser**, set on real places: the maps come from the
@@ -1309,3 +1321,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The comparison picture**: the cockpit view beside the map at 1, 2 and 4 m a screen pixel (560, 1000 and 1780 m
   above the ground): close from 1800 m up, soft at 1000 m, blurred at 560 m; its colours paler than the map's.
   Pictures sent.
+- **Things vanishing from the LiDAR view as the eye turned** (Adrian's picture): the chunks' boxes stood 330 m under
+  the land; now made from the surface. A sweep of 45 angles shows nothing culled that should be seen.
