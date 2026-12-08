@@ -4,6 +4,8 @@ extends Control
 ## south, 35 degrees down; the glider, its shadow, the strip and the thermals drawn on it where they truly are).
 ## Here: the instruments' panel beside it, the keys, the cockpit view's window over it (cockpit.gd), the station's
 ## console over everything (console.gd), the target picked on the map (in the cockpit view; G: the eye kept on it).
+## V: flown by the mouse, as War Thunder's mouse aim (the cockpit view filling the picture, the mouse held by the
+## game: where it points the glider goes; glider.gd step_aim).
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
@@ -13,6 +15,8 @@ const Console := preload("res://scripts/console.gd")
 
 const SCENE_DIR := "res://data/craiului"
 const SIDE := 300.0                 # px: the instruments' panel, beside the map (it hides none of it)
+const AIR := false                  # the air (the thermals, the wind on the slopes): left out for now (Adrian, 8 Dec:
+                                    # a freer flight first); the scene's air stays in it, true brings it back
 const AIR_START := Vector4(1200.0, 2900.0, 900.0, 200.0)   # A: in the air here (x, y m), so high above the ground,
                                                             # heading so (degrees): before the ridge's north-eastern end
 const INK := Color("e8eef0")
@@ -22,6 +26,7 @@ const WARN := Color("ffcf5a")
 const UP := Color("7fe0a8")
 const DOWN := Color("ff8a6a")
 const TARGET := Color(1.0, 0.45, 0.85)
+const AIM_KEYS := deg_to_rad(50.0)  # a second: the aim moved by an arrow held, flown by the mouse
 
 var scene: SceneData
 var glider: Glider
@@ -43,6 +48,7 @@ var air_box: CheckBox
 var cockpit: Cockpit                # the view from the glider's seat, in its small window
 var cockpit_box: CheckBox
 var lidar_box: CheckBox
+var mouse_box: CheckBox
 var rts_map: RtsMap                 # the land as a whole, the glider on it: the flight's view
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
 var vario_bar: Control
@@ -64,6 +70,8 @@ func _ready() -> void:
 	if err != "":
 		_stop("The scene could not be read: %s.\nMake it with tools/export_flight.py (the repository's README)." % err)
 		return
+	if not AIR:
+		scene.has_air = false
 	glider = Glider.new(scene)
 	glider.said.connect(_say)
 	glider.air_start = AIR_START
@@ -124,14 +132,69 @@ func _process(delta: float) -> void:
 	if console.visible:
 		return                          # (the flight waits while the console is shown)
 	var dt := minf(delta, 0.1) * time_x
+	var c_throttle := int(Input.is_key_pressed(KEY_W)) - int(Input.is_key_pressed(KEY_S))
+	var c_turn := int(Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_LEFT))
+	var c_nose := int(Input.is_key_pressed(KEY_DOWN)) - int(Input.is_key_pressed(KEY_UP))
+	if cockpit.aim_on and (c_turn != 0 or c_nose != 0):     # (flown by the mouse, the arrows move the aim too)
+		cockpit.aim_by(Vector2(c_turn, c_nose) * AIM_KEYS * minf(delta, 0.1) / Cockpit.AIM_PER_PX)
 	while dt > 0.0:
-		glider.step(minf(dt, 0.02),
-				int(Input.is_key_pressed(KEY_W)) - int(Input.is_key_pressed(KEY_S)),
-				int(Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_LEFT)),
-				int(Input.is_key_pressed(KEY_DOWN)) - int(Input.is_key_pressed(KEY_UP)),
-				Input.is_key_pressed(KEY_SPACE))
+		if cockpit.aim_on:
+			glider.step_aim(minf(dt, 0.02), c_throttle, cockpit.aim_yaw, cockpit.aim_pitch, Input.is_key_pressed(KEY_SPACE))
+		else:
+			glider.step(minf(dt, 0.02), c_throttle, c_turn, c_nose, Input.is_key_pressed(KEY_SPACE))
 		dt -= 0.02
 	refresh(delta)
+
+
+## Flown by the mouse: its moves, its right button and its wheel are the flight's (held by the game, the pointer
+## hidden); a click takes it back when it was let go (another window's).
+func _input(e: InputEvent) -> void:
+	if cockpit == null or not cockpit.aim_on or console.visible:
+		return
+	if e is InputEventMouseMotion:
+		cockpit.aim_by(e.screen_relative)
+	elif e is InputEventMouseButton:
+		match e.button_index:
+			MOUSE_BUTTON_RIGHT:
+				cockpit.free_look = e.pressed
+			MOUSE_BUTTON_WHEEL_UP:
+				if e.pressed:
+					cockpit.zoom_by(1.0)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				if e.pressed:
+					cockpit.zoom_by(-1.0)
+			MOUSE_BUTTON_LEFT:
+				if e.pressed:
+					_hold_mouse(true)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:     # the window left (another one in front) and back: the mouse let go, held again
+	if cockpit == null or not cockpit.aim_on:
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_hold_mouse(false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_hold_mouse(true)
+
+
+func _hold_mouse(on: bool) -> void:
+	if _trial == null:                  # (a trial has no hand on it)
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+
+
+func _set_mouse_flight(on: bool) -> void:
+	if on and not cockpit.ready_to_show:
+		return
+	if on and not show_cockpit:
+		_set_cockpit(true)
+	cockpit.set_aim(on)
+	mouse_box.set_pressed_no_signal(cockpit.aim_on)
+	_hold_mouse(cockpit.aim_on)
+	if cockpit.aim_on:
+		_say("Flown by the mouse: it goes where you aim. Right button: look round; wheel: zoom; V: back to the map.", false)
 
 
 ## The map, the instruments and the cockpit view brought up to the glider as it is now.
@@ -167,7 +230,10 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				_set_lidar(false)
 		KEY_G:
 			_lock_on_target()
+		KEY_V:
+			_set_mouse_flight(not cockpit.aim_on)
 		KEY_ESCAPE:
+			_set_mouse_flight(false)
 			console.show_hub()
 			_view_cockpit()
 		KEY_R:
@@ -184,6 +250,8 @@ func _set_air(on: bool) -> void:
 
 
 func _set_cockpit(on: bool) -> void:
+	if not on and cockpit.aim_on:
+		_set_mouse_flight(false)
 	show_cockpit = on and cockpit.ready_to_show
 	_view_cockpit()
 	cockpit_box.set_pressed_no_signal(show_cockpit)
@@ -231,6 +299,8 @@ func _lock_on_target() -> void:         # the cockpit view's eye kept on the tar
 	if not show_cockpit:
 		_set_cockpit(true)
 	cockpit.set_locked(not cockpit.locked)
+	if cockpit.aim_on and cockpit.locked:
+		_say("Flying to the target: the aim turned to it, the height yours (up and down with the mouse). Move the mouse sideways: free.", false)
 
 
 func _far(metres: float) -> String:
@@ -314,7 +384,7 @@ func _build_hud() -> void:
 	vario_bar.custom_minimum_size = Vector2(0, 5)
 	vario_bar.draw.connect(_draw_vario)
 	box.add_child(vario_bar)
-	add_rows.call(["Air", "Altitude", "Above the ground", "Glide", "Heading", "Bank", "Throttle"])
+	add_rows.call((["Air"] if scene.has_air else []) + ["Altitude", "Above the ground", "Glide", "Heading", "Bank", "Throttle"])
 	hud.throttle_bar = _bar(ACCENT)
 	box.add_child(hud.throttle_bar)
 	add_rows.call(["Fuel"])
@@ -359,6 +429,7 @@ func _build_hud() -> void:
 	air_box.disabled = not scene.has_air
 	air_box.focus_mode = Control.FOCUS_NONE
 	air_box.toggled.connect(func(on: bool) -> void: show_air = on)
+	air_box.visible = scene.has_air     # (the air left out: nothing to show)
 	box.add_child(air_box)
 	show_air = scene.has_air
 	cockpit_box = CheckBox.new()
@@ -374,7 +445,13 @@ func _build_hud() -> void:
 	lidar_box.focus_mode = Control.FOCUS_NONE
 	lidar_box.toggled.connect(_set_lidar)
 	box.add_child(lidar_box)
-	var legend := _label("Yellow: thermals, their rise in m/s at their foot and top. The white ring: a thermal at the glider's height; inside it, it rises. Pink: the target.", DIM, 12)
+	mouse_box = CheckBox.new()
+	mouse_box.text = "Fly with the mouse (V)"
+	mouse_box.disabled = not cockpit.ready_to_show
+	mouse_box.focus_mode = Control.FOCUS_NONE
+	mouse_box.toggled.connect(_set_mouse_flight)
+	box.add_child(mouse_box)
+	var legend := _label(("Yellow: thermals, their rise in m/s at their foot and top. The white ring: a thermal at the glider's height; inside it, it rises. " if scene.has_air else "") + "Pink: the target.", DIM, 12)
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(legend)
 
@@ -382,7 +459,8 @@ func _build_hud() -> void:
 	help.columns = 2
 	help.add_theme_constant_override("h_separation", 10)
 	help.add_theme_constant_override("v_separation", 1)
-	for item: Array in [["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
+	for item: Array in [["V", "fly with the mouse (as War Thunder): it goes where you aim; right button: look round; wheel: zoom; G: to the target; V again: the map"],
+			["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
 			["Space", "airbrakes; on the ground, the brake"], ["R  A", "to the strip; start in the air"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow the glider"],
@@ -441,7 +519,7 @@ func _update_hud() -> void:
 	var g := glider
 	var flying := g.state == Glider.AIR
 	var kmh := roundi(g.v * Glider.KMH)
-	_show("Speed", ("set %d    %d km/h" % [roundi(g.vset * Glider.KMH), kmh]) if flying else "%d km/h" % kmh)
+	_show("Speed", ("set %d    %d km/h" % [roundi(g.vset * Glider.KMH), kmh]) if flying and not cockpit.aim_on else "%d km/h" % kmh)
 	_show("Climb", _signed(g.vz), UP if g.vz > 0.05 else DOWN if g.vz < -0.05 else INK)
 	vario_bar.queue_redraw()
 	var w := g.air.x + g.air.y + g.air.z
@@ -453,7 +531,8 @@ func _update_hud() -> void:
 			what = ("slope wind " if g.air.y > 0.0 else "lee ") + _signed(w)
 		else:
 			what = "sink " + _signed(w)
-	_show("Air", what, UP if w > 0.15 else DOWN if w < -0.15 else INK)
+	if hud.has("Air"):
+		_show("Air", what, UP if w > 0.15 else DOWN if w < -0.15 else INK)
 	_show("Altitude", "%d m" % roundi(g.z))
 	_show("Above the ground", "%d m" % roundi(g.agl()))
 	var glide := "–"
@@ -516,5 +595,7 @@ func _update_hud() -> void:
 			banner_label.custom_minimum_size.x = (wide - 20.0) if wrap else 0.0
 		banner.reset_size()
 		banner.position = Vector2(a.position.x + (a.size.x - banner.size.x) / 2.0, 12.0)
-		if cockpit.visible and cockpit.get_rect().intersects(banner.get_rect()):   # not over the cockpit view's top
+		if cockpit.visible and cockpit.full:                 # filling the picture: under its heading's tape
+			banner.position.y = cockpit.position.y + Cockpit.TITLE + 46.0
+		elif cockpit.visible and cockpit.get_rect().intersects(banner.get_rect()):   # not over the cockpit view's top
 			banner.position.y = a.end.y - banner.size.y - 12.0

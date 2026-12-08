@@ -502,6 +502,29 @@ wide) from 2000 to 2400 m. But the cockpit view does not look so at those height
   the render straight down at 1 to 2 m. A cheap step seen: the cockpit view's colours matched to the map's (as
   the land round the map already is). Pictures sent.
 
+## Flown by the mouse, the thermals left out (8 Dec 2026)
+
+Adrian: "let's make the glider's control a simpler one with the mouse... exactly like in War Thunder... and I'd like
+it to be somewhat more versatile... we drop the thermals (at least for now)... is that ok?". Claude: yes; for a game
+of exploring, going where one wants matters more than a glider's soaring, and the thermals can come back as a
+challenge or a sensor's layer later.
+- **V: flown by the mouse**, as War Thunder's mouse aim. The cockpit view fills the picture, the game holds the
+  mouse; the eye looks where the aim points (a ring in the middle, the horizon level) and an instructor flies the
+  glider after it (`glider.gd`, `step_aim`): it banks towards the aim, up to 70 degrees but only as steeply as its
+  speed allows without a stall, level once the aim is ahead; it climbs or dives towards the aim's angle, up to 60
+  degrees, but never so steeply up that the speed falls to 3 m/s over the stall, nor so steeply down that it passes
+  the never-exceed; just off the ground it climbs out to 30 m whatever the aim. The right button looks round, the
+  wheel zooms (to 4 times), the arrows move the aim too, G sends it to the target (the aim turned to it, the height
+  the player's). V again or Esc: the mouse back, the map. The keys' flight stays as it was.
+- **More versatile:** the engine climbs about 4.3 m/s (it was 2.7), the tank lasts an hour at full throttle (it was
+  14 minutes), the take-off roll about 100 m.
+- **The air left out:** `main.gd`'s `AIR := false`: no thermals, no wind on the slopes, nothing of them drawn, no
+  box for them; the scene's air and its code stay (true brings them back; `flight.gd` still checks them).
+- `tools/trials/mouse.gd` (29 checks) and all the trials pass. Pictures sent.
+- Not done: the map view has no mouse flight (its mouse moves the map and picks the target); a "fly there" order on
+  the map (a click, and the glider goes) would be the map's own way. To see on Adrian's laptop: the feel (how fast
+  the aim moves, how quickly the glider follows).
+
 ## War or exploration? (8 Dec 2026, under discussion)
 
 Adrian: "I keep thinking, and it is hard for me not to make a game about war... the terrain looks good... but
@@ -1323,3 +1346,6 @@ communication windows (the station sees an area only while it passes over); the 
   Pictures sent.
 - **Things vanishing from the LiDAR view as the eye turned** (Adrian's picture): the chunks' boxes stood 330 m under
   the land; now made from the surface. A sweep of 45 angles shows nothing culled that should be seen.
+- **Flown by the mouse** (Adrian: "exactly like War Thunder", more versatile, the thermals dropped for now): V, an
+  instructor flying the glider after the aim (never a stall, never past the never-exceed); the engine stronger, the
+  tank an hour; the air left out. All the trials pass; pictures sent.

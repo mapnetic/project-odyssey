@@ -11,6 +11,10 @@ extends Control
 ## A target picked on the map (rts_map.gd): a pillar of light standing on its place, a diamond on the view with how
 ## far it is (an arrow at the view's edge when it is out of it), a mark on the heading's tape; G keeps the eye on it
 ## (as the glider flies and turns), until the view is dragged or double clicked.
+## Flown by the mouse (V, as War Thunder's mouse aim; set_aim): the view fills the picture, the eye looks where the
+## aim points (a ring in its middle, the horizon kept level), and the glider turns and climbs after it (glider.gd,
+## step_aim; its nose a small wing banked as it is); the right button held looks round, the aim staying; the wheel
+## zooms; G sends the glider to the target (the aim turned to it, its height the player's).
 ## L: the world as the probe's sensors see it (a LiDAR, lidar.gd): the ground's shape, the trees as clouds of
 ## points, the buildings as their edges; no sun, no shadows; calm (muted greys, a haze far off), and L again vivid
 ## (bright colours on the dark), and L again the land's picture.
@@ -72,6 +76,9 @@ const RISE := 5.0
 const LOOK_UP := 60.0               # degrees: the eye looks up at most this far, and down to straight under it
 const LOOK_DOWN := -89.0
 const LOOK_BACK := 6.0              # 1/s: how fast it turns ahead again after a double click
+const AIM_PER_PX := 0.0022          # radians the aim moves for a pixel of the mouse (zoomed in: finer)
+const AIM_UP := 75.0                # degrees: the aim up and down at most
+const ZOOM_FOV := Vector2(15.0, 75.0)   # degrees: the wheel's view, top to bottom, from to
 const PULSE_EVERY := 5.0            # s: the LiDAR's sweep runs out from the eye this often
 const PULSE_SPEED := 3000.0         # m/s
 const TARGET := Color(1.0, 0.45, 0.85)
@@ -91,6 +98,13 @@ var quality := 0                    # the step of QUALITY it is drawn at
 var full := false                   # filling the picture
 var look_yaw := 0.0                 # radians: the eye turned right of the nose (to the left: below 0)
 var look_pitch := 0.0               # radians: and up from it (down: below 0)
+var aim_on := false                 # flown by the mouse (V)
+var aim_yaw := 0.0                  # the aim: radians from the north, clockwise
+var aim_pitch := 0.0                # and up from the level
+var free_look := false              # the right button held: the eye looks round, the aim stays
+var view_fov := FOV                 # degrees, top to bottom (the wheel, flown by the mouse)
+var _free := Vector2.ZERO           # how far the eye looks from the aim (right, up), radians
+var _full_before := false           # filling the picture before the mouse flew it
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
 var land_textures: Array = []      # the land's pictures from above, by rows and columns (the map lays them beyond itself)
@@ -333,11 +347,59 @@ func set_target(where: Variant) -> void:
 	_frame.queue_redraw()
 
 
-func set_locked(on: bool) -> void:      # the eye kept on the target
+func set_locked(on: bool) -> void:      # the eye kept on the target (flown by the mouse: the aim, the glider after it)
 	locked = on and target != null
 	if locked:
 		_look_back = false
 	_frame.queue_redraw()
+
+
+## Flown by the mouse, or not: the view fills the picture while it is (and goes back after); the aim starts where
+## the glider goes.
+func set_aim(on: bool) -> void:
+	if on == aim_on or not ready_to_show:
+		return
+	aim_on = on
+	free_look = false
+	_free = Vector2.ZERO
+	if on:
+		_full_before = full
+		aim_yaw = glider.hdg
+		aim_pitch = glider.path
+		set_full(true)
+	else:
+		view_fov = FOV
+		camera.fov = FOV
+		look_yaw = 0.0
+		look_pitch = 0.0
+		if not _full_before:
+			set_full(false)
+	_overlay.queue_redraw()
+	_frame.queue_redraw()
+
+
+## The mouse moved (its screen pixels): the aim with it, as a picture's middle follows the hand (the right button
+## held: the eye only). Moved sideways it lets the target go.
+func aim_by(move: Vector2) -> void:
+	var k := AIM_PER_PX * view_fov / FOV
+	if free_look:
+		_free.x = clampf(_free.x + move.x * k, -PI, PI)
+		_free.y = clampf(_free.y - move.y * k, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+		return
+	aim_yaw = fposmod(aim_yaw + move.x * k, TAU)
+	aim_pitch = clampf(aim_pitch - move.y * k, -deg_to_rad(AIM_UP), deg_to_rad(AIM_UP))
+	if locked and absf(move.x) > 3.0:
+		set_locked(false)
+
+
+func zoom_by(steps: float) -> void:     # the wheel: in (steps over 0) or out
+	view_fov = clampf(view_fov * pow(0.88, steps), ZOOM_FOV.x, ZOOM_FOV.y)
+	camera.fov = view_fov
+	_overlay.queue_redraw()
+
+
+func aim_dir() -> Vector3:              # where the aim points (Godot's frame)
+	return Vector3(sin(aim_yaw) * cos(aim_pitch), sin(aim_pitch), -cos(aim_yaw) * cos(aim_pitch))
 
 
 func _recall() -> void:                 # where it was left at the last start
@@ -469,6 +531,8 @@ func _draw_frame() -> void:             # the title bar with its two buttons, th
 	var w := size.x
 	_frame.draw_rect(Rect2(0, 0, w, TITLE), BAR)
 	var title := "Cockpit view"
+	if aim_on:
+		title += "  ·  flown by the mouse"
 	if lidar_on:
 		title += "  ·  LiDAR, calm" if lidar.calm else "  ·  LiDAR, vivid"
 	if locked:
@@ -552,25 +616,11 @@ func set_lidar(on: bool, calm := true) -> bool:
 func refresh(show_thermals: bool) -> void:
 	if not visible or not ready_to_show:
 		return
-	if _look_back:
-		var k := 1.0 - exp(-LOOK_BACK * get_process_delta_time())
-		look_yaw = lerpf(look_yaw, 0.0, k)
-		look_pitch = lerpf(look_pitch, 0.0, k)
-		if absf(look_yaw) < 0.002 and absf(look_pitch) < 0.002:
-			look_yaw = 0.0
-			look_pitch = 0.0
-			_look_back = false
-	var ax := glider.axes()
-	var eye := Vector3(glider.x, glider.y, maxf(glider.z + 1.0, _surface_height(glider.x, glider.y) + EYE))
-	var seat := Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0]))
-	if locked and target != null:       # the eye brought round to the target, and kept on it
-		var l := seat.inverse() * (_g(Vector3(target.x, target.y, target.z)) - _g(eye))   # (the seat's: x right, y up,
-		var want_yaw := atan2(l.x, -l.z)                                                  # z back)
-		var want_pitch := clampf(atan2(l.y, Vector2(l.x, l.z).length()), deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
-		var k := 1.0 - exp(-LOCK_TURN * minf(get_process_delta_time(), 0.1))
-		look_yaw = wrapf(look_yaw + wrapf(want_yaw - look_yaw, -PI, PI) * k, -PI, PI)
-		look_pitch = lerpf(look_pitch, want_pitch, k)
-	camera.transform = Transform3D(seat * Basis(Vector3.UP, -look_yaw) * Basis(Vector3.RIGHT, look_pitch), _g(eye))
+	if aim_on:
+		_aim_camera()
+	else:
+		_seat_camera()
+	var eye := _eye()
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, NEAR)
 	if lidar_on:
 		lidar.update(eye)
@@ -582,6 +632,47 @@ func refresh(show_thermals: bool) -> void:
 		thermals_3d[k].visible = (show_thermals
 				and Vector2(t.x - glider.x, t.y - glider.y).length_squared() < THERMALS_NEAR * THERMALS_NEAR)
 	_overlay.queue_redraw()
+
+
+func _eye() -> Vector3:                 # where the eye is: the glider, a little over the surface at least
+	return Vector3(glider.x, glider.y, maxf(glider.z + 1.0, _surface_height(glider.x, glider.y) + EYE))
+
+
+## Flown by the mouse: the eye looks where the aim points (and the right button's look round), its horizon level; on
+## the target, the aim turned to it.
+func _aim_camera() -> void:
+	var dt := get_process_delta_time()
+	if locked and target != null:
+		aim_yaw = atan2(target.x - glider.x, target.y - glider.y)
+	if not free_look:
+		_free = _free.lerp(Vector2.ZERO, 1.0 - exp(-LOOK_BACK * minf(dt, 0.1)))
+	var yaw := aim_yaw + _free.x
+	var pit := clampf(aim_pitch + _free.y, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+	camera.transform = Transform3D(Basis(Vector3.UP, -yaw) * Basis(Vector3.RIGHT, pit), _g(_eye()))
+	look_yaw = wrapf(yaw - glider.hdg, -PI, PI)        # (how far from the nose, for what reads it)
+	look_pitch = pit - glider.pitch
+
+
+func _seat_camera() -> void:            # the eye turned as the glider is, then as it looks round
+	if _look_back:
+		var k := 1.0 - exp(-LOOK_BACK * get_process_delta_time())
+		look_yaw = lerpf(look_yaw, 0.0, k)
+		look_pitch = lerpf(look_pitch, 0.0, k)
+		if absf(look_yaw) < 0.002 and absf(look_pitch) < 0.002:
+			look_yaw = 0.0
+			look_pitch = 0.0
+			_look_back = false
+	var ax := glider.axes()
+	var eye := _eye()
+	var seat := Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0]))
+	if locked and target != null:       # the eye brought round to the target, and kept on it
+		var l := seat.inverse() * (_g(Vector3(target.x, target.y, target.z)) - _g(eye))   # (the seat's: x right, y up,
+		var want_yaw := atan2(l.x, -l.z)                                                  # z back)
+		var want_pitch := clampf(atan2(l.y, Vector2(l.x, l.z).length()), deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+		var k := 1.0 - exp(-LOCK_TURN * minf(get_process_delta_time(), 0.1))
+		look_yaw = wrapf(look_yaw + wrapf(want_yaw - look_yaw, -PI, PI) * k, -PI, PI)
+		look_pitch = lerpf(look_pitch, want_pitch, k)
+	camera.transform = Transform3D(seat * Basis(Vector3.UP, -look_yaw) * Basis(Vector3.RIGHT, look_pitch), _g(eye))
 
 
 # --- the world ---------------------------------------------------------------------------------------------------
@@ -867,7 +958,7 @@ func view_heading() -> float:
 
 ## Where the glider points, on the view (the overlay's pixels); null when that is not in the view.
 func nose_on_view() -> Variant:
-	if absf(look_yaw) < 0.001 and absf(look_pitch) < 0.001:
+	if not aim_on and absf(look_yaw) < 0.001 and absf(look_pitch) < 0.001:
 		return _overlay.size / 2.0
 	var at := camera.position + _g(glider.axes()[0]) * 1000.0
 	if camera.is_position_behind(at):
@@ -944,7 +1035,7 @@ func _draw_hud() -> void:
 	var w := _overlay.size.x
 	var h := _overlay.size.y
 	var g := glider
-	var away := absf(look_yaw) > 0.01 or absf(look_pitch) > 0.01
+	var away := not aim_on and (absf(look_yaw) > 0.01 or absf(look_pitch) > 0.01)
 	# the heading: a tape across the top, 60 degrees of it, the view's own in the middle (the glider's: looking ahead)
 	var hdg := view_heading()
 	var per_deg := w * 0.7 / 60.0
@@ -961,7 +1052,7 @@ func _draw_hud() -> void:
 			_write(Vector2(x, 15), names.get(whole, "%03d" % whole), 11)
 	_line(Vector2(w / 2.0 - 5, 35), Vector2(w / 2.0, 29))
 	_line(Vector2(w / 2.0 + 5, 35), Vector2(w / 2.0, 29))
-	if away:                            # the glider's own heading on the tape, when it is in the tape's 60 degrees
+	if away or aim_on:                  # the glider's own heading on the tape, when it is in the tape's 60 degrees
 		var off := wrapf(fposmod(rad_to_deg(g.hdg), 360.0) - hdg, -180.0, 180.0)
 		if absf(off) < 30.0:
 			var x := w / 2.0 + off * per_deg
@@ -969,16 +1060,28 @@ func _draw_hud() -> void:
 			_line(Vector2(x + 4, 29), Vector2(x, 35), LOOK)
 	# the nose: where the glider points (looking away, where that is in the view, when it is in it)
 	var nose: Variant = nose_on_view()
-	if nose != null:
+	if nose != null:                    # (flown by the mouse: a small wing, banked as the glider is)
 		var c: Vector2 = nose
-		var col := INK if not away else LOOK
-		_line(c + Vector2(-26, 0), c + Vector2(-9, 0), col)
-		_line(c + Vector2(9, 0), c + Vector2(26, 0), col)
-		_line(c + Vector2(-9, 0), c + Vector2(0, 7), col)
-		_line(c + Vector2(9, 0), c + Vector2(0, 7), col)
+		var col := LOOK if away or aim_on else INK
+		var r := g.bank if aim_on else 0.0
+		for seg: Array in [[-26, 0, -9, 0], [9, 0, 26, 0], [-9, 0, 0, 7], [9, 0, 0, 7]]:
+			_line(c + Vector2(seg[0], seg[1]).rotated(r), c + Vector2(seg[2], seg[3]).rotated(r), col)
+	if aim_on:                          # the aim: a ring where it points (in the middle, unless the eye looks round)
+		var at := camera.position + aim_dir() * 1000.0
+		if not camera.is_position_behind(at):
+			var a := camera.unproject_position(at) / Vector2(sub.size) * _overlay.size
+			_overlay.draw_arc(a, 9.0, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 3.5, true)
+			_overlay.draw_arc(a, 9.0, 0.0, TAU, 32, INK, 1.5, true)
 	if target != null:
 		_draw_target(w, h, hdg, per_deg)
-	if locked:                          # kept on the target, and how to be free of it
+	if aim_on:                          # how it is flown, at the foot of the view
+		var what := "flying to the target  ·  move the mouse sideways: free" if locked else \
+				"looking round (the right button)" if free_look else "the mouse: where to go"
+		_write(Vector2(w / 2.0, h - 26), what, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET if locked else INK)
+		var zoom := ("zoom ×%.1f  ·  " % (FOV / view_fov)) if view_fov < FOV - 0.5 else ""
+		_write(Vector2(w / 2.0, h - 11), zoom + "W S: throttle  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
+				10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
+	elif locked:                        # kept on the target, and how to be free of it
 		_write(Vector2(w / 2.0, h - 26), "on the target", 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
 		_write(Vector2(w / 2.0, h - 11), "drag the view: free  ·  double click: ahead", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
 	elif away:                          # which way the eye looks, and how to look ahead again

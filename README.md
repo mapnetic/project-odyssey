@@ -31,9 +31,11 @@ the game is played as Operator 14, flying probe 45 from orbit.
 - `scripts/scene_data.gd`: a scene read from `data/<name>/` (the ground's heights, the strip, the air, the land's
   extent): the ground's height and slope, the air at any point.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
-  crashes).
-- `scripts/main.gd`: the flight: the keys, the instruments' panel, the banner, the console and the cockpit view
-  round the map (which draws the flight).
+  crashes), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
+  towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed).
+- `scripts/main.gd`: the flight: the keys, the mouse (V), the instruments' panel, the banner, the console and the
+  cockpit view round the map (which draws the flight). `AIR := false`: the air (the thermals, the wind on the slopes)
+  left out for now; the scene still has it, `true` brings it back.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a small window in the map's corner with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
   (every 60 m), and laid on it the land seen from straight above (`land_<row>_<col>.jpg`): **the scene's final
@@ -47,6 +49,12 @@ the game is played as Operator 14, flying probe 45 from orbit.
   degrees, down to straight under the glider), as a picture dragged by the hand; a double click in it looks ahead
   again. While it looks away, the heading tape is the view's (the glider's own a blue mark on it), the nose's mark
   stands where the glider points, and a line at the bottom says which way it looks.
+  **V: flown by the mouse**, as War Thunder's mouse aim: the view fills the picture and the game holds the mouse
+  (the pointer hidden); the eye looks where the aim points (a ring in its middle, the horizon kept level) and the
+  glider turns and climbs after it (its nose a small wing, banked as the glider is). The right button held looks
+  round while the aim stays; the wheel zooms (to 4 times); the arrows move the aim too; G turns the aim to the
+  target and keeps it there (the height the player's), a move sideways lets it go; W S the throttle, Space the
+  airbrakes. V again (or Esc, the console) gives the mouse back and the map.
   **L: the LiDAR view** (`scripts/lidar.gd`), the world as the probe's sensors see it, no sun, no shadows, in two
   styles: L once, **calm** (easy on the eyes for long: the ground a solid surface in muted slate greys, paler up
   high, the forests darker grey-green, shaded by its slopes as a relief map is, into a grey haze far off under a
@@ -120,7 +128,10 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
-off. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
+off. `mouse.gd` checks the flight by the mouse: V, the mouse's moves, its right button and wheel through the game's
+own input, then the glider flown at an aim (the take-off and climb-out, a turn, a pull straight up with the engine
+off and a dive, never a stall nor past the never-exceed, a turn about, a landing aimed at the strip, G to the
+target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
 the cockpit view's window with a mouse that is not there (moved, resized, filled, closed; dragged by its view it
 stays and the eye turns) and checks where it ends up. `console.gd` goes through the station's start, the login, the
 console and back and forth to the flight. `map.gd` handles the flight's view, the map, the same way (following the
@@ -154,6 +165,10 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   climb to the ridge, not two). A landing holds when it is gentle, level, slow and on ground flat enough, on the
   strip or on any field (and it can take off again from there); otherwise it is a crash. R: back to the strip; A: a
   start in the air; 1x, 2x, 4x, 8x: the clock.
+- **Step 4 (8 Dec 2026):** flown by the mouse (V, above), and a freer machine: the engine climbs about 4.3 m/s and
+  its 20 litres last an hour at full throttle (they were 2.7 m/s and 14 minutes), the roll to take-off is shorter
+  (about 100 m, 9.5 s). The air of step 3 is left out for now (Adrian: a freer flight first, the thermals perhaps
+  later): no thermals, no wind; the code and the scene's air stay.
 - **Step 3 (done):** the air moves, and its map. The exporter works the scene's air out of what makes it move: the
   sun in the picture on each slope, what covers the ground (rock, scree, houses and fields warm the air; woods
   little; water not at all) and the wind. **Thermals** stand over the warmest ground (38 in this scene, 1.3 to

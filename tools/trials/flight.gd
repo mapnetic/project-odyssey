@@ -42,12 +42,12 @@ func start(game: Node) -> void:
 	while g.state == G.GROUND and t < 100.0:
 		g.step(0.02, 1, 0, 0, false)
 		t += 0.02
-	check("lifts off after", t, 12.0, 14.5, "s")
-	check("its roll", Vector2(g.x - x0, g.y - y0).length(), 120.0, 160.0, "m")
+	check("lifts off after", t, 8.5, 10.5, "s")
+	check("its roll", Vector2(g.x - x0, g.y - y0).length(), 85.0, 115.0, "m")
 	var z0: float = g.z
 	run(g, 60.0, 1)
-	check("climb over the next minute", (g.z - z0) / 60.0, 2.4, 2.9, "m/s")
-	check("fuel left", g.fuel, 18.1, 18.4, "L")
+	check("climb over the next minute", (g.z - z0) / 60.0, 4.0, 4.6, "m/s")
+	check("fuel left", g.fuel, 19.5, 19.7, "L")
 
 	print("still air: the polar")
 	sc.has_air = false
@@ -87,10 +87,10 @@ func start(game: Node) -> void:
 	game._reset(true)
 	g.z = 3000.0; g.vset = 22.2; g.throttle = 1.0
 	t = 0.0
-	while g.fuel > 0.0 and t < 2000.0:
+	while g.fuel > 0.0 and t < 4000.0:
 		g.step(0.02, 1, 0, 0, false)
 		t += 0.02
-	check("the tank lasts at full throttle", t / 60.0, 13.9, 14.1, "min")
+	check("the tank lasts at full throttle", t / 60.0, 59.9, 60.1, "min")
 	run(g, 5.0)
 	check("then it sinks as a glider", g.vz, -0.75, -0.6, "m/s")
 	sc.has_air = true
