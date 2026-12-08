@@ -579,6 +579,18 @@ the probe two speeds rather than one middle one.
   floats; the mouse steers, W S its propellers, up and down by the aim; the key again: the gas in, it noses down and
   glides), its speeds in constants easy to change, to find on the laptop what feels right. The probe's look (the
   balloon over a body, the propellers, the wings) after. Waiting for Adrian's word.
+- **Is it viable? (Adrian: "would it be scientifically viable? such an aircraft does not exist yet").** Not as
+  one machine; its parts each exist. Phoenix (UK, Andrew Rae, 2019: 15 m long, 120 m3 of helium, wings) flew
+  indoors by changing its buoyancy alone (an air bag inside, filled by a pump to sink, emptied to rise, gliding
+  forward between); JPL's Venus aerobot (a balloon within a balloon, helium pumped between them) flew to 1 km over
+  Nevada in 2022; Aeroscraft's Dragon Dream (2013) compressed helium into tanks to grow heavy; underwater gliders
+  do it every day. What is hard on Earth: the air is thin, helium lifts about 1 kg a cubic metre (a 30 kg probe
+  needs some 30 m3, a balloon of 4 m across), and going fast means drawing the balloon in, so compressing its gas:
+  30 m3 to 200 bar is some 4.5 kWh, about 18 kg of today's batteries, too much for a small probe. Claude's
+  proposal: real physics everywhere but one assumption (light tanks and a store of energy from a future agency, as
+  science fiction allows one), and its cost kept as the game's resource: drawing the gas in spends energy, the sun
+  gives it back while floating, so the fast glides are rationed (a few per charge). The alternative, all of today:
+  the balloon always out (a hybrid like Phoenix), 0 to 60 or 80 km/h, the distances crossed by the time sped up.
 
 ## War or exploration? (8 Dec 2026, under discussion)
 
