@@ -102,6 +102,15 @@ func painted() -> void:
 	print("the LiDAR view and the eye looking round (the cockpit's window filling the map)")
 	game._reset(false)
 	says("the scene has its LiDAR data (lidar.json)", c.lidar.ready_to_show)
+	var puffs: int = c._clouds.multimesh.instance_count if c._clouds != null else 0
+	var shaded := 0
+	for v in c._cloud_shade:
+		if v > 0.5:
+			shaded += 1
+	says("a cumulus over each thermal, flat based, its shadow on the land", c._clouds != null and c._clouds.visible
+			and puffs >= 5 * game.scene.thermals.size() and shaded > 0,
+			"%d thermals, %d puffs; %.1f%% of the land in their shadows" % [game.scene.thermals.size(), puffs,
+			100.0 * shaded / maxi(1, c._cloud_shade.size())])
 	c.set_full(true)
 	shot("lidar_0_painted", 6)
 
@@ -112,8 +121,8 @@ func lidar_on() -> void:
 			and c.lidar.ground_material.get_shader_parameter("calm") == 1.0 and c._env.sky == c._calm_sky)
 	says("the ground drawn by its points, not the land's picture",
 			c._ground.all(func(m: MeshInstance3D) -> bool: return m.material_override == c.lidar.ground_material))
-	says("beyond the scanned land: nothing; the strip as its outline", not c._beyond.visible and not c._strip.visible
-			and c._strip_lines.visible)
+	says("beyond the scanned land: nothing; the strip as its outline; no clouds", not c._beyond.visible
+			and not c._strip.visible and c._strip_lines.visible and not c._clouds.visible)
 	steps.push_front(func() -> void:
 		var l: Node3D = c.lidar
 		says("the chunks near the strip drawn: their trees and buildings", l.chunks_shown > 0 and l.trees_shown > 0
@@ -229,8 +238,9 @@ func lidar_off() -> void:
 	c.look_yaw = 0.0
 	c.look_pitch = 0.0
 	key(KEY_L)
-	says("L a third time: the land's picture back, the far land, the strip", not c.lidar_on and not c.lidar.visible
-			and c._beyond.visible and c._strip.visible and not game.lidar_box.button_pressed
+	says("L a third time: the land's picture back, the far land, the strip, the clouds", not c.lidar_on
+			and not c.lidar.visible and c._beyond.visible and c._strip.visible and c._clouds.visible
+			and not game.lidar_box.button_pressed
 			and range(c._ground.size()).all(func(k: int) -> bool:
 				return c._ground[k].material_override == c._painted[k] and c._painted[k] != c.lidar.ground_material)
 			and c._env.sky == c._sky and c._env.fog_enabled)

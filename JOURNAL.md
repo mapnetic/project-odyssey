@@ -860,6 +860,17 @@ from straight above laid on the heights: the weakest look the game has. The main
     land beyond the scene takes the same colours at its edge. It costs some 0.7 s once, when the map is ready.
   - The ring beyond the scene now reads the land's colours from those smaller copies too (it read the four pictures
     back from the graphics card, some 200 MB, at every start).
+- **3 done: the clouds.** A cumulus over each of the 38 thermals, where a glider pilot looks for lift: its flat base
+  150 m over the thermal's top (3150 m: the glider, and the mother for now, fly just under it, as gliders must
+  keep clear of cloud), some 2.5 times the thermal's width across (about 2 km), nearly as tall, the stronger
+  thermals the taller; a body, a ring of smaller puffs, a cauliflower top. Drawn as puffs of one lumpy sphere
+  (subdivided three times, its lumps noise), each turned and stretched its own way and flattened onto its base by
+  the shader, all in one draw (a MultiMesh: some 500,000 triangles, the land's own count); lit by hand in the
+  shader: white on the sun's side, blue-grey in its shade, darker low down, grey under its base, bright at its edge
+  against the sun (the silver lining), white from inside. Their shadows on the land worked out once, along the
+  sun's rays through each puff, at every corner of the surface, and laid by the land's shader (the land keeps half
+  its light there). Gone in the LiDAR view. Still: they do not move (the thermals stand still too); their edges
+  are hard, not wispy; the map does not show them yet.
 
 ## Operator 14: the game's design bible (8 Dec 2026)
 
@@ -1690,3 +1701,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **2b: the painting by the way the eye looks, the colours matched place by place**: the painting wholly looking
   north, none looking south (the houses no longer lean); the picture from above brought to the painting's colours
   every 120 m (the 4 m map beyond the 1 m blocks), so no patchwork where they meet. The trials pass; pictures sent.
+- **The clouds** (step 3): a cumulus over each thermal, flat based just over its top, lit white and blue-grey,
+  grey underneath; their shadows on the land. Gone in the LiDAR view. The trials pass; pictures sent.

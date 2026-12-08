@@ -6,7 +6,7 @@ render_mode unshaded, cull_disabled;
 // formula; how well it was seen (seen) is how far the picture's rows climb over the ground behind it, per 60 m. The
 // painting the more, the nearer the eye looks the way that camera did (seen against it, its houses lean, its slopes
 // face away); the picture from above brought to the painting's colours, place by place (fix), so the two meet
-// without a change of colour.
+// without a change of colour. Where a cloud's shadow lies (seen's second channel), the sun's light taken away.
 
 uniform sampler2D land : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D fix : filter_linear, repeat_disable;    // what brings it to the painting's colours (linear light)
@@ -16,6 +16,7 @@ uniform sampler2D seen : filter_linear, repeat_disable;   // m: the picture's ro
 uniform vec4 seen_at;                       // x0, y1 (m), and the texture's metres per texel, its texels across
 uniform vec2 seen_n;                        // its texels: columns, rows
 uniform vec2 seen_ramp = vec2(12.0, 26.0);  // m gained per texel: the painting from not at all to wholly
+uniform float cloud_shade = 0.5;            // the land in a cloud's shadow keeps this much (seen's second channel)
 uniform vec4 frame;                         // u0, v0 + size sin(pitch), mpp, 0
 uniform vec2 pitch_sc;                      // sin, cos of the map's pitch
 uniform vec3 paint_dir;                     // the way the map's camera looks (Godot's axes)
@@ -59,9 +60,10 @@ void fragment() {
 	float z = world.y;
 	vec2 ft = vec2((x - fix_at.x) / fix_at.z + 0.5, (fix_at.y - y) / fix_at.z + 0.5) / fix_n;
 	vec3 col = texture(land, UV).rgb * texture(fix, ft).rgb;
+	vec2 st = vec2((x - seen_at.x) / seen_at.z + 0.5, (seen_at.y - y) / seen_at.z + 0.5) / seen_n;
+	vec2 sh = texture(seen, st).rg;
 	if (pieces > 0) {
-		vec2 st = vec2((x - seen_at.x) / seen_at.z + 0.5, (seen_at.y - y) / seen_at.z + 0.5) / seen_n;
-		float how = smoothstep(seen_ramp.x, seen_ramp.y, texture(seen, st).r)
+		float how = smoothstep(seen_ramp.x, seen_ramp.y, sh.r)
 				* smoothstep(facing_ramp.x, facing_ramp.y, dot(normalize(world - CAMERA_POSITION_WORLD), paint_dir));
 		vec2 p = vec2((x - frame.x) / frame.z, (frame.y - (y * pitch_sc.x + z * pitch_sc.y)) / frame.z);
 		vec4 acc = over(vec4(0.0), map0, at0, fade0, p);
@@ -72,5 +74,5 @@ void fragment() {
 		if (pieces > 5) { acc = over(acc, map5, at5, fade5, p); }
 		col = col * (1.0 - acc.a * how) + acc.rgb * how;
 	}
-	ALBEDO = col;
+	ALBEDO = col * mix(1.0, cloud_shade, sh.g);
 }

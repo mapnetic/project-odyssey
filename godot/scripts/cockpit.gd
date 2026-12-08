@@ -61,6 +61,8 @@ const SEEN_WELL := Vector2(12.0, 26.0)  # m: the map's picture rows climbing ove
 const FACING := Vector2(0.0, 0.75)  # the eye's ray against the map's camera's (the cosine): the painting from not at
                                     # all (at right angles, 90 degrees) to wholly (within 41 degrees)
 const LAND_LOW := 3                 # the land's pictures' smaller copies: halved 3 times (34 m a pixel)
+const CLOUD_OVER := 150.0           # m: the clouds' flat bases over the thermals' tops (the glider stays under them)
+const CLOUD_SHADE := 0.5            # the land in a cloud's shadow keeps this much of its light (the sky's, no sun)
 const STRIP := [Color(0.76, 0.83, 0.54), Color(0.70, 0.78, 0.49)]   # mown in bands: the roll reads by them
 const THERMAL := Color(1.0, 0.9, 0.4)
 const INK := Color(0.95, 0.97, 0.98)
@@ -153,6 +155,8 @@ var _calm_sky: Sky                  # the calm LiDAR view's (muted, paling to it
 var _ground: Array[MeshInstance3D] = []   # the surface's pieces, and the land's picture on each
 var _painted: Array[Material] = []
 var _beyond: MeshInstance3D
+var _clouds: MultiMeshInstance3D    # a cumulus over each thermal (puffs, flat based)
+var _cloud_shade := PackedFloat32Array()   # their shadows on the surface's corners (0 none, 1 wholly)
 var _strip: MeshInstance3D
 var _strip_lines: MeshInstance3D    # the strip's outline, in the LiDAR view
 var target: Variant = null          # the place picked on the map (the scene's x, y, z), or null
@@ -255,6 +259,16 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 		_strip = _add_mesh(_strip_mesh(), plain)
 		_strip_lines = _add_mesh(_strip_outline(), _bright_lines(plain))
 		_strip_lines.visible = false
+	if not scene.thermals.is_empty():
+		var puffs := _cloud_puffs()
+		var look := ShaderMaterial.new()
+		look.shader = load("res://shaders/cloud.gdshader")
+		look.set_shader_parameter("sun_dir", _g(scene.sun).normalized())
+		_clouds = MultiMeshInstance3D.new()
+		_clouds.multimesh = _cloud_mesh(puffs)
+		_clouds.material_override = look
+		sub.add_child(_clouds)
+		_cloud_shade = _cloud_shadows(puffs)
 	var lines: StandardMaterial3D = plain.duplicate()   # a thermal: a column of hoops, their colour kept however far
 	lines.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lines.disable_fog = true
@@ -302,8 +316,13 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 			var s := (scene.g_y1 - i * _step) * sn + _h[i * _nx + j] * cs
 			gain[i * _nx + j] = minf(s - top, 1000.0)
 			top = maxf(top, s)
-	var seen := ImageTexture.create_from_image(Image.create_from_data(_nx, _ny, false, Image.FORMAT_RF,
-			gain.to_byte_array()))
+	var both := PackedFloat32Array()    # (and the clouds' shadows beside it)
+	both.resize(2 * _nx * _ny)
+	for e in gain.size():
+		both[2 * e] = gain[e]
+		both[2 * e + 1] = _cloud_shade[e] if not _cloud_shade.is_empty() else 0.0
+	var seen := ImageTexture.create_from_image(Image.create_from_data(_nx, _ny, false, Image.FORMAT_RGF,
+			both.to_byte_array()))
 	var fix := _land_fix(pieces, info, gain, Color(tint.r, tint.g, tint.b).srgb_to_linear())
 	var fix_n := Vector2i(fix.get_width(), fix.get_height())
 	_beyond.mesh = _beyond_mesh(func(x: float, y: float) -> Color: return _fix_at(fix, x, y))
@@ -338,6 +357,7 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 		m.set_shader_parameter("seen_at", Vector4(scene.g_x0, scene.g_y1, _step, 0.0))
 		m.set_shader_parameter("seen_n", Vector2(_nx, _ny))
 		m.set_shader_parameter("seen_ramp", SEEN_WELL)
+		m.set_shader_parameter("cloud_shade", CLOUD_SHADE)
 		m.set_shader_parameter("frame", Vector4(float(info.u0), float(info.v0) + float(info.size) * sn,
 				float(info.mpp), 0.0))
 		m.set_shader_parameter("pitch_sc", Vector2(sn, cs))
@@ -816,6 +836,8 @@ func set_lidar(on: bool, calm := true) -> bool:
 	for k in _ground.size():
 		_ground[k].material_override = lidar.ground_material if on else _painted[k]
 	_beyond.visible = not on            # (beyond the scanned land: nothing)
+	if _clouds != null:
+		_clouds.visible = not on
 	_sky_sun.visible = not on
 	if _strip != null:
 		_strip.visible = not on
@@ -1078,6 +1100,156 @@ func _ground_piece(ia: int, ib: int, ja: int, jb: int, piece: Dictionary) -> Arr
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Each thermal's cumulus as puffs (each: its middle in the scene's axes, its radius across and up), the same at
+## every start: a body over the thermal, a ring of smaller puffs round it, a cauliflower top; their flat base
+## CLOUD_OVER over the thermal's top. Some 2.5 times the thermal's width across, nearly as tall, the stronger the
+## taller: where a glider pilot looks for lift, the cloud it builds.
+func _cloud_puffs() -> Array:
+	var out := []
+	var rng := RandomNumberGenerator.new()
+	for n in scene.thermals.size():
+		var t: Dictionary = scene.thermals[n]
+		rng.seed = 7919 * (n + 1)
+		var base: float = t.top + CLOUD_OVER
+		var r: float = t.r * rng.randf_range(2.2, 3.0)
+		var h: float = r * rng.randf_range(0.7, 1.05) * clampf(t.w / 4.0, 0.75, 1.2)
+		var puffs := [[Vector3(t.x, t.y, base + 0.3 * h), 0.62 * r, 0.62 * h]]
+		var ring := rng.randi_range(5, 7)
+		var turn := rng.randf() * TAU
+		for k in ring:
+			var a := turn + TAU * k / ring + rng.randf_range(-0.3, 0.3)
+			var d := r * rng.randf_range(0.45, 0.65)
+			var size := rng.randf_range(0.32, 0.48)
+			puffs.append([Vector3(t.x + cos(a) * d, t.y + sin(a) * d, base + h * rng.randf_range(0.12, 0.3)),
+					size * r, size * h * 1.1])
+		for k in rng.randi_range(2, 4):
+			var a := rng.randf() * TAU
+			var d := r * rng.randf_range(0.0, 0.3)
+			var size := rng.randf_range(0.28, 0.4)
+			puffs.append([Vector3(t.x + cos(a) * d, t.y + sin(a) * d, base + h * rng.randf_range(0.55, 0.75)),
+					size * r, size * h * 1.2])
+		out.append({base = base, puffs = puffs, mid = Vector3(t.x, t.y, base + 0.5 * h),
+				reach = sqrt(r * r + 0.5 * h * 0.5 * h) * 1.3})
+	return out
+
+
+## The clouds' puffs, drawn as one: a lumpy sphere (subdivided three times, its lumps noise) turned at random for
+## each puff and stretched to its radii; flattened onto its cloud's base by the shader (cloud.gdshader: the base in
+## each puff's own data).
+func _cloud_mesh(clouds: Array) -> MultiMesh:
+	var ball := _icosphere(3)
+	var dirs: PackedVector3Array = ball[0]
+	var tris: PackedInt32Array = ball[1]
+	var noise := FastNoiseLite.new()
+	noise.seed = 31
+	noise.frequency = 1.4
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in dirs:
+		st.add_vertex(v * (1.0 + 0.14 * noise.get_noise_3dv(v)))
+	for k in range(0, tris.size(), 3):   # (Godot's front faces turn clockwise)
+		st.add_index(tris[k])
+		st.add_index(tris[k + 2])
+		st.add_index(tris[k + 1])
+	st.generate_normals()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = st.commit()
+	var count := 0
+	for cloud: Dictionary in clouds:
+		count += (cloud.puffs as Array).size()
+	mm.instance_count = count
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 577
+	var n := 0
+	for cloud: Dictionary in clouds:
+		for puff: Array in cloud.puffs:
+			var a: float = puff[1]
+			var axis := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+			var turn := Basis(axis.normalized() if axis.length() > 0.1 else Vector3.UP, rng.randf() * TAU)
+			mm.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(a, puff[2], a)) * turn, _g(puff[0])))
+			mm.set_instance_custom_data(n, Color(cloud.base, 0.0, 0.0, 0.0))
+			n += 1
+	return mm
+
+
+func _icosphere(subdivisions: int) -> Array:   # a unit sphere's corners, its triangles' (anticlockwise from outside)
+	var t := (1.0 + sqrt(5.0)) / 2.0
+	var verts := PackedVector3Array([Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
+			Vector3(0, -1, t), Vector3(0, 1, t), Vector3(0, -1, -t), Vector3(0, 1, -t),
+			Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)])
+	for k in verts.size():
+		verts[k] = verts[k].normalized()
+	var tris := PackedInt32Array([0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2,
+			10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7,
+			9, 8, 1])
+	for s in subdivisions:
+		var mids := {}
+		var finer := PackedInt32Array()
+		for k in range(0, tris.size(), 3):
+			var m := []
+			for e in 3:
+				var i0 := tris[k + e]
+				var i1 := tris[k + (e + 1) % 3]
+				var key := Vector2i(mini(i0, i1), maxi(i0, i1))
+				if not mids.has(key):
+					mids[key] = verts.size()
+					verts.append((verts[i0] + verts[i1]).normalized())
+				m.append(mids[key])
+			finer.append_array([tris[k], m[0], m[2], tris[k + 1], m[1], m[0], tris[k + 2], m[2], m[1],
+					m[0], m[1], m[2]])
+		tris = finer
+	return [verts, tris]
+
+
+## The clouds' shadows on the surface's corners: a corner's ray towards the sun through a puff (its edge soft, over
+## its outer 40 per cent). Only the corners a cloud can shade are tried (the sun's ray from each, up to its height).
+func _cloud_shadows(clouds: Array) -> PackedFloat32Array:
+	var shade := PackedFloat32Array()
+	shade.resize(_nx * _ny)
+	var sun := scene.sun.normalized()
+	if sun.z <= 0.05:
+		return shade
+	var low := INF
+	var high := -INF
+	for z in _h:
+		low = minf(low, z)
+		high = maxf(high, z)
+	var lean := Vector2(sun.x, sun.y) / sun.z      # (the ray's way across for each metre up)
+	for cloud: Dictionary in clouds:
+		var mid: Vector3 = cloud.mid
+		var reach: float = cloud.reach
+		var e1 := Vector2(mid.x, mid.y) - lean * (mid.z - low)
+		var e2 := Vector2(mid.x, mid.y) - lean * (mid.z - high)
+		var pad := reach / sun.z
+		var j0 := maxi(0, floori((minf(e1.x, e2.x) - pad - scene.g_x0) / _step))
+		var j1 := mini(_nx - 1, ceili((maxf(e1.x, e2.x) + pad - scene.g_x0) / _step))
+		var i0 := maxi(0, floori((scene.g_y1 - maxf(e1.y, e2.y) - pad) / _step))
+		var i1 := mini(_ny - 1, ceili((scene.g_y1 - minf(e1.y, e2.y) + pad) / _step))
+		for i in range(i0, i1 + 1):
+			for j in range(j0, j1 + 1):
+				var p := Vector3(scene.g_x0 + j * _step, scene.g_y1 - i * _step, _h[i * _nx + j])
+				var d := mid - p
+				var along := d.dot(sun)
+				if along <= 0.0 or d.length_squared() - along * along > reach * reach:
+					continue
+				var most := shade[i * _nx + j]
+				for puff: Array in cloud.puffs:
+					var a: float = puff[1]
+					var k: float = a / (puff[2] as float)   # (the puff made round: its heights by k)
+					var q: Vector3 = puff[0] - p
+					q.z *= k
+					var u := Vector3(sun.x, sun.y, sun.z * k).normalized()
+					var t := q.dot(u)
+					if t <= 0.0:
+						continue
+					var off := sqrt(maxf(0.0, q.length_squared() - t * t)) / a
+					most = maxf(most, 1.0 - smoothstep(0.6, 1.0, off))
+				shade[i * _nx + j] = most
+	return shade
 
 
 ## Beyond the scene: the land carried on from its edge, its heights and its colours there, smoothed as it goes out
