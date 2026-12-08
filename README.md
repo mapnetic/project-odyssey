@@ -49,10 +49,13 @@ the game is played as Operator 14, flying probe 45 from orbit.
   degrees, down to straight under the glider), as a picture dragged by the hand; a double click in it looks ahead
   again. While it looks away, the heading tape is the view's (the glider's own a blue mark on it), the nose's mark
   stands where the glider points, and a line at the bottom says which way it looks.
-  **V: flown by the mouse**, as War Thunder's mouse aim: the view fills the picture and the game holds the mouse
-  (the pointer hidden); the eye looks where the aim points (a ring in its middle, the horizon kept level) and the
-  glider turns and climbs after it (its nose a small wing, banked as the glider is). The right button held looks
-  round while the aim stays; the wheel zooms (to 4 times); the arrows move the aim too; G turns the aim to the
+  **V: flown by the mouse**, as War Thunder's mouse aim: the view fills the picture, the game holds the mouse
+  (the pointer hidden) and **the glider is seen from behind** (a model of it, a 15 m motor glider, white with red
+  tips, lit by a sun of its own; 30 m behind it, 5.5 m over). The eye looks where the aim points (a ring in the
+  middle, the horizon kept level) and the glider turns and climbs after it (its nose a small wing, banked as the
+  glider is). The aim keeps near the glider's way: 45 degrees round from its heading at most and 30 up or down from
+  its path; as the glider turns, the aim is pulled round with it, so the mouse flies the glider and the eye does
+  not wander round on its own. The right button held looks round, all round the glider, while the aim stays; the wheel zooms (to 4 times); the arrows move the aim too; G turns the aim to the
   target and keeps it there (the height the player's), a move sideways lets it go; W S the throttle, Space the
   airbrakes. V again (or Esc, the console) gives the mouse back and the map.
   **L: the LiDAR view** (`scripts/lidar.gd`), the world as the probe's sensors see it, no sun, no shadows, in two
@@ -128,8 +131,9 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
-off. `mouse.gd` checks the flight by the mouse: V, the mouse's moves, its right button and wheel through the game's
-own input, then the glider flown at an aim (the take-off and climb-out, a turn, a pull straight up with the engine
+off. `mouse.gd` checks the flight by the mouse: V, the glider seen from behind (the eye 30 m back on the aim's
+line), the mouse's moves (the aim kept within 45 degrees of the heading and 30 of the path, pulled round as the
+glider turns), its right button and wheel through the game's own input, then the glider flown at an aim (the take-off and climb-out, a turn, a pull straight up with the engine
 off and a dive, never a stall nor past the never-exceed, a turn about, a landing aimed at the strip, G to the
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
 the cockpit view's window with a mouse that is not there (moved, resized, filled, closed; dragged by its view it
@@ -168,7 +172,8 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
 - **Step 4 (8 Dec 2026):** flown by the mouse (V, above), and a freer machine: the engine climbs about 4.3 m/s and
   its 20 litres last an hour at full throttle (they were 2.7 m/s and 14 minutes), the roll to take-off is shorter
   (about 100 m, 9.5 s). The air of step 3 is left out for now (Adrian: a freer flight first, the thermals perhaps
-  later): no thermals, no wind; the code and the scene's air stay.
+  later): no thermals, no wind; the code and the scene's air stay. Then, as War Thunder flies (Adrian: "I can still
+  move the camera 360 degrees"): the glider seen from behind, a model of it, and the aim kept near its way.
 - **Step 3 (done):** the air moves, and its map. The exporter works the scene's air out of what makes it move: the
   sun in the picture on each slope, what covers the ground (rock, scree, houses and fields warm the air; woods
   little; water not at all) and the wind. **Thermals** stand over the warmest ground (38 in this scene, 1.3 to

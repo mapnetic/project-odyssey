@@ -525,6 +525,24 @@ challenge or a sensor's layer later.
   the map (a click, and the glider goes) would be the map's own way. To see on Adrian's laptop: the feel (how fast
   the aim moves, how quickly the glider follows).
 
+## The glider seen from behind, the aim kept near its way (8 Dec 2026)
+
+Adrian, having tried V (at first he flew on with the arrows: V, or its box in the panel, starts it): "it is ok... but
+it is not like War Thunder... the flight... I mean I can still move the camera 360 degrees... you know what I
+mean?". The eye was the seat's, looking where the aim pointed, and the aim went anywhere: the mouse turned a camera
+all round while the glider came after it slowly out of sight (a glider turns about 20 degrees a second). It read as
+looking round, not as flying.
+- **The glider seen from behind**, as in War Thunder: a model of it (a 15 m motor glider, white, its nose, wing
+  tips and fin top red, a dark canopy, its wheel; built of rings in `cockpit.gd`, lit by a sun of its own from the
+  north-west that lights nothing else), banked and turned as it flies. The eye 30 m behind it on the aim's line and
+  5.5 m over: the glider in the middle, a little low, the aim's ring over it.
+- **The aim kept near the glider's way**: 45 degrees round from its heading at most and 30 up or down from its path;
+  as the glider turns, the aim is pulled round with it. Pushed to the side the mouse holds the glider in its
+  steepest turn and the eye turns with it; it no longer wanders round on its own. The right button still looks all
+  round (round the glider now).
+- The seat's view stays for the keys' flight (V off). `mouse.gd` checks the glider seen, the eye behind it, the
+  aim's limits and its pull round (36 checks); pictures sent.
+
 ## War or exploration? (8 Dec 2026, under discussion)
 
 Adrian: "I keep thinking, and it is hard for me not to make a game about war... the terrain looks good... but
@@ -1349,3 +1367,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **Flown by the mouse** (Adrian: "exactly like War Thunder", more versatile, the thermals dropped for now): V, an
   instructor flying the glider after the aim (never a stall, never past the never-exceed); the engine stronger, the
   tank an hour; the air left out. All the trials pass; pictures sent.
+- **Not like War Thunder yet** (Adrian: "I can still move the camera 360 degrees"): the glider now seen from behind
+  (a model of it), the eye on the aim's line; the aim kept within 45 degrees of its heading and 30 of its path,
+  pulled round as it turns. All the trials pass; pictures sent.

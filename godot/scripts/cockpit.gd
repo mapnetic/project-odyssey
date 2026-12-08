@@ -11,10 +11,14 @@ extends Control
 ## A target picked on the map (rts_map.gd): a pillar of light standing on its place, a diamond on the view with how
 ## far it is (an arrow at the view's edge when it is out of it), a mark on the heading's tape; G keeps the eye on it
 ## (as the glider flies and turns), until the view is dragged or double clicked.
-## Flown by the mouse (V, as War Thunder's mouse aim; set_aim): the view fills the picture, the eye looks where the
-## aim points (a ring in its middle, the horizon kept level), and the glider turns and climbs after it (glider.gd,
-## step_aim; its nose a small wing banked as it is); the right button held looks round, the aim staying; the wheel
-## zooms; G sends the glider to the target (the aim turned to it, its height the player's).
+## Flown by the mouse (V, as War Thunder's mouse aim; set_aim): the view fills the picture and the glider is seen
+## from behind (a model of it, banked and turned as it flies); the eye looks where the aim points (a ring in the
+## middle, the horizon kept level), from behind the glider on the aim's line, and the glider turns and climbs after
+## it (glider.gd, step_aim; its nose a small wing banked as it is). The aim keeps near the glider's way (45 degrees
+## round from its heading at most, 30 up or down from its path; as it turns, the aim is pulled round with it): the
+## mouse flies the glider, the eye does not wander off. The right button held looks round, all round the glider,
+## the aim staying; the wheel zooms; G sends the glider to the target (the aim turned to it, its height the
+## player's).
 ## L: the world as the probe's sensors see it (a LiDAR, lidar.gd): the ground's shape, the trees as clouds of
 ## points, the buildings as their edges; no sun, no shadows; calm (muted greys, a haze far off), and L again vivid
 ## (bright colours on the dark), and L again the land's picture.
@@ -79,6 +83,11 @@ const LOOK_BACK := 6.0              # 1/s: how fast it turns ahead again after a
 const AIM_PER_PX := 0.0022          # radians the aim moves for a pixel of the mouse (zoomed in: finer)
 const AIM_UP := 75.0                # degrees: the aim up and down at most
 const ZOOM_FOV := Vector2(15.0, 75.0)   # degrees: the wheel's view, top to bottom, from to
+const AIM_LEAD := 45.0              # degrees: the aim at most so far round from the glider's heading (pulled round
+const AIM_LEAD_UP := 30.0           # with it as it turns), and so far up or down from its path
+const CHASE := 30.0                 # m: flown by the mouse, the eye this far behind the glider (on the aim's line),
+const CHASE_UP := 5.5               # and this far over it: the glider a little under the view's middle
+const SEEN := 2                     # the glider's own layer: the sun lights it alone (the land's light is painted)
 const PULSE_EVERY := 5.0            # s: the LiDAR's sweep runs out from the eye this often
 const PULSE_SPEED := 3000.0         # m/s
 const TARGET := Color(1.0, 0.45, 0.85)
@@ -104,6 +113,7 @@ var aim_pitch := 0.0                # and up from the level
 var free_look := false              # the right button held: the eye looks round, the aim stays
 var view_fov := FOV                 # degrees, top to bottom (the wheel, flown by the mouse)
 var _free := Vector2.ZERO           # how far the eye looks from the aim (right, up), radians
+var model: MeshInstance3D           # the glider, seen from behind while the mouse flies it
 var _full_before := false           # filling the picture before the mouse flew it
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
@@ -189,6 +199,22 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	camera.near = NEAR
 	camera.far = FAR
 	sub.add_child(camera)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR   # (lights the glider alone: the rest is unshaded)
+	env.ambient_light_color = Color(0.78, 0.84, 0.92)
+	env.ambient_light_energy = 0.55
+	var sun := DirectionalLight3D.new()         # from the north-west, high, as maps are lit
+	sun.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(-135.0), 0.0)
+	sun.light_energy = 1.1
+	sun.light_cull_mask = SEEN
+	sub.add_child(sun)
+	var shell := StandardMaterial3D.new()
+	shell.vertex_color_use_as_albedo = true
+	shell.vertex_color_is_srgb = true
+	shell.roughness = 0.35
+	shell.cull_mode = BaseMaterial3D.CULL_DISABLED
+	model = _add_mesh(_glider_mesh(), shell)
+	model.layers = SEEN
+	model.visible = false
 
 	var painted := StandardMaterial3D.new()     # the land's picture as it is: its light is painted in it
 	painted.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -354,12 +380,13 @@ func set_locked(on: bool) -> void:      # the eye kept on the target (flown by t
 	_frame.queue_redraw()
 
 
-## Flown by the mouse, or not: the view fills the picture while it is (and goes back after); the aim starts where
-## the glider goes.
+## Flown by the mouse, or not: the view fills the picture while it is (and goes back after), the glider seen from
+## behind; the aim starts where the glider goes.
 func set_aim(on: bool) -> void:
 	if on == aim_on or not ready_to_show:
 		return
 	aim_on = on
+	model.visible = on
 	free_look = false
 	_free = Vector2.ZERO
 	if on:
@@ -378,18 +405,30 @@ func set_aim(on: bool) -> void:
 	_frame.queue_redraw()
 
 
-## The mouse moved (its screen pixels): the aim with it, as a picture's middle follows the hand (the right button
-## held: the eye only). Moved sideways it lets the target go.
+## The mouse moved (its screen pixels): the aim with it, as a picture's middle follows the hand, but never far
+## round from the glider's way (the right button held: the eye only, all round). Moved sideways it lets the target
+## go.
 func aim_by(move: Vector2) -> void:
 	var k := AIM_PER_PX * view_fov / FOV
 	if free_look:
 		_free.x = clampf(_free.x + move.x * k, -PI, PI)
 		_free.y = clampf(_free.y - move.y * k, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
 		return
-	aim_yaw = fposmod(aim_yaw + move.x * k, TAU)
-	aim_pitch = clampf(aim_pitch - move.y * k, -deg_to_rad(AIM_UP), deg_to_rad(AIM_UP))
+	var lead := deg_to_rad(AIM_LEAD)    # (kept round from the heading before it wraps: a flick never comes round)
+	aim_yaw = fposmod(glider.hdg + clampf(wrapf(aim_yaw - glider.hdg, -PI, PI) + move.x * k, -lead, lead), TAU)
+	aim_pitch = aim_pitch - move.y * k
+	_lead()
 	if locked and absf(move.x) > 3.0:
 		set_locked(false)
+
+
+func _lead() -> void:                   # the aim kept near the glider's way: as it turns, the aim is pulled round
+	var lead := deg_to_rad(AIM_LEAD)
+	var off := wrapf(aim_yaw - glider.hdg, -PI, PI)
+	if absf(off) > lead:
+		aim_yaw = fposmod(glider.hdg + signf(off) * lead, TAU)
+	var up := deg_to_rad(AIM_LEAD_UP)
+	aim_pitch = clampf(aim_pitch, maxf(glider.path - up, -deg_to_rad(AIM_UP)), minf(glider.path + up, deg_to_rad(AIM_UP)))
 
 
 func zoom_by(steps: float) -> void:     # the wheel: in (steps over 0) or out
@@ -621,6 +660,8 @@ func refresh(show_thermals: bool) -> void:
 	else:
 		_seat_camera()
 	var eye := _eye()
+	if aim_on:                          # (the eye behind the glider)
+		eye = Vector3(camera.position.x, -camera.position.z, camera.position.y)
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, NEAR)
 	if lidar_on:
 		lidar.update(eye)
@@ -638,17 +679,26 @@ func _eye() -> Vector3:                 # where the eye is: the glider, a little
 	return Vector3(glider.x, glider.y, maxf(glider.z + 1.0, _surface_height(glider.x, glider.y) + EYE))
 
 
-## Flown by the mouse: the eye looks where the aim points (and the right button's look round), its horizon level; on
-## the target, the aim turned to it.
+## Flown by the mouse: the glider seen from behind, the eye on the aim's line through it, looking where the aim
+## points (the right button: round the glider), its horizon level; on the target, the aim turned towards it.
 func _aim_camera() -> void:
-	var dt := get_process_delta_time()
+	var dt := clampf(get_process_delta_time(), 0.001, 0.1)   # (none yet before the first frame)
 	if locked and target != null:
-		aim_yaw = atan2(target.x - glider.x, target.y - glider.y)
+		var want := atan2(target.x - glider.x, target.y - glider.y)
+		aim_yaw = fposmod(aim_yaw + wrapf(want - aim_yaw, -PI, PI) * (1.0 - exp(-LOCK_TURN * dt)), TAU)
+	_lead()
 	if not free_look:
-		_free = _free.lerp(Vector2.ZERO, 1.0 - exp(-LOOK_BACK * minf(dt, 0.1)))
+		_free = _free.lerp(Vector2.ZERO, 1.0 - exp(-LOOK_BACK * dt))
 	var yaw := aim_yaw + _free.x
 	var pit := clampf(aim_pitch + _free.y, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
-	camera.transform = Transform3D(Basis(Vector3.UP, -yaw) * Basis(Vector3.RIGHT, pit), _g(_eye()))
+	var b := Basis(Vector3.UP, -yaw) * Basis(Vector3.RIGHT, pit)
+	var ax := glider.axes()
+	var at := _g(Vector3(glider.x, glider.y,
+			maxf(glider.z, _surface_height(glider.x, glider.y) + STRIP_UP + Glider.GEAR_M)))
+	model.transform = Transform3D(Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0])), at)
+	var eye := at + b.z * CHASE + b.y * CHASE_UP
+	eye.y = maxf(eye.y, _surface_height(eye.x, -eye.z) + EYE)
+	camera.transform = Transform3D(b, eye)
 	look_yaw = wrapf(yaw - glider.hdg, -PI, PI)        # (how far from the nose, for what reads it)
 	look_pitch = pit - glider.pitch
 
@@ -946,6 +996,119 @@ func _thermal_hoops(t: Dictionary) -> ArrayMesh:    # a thermal as a column of h
 	return _coloured(verts, cols, Mesh.PRIMITIVE_LINES)
 
 
+## The glider, seen from behind while the mouse flies it: a motor glider of 15 m, white, its nose, wing tips and fin
+## top red. Its own frame: x to the right, y up, z back; its middle where the scene has the glider.
+func _glider_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var white := Color(0.94, 0.95, 0.96)
+	var red := Color(0.86, 0.15, 0.11)
+	var glass := Color(0.09, 0.13, 0.19)
+	var body := [               # the fuselage: [z, half width, half height, the middle's height]
+		[-3.0, 0.03, 0.03, 0.02], [-2.85, 0.17, 0.19, 0.02], [-2.55, 0.29, 0.33, 0.03], [-2.0, 0.36, 0.43, 0.05],
+		[-1.3, 0.38, 0.46, 0.07], [-0.5, 0.36, 0.43, 0.07], [0.3, 0.29, 0.36, 0.07], [1.3, 0.19, 0.25, 0.09],
+		[2.6, 0.12, 0.16, 0.13], [3.8, 0.08, 0.11, 0.16], [4.5, 0.05, 0.07, 0.17], [4.62, 0.02, 0.03, 0.17]]
+	var cols := [red, red]
+	for k in body.size() - 3:
+		cols.append(white)
+	_loft(st, _ellipses(body, 16), cols, true)
+	var canopy := [[-2.35, 0.03, 0.03, 0.40], [-2.05, 0.22, 0.17, 0.43], [-1.55, 0.30, 0.23, 0.45],
+		[-0.95, 0.28, 0.21, 0.44], [-0.45, 0.10, 0.08, 0.44]]
+	_loft(st, _ellipses(canopy, 16), [glass, glass, glass, glass], true)
+	for side: float in [-1.0, 1.0]:     # the wings: [out, the leading edge's z, chord, thickness], 3 degrees up
+		var rings := []
+		for w: Array in [[0.25, -0.55, 1.05, 0.15], [3.6, -0.5, 0.85, 0.11], [6.9, -0.38, 0.52, 0.07], [7.5, -0.33, 0.42, 0.05]]:
+			var x: float = side * w[0]
+			rings.append(_section(Vector3(x, 0.30 + w[0] * tan(deg_to_rad(3.0)), w[1]), w[2], w[3], false))
+		_loft(st, rings, [white, white, red], false)
+	var tail := []                      # the tailplane on the fin's top
+	for w: Array in [[-1.5, 4.12, 0.38, 0.04], [0.0, 3.95, 0.6, 0.07], [1.5, 4.12, 0.38, 0.04]]:
+		tail.append(_section(Vector3(w[0], 1.45, w[1]), w[2], w[3], false))
+	_loft(st, tail, [white, white], false)
+	var fin := []                       # the fin: [height, the leading edge's z, chord, thickness]
+	for w: Array in [[0.1, 3.3, 1.25, 0.09], [1.15, 3.82, 0.72, 0.06], [1.45, 3.95, 0.62, 0.05]]:
+		fin.append(_section(Vector3(0.0, w[0], w[1]), w[2], w[3], true))
+	_loft(st, fin, [white, red], false)
+	var wheel := []
+	for x: float in [-0.07, 0.07]:
+		var ring := PackedVector3Array()
+		for i in 12:
+			var a := TAU * i / 12.0
+			ring.append(Vector3(x, -0.51 + 0.19 * sin(a), -0.25 + 0.19 * cos(a)))
+		wheel.append(ring)
+	_loft(st, wheel, [Color(0.08, 0.08, 0.09)], false)
+	return st.commit()
+
+
+func _ellipses(rows: Array, n: int) -> Array:     # rings round z: [z, half width, half height, the middle's height]
+	var out := []
+	for r: Array in rows:
+		var ring := PackedVector3Array()
+		for i in n:
+			var a := TAU * i / n
+			ring.append(Vector3(r[1] * cos(a), r[3] + r[2] * sin(a), r[0]))
+		out.append(ring)
+	return out
+
+
+## A wing's ring: its leading edge at le, the chord back along z, so thick; upright: a fin's (its thickness
+## sideways), else a wing's (its thickness up, more above than below).
+func _section(le: Vector3, chord: float, thick: float, upright: bool) -> PackedVector3Array:
+	var ring := PackedVector3Array()
+	for p: Vector2 in [Vector2(0, 0), Vector2(0.1, 0.55), Vector2(0.35, 0.7), Vector2(1, 0), Vector2(0.35, -0.3), Vector2(0.1, -0.25)]:
+		var across := p.y * thick
+		if upright:
+			across = signf(p.y) * (0.4 if p.x < 0.2 else 0.5) * thick
+		ring.append(le + (Vector3(across, 0, p.x * chord) if upright else Vector3(0, across, p.x * chord)))
+	return ring
+
+
+## Rings (each the same number of corners, round) joined into a skin, coloured between each two (cols), the ends
+## closed; its faces turned outwards (from the rings' middles), shaded smooth or flat.
+func _loft(st: SurfaceTool, rings: Array, cols: Array, smooth: bool) -> void:
+	var n: int = rings[0].size()
+	var mids: Array[Vector3] = []
+	for r: PackedVector3Array in rings:
+		var m := Vector3.ZERO
+		for p in r:
+			m += p
+		mids.append(m / n)
+	var tris := []                      # [corners ([ring, i] or the middle of a ring: [ring, -1]), colour, a point
+	for k in rings.size() - 1:          # inside, as near as may be]
+		for i in n:
+			var j := (i + 1) % n
+			tris.append([[Vector2i(k, i), Vector2i(k, j), Vector2i(k + 1, j)], cols[k], (mids[k] * 2.0 + mids[k + 1]) / 3.0])
+			tris.append([[Vector2i(k, i), Vector2i(k + 1, j), Vector2i(k + 1, i)], cols[k], (mids[k] + mids[k + 1] * 2.0) / 3.0])
+	var last := rings.size() - 1
+	for i in n:
+		var j := (i + 1) % n
+		tris.append([[Vector2i(0, -1), Vector2i(0, i), Vector2i(0, j)], cols[0], mids[1]])
+		tris.append([[Vector2i(last, -1), Vector2i(last, i), Vector2i(last, j)], cols[last - 1], mids[last - 1]])
+	var at := func(c: Vector2i) -> Vector3: return mids[c.x] if c.y < 0 else rings[c.x][c.y]
+	var sums := {}                      # per corner on the rings: its faces' normals added up (smooth)
+	for t: Array in tris:
+		var c: Array = t[0]
+		var a: Vector3 = at.call(c[0])
+		var b: Vector3 = at.call(c[1])
+		var d: Vector3 = at.call(c[2])
+		var nrm := (d - a).cross(b - a)  # (outwards when the corners run clockwise, seen from outside: Godot's front)
+		if nrm.dot((a + b + d) / 3.0 - t[2]) < 0.0:
+			c.reverse()
+			nrm = -nrm
+		t.append(nrm)
+		for e: Vector2i in c:
+			if e.y >= 0:
+				sums[e] = sums.get(e, Vector3.ZERO) + nrm
+	for t: Array in tris:
+		st.set_color(t[1])
+		for e: Vector2i in t[0]:
+			var nrm: Vector3 = t[3]
+			if smooth and e.y >= 0:
+				nrm = sums[e]
+			st.set_normal(nrm.normalized() if nrm.length_squared() > 1e-12 else Vector3.UP)
+			st.add_vertex(at.call(e))
+
+
 # --- heading, speed, height, climb, over the view --------------------------------------------------------------
 
 ## The view's heading, degrees from the north: where its middle looks (looking straight down, where its top is).
@@ -960,7 +1123,7 @@ func view_heading() -> float:
 func nose_on_view() -> Variant:
 	if not aim_on and absf(look_yaw) < 0.001 and absf(look_pitch) < 0.001:
 		return _overlay.size / 2.0
-	var at := camera.position + _g(glider.axes()[0]) * 1000.0
+	var at := (model.position if aim_on else camera.position) + _g(glider.axes()[0]) * 1000.0
 	if camera.is_position_behind(at):
 		return null
 	var p := camera.unproject_position(at) / Vector2(sub.size) * _overlay.size
