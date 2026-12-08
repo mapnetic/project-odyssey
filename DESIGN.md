@@ -24,9 +24,11 @@
 The design plays to the engine's strengths without forcing the integrated graphics:
 
 - **Two clear ways of seeing (the contrast: beauty above, tension below):**
-  - **Above: the high mother drone (2000 to 4000 m, in colour).** A high-flying plane or glider crossing Piatra
-    Craiului safely, giving the superb colour view of the mountains: the game's main actor, where the render at
-    4 m a pixel looks impeccable. It is also the **radio relay**.
+  - **Above: the high mother drone (2000 to 4000 m, in colour and by LiDAR).** A larger plane crossing Piatra
+    Craiului safely, high up. Its **360-degree camera** sees both ways: the render in colour (the superb view of
+    the mountains, the game's main actor, seen from where it looks best) and the LiDAR. It is also the **radio
+    relay**. (Adrian, 8 Dec: "the mother drone, a larger plane... for now it does not land... it flies at a
+    considerable height... with the 360-degree camera it can see by LiDAR and the 3D render from above".)
   - **Below: the micro-drones, the LiDAR probes (LiDAR only, monochrome).** Launched from the mother drone to go
     down into the valleys, the local fog and under the forest's thick canopy. They see **only by LiDAR**: through
     the leaves, and never the stretched textures of the ground seen close.
@@ -49,12 +51,14 @@ The design plays to the engine's strengths without forcing the integrated graphi
 
 ## 3. The drones and how they fly
 
-- **The mother drone (above: winged flight, gliding high):**
-  - It flies smoothly (cruising, or wide orbits over the valley), no vertical take-off or landing.
+- **The mother drone (above: winged flight, high):**
+  - A larger plane. It flies smoothly (cruising, or wide orbits over the valley), no vertical take-off or landing;
+    for now it does not land at all.
   - Where it is matters: it has to stay **within radio range** (a line of sight over the crests!) while you
     operate a probe below.
 - **The descent probes (below: micro-drones, LiDAR only; e.g. Probe 45 and those after it):**
-  - Launched from the mother drone for reconnaissance low down, with a **360-degree LiDAR** on a gimbal.
+  - Launched from the mother drone for reconnaissance low down, right down near the ground, with a **360-degree
+    LiDAR** on a gimbal: they see by LiDAR only.
   - **Resources and stock at stake:** each probe launched has a limited battery, and down there it can be lost
     or brought down (which explains the wrecks of Probes 1 to 44 naturally). You can recover or repair it, or
     launch the next probe from the mother drone's stock.

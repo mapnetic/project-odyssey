@@ -809,6 +809,27 @@ from straight above laid on the heights: the weakest look the game has. The main
 - First steps offered: the cloud shadows drifting over the map; then the day's light; then the picture of heights
   (the mist in the valleys, the parallax). Waiting for Adrian's word on the main screen (the map, the drone flown on
   it; the cockpit view secondary).
+- **Adrian's answer:** "I would do it so: we have the mother drone, which is a larger plane... for now it does not
+  land... it flies at a considerable height... with the 360-degree camera it can see by LiDAR but also the 3D
+  render from above (you said we can make it look better, I think?). The drone has probes that can be launched and
+  they have LiDAR vision only, as they will come right down near the ground." Decided (in `DESIGN.md`): the mother
+  sees both ways, colour and LiDAR, through its camera (the 3D view kept, as its colour camera, from high up); the
+  probes LiDAR only.
+- **The 3D view from 3000 m as it is** (pictures looking north 35 degrees down, and near the level): good already
+  from that height (the render from above reads well at a distance). What is weak: the world ends some 15 km away in
+  a flat grey band under a plain sky (the scene's land is 30 km across); the near forest soft (the picture from
+  above is 4.2 m a pixel), the trees painted flat on the ground; the ridges soft (the surface every 60 m). Claude's
+  proposals, the most effect first:
+  1. The world's edge melted into the sky (only beyond the land the scene has: the play area stays clear, as far
+     mountains look in any photograph), and a sky with a sun; later the real far mountains on the horizon
+     (Fagaras, Bucegi) from a coarse relief out to 100 km or more.
+  2. The 1 m renders (the map's oblique blocks) laid on the 3D ground where they reach, from the direction they were
+     taken: the painting itself in the drone's camera, four times sharper, the trees with their sides; where the
+     render could not see (behind the crests) the picture from above as now. Which ground the oblique camera saw
+     is a running maximum along each column of the ground's heights: cheap, computed once.
+  3. Cumulus clouds over the thermals at their base (3000 m: the mother among them), their shadows drifting on the
+     land.
+  4. The relief finer near the drone (30 m), the ridges sharp.
 
 ## Operator 14: the game's design bible (8 Dec 2026)
 
@@ -1628,3 +1649,6 @@ communication windows (the station sees an area only while it passes over); the 
   view, the render as the high drone's oblique camera and the main screen (alive with cloud shadows, the day's
   light, a picture of heights for mist and parallax; never enlarged past its pixel, the probes for closer); the
   colour cockpit view secondary. Recorded; first steps offered.
+- **The mother sees both ways** (Adrian: a larger plane, not landing for now, high; its 360-degree camera sees by
+  LiDAR and the 3D render; the probes LiDAR only): `DESIGN.md` updated. The 3D view from 3000 m looked at; four ways
+  to make it better offered (the world's edge, the 1 m renders laid on the ground, clouds, finer relief).
