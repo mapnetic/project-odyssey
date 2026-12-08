@@ -478,6 +478,27 @@ flight stays as the way to explore, scout and carry. What the pre-rendered map a
   part (planting forests, fields: things that can be laid over the picture). A small test: 2 x 2 km of Zarnesti
   without its houses, a click making one appear. Not decided.
 
+**A world under water, the waters going down? Or a desert growing green?** (Adrian, working on the story, very high
+level: "a world under water and the waters going down? or a desert world and vegetation appearing? how do you see
+it?"). Claude's view:
+- **The waters going down** is the easiest and the finest with the pre-rendered map. One render, today's land; the
+  water drawn by the game over it from the heights alone: the ground's height under each pixel of the map is known
+  (the eye's ray, followed down, as for a click), so a pixel whose ground lies under the water's level is water
+  (deeper, darker; the land faint under the shallows; a wet band along the shore, drying as days pass). Any level,
+  smoothly, in real time; basins closed by a ridge keep their lakes when the sea falls past their rim. For the
+  flight: no thermals over cold water, the wind rising on the islands' coasts, the islands the only places to land.
+  And it is Romania's own past: some 14 million years ago a sea (the Paratethys) filled the Transylvanian basin and
+  the plains round the Carpathians, which stood out of it as islands; the salt of Turda and Praid is what it left
+  when it dried. At Piatra Craiului: water at 1500 m leaves the ridge as a chain of islands; going down, the
+  valleys, then Zarnesti's plain. The land that comes out could be bare of houses (rendered without them, the
+  roads and fields too: painted-map has switches for those), settled as it dries.
+- **A desert growing green** takes at least two renders of every area (the desert and the green), and some between
+  them for growth to look real; painted-map has no desert look (that would be work in the engine). Growth itself
+  can be a mask spreading over the picture (from the rivers outward), so it is possible, but dearer, and a fade
+  rather than trees growing.
+- Claude's advice: the waters going down (then the land settled); a test needs no render: the water's layer over
+  the map with keys to raise and lower the sea. Not decided.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
@@ -1184,3 +1205,5 @@ communication windows (the station sees an area only while it passes over); the 
 - A settlement game, or terraforming (Adrian, brainstorming; section "A settlement game, or terraforming?"): Claude's
   view recorded (the real houses appearing one at a time over a render without them; the player's own houses as
   rendered pictures; terraforming the hardest). Not decided.
+- A world under water with the waters going down, or a desert growing green (Adrian, the story): Claude favours the
+  waters (one render, the water drawn from the heights; Romania's own Paratethys); recorded.
