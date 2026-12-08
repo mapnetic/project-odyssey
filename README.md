@@ -77,7 +77,9 @@ the game is played as Operator 14, flying probe 45 from orbit.
 - `scripts/rts_map.gd`: **the map as a whole, the flight's view**, the land seen obliquely by a parallel camera,
   every pixel as wide on the ground (1 m a pixel). It is made of blocks of 7 x 7 km, each rendered on its own
   (`maps/<col>_<row>/`: `0_0` round the strip, `-1_0` west of it along the main ridge), laid side by side on one
-  picture plane, 128 px over each other, where one fades into the other. Round them, out to
+  picture plane, 128 px over each other, where one fades into the other. Under them **a coarser level**
+  (`maps/4m_0_0`: 24 x 24 km round Piatra Craiului at 4 m a pixel, on the same plane, its colours matched to the
+  blocks'), into which their outer edges fade: drawn coarser under finer, any number of levels. Round them, out to
   the scene's edges (30 x 29 km), the land from above (the cockpit view's textures, 4.2 m a pixel) laid on the
   ground's heights in the same projection, its colours matched to the map's and the map's outer edges faded into
   it: coarser, but the glider can fly anywhere. **It follows the glider** (F; dragging it, or the pointer at the
@@ -95,8 +97,8 @@ the game is played as Operator 14, flying probe 45 from orbit.
   the view's edge when it is out of it, a mark on the heading's tape), and on the panel how far, which way and the
   glide it needs (green to 1:25, amber to 1:38, the glider's best, red beyond). **G** keeps the cockpit view's eye
   on it as the glider flies and turns; dragging the view frees it.
-- `shaders/map_piece.gdshader`: the map's pieces fade into the land round them at the blocks' outer edges, and into
-  the block beside them where they overlap.
+- `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
+  round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
   the LiDAR view's ground, trees and buildings.
 - `data/<name>/`: `scene.json`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by `tools/export_flight.py`,
@@ -258,6 +260,24 @@ python ../project-odyssey/tools/map_render.py . glider_craiului rts_map 3900,200
 # the block west of it: its window 6872 px west of the first's (7000 less the 128 over it), the first's gain
 python ../project-odyssey/tools/map_render.py --square 3584 --window=-6472,-243.6670579238912 --gain 8.23 \
     --out ../project-odyssey/godot/data/craiului/maps/-1_0 -- . glider_craiului rts_map_m1_0 -2972,1400 7000 35
+```
+
+**The coarser level under them** (`4m_0_0`): 24 x 24 km at 4 m a pixel, 6000 x 3441 px, holding both blocks with
+room round them (the ridge whole, Zarnesti, the Barsa's villages, the Rucar-Bran pass's northern side, the
+Magura's hills). 77 minutes on four cores (the preparation 25, twelve squares of 2048 px at 2 to 5.5; 3.0 million
+trees, 29 877 buildings); 6.5 MB in two pieces: about 450 km2 an hour, twelve times the ground of a 1 m block in
+one and a half times its time. Rendered with the blocks' gain, it came out a little bluer and paler than them (the
+engine sizes and shades the trees and the rock on what it sees of the whole window), so `tools/map_match.py` fits
+it to them over the ground they share (each channel a line, fitted on both pictures blurred to the same scale) and
+exports it graded (the grade in its `map.json`).
+
+```
+# the coarse level (the window's corner on the same picture plane as the first block's)
+python ../project-odyssey/tools/map_render.py --mpp 4 --square 2048 --window=-9800,-8259.5 --gain 8.23 \
+    --out projects/rts_map_4m/game -- . glider_craiului rts_map_4m 2200,-2000 24000 35
+# its colours matched to the 1 m blocks over their ground, exported for the game
+python ../project-odyssey/tools/map_match.py . rts_map_4m rts_map rts_map_m1_0 \
+    --out ../project-odyssey/godot/data/craiului/maps/4m_0_0
 ```
 
 (`<x,y>`: the map's middle in the source project's local metres; then its side in metres and the angle; `--mpp 1`

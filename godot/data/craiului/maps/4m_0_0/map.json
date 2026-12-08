@@ -1,0 +1,61 @@
+{
+ "source": "glider_craiului",
+ "u0": -9800.0,
+ "v0": -8259.5,
+ "size": 24000.0,
+ "pitch": 35.0,
+ "mpp": 4.0,
+ "width": 6000,
+ "height": 3441,
+ "sun": "09:30",
+ "gain": 8.23,
+ "note": "picture px = (x - u0) / mpp, (v0 + size sin(pitch) - (y sin(pitch) + z cos(pitch))) / mpp; x, y the source project's local metres (east, north), z metres above sea level",
+ "graded": {
+  "to": [
+   "rts_map",
+   "rts_map_m1_0"
+  ],
+  "grade": [
+   [
+    0.952380672802958,
+    -1.3025837255117552
+   ],
+   [
+    0.9400572866671947,
+    1.2332418271928427
+   ],
+   [
+    0.9783966681981917,
+    -6.705325594832499
+   ]
+  ]
+ },
+ "cols_at": [
+  0,
+  3000,
+  6000
+ ],
+ "rows_at": [
+  0,
+  3441
+ ],
+ "pieces": [
+  [
+   {
+    "file": "map_0_0.jpg",
+    "i": 0,
+    "j": 0,
+    "nx": 3032,
+    "ny": 3441
+   },
+   {
+    "file": "map_0_1.jpg",
+    "i": 2968,
+    "j": 0,
+    "nx": 3032,
+    "ny": 3441
+   }
+  ]
+ ],
+ "small": "map_small.jpg"
+}

@@ -452,6 +452,26 @@ where the game flies low (airfields, landing places, the chapters' places). What
 every area fetched and prepared (some 275 areas of 30 x 29 km, a pipeline to build), the colours made one across
 them (the gain, the rock), and the game loading the pieces round the glider as it flies. Not decided.
 
+**The 4 m level round Piatra Craiului** (Adrian: "yes, do the 4 m test round Piatra Craiului"). A window of 24 x
+24 km on the same picture plane as the blocks, holding both with room round them: the ridge whole, Zarnesti, the
+Barsa's villages, the Rucar-Bran pass's northern side, the Magura's hills. 6000 x 3441 px at 4 m a pixel.
+- **The time:** 77 minutes on four cores (the preparation 25, twelve squares of 2048 px at 2 to 5.5); 3.0 million
+  trees, 29 877 buildings; 6.5 MB. About 450 km2 an hour: twelve times the ground of a 1 m block in one and a half
+  times its time. All of Romania at this rate: about 530 hours, some 22 days here, about a day with 20 to 25
+  machines; about 2.8 GB (more than the earlier guess of 440 hours: the preparation weighs more on a large window).
+- **The colours:** with the blocks' gain it came out a little bluer and paler than them (by 3 to 5 of 255; the
+  engine sizes and shades the trees and the rock on what it sees of the whole window). `tools/map_match.py` fits it
+  to the 1 m blocks over the ground they share (each channel a line, on both pictures blurred to the same scale):
+  the means over the blocks the same afterwards (66.7, 76.1, 36.6), a blurred pixel's difference from 7.1 to 6.0.
+- **In the game:** a level under the blocks; the game draws coarser under finer, the blocks' outer edges fade into
+  it, and beyond it the land from above as before. The note says which map is under the pointer ("a coarser map
+  here: 4 m a pixel"). From high up (the whole map, the view from 5000 m) it looks as the 1 m map does; at a screen
+  pixel for 2 m of ground it is soft (the houses specks, the trees a texture), where the 1 m blocks are sharp. No
+  line where the blocks end, at any zoom. The graphics card holds all three now (about 400 MB): to be seen on
+  Adrian's laptop.
+- Map trial: the coarse level holding the blocks, a place on it off the blocks, beyond every map. All the trials pass.
+  Pictures sent.
+
 ## A settlement game, or terraforming? (8 Dec 2026, under discussion)
 
 Adrian, brainstorming the game's purpose: "a terraforming game would work too... or building settlements? we make it
@@ -1218,3 +1238,6 @@ communication windows (the station sees an area only while it passes over); the 
   rendered pictures; terraforming the hardest). Not decided.
 - A world under water with the waters going down, or a desert growing green (Adrian, the story): Claude favours the
   waters (one render, the water drawn from the heights; Romania's own Paratethys); recorded.
+- **The 4 m level round Piatra Craiului** (24 x 24 km, 77 minutes, about 450 km2 an hour; Romania about 22 days
+  here): under the 1 m blocks in the game, its colours matched to theirs by `tools/map_match.py`; no line where the
+  blocks end; good from high up, soft close in. All the trials pass; pictures sent.
