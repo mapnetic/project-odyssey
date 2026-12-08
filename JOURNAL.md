@@ -769,6 +769,47 @@ or the LiDAR is as blind as the eye.
   hide nothing: it sees the ground under the trees, through the gaps in the leaves (as it found the Maya cities and
   Angkor's under the forest), it measures the heights exactly, and it works by night.
 
+## The render as the main character (8 Dec 2026, under discussion)
+
+Adrian: "ok... what I want, the main character... the 2.5D render... how on earth do we make it look good and be
+usable?"
+
+Claude's view. The render is beautiful at its own scale (the 1 m blocks: every tree, the houses, the paths), but
+today it is the background behind the flight, and the eye goes to the cockpit view, where the land is the picture
+from straight above laid on the heights: the weakest look the game has. The main character is behind the scenes.
+- **The render as the high drone's camera, the main screen.** A parallel camera 35 degrees down from the south is
+  what a high drone's oblique camera sees, and real aerial reconnaissance and mapping work so (oblique photographs
+  taken at fixed bearings and joined into a mosaic: Pictometry; the 45-degree view of Bing and Google Maps). In
+  the lore the station joins the drone's oblique pictures into this map; the player spends most of the time on it.
+- **Looking good:**
+  - Never enlarged past its pixel (2 screen pixels for each at most, as now), never shrunk to mush; closer than
+    that is the probe's job (the LiDAR): zooming past the limit means sending a probe there. The bible's split
+    (colour above, LiDAR below) is the same as the render's limit.
+  - Alive, at little cost, over the still picture: cloud shadows drifting with the wind (the most effect for the
+    least work), the day's light (the render's 09:30 graded towards evening and night; at night the LiDAR layer
+    takes over, as Act II wants), water glinting, a single chimney smoking (a clue), birds.
+  - A picture of heights under it: each pixel's place on the land (east, north, height), computed once from the
+    ground's heights along the camera's parallel rays (what a click already does, for every pixel). With it: mist
+    lying in the valleys at dawn, a slight parallax as the drone banks (the painting moves as if 3D, as 3D photos
+    do; only small moves), what flies hidden behind a crest exactly, marks and scans laid on the ground in its
+    perspective.
+  - What flies drawn in its style, near its true size, with its shadow on the land (the strongest sign of height in
+    a 2.5D picture), and the probe's LiDAR sweep projected onto the painting (the orange and red figures appearing
+    on it).
+- **Usable:**
+  - The oblique view hides the ground behind the ridges (the north faces, the deep valleys): what is there drawn as
+    an outline through the mountain, as strategy games do. Later, four renders at four bearings (north, east,
+    south, west) and the view turned in steps of 90 degrees, as the old 45-degree maps: four times the rendering
+    in painted-map, once the game proves itself.
+  - The high drone flown on the map itself (where to go, a circle round a point, its height), as the bible's drone
+    flies (smoothly, wide circles, no hovering); the probe's LiDAR as a window over the map, or the whole screen
+    while a probe is flown.
+  - The colour cockpit view becomes secondary (the take-off and the landing, a look round) or goes: the game's
+    colour is the render.
+- First steps offered: the cloud shadows drifting over the map; then the day's light; then the picture of heights
+  (the mist in the valleys, the parallax). Waiting for Adrian's word on the main screen (the map, the drone flown on
+  it; the cockpit view secondary).
+
 ## Operator 14: the game's design bible (8 Dec 2026)
 
 Adrian brought the whole concept in one document ("this would be roughly the concept of the game as a whole... we
@@ -1583,3 +1624,7 @@ communication windows (the station sees an area only while it passes over); the 
 - **Operator 14, the design bible** (Adrian's concept of the whole game): `DESIGN.md` (translated); people hiding
   from the station's drones, the colour above and the LiDAR below, life as vectors, the radio link over the crests,
   three acts. Claude's view and the near steps in the journal ("Operator 14: the game's design bible").
+- **The render as the main character** (Adrian: how do we make the 2.5D render look good and usable?): Claude's
+  view, the render as the high drone's oblique camera and the main screen (alive with cloud shadows, the day's
+  light, a picture of heights for mist and parallax; never enlarged past its pixel, the probes for closer); the
+  colour cockpit view secondary. Recorded; first steps offered.
