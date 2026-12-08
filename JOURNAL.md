@@ -769,7 +769,51 @@ or the LiDAR is as blind as the eye.
   hide nothing: it sees the ground under the trees, through the gaps in the leaves (as it found the Maya cities and
   Angkor's under the forest), it measures the heights exactly, and it works by night.
 
+## Operator 14: the game's design bible (8 Dec 2026)
+
+Adrian brought the whole concept in one document ("this would be roughly the concept of the game as a whole... we
+keep working on the story"): now `DESIGN.md`, the bible, translated; the decisions go there, the discussion stays
+here. It gathers what was already agreed (Operator 14 on the station, the console, probe 45 and the wrecks of 1 to
+44, the mown hay meadows by Zarnesti, operators 1 to 13, the shapes view low down) and adds, or changes:
+- **People, hiding.** The premise "no people" (7 Dec) gives way to *Oblivion*'s: they were not evacuated, they hide
+  from the station's drones; the station is the one lying. A world whole, no catastrophe, stays.
+- **Beauty above, tension below.** The high drone sees in colour, the render as the main actor; the low probes see
+  by LiDAR only. It answers what Adrian wanted kept when the haze was dropped: the render seen clear, from where it
+  looks best (2000 to 4000 m), and the close ground, where the render is weakest (4 m a pixel), never seen in
+  colour.
+- **Life as vectors** in the LiDAR layer: animals orange, people red.
+- **The radio link** over the crests: the high drone as the relay, its place tactical.
+- **Three acts** after *Oblivion*: the routine, paranoia on the LiDAR, the truth and the choice.
+
+Claude's view: it holds together, and it is built on what exists (the glider circling, the quadcopter from it, the
+LiDAR view, the console); most of it is near. Notes:
+- **The radio relay is real practice:** in mountains a drone low in a valley loses its link behind the ridges, and
+  a second one high up relays it. The line of sight over the crests is computable on the ground's heights, as the
+  map already does for its eye (`seen_part`). Lost: the picture frozen and noisy, the probe holding where it is
+  until the link comes back (and its battery running).
+- **Where the station is:** a station cannot stay over Romania unless it is geostationary (36,000 km, over the
+  equator: Romania seen low in the south, a quarter of a second each way, always in reach); in a low orbit it
+  passes in minutes (windows of contact, the drones on their own between them). Geostationary fits the game (the
+  delay felt, never cut off).
+- **"HALE"** names the drones at 15 to 20 km (Zephyr); at 2000 to 4000 m it is simply the high drone.
+- **What finds life:** a LiDAR gives shapes; what finds animals and people in a forest at night is heat
+  (thermal infrared) and movement between two sweeps. The overlay can be the probe's classifier (heat, movement,
+  shape) drawn on the LiDAR view.
+- **A story thread from it, offered:** the overlay is the station's software. In Act I it files the warm moving
+  shapes as "sensor echoes" and filters them out of the operator's view; in Act II the operator finds the filter
+  (a setting in the console, a note left by an earlier operator) and turns it off: the red figures were always
+  there. And a darker turn possible: what the operator marks, something else comes for later (why the people
+  hide from the drones).
+- **The attachment** (Adrian, 7 Dec: repaired rather than replaced): with the low probes numbered and spent, it
+  can move to the high drone (the one that stays, repaired), or to probe 45 if it is the one fetched back each
+  time. Open.
+- **Near steps, offered:** the quadcopter's view LiDAR only (and named a probe); the glider higher, its circle at
+  2000 to 4000 m; then the radio link over the crests. Later: the silhouettes, the wrecks and the points of
+  interest, the dense ping.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
+
+(Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
 
 Adrian: "how on earth do we do the story?" The first answer (a journey retraced from an old notebook, by the means it
 names) was not taken. Adrian: "I'd make something more sci-fi... Alien Planet (2005): I liked the drones that
@@ -1536,3 +1580,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The mouse flight smoother** (Adrian: too choppy, the plane moves too abruptly): the roll and the climb eased,
   their rates and accelerations bounded; the bank twice the aim's offset, not three times; the tremble of the hand
   no longer rocks the horizon.
+- **Operator 14, the design bible** (Adrian's concept of the whole game): `DESIGN.md` (translated); people hiding
+  from the station's drones, the colour above and the LiDAR below, life as vectors, the radio link over the crests,
+  three acts. Claude's view and the near steps in the journal ("Operator 14: the game's design bible").

@@ -4,7 +4,8 @@ A game on real places drawn by the [painted-map](https://github.com/mapnetic/pai
 line was drawn under the first prototype and the game started again from zero (JOURNAL.md, "Where we are"): the
 world as it is today, only painted-map's own renders, and flying as a part of it. Since the same day **the game
 runs in Godot** (`godot/`), in its own window; the browser version of the flight test (`flight/`) is kept as it
-was, as the reference.
+was, as the reference. **What the game is to be**, its story and its decisions: `DESIGN.md` (the design bible);
+how we got there: `JOURNAL.md`.
 
 ## Start it
 

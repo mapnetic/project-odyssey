@@ -1,0 +1,74 @@
+# Project Odyssey / Operator 14: Game Design Bible
+
+> A living design and story document: the final decisions and the approved ideas, kept apart from the technical
+> side (README.md) and from the discussion that led to them (JOURNAL.md). Adrian's, 8 Dec 2026, written in
+> Romanian and translated here. The story is still being worked on.
+
+---
+
+## 1. Core and tone (logline)
+
+- **Genre:** psychological sci-fi drone thriller, reconnaissance (*Oblivion* + *Alien Planet* + *Iron Lung*).
+- **Premise:** you are **Operator 14**, alone on an **orbital station** above Romania. You set down and operate
+  **Probe 45** from afar, in **Piatra Craiului**.
+- **What you are told:** the planet was evacuated completely (nothing destroyed, an organised departure). Your
+  mission is to scan the villages and the valleys, to confirm that the area is empty, and to mark any anomaly or
+  "sensor echo".
+- **The psychological stakes:** why did Probes 1 to 44 fall? Why are the hay meadows by Zarnesti mown? And why,
+  when your drone shows up on the LiDAR, do the things down there hide from **you**?
+
+---
+
+## 2. The look, and what the laptop can carry (a ThinkPad, integrated Intel graphics)
+
+The design plays to the engine's strengths without forcing the integrated graphics:
+
+- **Two clear ways of seeing (the contrast: beauty above, tension below):**
+  - **Above: the high mother drone (2000 to 4000 m, in colour).** A high-flying plane or glider crossing Piatra
+    Craiului safely, giving the superb colour view of the mountains: the game's main actor, where the render at
+    4 m a pixel looks impeccable. It is also the **radio relay**.
+  - **Below: the micro-drones, the LiDAR probes (LiDAR only, monochrome).** Launched from the mother drone to go
+    down into the valleys, the local fog and under the forest's thick canopy. They see **only by LiDAR**: through
+    the leaves, and never the stretched textures of the ground seen close.
+- **How life is shown (the least drawing, the most effect):**
+  - **Animals:** **orange vector** silhouettes or skeletons (deer, wolves, bears, birds) in the LiDAR layer.
+  - **People:** **red vector** silhouettes, stick figures, in the LiDAR layer: almost nothing for the graphics to
+    draw, wholly believable as a drone's recognition overlay, and very tense to look at (a red dot running
+    between the white houses in the fog).
+- **Detail close up on the LiDAR (without loading the graphics):**
+  - **90% of the low probes' flight at 100 to 400 m:** the height where the ground at 4 m a pixel, the white
+    houses and the green forest look clean; down near the ground only at points (downloading a black box, a
+    detailed scan).
+  - **Key objects as wireframes, vectors:** at the 5 to 10 points of interest on the map (the probes' wrecks,
+    parked cars, antennas, cabins, fires), light models made of glowing lines and points (almost nothing to draw
+    on integrated Intel graphics).
+  - **A local "high-density ping":** low down, a scan raises the density of the LiDAR's points only in a small
+    cone (about 30 m) ahead of the probe, outlining the object looked at clearly.
+
+---
+
+## 3. The drones and how they fly
+
+- **The mother drone (above: winged flight, gliding high):**
+  - It flies smoothly (cruising, or wide orbits over the valley), no vertical take-off or landing.
+  - Where it is matters: it has to stay **within radio range** (a line of sight over the crests!) while you
+    operate a probe below.
+- **The descent probes (below: micro-drones, LiDAR only; e.g. Probe 45 and those after it):**
+  - Launched from the mother drone for reconnaissance low down, with a **360-degree LiDAR** on a gimbal.
+  - **Resources and stock at stake:** each probe launched has a limited battery, and down there it can be lost
+    or brought down (which explains the wrecks of Probes 1 to 44 naturally). You can recover or repair it, or
+    launch the next probe from the mother drone's stock.
+
+---
+
+## 4. The story's shape (after *Oblivion*)
+
+1. **Act I, the routine:** you fly over the empty villages of Piatra Craiului and mark sectors `VACANT`. You
+   notice the first suspicious details (mown hay meadows, a faint electrical signal). The station tells you to
+   ignore them.
+2. **Act II, paranoia on the LiDAR:** night or fog falls. You are left with the LiDAR alone. **Orange**
+   silhouettes appear (animals), then the first **red vector** silhouettes, hiding from the drone. You find the
+   wrecks of **Probes 1 to 44**: brought down on purpose, or switched off by the station when they saw too much.
+3. **Act III, the truth and the choice:** the people were not evacuated; they are hiding from the station's
+   drones. You learn what happened to Operators 1 to 13 and choose whether to carry out the station's last order
+   or to sabotage the link so that the people below can get away.
