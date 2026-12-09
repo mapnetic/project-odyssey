@@ -11,7 +11,8 @@ extends "res://scripts/glider.gd"
 ## camera while it flies). Its battery lasts about 25 minutes hovering, less flying fast; empty, it comes down where
 ## it is. It sets down anywhere not too steep (the last 15 m eased) and rises again; it would break on a slope flown
 ## into (for now unbreakable: set down there, whole). Among the trees it bounces off their crowns and trunks, gently
-## (Adrian, 9 Dec: "let it bounce lightly"), the shapes the LiDAR draws as white lines as it nears them (trees.gd).
+## (Adrian, 9 Dec: "let it bounce lightly"): their shapes (trees.gd), which their points, joined by white lines in
+## the LiDAR as it nears them, lie on.
 ## It is flown as the glider is (the same fields, the same steps): by the keys (step: W S the rotors' push ahead,
 ## ← → turn, ↑ ↓ up and down, Space stop) or by the mouse (step_aim: it turns to the aim; the aim up or down, it rises
 ## or sinks; level, it holds its height).

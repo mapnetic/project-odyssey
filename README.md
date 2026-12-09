@@ -187,9 +187,10 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   middle (the horizon, every 10 degrees off it, tilted as the eye banks), and under it **AGL**, how high over the
   ground under the drone (red under 15 m). **The trees the quadcopter would hit, as white lines**, where they
   start to turn red (Adrian: "where the red obstacles appear, join the points with white vectors, from which the
-  collidable surface results ... but only where they start to turn red"): each tree's shape as the quadcopter meets
-  it (`trees.gd`), six lines from its top down its sides, three rings round it, a line up its trunk, each line coming
-  in where its points turn from amber to red and full by the time they are red (the trees within some 75 m and up
+  collidable surface results ... but only where they start to turn red"): each tree's own points joined, each to
+  its nearest round the spiral they are laid on, a web as uneven as the points, on the side of the tree towards the
+  drone only (what a sensor sees of it; the shape the quadcopter meets, `trees.gd`, is not drawn: a cone or a dome
+  drawn whole made the trees look unreal), each line coming in where its points turn from amber to red and full by the time they are red (the trees within some 75 m and up
   to 12 m under it, the 256 nearest at most, found again each 4 m it flies; `shaders/lidar_hulls.gdshader`); none
   for the glider, which flies over them. **The radio link**: while a quadcopter is out, the ground between it
   and the mother (a crest cutting their line) or too far (25 km) brings **static** in from the picture's edges,
@@ -330,7 +331,7 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   camera's picture (P); her window on her point the Blender render itself; the ground at 2 m nearest the eye, the
   relief Blender draws, in the painted 3D and the LiDAR and under the wheels; the LiDAR's sweep, depth, round points,
   obstacles, ladder and the radio's static; the trees solid to the quadcopter, which bounces off them gently, and
-  drawn as white lines in the LiDAR where they turn red.
+  drawn as white lines in the LiDAR where they turn red (their own points joined, not their simple shapes).
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies

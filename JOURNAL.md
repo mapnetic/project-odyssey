@@ -1429,6 +1429,18 @@ that seems right for a small drone (the gaps are real), and the lines show which
 be met the same way later (their walls and roofs are already solid in the view), and damage once the drones can
 break.
 
+**On the laptop, Adrian (with a picture: domes and cones drawn whole round the trees by the drone): "I don't know if
+the trees' outline is a good idea... such simple shapes come out that the game doesn't look real any more... any
+suggestions?"** He is right: drawn whole, the shape gives away how simple the model under the points is (a dome is
+a dome), and nothing in a sensor's picture looks like that. Done now: what he first asked, the points joined. Each
+tree's own points are joined with white lines, each to its nearest round the spiral they are laid on (3 and 5 on,
+and 2 more on a cone or 8 on a dome), a web as uneven as the points (they are scattered in and out), and only on
+the side of the tree towards the drone, which is all a sensor sees of it. The shape the quadcopter meets stays as
+it was, not drawn: the web lies on it (the points are on it or a little inside), so what is seen is still what is
+hit. Claude's other suggestions, for him to choose: the trees nearest the drone with more points (a denser cloud,
+no lines at all: the local "high-density ping" in the design); the way a real drone shows it, amber and red bars at
+the view's edge towards what is near, with how far (2.4 m); a flash over the tree's points where it is touched.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2302,4 +2314,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The trees solid** (Adrian: "let's do the white lines first, and let it bounce lightly"): each tree a cone, a dome
   or a ball round its trunk (`trees.gd`, the records read as the scene opens), drawn as white lines in the LiDAR
   where its points turn red (`lidar_hulls.gdshader`), and the quadcopter bouncing off it gently (0.3 of its way into
-  it). Section "The trees solid". The trials pass; pictures sent.
+  it). Section "The trees solid". The trials pass; pictures sent. On the laptop: the shapes drawn whole looked unreal ("any
+  suggestions?"): now the trees' own points joined, on their side towards the drone, the shapes met not drawn.

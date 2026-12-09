@@ -1,8 +1,8 @@
 extends RefCounted
 ## The trees as what flies among them meets them: each a crown round its trunk, a cone for a conifer, a dome for a
 ## broadleaf, a ball for a bush, from its record (the LiDAR's: lidar.json's trees, tools/export_lidar.py): the shape
-## its LiDAR points lie on (shaders/lidar_trees.gdshader) and its white lines are drawn on (lidar_hulls.gdshader), so
-## what is seen is what is hit (Adrian, 9 Dec: the vegetation collidable, its shape drawn where the trees turn red).
+## its LiDAR points lie on (shaders/lidar_trees.gdshader: inside it or on it), which the white lines join where the
+## trees turn red (lidar_hulls.gdshader), so what is seen is what is hit (Adrian, 9 Dec: the vegetation collidable).
 ## A trunk under the crown (a conifer's, a broadleaf's; a bush has none). The records read on another thread when
 ## the scene opens (some 21 MB); trees found near a place by a grid of CELL m squares, made for a chunk the first
 ## time a place in it is asked about. Places: the scene's (x east, y north, z up).

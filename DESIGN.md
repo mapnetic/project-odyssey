@@ -70,9 +70,12 @@ The design plays to the engine's strengths without forcing the integrated graphi
   - **The trees solid, drawn where they turn red** (9 Dec 2026, Adrian: "in the future I'll want to make the
     vegetation collidable ... join the points with white vectors, from which the collidable surface results ...
     but only where they start to turn red"; then "let's do the white lines first, and it bounces lightly"): each
-    tree one shape, a cone, a dome or a ball round its trunk, the one its points lie on; drawn as white lines (six
-    down its sides, three rings, its trunk) only where the warning turns from amber to red; the same shape what the
-    quadcopter meets, so what is seen is what is hit. Met, it bounces off gently (0.3 of its way into it, its way
+    tree one shape, a cone, a dome or a ball round its trunk, the one its points lie on: what the quadcopter meets.
+    Shown by its own points joined with white lines, each to its nearest, on its side towards the drone, only where
+    the warning turns from amber to red: the web lies on the shape met, so what is seen is what is hit. Not the shape
+    itself drawn: drawn whole (six lines down a cone, rings round a dome), so simple a shape made the game look
+    unreal (Adrian: "I don't know if the trees' outline is a good idea ... such simple shapes come out that the game
+    doesn't look real any more"). Met, it bounces off gently (0.3 of its way into it, its way
     along it kept), unbroken. The glider flies over the trees: neither for it. Later, perhaps: the buildings the
     same way (their walls and roofs are already solid in the view); damage, once the drones can break.
   - **A local "high-density ping":** low down, a scan raises the density of the LiDAR's points only in a small
