@@ -1126,6 +1126,30 @@ finds them where they are: the main road to Rasnov, the railway, a gravel street
 field. Claude's view: the rivers and streams would read well the same way (water returns nothing to a LiDAR: a
 black ribbon), and the marked trails (`trails.npz`) could be shown with their colours: both next, if wanted.
 
+## The 2.5D map and the 360 camera's 3D: is more worth doing? (9 Dec 2026, under discussion)
+
+Adrian: "the best quality of the map we get is still the 2.5D one... everything with the 360 camera doesn't have
+that quality... is there still any point doing something in that direction?"
+
+Claude's view: no, not to chase the 2.5D's quality in the coloured 3D view; it cannot be reached there, and every
+step costs more for less. The 2.5D map is a painting made once, for hours a block, from one angle (35 degrees down,
+1 m a pixel): every tree, roof, wall and shadow drawn for that angle. The 3D view has to draw the land again 30 to 60
+times a second, on the laptop's Intel graphics, from any angle: all it can do is lay a picture on the relief (the
+2.5D painting near the ridge, 4.2 m a pixel elsewhere), and seen from another angle than the painter's, the painted
+sides of trees and houses smear, the trees are flat, the houses have no walls. Closer would mean the whole scene
+rendered from above at 1 to 2 m (seven hours here for 2 m, more textures than the laptop holds) and it would still be
+a photograph laid on hills.
+
+So the two kept each for what it does best:
+- **The 2.5D map: the colour, the beauty, the overview** (the mother's eye: from 2000 to 6000 m a camera looking down
+  sees nearly a map anyway). Worth more work: more blocks at 1 m, and the game's things on it (the probes, their
+  scans, the targets, the finds).
+- **The 3D: the LiDAR.** There the third dimension is needed (close up, under the forest, the houses, their doors,
+  one day inside them), it does not have to look like a photograph (it is a style, and the story's: the probes see
+  by LiDAR alone), and it runs well on the laptop.
+- **The coloured 3D view stays as it is** (the horizon, the feel of flying, landing): fixes only, no more work for
+  its looks.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -1947,3 +1971,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The roads on the LiDAR view** (Adrian: "add the roads to the LiDAR view too"): roads, streets, tracks, paths and
   the railway in the ground's shader, sharp near, a pixel's line far off; in vivid as a LiDAR's intensity, in calm as
   a map. Section "The roads on the LiDAR view". The trials pass; pictures sent.
+- **The 2.5D map and the 3D: which to work on** (Adrian: "is there still any point?"). Claude's view: the coloured 3D
+  view as it is; the colour's work on the 2.5D map, the 3D's on the LiDAR. Section "The 2.5D map and the 360 camera's
+  3D". Adrian's answer awaited.
