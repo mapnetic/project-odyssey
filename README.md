@@ -50,7 +50,8 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
 - `scripts/scene_data.gd`: a scene read from `data/<name>/` (the ground's heights, the strip, the air, the land's
   extent): the ground's height and slope, the air at any point; **the ground at 2 m where Blender drew it**
-  (`fine/`, tiles of 500 m read as they are needed, 64 kept): `surface_at`, what the glider's wheels and the
+  (`fine/`, tiles of 500 m read on other threads ahead of the eye, or here when first needed; 64 kept):
+  `surface_at`, what the glider's wheels and the
   quadcopter's feet touch (the 20 m ground where there is none).
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
@@ -89,9 +90,11 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   2.4 km to 3.8 km it turns into the 40 m surface, so its edge is that surface's and neither a step nor a crack
   shows: `shaders/land_near.gdshader`; the eye kept over both; **nearest the eye, 1 km across, at 2 m: the relief
   the map's own render was drawn from** (Blender's: its rock sculpted, its crest, its couloirs; the next section's
-  "The ground at 2 m"), a grid of 501 x 501 points moved with the eye in steps of 40 m, its heights read from the
-  tiles round it (`fine.gdshaderinc`, the shaders' global uniforms), turning into the 20 m ground over its last
-  110 m, so the painting lies on the ground it was rendered from: `shaders/land_fine.gdshader`), and laid on it the
+  "The ground at 2 m"), two grids moved with the eye in steps of 40 m: 500 m round it at every point (2 m), and
+  round that out to 1 km at every 2nd (4 m), its heights read from the tiles round it (`fine.gdshaderinc`, the
+  shaders' global uniforms), turning into the 20 m ground over its last 110 m, so the painting lies on the ground
+  it was rendered from: `shaders/land_fine.gdshader`; the coarser surfaces sink their corners under the finer out
+  of sight, rather than cut them out, which would cost the graphics card its depth test), and laid on it the
   land seen from straight above
   (`land_<row>_<col>.jpg`): **the scene's final render made once more looking straight down**, 4.2 m per pixel (the same trees, houses, roads and fields, the
   same sun and shadows, the picture's own colours; 30 x 29 km in four pieces, a texture each). From altitude the
@@ -237,8 +240,8 @@ PgUp, PgDn, H, never under 200 m over the ground; the mother on her point: where
 on the map's line of sight, the map her camera's picture, her window the render itself (on the summit, 2 km across,
 the map's frame round it, the wheel, L live and back), three minutes circling it by herself, a flight key, P back from 4 km, a quadcopter
 out and gone, R; the ground at 2 m: all round the ridge's top, its summit, how far off the 20 m ground it is, the
-game's own on the strip, the glider standing on it, the cockpit drawing it round the eye in the painted 3D and the
-LiDAR); it ends with exit code 1 when one is
+game's own on the strip, the glider standing on it, the cockpit drawing it round the eye in the painted 3D (2 m
+nearest, 4 m beyond) and the LiDAR, its tiles read ahead, coming along 800 m on); it ends with exit code 1 when one is
 off. `quad.gd` checks the quadcopter: the glider flown at first, two aboard; D in the
 air (one dropped under the glider, falling at 32 m/s at most, its rotors started by themselves, hovering 30 m over
 the ground, not broken; flown; the glider circling round it at its height, and seen in its view); Space while it
@@ -480,6 +483,16 @@ units, the same two bytes as `ground.u16`; 0: none there), which Godot reads as 
 whole: 56 squares (some 55 s each, about an hour; a few pixels with no ground under them, under water left out,
 filled from round them), 788 tiles, 11.4 MB, two minutes to join. Over the game's ground: 0.9 m RMS, 66 m at most
 (the rock). The south-east of the scene and its far south have none: the game's ground there.
+
+What it costs the game (a frame of the cockpit low by the ridge, timed on the processor, llvmpipe, which draws as a
+graphics card would, slowly; some 20 ms either way from run to run): before the 2 m ground some 600 ms painted, 300
+ms LiDAR; with it at 2 m all the way out and the coarse surfaces cutting its square out (`discard`) 20% and 46%
+more, and its tiles read when the eye crossed into them (some 14 ms at once: a jolt every 500 m); now 12% and 35%
+more (660 against 590, 396 against 294, the same hour): the coarse surfaces sink their corners under it
+instead, it is at 2 m only within 250 m of the eye and at 4 m beyond (half the vertices; far off its triangles had
+been smaller than a pixel, each worked out several times over), the LiDAR's light on it from the fine heights
+round each point rather than four times the mesh's own, and its tiles are read on other threads a tile ahead of
+the eye.
 
 ```
 # in painted-map: each fine block's rectangle (west, north, east, south), squares of 2 km

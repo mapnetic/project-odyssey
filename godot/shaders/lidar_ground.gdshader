@@ -24,6 +24,10 @@ render_mode unshaded, cull_disabled, fog_disabled;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (fine_sunk(vec2(world.x, -world.z))) {   // (under the fine mesh, lidar_fine.gdshader: out of sight)
+		world.y -= FINE_SINK;
+		VERTEX.y -= FINE_SINK;
+	}
 	vec2 g = vec2((world.x - surface.x) / surface.z, (surface.y + world.z) / surface.z);   // (the corner it is)
 	ivec2 c = clamp(ivec2(round(g)), ivec2(1), surface_n - ivec2(2));
 	float he = texelFetch(heights, c + ivec2(1, 0), 0).r;

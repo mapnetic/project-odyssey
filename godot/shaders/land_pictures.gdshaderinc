@@ -1,6 +1,6 @@
 // The land's pictures on the ground round the eye, for land_near (every 20 m) and land_fine (every 2 m): the
 // painting (land_paint.gdshaderinc) and, where it leaves some of it, the land's picture from above read by the place
-// (its pieces, land0..3: up to 2 x 2). Without FINE_MESH (land_near) the fine mesh's square left out.
+// (its pieces, land0..3: up to 2 x 2).
 
 #include "res://shaders/land_paint.gdshaderinc"
 #include "res://shaders/fine.gdshaderinc"
@@ -29,11 +29,6 @@ void fragment() {
 	vec2 q = frame_px_n(world);
 	vec2 q_dx = dFdx(q);
 	vec2 q_dy = dFdy(q);
-#ifndef FINE_MESH
-	if (fine_covers(vec2(world.x, -world.z))) {   // (the fine mesh draws it: land_fine.gdshader; after the derivatives)
-		discard;
-	}
-#endif
 	vec4 paint = painting(world, CAMERA_POSITION_WORLD, p, p_dx, p_dy, q, q_dx, q_dy);
 	vec3 col = paint.rgb;
 	if (paint.a < 0.999) {              // (the picture from above, where the painting leaves some of it)

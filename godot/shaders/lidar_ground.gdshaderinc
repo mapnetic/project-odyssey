@@ -1,6 +1,5 @@
 // The LiDAR's ground, for lidar_ground (the whole surface, every 40 m) and lidar_fine (2 m round the eye): its
-// two styles (lidar_ground.gdshader says how they look). Without FINE_MESH (lidar_ground) the fine mesh's square
-// left out.
+// two styles (lidar_ground.gdshader says how they look).
 
 #include "res://shaders/lidar_common.gdshaderinc"
 
@@ -111,11 +110,6 @@ void fragment() {
 	mat2 jac = mat2(gx, gy);                     // the ground's metres for a pixel across and a pixel down
 	mat2 to_px = abs(determinant(jac)) > 1.0e-10 ? inverse(jac) : mat2(0.0);
 	float foot = max(length(gx), length(gy));
-#ifndef FINE_MESH
-	if (fine_covers(g)) {                        // (the fine mesh draws it: lidar_fine.gdshader; after the derivatives)
-		discard;
-	}
-#endif
 	float lv = log2(max(foot * dots_px, 0.25));
 	float l0 = floor(lv);
 	float pts = mix(dots(g, exp2(l0), to_px, foot), dots(g, exp2(l0 + 1.0), to_px, foot), lv - l0);

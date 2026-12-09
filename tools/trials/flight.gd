@@ -303,6 +303,32 @@ func start(game: Node) -> void:
 	says("the cockpit draws it round the eye (the painted 3D)", sq.z > 900.0 and g.x > sq.x + 300.0
 			and g.x < sq.x + sq.z - 300.0 and g.y < sq.y - 300.0 and g.y > sq.y - sq.z + 300.0
 			and c._fine.material_override == c._fine_painted and c._fine_mesh.w == 1, "%d m across" % roundi(sq.z))
+	var core := Vector3(sc.g_x0 + c._fine_core_at.x * sc.fine_cell, sc.g_y1 - c._fine_core_at.y * sc.fine_cell,
+			(c.FINE_CORE - 1) * sc.fine_cell)
+	says("at 2 m nearest it, at 4 m beyond", c._fine_core.visible and core.z > 450.0 and g.x > core.x + 150.0
+			and g.x < core.x + core.z - 150.0 and g.y < core.y - 150.0 and g.y > core.y - core.z + 150.0
+			and core.x >= sq.x + 100.0 and core.x + core.z <= sq.x + sq.z - 100.0 and core.y <= sq.y - 100.0
+			and core.y - core.z >= sq.y - sq.z + 100.0, "the core %d m across" % roundi(core.z))
+	var win: Vector2i = c._fine_win
+	var there := 0
+	var ahead := 0
+	for r in range(-1, c.FINE_WIN + 1):
+		for q in range(-1, c.FINE_WIN + 1):
+			var key := Vector2i(win.y + r, win.x + q)
+			if sc._fine_there.has(key):
+				there += 1
+				ahead += 1 if sc._fine_read.has(key) or sc._fine_asked.has(key) else 0
+	says("the tiles round it read ahead, on other threads", there > 9 and ahead == there, "%d of %d" % [ahead, there])
+	var west: float = g.x
+	for step in 40:
+		g.x = west + 20.0 * (step + 1)
+		game.refresh()
+		OS.delay_msec(5)
+	sq = c.fine_square()
+	says("800 m on, it has come along", g.x > sq.x + 300.0 and g.x < sq.x + sq.z - 300.0 and sc._fine_asked.size() < 25,
+			"%d m in from its west edge" % roundi(g.x - sq.x))
+	g.x = west
+	game.refresh()
 	c.set_lidar(true)
 	game.refresh()
 	says("and in the LiDAR, meeting the whole surface", c.fine_square().z > 900.0

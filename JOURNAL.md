@@ -1302,6 +1302,37 @@ higher up), and on a software renderer the frame took 28% longer with it (on a g
 points should cost a millisecond or two; to be seen on the laptop). The south-east of the scene (beyond the fine
 blocks) has none: the game's ground there as before.
 
+## The 2 m ground made smooth (9 Dec 2026)
+
+Adrian: "it's great but unfortunately it stutters".
+
+What was measured (a frame of the cockpit low by the ridge, on the processor's renderer, llvmpipe, before the 2 m
+ground and after; each part hidden in turn to see what it costs; some 20 ms either way from run to run): before it
+about 600 ms painted, 300 ms LiDAR; with it 20% and 46% more. Three things:
+- **The coarse surfaces cut the fine square out with `discard`.** A shader that can throw a pixel away loses the
+  graphics card's early depth test, and Godot's depth pre-pass treats it apart: the 20 m ground's costly painting was
+  worked out for hills hidden behind others. Now the coarse surfaces (the 20 m ground, the whole surface, the
+  LiDAR's) sink their corners under the finer one by 600 m instead, out of sight; none of the ground's shaders
+  discards any more (the whole surface's old cut round the 20 m ground included).
+- **The 2 m grid all the way out** (251 000 points, its triangles 500 m off smaller than a pixel, each pixel
+  worked out several times over): now in two, 2 m within 250 m of the eye (251 x 251 points) and 4 m out to 500 m
+  (251 x 251 at every 2nd point; its corners under the core sunk the same way, the core turning into it over its
+  last 40 m): half the vertices, a quarter far off. The LiDAR's light on it from the fine heights round each point,
+  not four times the mesh's own height function. Its cost in the frame: 144 ms down to 38.
+- **Its tiles were read when the eye crossed into them**, nine at once in the worst case (14 ms: a jolt every
+  500 m, the likeliest "stutter" on the laptop). Now `scene_data.fine_ask` reads them on Godot's worker threads,
+  the 5 x 5 tiles round the eye, a tile ahead of it; the mesh moves into new tiles only once they are read (it waits
+  in those it has meanwhile); a jump (the quadcopter, R) still reads them at once.
+
+Now 660 ms painted against 590 without the 2 m ground (12% more), 396 LiDAR against 294 (35%: its two meshes,
+the trees and buildings standing on it; on a graphics card vertices cost far less than on the processor). The pictures from the same places show no crack and
+no difference near the eye. Render priorities (the fine first) were tried and change nothing: Godot draws the
+depth first anyway.
+
+Claude's view: the jolts should be gone (the tiles); the frames lighter on the laptop's graphics (no discard, half
+the vertices). If it still stutters, it would help to know whether it is a jolt now and then or slow all the time,
+and in which view.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -2143,3 +2174,7 @@ communication windows (the station sees an area only while it passes over); the 
   above, joined into tiles of 2 m (`tools/export_fine.py`, lossless WebP), and in the game: the painted 3D, the
   LiDAR (its trees and buildings standing on it) and the wheels on it, 1 km across round the eye. Section "The
   ground at 2 m round the eye". The trials pass; pictures sent.
+- **The 2 m ground made smooth** (Adrian: "it's great but unfortunately it stutters"): no shader cuts pixels out
+  any more (the coarse surfaces sink under the finer), 2 m within 250 m of the eye and 4 m beyond (half the
+  vertices), its tiles read ahead on other threads. A frame on the processor's renderer: 20% over what it was
+  without the 2 m ground -> 12% painted, 46% -> 35% LiDAR. Section "The 2 m ground made smooth".

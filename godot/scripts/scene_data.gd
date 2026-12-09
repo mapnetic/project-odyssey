@@ -49,6 +49,9 @@ var fine_tile := 250                # points a tile's side
 var _fine_there := {}               # Vector2i(row, column) of each tile there
 var _fine_read := {}                # the tiles read: Vector2i(row, column) -> their bytes (uint16 a point)
 var _fine_order: Array[Vector2i] = []   # the order they were read in (the first let go past FINE_KEEP)
+var _fine_asked := {}               # the tiles being read on other threads: Vector2i(row, column) -> its task
+var _fine_got := {}                 # read there, not yet taken: Vector2i(row, column) -> their bytes (_fine_lock)
+var _fine_lock := Mutex.new()
 const FINE_KEEP := 64
 const FINE_PER := 10                # the ground's cell over the fine grid's (fine.gdshaderinc's FINE_PER)
 
@@ -159,23 +162,78 @@ func fine_point(j: int, i: int) -> float:
 
 
 ## A tile of the fine heights (row, column), as its bytes: uint16 a point, rows from the north (RG8 as it is);
-## empty where there is none. Read when first asked for; the least lately read let go past FINE_KEEP.
+## empty where there is none. Read now if it is not yet (waited for if it is being read: fine_ask); the first
+## read let go past FINE_KEEP.
 func fine_bytes(r: int, c: int) -> PackedByteArray:
 	var key := Vector2i(r, c)
-	if _fine_read.has(key):
-		return _fine_read[key]
-	if not _fine_there.has(key):
+	if not _fine_read.has(key) and _fine_there.has(key):
+		if _fine_asked.has(key):
+			_fine_collect(key)
+		else:
+			_fine_keep(key, _fine_file(key))
+	return _fine_read.get(key, PackedByteArray())
+
+
+## Starts reading a tile of the fine heights (row, column) on another thread, if it is there and is neither read
+## nor being read: the cockpit asks for those round the eye before it needs them (a tile read here and now holds
+## the frame up some 1.5 ms).
+func fine_ask(r: int, c: int) -> void:
+	var key := Vector2i(r, c)
+	if _fine_read.has(key) or _fine_asked.has(key) or not _fine_there.has(key):
+		return
+	_fine_asked[key] = WorkerThreadPool.add_task(_fine_load.bind(key), false, "a tile of the fine heights")
+
+
+## Is a tile of the fine heights (row, column) at hand: read, or not there?
+func fine_ready(r: int, c: int) -> bool:
+	var key := Vector2i(r, c)
+	if _fine_asked.has(key):
+		_fine_take()
+	return _fine_read.has(key) or not _fine_there.has(key)
+
+
+func _fine_take() -> void:              # the tiles read on the other threads, kept
+	for key: Vector2i in _fine_asked.keys():
+		if WorkerThreadPool.is_task_completed(_fine_asked[key]):
+			_fine_collect(key)
+
+
+func _fine_collect(key: Vector2i) -> void:     # a tile asked for, kept once read (waited for if it is not yet)
+	WorkerThreadPool.wait_for_task_completion(_fine_asked[key])
+	_fine_asked.erase(key)
+	_fine_lock.lock()
+	var bytes: PackedByteArray = _fine_got.get(key, PackedByteArray())
+	_fine_got.erase(key)
+	_fine_lock.unlock()
+	_fine_keep(key, bytes)
+
+
+func _fine_load(key: Vector2i) -> void: # (on another thread)
+	var bytes := _fine_file(key)
+	_fine_lock.lock()
+	_fine_got[key] = bytes
+	_fine_lock.unlock()
+
+
+func _fine_file(key: Vector2i) -> PackedByteArray:     # a tile read from its file (row, column)
+	var img := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join("fine/r_%d_c%d.webp" % [key.x, key.y])))
+	if img == null or img.get_width() != fine_tile or img.get_height() != fine_tile:
 		return PackedByteArray()
-	var img := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join("fine/r_%d_c%d.webp" % [r, c])))
-	var bytes := PackedByteArray()
-	if img != null and img.get_width() == fine_tile and img.get_height() == fine_tile:
-		img.convert(Image.FORMAT_RG8)
-		bytes = img.get_data()
+	img.convert(Image.FORMAT_RG8)
+	return img.get_data()
+
+
+func _fine_keep(key: Vector2i, bytes: PackedByteArray) -> void:
 	_fine_read[key] = bytes
 	_fine_order.append(key)
 	if _fine_order.size() > FINE_KEEP:
 		_fine_read.erase(_fine_order.pop_front())
-	return bytes
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:  # (no tile left being read for a scene let go)
+		for task: int in _fine_asked.values():
+			WorkerThreadPool.wait_for_task_completion(task)
 
 
 ## The ground's gradient to the east (x) and to the north (y), and its slope in degrees (z).

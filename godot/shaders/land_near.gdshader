@@ -4,9 +4,9 @@ render_mode unshaded, cull_disabled, world_vertex_coords;
 // crests sharp. A grid of the ground's corners (near_n of them each way, from its corner origin) moved with the eye
 // in steps of 2 of them; its heights read here from the ground's own (heights: uint16, as two bytes). Farther from
 // the eye it turns into the 40 m surface (the heights that surface has there, its squares cut as it cuts them),
-// wholly before its edge, where the whole surface takes over (land_ground.gdshader leaves this square out): no step,
-// no crack. Its colours: the painting and the land's picture from above (land_pictures.gdshaderinc); inside it the
-// fine mesh's square (2 m: land_fine.gdshader) left out.
+// wholly before its edge, where the whole surface takes over (land_ground.gdshader sinks its corners under this square): no step,
+// no crack. Its colours: the painting and the land's picture from above (land_pictures.gdshaderinc). Under the
+// fine mesh (2 m: land_fine.gdshader) its corners sunk out of sight (fine_sunk).
 //
 // Its mesh: one vertex at each corner (x, z: its column and row in the grid; y 0), and for each square two more
 // (x, z: its north-west corner; y 1, 2), which go to one corner or another as the square is cut: its two triangles
@@ -79,7 +79,7 @@ void vertex() {
 	if (local.x == 0 || local.y == 0 || local.x == near_n.x - 1 || local.y == near_n.y - 1) {
 		m = 1.0;                        // (its edge always the 40 m surface's)
 	}
-	world = vec3(at.x, m >= 1.0 ? coarse : mix(fine, coarse, m), -at.y);
+	world = vec3(at.x, (m >= 1.0 ? coarse : mix(fine, coarse, m)) - (fine_sunk(at) ? FINE_SINK : 0.0), -at.y);
 	VERTEX = world;
 }
 

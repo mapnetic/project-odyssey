@@ -77,7 +77,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
     Blender draws for the map's render (its rock sculpted into blocks and steps, the crest, the couloirs), not
     only the 20 m grid, 1 km across round the eye, in the LiDAR and in the painted 3D (so the painting lies on the
     ground it was rendered from), and under the wheels; read in tiles as the eye moves, the 20 m ground beyond.
-    Later, perhaps: wider (a 4 m ring out to 1 km each way), the rest of the scene.
+    Smooth first (Adrian, the same day: "it's great but unfortunately it stutters"): at 2 m within 250 m of the
+    eye, at 4 m out to 500 m, its tiles read ahead on other threads. Later, perhaps: wider (an 8 m ring), the rest
+    of the scene.
 
 ---
 

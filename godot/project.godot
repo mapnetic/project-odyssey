@@ -49,6 +49,10 @@ fine_mesh={
 "type": "ivec4",
 "value": Vector4i(0, 0, 0, 1)
 }
+fine_core={
+"type": "ivec4",
+"value": Vector4i(0, 0, 0, 0)
+}
 fine_morph={
 "type": "vec2",
 "value": Vector2(45, 110)

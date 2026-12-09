@@ -2,18 +2,26 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 // The whole surface (every 40 m), the land's picture from above on it by its own UV (land: one of its pieces), and
 // the painting over it (land_paint.gdshaderinc). Inside near_cut the ground round the eye is drawn finer instead
-// (land_near.gdshader): left out here.
+// (land_near.gdshader): its corners sunk out of sight under it there (not cut out: a shader that cuts, discard, loses
+// the graphics card's depth test before it, and the painting is then worked out for every hill behind another).
 
 #include "res://shaders/land_paint.gdshaderinc"
 
 uniform sampler2D land : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 near_cut = vec4(0.0);          // x0, y0 (south-west), x1, y1 (m): drawn finer there (none: empty;
-                                            // 40 m inside the finer square's edge: the two lie as one there)
+                                            // 40 m inside the finer square's edge: the two lie as one there; the
+                                            // corners on it stay, those inside it sink)
+const float NEAR_SINK = 600.0;
 
 varying vec3 world;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (world.x > near_cut.x + 1.0 && world.x < near_cut.z - 1.0 && -world.z > near_cut.y + 1.0
+			&& -world.z < near_cut.w - 1.0) {
+		world.y -= NEAR_SINK;
+		VERTEX.y -= NEAR_SINK;
+	}
 }
 
 void fragment() {
@@ -25,9 +33,6 @@ void fragment() {
 	vec2 q = frame_px_n(world);
 	vec2 q_dx = dFdx(q);
 	vec2 q_dy = dFdy(q);
-	if (world.x > near_cut.x && world.x < near_cut.z && -world.z > near_cut.y && -world.z < near_cut.w) {
-		discard;
-	}
 	vec4 paint = painting(world, CAMERA_POSITION_WORLD, p, p_dx, p_dy, q, q_dx, q_dy);
 	vec3 col = paint.rgb;
 	if (paint.a < 0.999) {              // (the picture from above, where the painting leaves some of it)
