@@ -9,7 +9,9 @@ extends Node3D
 ## chunks near the eye are drawn, each by a mesh shared by all chunks of its size that holds nothing but a count of
 ## vertices: the shaders read each vertex's tree or building from the textures (shaders/lidar_trees.gdshader,
 ## lidar_houses.gdshader). Far off, a chunk's trees are drawn fewer (its first ones: they are in a random order).
-## Its data is read the first time the view is asked for: a flight may never ask.
+## Near the quadcopter, the trees it would hit drawn as white lines where they turn red (lidar_hulls.gdshader: the
+## shapes trees.gd meets it with). Its data is read the first time the view is asked for: a flight may never ask
+## (the trees' records are the scene's: trees.gd reads them as the scene opens, and they are not read again).
 
 const TREE_POINTS := 22                         # points a tree, near
 const TREES_REACH := Vector2(1100.0, 2000.0)    # m: the trees thin out and dim from here to there
@@ -17,7 +19,13 @@ const HOUSES_REACH := Vector2(800.0, 2600.0)    # m: the buildings dim from here
 const TREE_STEP := 128                          # a chunk's trees drawn by a shared mesh for a multiple of so many
 const HOUSE_STEP := 32
 const HOUSE_CORNERS := 42                       # vertices a building (14 triangles: its walls and roof)
+const HULLS_MOST := 256                         # trees drawn as lines at most (the nearest)
+const HULL_STEP := 32                           # (by a shared mesh for a multiple of so many)
+const HULL_VERTICES := 128                      # vertices a tree's lines (lidar_hulls.gdshader's PER)
+const HULL_EVERY := 4.0                         # m: the trees for them found again when the drone has moved so far
+const HULL_SPARE := 10.0                        # m: and so much farther out than their lines reach
 const EDGE := 100.0                             # m: a chunk's buildings and crowns reach this far past its sides
+const Trees := preload("res://scripts/trees.gd")
 const SKY := Color(0.012, 0.018, 0.03)         # vivid: the dark
 const CALM_SKY := Color(0.07, 0.085, 0.11)      # calm: the sky over, paling to the haze at the horizon (linear light)
 const CALM_HAZE := Color(0.16, 0.18, 0.21)
@@ -33,6 +41,8 @@ var houses_shown := 0
 var chunks_shown := 0
 var road_pieces := 0                            # the roads' pieces read (0: the data has none)
 var vertices_shown := 0                         # (their shared meshes' vertices: what the graphics card runs through)
+var hulls_shown := 0                            # the trees drawn as lines now
+var scene_trees: RefCounted                     # the scene's trees (trees.gd): the cockpit gives them
 var _dir := ""
 var _heights: ImageTexture
 var _h: PackedFloat32Array                      # the cockpit's surface: its corners' heights, rows from the north
@@ -49,6 +59,11 @@ var _cnx := 0
 var _cny := 0
 var _was := Vector3(INF, INF, INF)              # where the eye was when the chunks were last chosen
 var _kept := {}                                 # file -> its bytes (the roads': road_at reads them)
+var _hulls: MeshInstance3D                      # the trees' lines
+var _hull_material: ShaderMaterial
+var _hull_ids: Image                            # their trees' records (RGBA8, a tree a texel), and its texture
+var _hull_tex: ImageTexture
+var _hulls_at := Vector3(INF, INF, INF)         # where the drone was when they were found
 
 
 ## The data's description (data/<name>/lidar.json) and the cockpit's surface (its corners' heights, rows from the
@@ -88,7 +103,9 @@ func load_data() -> bool:
 	if loaded or not ready_to_show:
 		return loaded
 	var t := Time.get_ticks_msec()
-	var trees := _texture(info.trees.file, Image.FORMAT_RGBA8, int(info.trees.width), int(info.trees.rows))
+	var trees := _scene_trees_texture()
+	if trees == null:
+		trees = _texture(info.trees.file, Image.FORMAT_RGBA8, int(info.trees.width), int(info.trees.rows))
 	var houses := _texture(info.houses.file, Image.FORMAT_RGBA8, int(info.houses.width), int(info.houses.rows))
 	var canopy := _texture(info.canopy.file, Image.FORMAT_RG8, int(info.canopy.nx), int(info.canopy.ny))
 	if trees == null or houses == null or canopy == null:
@@ -112,11 +129,75 @@ func load_data() -> bool:
 	_tree_material.set_shader_parameter("reach", TREES_REACH)
 	_house_material = _records_material("res://shaders/lidar_houses.gdshader", houses)
 	_house_material.set_shader_parameter("reach", HOUSES_REACH)
+	_hull_material = _records_material("res://shaders/lidar_hulls.gdshader", trees)
+	_hull_ids = Image.create(HULLS_MOST, 1, false, Image.FORMAT_RGBA8)
+	_hull_tex = ImageTexture.create_from_image(_hull_ids)
+	_hull_material.set_shader_parameter("hull_ids", _hull_tex)
+	_hulls = MeshInstance3D.new()
+	_hulls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hulls.material_override = _hull_material
+	_hulls.visible = false
+	add_child(_hulls)
 	loaded = true
 	set_calm(calm)
 	print("the LiDAR view: %d trees, %d buildings, %d pieces of roads read (%d ms)" % [info.trees.count, info.houses.count,
 			road_pieces, Time.get_ticks_msec() - t])
 	return true
+
+
+func _scene_trees_texture() -> ImageTexture:    # the trees' records the scene has read, as the texture (null: none)
+	if scene_trees == null or scene_trees.count != int(info.trees.count):
+		return null
+	var w := int(info.trees.width)
+	var h := int(info.trees.rows)
+	var b: PackedByteArray = scene_trees.bytes()
+	if b.size() != w * h * 4:
+		return null
+	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, b))
+
+
+## The trees the quadcopter would hit drawn as lines where they turn red (on: it flies, among trees: at, the scene's
+## x, y, z; speed, m/s): those whose crowns come as near it as obstacle() reaches 0.35 (the lines come in past 0.4)
+## and a little more, and rise to 12 m under it or higher; the nearest HULLS_MOST of them. Found again when it has
+## moved HULL_EVERY m (or its speed has changed: how far ahead the warning reaches), the lines' shader fading each
+## line by itself.
+func show_hulls(at: Vector3, speed: float, on: bool) -> void:
+	if _hulls == null:
+		return
+	if not on or scene_trees == null or not scene_trees.ready():
+		_hulls.visible = false
+		hulls_shown = 0
+		_hulls_at = Vector3(INF, INF, INF)
+		return
+	var reach := lerpf(maxf(25.0, 1.5 * speed), maxf(90.0, 5.0 * speed), 0.6)   # (lidar_common's OBSTACLE)
+	var key := Vector3(at.x, at.y, at.z + 10.0 * reach)     # (a change of speed: found again too)
+	if key.distance_to(_hulls_at) < HULL_EVERY:
+		return
+	_hulls_at = key
+	var found: Array[Vector2] = []      # their distances across and their records
+	for id in scene_trees.near(at.x, at.y, reach + HULL_SPARE):
+		var t: PackedFloat32Array = scene_trees.tree(id)
+		if scene_trees.ground.call(t[0], t[1]) + t[2] > at.z - 12.0:
+			found.append(Vector2(Vector2(t[0] - at.x, t[1] - at.y).length() - t[3], id))
+	if found.size() > HULLS_MOST:
+		found.sort()
+		found.resize(HULLS_MOST)
+	var b := PackedByteArray()
+	b.resize(HULLS_MOST * 4)
+	for k in found.size():
+		var id := int(found[k].y)
+		b[k * 4] = id & 255
+		b[k * 4 + 1] = (id >> 8) & 255
+		b[k * 4 + 2] = (id >> 16) & 255
+	_hull_ids.set_data(HULLS_MOST, 1, false, Image.FORMAT_RGBA8, b)
+	_hull_tex.update(_hull_ids)
+	hulls_shown = found.size()
+	_hull_material.set_shader_parameter("hull_count", hulls_shown)
+	_hulls.visible = hulls_shown > 0
+	if hulls_shown > 0:
+		_hulls.mesh = _mesh(Mesh.PRIMITIVE_LINES, ceili(float(hulls_shown) / HULL_STEP) * HULL_STEP * HULL_VERTICES)
+		var out := reach + HULL_SPARE + Trees.CROWN_MOST
+		_hulls.custom_aabb = AABB(Vector3(at.x - out, at.z - 200.0, -at.y - out), Vector3(2.0 * out, 400.0, 2.0 * out))
 
 
 ## A parameter of the ground's, on the whole surface's material and on the fine ground's.
@@ -195,7 +276,8 @@ func set_calm(on: bool) -> void:
 	calm = on
 	if not loaded:
 		return
-	var materials: Array[ShaderMaterial] = [ground_material, fine_material, _tree_material, _house_material]
+	var materials: Array[ShaderMaterial] = [ground_material, fine_material, _tree_material, _house_material,
+			_hull_material]
 	for c: Dictionary in _chunks.values():
 		for m: Variant in c.values():
 			if m != null:

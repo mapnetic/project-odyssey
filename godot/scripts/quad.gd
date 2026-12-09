@@ -10,7 +10,8 @@ extends "res://scripts/glider.gd"
 ## up: Adrian, 9 Dec, it was hard to fly in tight places), rises 5 m/s and sinks 4; its camera on a gimbal, held level (the cockpit view is its
 ## camera while it flies). Its battery lasts about 25 minutes hovering, less flying fast; empty, it comes down where
 ## it is. It sets down anywhere not too steep (the last 15 m eased) and rises again; it would break on a slope flown
-## into (for now unbreakable: set down there, whole).
+## into (for now unbreakable: set down there, whole). Among the trees it bounces off their crowns and trunks, gently
+## (Adrian, 9 Dec: "let it bounce lightly"), the shapes the LiDAR draws as white lines as it nears them (trees.gd).
 ## It is flown as the glider is (the same fields, the same steps): by the keys (step: W S the rotors' push ahead,
 ## ← → turn, ↑ ↓ up and down, Space stop) or by the mouse (step_aim: it turns to the aim; the aim up or down, it rises
 ## or sinks; level, it holds its height).
@@ -40,6 +41,10 @@ const Q_SPIN := 0.6                 # s: its rotors' start (still falling meanwh
 const Q_BRAKE := 14.0               # m/s2: then its fall stopped at most so hard (1.4 g)
 const Q_HOVER_AT := 30.0            # m over the ground: left to itself, it stops so high
 const Q_DROP := 6.0                 # m: dropped from under the glider, so far under it
+const Q_RADIUS := 0.5               # m: it meets a tree this far from its middle (its rotors' reach, and a little)
+const Q_BOUNCE := 0.3               # its way into a tree turned back so much (gently),
+const Q_KNOCK_MIN := 0.5            # m/s: and at least this much (a nudge felt: off the tree, not stuck to it)
+const Q_KNOCK_TAU := 0.5            # s: the knock's way, held back by its rotors in about so long
 
 var yaw_rate := 0.0                 # rad/s: how fast it turns now
 var falling := false                # dropped from the glider, its rotors not yet on
@@ -47,6 +52,10 @@ var spinning := 0.0                 # s: its rotors starting, still falling (0: 
 var braking := false                # its rotors on, its fall being stopped
 var _auto := false                  # (by themselves: stopped Q_HOVER_AT over the ground)
 var _low_said := false
+var knock := Vector3.ZERO           # m/s (east, north, up): its way off a tree it bounced off, fading
+var trees_hit := 0                  # (the times it has met a tree, its way into the last and off it, m/s: for the
+var hit := Vector2.ZERO             # trials)
+var _hit_said := -99.0              # (time_air when one was last said)
 
 
 func _init(s: SceneData) -> void:
@@ -56,6 +65,14 @@ func _init(s: SceneData) -> void:
 
 func kind() -> String:
 	return "quad"
+
+
+func touches_trees() -> bool:
+	return true
+
+
+func velocity() -> Vector3:         # (v across the ground, as it is flown; and its knock off a tree)
+	return Vector3(sin(hdg) * v + knock.x, cos(hdg) * v + knock.y, vz + knock.z)
 
 
 func fuel_share() -> float:         # the battery, 0 to 1
@@ -74,7 +91,7 @@ func launch(from: Object) -> void:          # (from: the glider)
 	x = from.x; y = from.y; hdg = from.hdg
 	v = 0.0; vz = 0.0; vset = 0.0; bank = 0.0; pitch = 0.0; path = 0.0; yaw_rate = 0.0; throttle = 0.0
 	brake = false; why = ""; time_air = 0.0; dist = 0.0; _low_said = fuel < Q_LOW
-	falling = false; spinning = 0.0; braking = false; _auto = false
+	falling = false; spinning = 0.0; braking = false; _auto = false; knock = Vector3.ZERO; _hit_said = -99.0
 	if from.state == AIR and from.agl() > 25.0:
 		z = from.z - Q_DROP
 		v = from.v
@@ -195,14 +212,17 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 	_advance_quad(dt)
 
 
-# moved; where it meets the ground, set down or broken on it
+# moved (off a tree, as it bounces: its knock); where it meets a tree, bounced off; where it meets the ground, set
+# down or broken on it
 func _advance_quad(dt: float) -> void:
-	x += sin(hdg) * v * dt
-	y += cos(hdg) * v * dt
-	z += vz * dt
+	x += (sin(hdg) * v + knock.x) * dt
+	y += (cos(hdg) * v + knock.y) * dt
+	z += (vz + knock.z) * dt
+	knock *= exp(-dt / Q_KNOCK_TAU)
 	time_air += dt
 	dist += v * dt
 	top = maxf(top, z)
+	_touch_trees()
 	var g := scene.surface_at(x, y)
 	if z > g + GEAR_M:
 		return
@@ -222,7 +242,7 @@ func _advance_quad(dt: float) -> void:
 		_crash("the slope is too steep for the quadcopter (%d degrees)" % roundi(sl.z))
 	else:
 		state = GROUND
-		vz = 0.0; v = 0.0; yaw_rate = 0.0
+		vz = 0.0; v = 0.0; yaw_rate = 0.0; knock = Vector3.ZERO
 		if fuel > 0.0:
 			said.emit("The quadcopter set down (battery %d%%). ↑: up again." % roundi(fuel), false)
 
@@ -230,7 +250,7 @@ func _advance_quad(dt: float) -> void:
 func _crash(reason: String) -> void:
 	if UNBREAKABLE:                     # set down where it hit, whole; ↑ takes it up again
 		state = GROUND
-		v = 0.0; vz = 0.0; yaw_rate = 0.0; throttle = 0.0
+		v = 0.0; vz = 0.0; yaw_rate = 0.0; throttle = 0.0; knock = Vector3.ZERO
 		falling = false; spinning = 0.0; braking = false; _auto = false
 		said.emit("The quadcopter hit the ground: %s. Unbroken (the drones cannot break, for now). ↑: up again." % reason.trim_prefix("the quadcopter "), false)
 		return
@@ -238,3 +258,31 @@ func _crash(reason: String) -> void:
 	why = reason
 	v = 0.0; vz = 0.0; throttle = 0.0
 	falling = false; spinning = 0.0; braking = false
+
+
+## Among the trees: pushed out of any it has flown into; its way into it turned back, gently (Q_BOUNCE of it, at
+## least Q_KNOCK_MIN), its way along it kept (it slides off a crown met aslant); the speed it is flown at taken down
+## to what is left of it ahead, its rise or sink into the tree stopped (its rotors push on from there: still flown
+## into the tree, it meets it again, slower, and bounces off again).
+func _touch_trees() -> void:
+	for met in scene.trees.touching(Vector3(x, y, z), Q_RADIUS):
+		var n := Vector3(met.x, met.y, met.z)
+		x += n.x * met.w
+		y += n.y * met.w
+		z += n.z * met.w
+		var ahead := Vector3(sin(hdg), cos(hdg), 0.0)
+		var way := ahead * v + Vector3(0.0, 0.0, vz) + knock
+		var into := way.dot(n)
+		if into >= 0.0:
+			continue                    # (already on its way out)
+		hit = Vector2(-into, maxf(Q_BOUNCE * -into, Q_KNOCK_MIN))
+		way += n * (hit.y - into)
+		v = clampf(way.dot(ahead), 0.0, v)
+		vset = v
+		if vz * n.z < 0.0:
+			vz *= 1.0 - n.z * n.z
+		knock = way - ahead * v - Vector3(0.0, 0.0, vz)
+		trees_hit += 1
+		if -into > 2.0 and time_air - _hit_said > 3.0:
+			_hit_said = time_air
+			said.emit("The quadcopter bounced off a tree at %d km/h. Unbroken (the drones cannot break, for now)." % roundi(-into * KMH), false)

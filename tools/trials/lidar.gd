@@ -3,7 +3,9 @@ extends RefCounted
 ## are not there: L on the strip (its data read, the calm style, the ground's shape instead of the land's picture,
 ## the trees and buildings near drawn, the far ones not, the roads on the ground where they are); the view dragged: the eye turns, the window stays; down as
 ## far as straight under the glider and no further; a double click: ahead again; in the air, looking down; over a
-## forest and over Zarnesti; L again: the vivid style; L again: the land's picture back. It prints the lines, then quits (exit code 1 when something is off). With --out <folder>: pictures
+## forest and over Zarnesti; L again: the vivid style; the sensors (the sweep, a scan, the radio link); the quadcopter
+## beside a forest: the trees it would hit drawn as white lines (none on the ground, none for the glider); L again:
+## the land's picture back. It prints the lines, then quits (exit code 1 when something is off). With --out <folder>: pictures
 ## of it on the way (the window filling the map).
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
@@ -75,7 +77,7 @@ func start(a_game: Node) -> void:
 		out = args[at + 1]
 	c = game.cockpit
 	steps = [painted, lidar_on, looked_round, looked_down, ahead, in_the_air, air_down, over_forest, over_village, vivid,
-			sensors, lidar_off]
+			sensors, hulls, lidar_off]
 
 
 func tick(_game: Node, _delta: float) -> bool:
@@ -311,6 +313,52 @@ func sensors() -> void:                 # the sweep, a scan asked for, what the 
 	g.x = was[0]; g.y = was[1]; g.z = was[2]
 	game.refresh()
 	says("the mother over the ridge: clear again", over > 0.99 and not c._static.visible, "link %.2f" % over)
+
+
+func hulls() -> void:                   # the quadcopter beside a forest: the trees it would hit, as white lines
+	var tr: Object = game.scene.trees
+	tr.bytes()                          # (read on another thread as the scene opened: waited for)
+	var spot := Vector2(-2500.0, 2672.0)    # (a forest west of the strip's valley)
+	var best := -1.0
+	var t: PackedFloat32Array
+	var tid := -1
+	for id in tr.near(spot.x, spot.y, 40.0):    # (its tallest conifer)
+		var u: PackedFloat32Array = tr.tree(id)
+		if u[2] > best and int(u[4]) == 1:
+			best = u[2]
+			t = u
+			tid = id
+	var foot: float = game.scene.surface_at(t[0], t[1])
+	game._reset(true)
+	key(KEY_D)
+	var q: Object = game.quad
+	q.falling = false; q.spinning = 0.0; q.braking = false; q.state = 1
+	q.x = t[0] - t[3] - 18.0; q.y = t[1]; q.z = foot + 0.6 * t[2]; q.hdg = PI / 2.0
+	q.v = 0.0; q.vz = 0.0; q.throttle = 0.0; q.knock = Vector3.ZERO
+	game.refresh()
+	var l: Node3D = c.lidar
+	var ids: PackedByteArray = l._hull_ids.get_data()
+	var listed := false
+	for k in l.hulls_shown:
+		listed = listed or ids[k * 4] + ids[k * 4 + 1] * 256 + ids[k * 4 + 2] * 65536 == tid
+	says("the quadcopter 18 m from a tree, at its crown's height: the trees it would hit drawn as lines, that tree among them",
+			l.hulls_shown > 5 and l.hulls_shown <= l.HULLS_MOST and l._hulls.visible and listed
+			and int(l._hull_material.get_shader_parameter("hull_count")) == l.hulls_shown,
+			"%d trees (%d vertices)" % [l.hulls_shown, l._vertices[l._hulls.mesh]])
+	c.aim_yaw = q.hdg                   # (flown by the mouse: the eye looks where it aims, at the tree)
+	c.aim_pitch = atan2(-0.1 * t[2], t[3] + 18.0)
+	steps.push_front(func() -> void:
+		q.state = 0                     # (set down)
+		game.refresh()
+		says("set down: none", l.hulls_shown == 0 and not l._hulls.visible)
+		q.state = 1
+		game._fly(game.plane)           # (the glider there: it flies over the trees, its lines not drawn)
+		var g: Object = game.glider
+		g.x = q.x; g.y = q.y; g.z = q.z; g.state = 1
+		game.refresh()
+		says("the glider there: none (it does not meet the trees)", l.hulls_shown == 0 and not l._hulls.visible)
+		game._reset(true))
+	shot("lidar_9_trees_hit", 4)        # (first: the picture)
 
 
 func lidar_off() -> void:

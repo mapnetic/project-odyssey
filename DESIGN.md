@@ -67,6 +67,14 @@ The design plays to the engine's strengths without forcing the integrated graphi
     its height, amber then red (a terrain warning's way, not lines between the trees: those would clutter the view);
     a faint pitch ladder and AGL in the middle; static from the edges as the quadcopter's link to the mother goes.
     Brackets round what is found (animals, people, wrecks) when those are in the game.
+  - **The trees solid, drawn where they turn red** (9 Dec 2026, Adrian: "in the future I'll want to make the
+    vegetation collidable ... join the points with white vectors, from which the collidable surface results ...
+    but only where they start to turn red"; then "let's do the white lines first, and it bounces lightly"): each
+    tree one shape, a cone, a dome or a ball round its trunk, the one its points lie on; drawn as white lines (six
+    down its sides, three rings, its trunk) only where the warning turns from amber to red; the same shape what the
+    quadcopter meets, so what is seen is what is hit. Met, it bounces off gently (0.3 of its way into it, its way
+    along it kept), unbroken. The glider flies over the trees: neither for it. Later, perhaps: the buildings the
+    same way (their walls and roofs are already solid in the view); damage, once the drones can break.
   - **A local "high-density ping":** low down, a scan raises the density of the LiDAR's points only in a small
     cone (about 30 m) ahead of the probe, outlining the object looked at clearly.
   - **The houses solid on the LiDAR** (9 Dec 2026): walls and roofs as the data gives them, the sensor's return off

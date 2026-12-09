@@ -52,7 +52,13 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   extent): the ground's height and slope, the air at any point; **the ground at 2 m where Blender drew it**
   (`fine/`, tiles of 500 m read on other threads ahead of the eye, or here when first needed; 64 kept):
   `surface_at`, what the glider's wheels and the
-  quadcopter's feet touch (the 20 m ground where there is none).
+  quadcopter's feet touch (the 20 m ground where there is none); and its trees (`trees.gd`).
+- `scripts/trees.gd`: **the trees as the quadcopter meets them**: the LiDAR's records (2.6 million, read on another
+  thread as the scene opens, some 21 MB, and handed to the LiDAR view for its texture: not read twice), found near a
+  place by a grid of 25 m squares (made for a 500 m chunk the first time a place in it is asked about; some 25
+  microseconds a look); each a crown round its trunk, a cone for a conifer (from its top down to a quarter of its
+  height), a dome for a broadleaf, a ball for a bush, and its trunk under the crown: the shapes the LiDAR's points lie
+  on, so what is seen is what is hit; how far a place is outside one, and which way out.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
   unbroken, A takes it up again; **the height it holds**: the game starts in the air at 6000 m (`START_ALT` in
@@ -69,7 +75,13 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   the ground comes up); its rotors start by themselves in time to stop it 30 m over the ground (braking at 1.4 g
   at most, planned on the ground under it and where it goes in the next 3 s), or sooner where it is, Space (or ↑);
   then it hovers. **Unbreakable for now**: meeting the ground still falling, or flown into a slope, it stops where
-  it is, unbroken (↑ takes it up again). **Flown by the mouse at first** (D turns the mouse flight on, as V does, and
+  it is, unbroken (↑ takes it up again). **Among the trees it bounces off them, gently** (Adrian: "let it bounce
+  lightly"): a ball of 0.5 m round it meets their crowns and trunks (`trees.gd`); pushed out, its way into the tree
+  turned back at 0.3 of it (half a metre a second at least), its way along the tree kept (it slides off a crown met
+  aslant), the knock fading in about half a second as its rotors hold it; the speed it is flown at taken down to
+  what is left of it ahead, so with W still held it meets the tree again, slower, and bounces off again; sunk onto
+  a broadleaf's top it stays on it (a conifer's top is a point: it slides off between the trees). "The quadcopter
+  bounced off a tree at 29 km/h", over 7 km/h. **Flown by the mouse at first** (D turns the mouse flight on, as V does, and
   the glider's way of flying comes back when it is aboard again). Four rotors: it hovers, turns where it stands (90
   degrees a second), goes up to 65 km/h (gently: the throttle takes 2.5 s from naught to full, and the speed asked
   goes with its square, so half the throttle is a quarter of the speed, some 16 km/h, for tight places), rises 5 m/s and sinks 4, holds its height when nothing asks; its camera (the cockpit
@@ -173,12 +185,19 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   its height or over it turn amber, red within 25 m, the trees' points larger (hovering, all round it; the faster
   it goes, only what is ahead, some 5 s of its way; none while it stands on the ground). A faint **ladder** in the
   middle (the horizon, every 10 degrees off it, tilted as the eye banks), and under it **AGL**, how high over the
-  ground under the drone (red under 15 m). **The radio link**: while a quadcopter is out, the ground between it
+  ground under the drone (red under 15 m). **The trees the quadcopter would hit, as white lines**, where they
+  start to turn red (Adrian: "where the red obstacles appear, join the points with white vectors, from which the
+  collidable surface results ... but only where they start to turn red"): each tree's shape as the quadcopter meets
+  it (`trees.gd`), six lines from its top down its sides, three rings round it, a line up its trunk, each line coming
+  in where its points turn from amber to red and full by the time they are red (the trees within some 75 m and up
+  to 12 m under it, the 256 nearest at most, found again each 4 m it flies; `shaders/lidar_hulls.gdshader`); none
+  for the glider, which flies over them. **The radio link**: while a quadcopter is out, the ground between it
   and the mother (a crest cutting their line) or too far (25 km) brings **static** in from the picture's edges,
   more as the link goes, no words (in either view: `shaders/link_static.gdshader`). Beyond the scanned land: nothing. Its data
   stays on the graphics card as textures; the land is cut into 500 m chunks and only the near ones are drawn, each
   by a shared mesh that holds nothing but a count of vertices (the shaders read each tree and building from the
-  textures). Its data is read the first time L is pressed (0.2 to 0.4 s).
+  textures). Its data is read the first time L is pressed (some 0.12 s; the trees' records are the scene's, read as
+it opens).
   The window is handled as a desktop's windows are: drag it by its title, pull its edges and corners to resize it,
   double click its title (or its square button) to fill the map's part of the window and back, its cross closes it (C opens it
   again). Where it was left is remembered for the next start.
@@ -224,7 +243,7 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
-  the LiDAR view's ground, trees and buildings.
+  the LiDAR view's ground, trees and buildings; `lidar_hulls.gdshader`: the trees the quadcopter would hit, as lines.
 - `data/<name>/`: `scene.json`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by `tools/export_flight.py`,
   with `scene.jpg` and `depth.u16`, the first picture and its distances, which the game no longer reads),
   `maps/<col>_<row>/` with `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (a block of the map, by
@@ -259,7 +278,10 @@ falls (stopped where it was, then back aboard); up and
 down by the keys (its height held when neither asks), half ahead (some 16 km/h), full ahead (65 km/h), Space to a
 stop, a turn where it stands; by the mouse; D far from the glider (not taken back) and near it (aboard, charging);
 set down beside the strip and up again; flown into the ridge with the mouse flight on (unbroken, stopped, up
-again), its battery run out (lost; the mouse flight as it was), none left; R; its battery (25 minutes hovering). `mouse.gd` checks the flight by the mouse: V, the eye in the seat, the mouse's moves (the aim kept within 35
+again), its battery run out (lost; the mouse flight as it was), none left; R; its battery (25 minutes hovering);
+among the trees (the trees near a place found by their grid as all 2.6 million records say; flown into a conifer and
+a broadleaf at 29 km/h, each by a way clear of the others: bounced off at 0.3 of its speed, never into it, still
+flying, told so; sunk onto their tops: never into them, on the broadleaf's). `mouse.gd` checks the flight by the mouse: V, the eye in the seat, the mouse's moves (the aim kept within 35
 degrees of the heading and 25 of the path, pulled round as the glider turns), its right button and wheel through the game's own input, then the glider flown at an aim (the take-off and climb-out, a turn, a pull straight up with the engine
 off and a dive, never a stall nor past the never-exceed, a turn about, a landing aimed at the strip, G to the
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
@@ -271,7 +293,8 @@ behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the L
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
 over a forest and over Zarnesti, finds the roads where they are (a main road, the railway, a gravel street, a track,
 a path, none in a field), the shaders told where the drone is (its obstacles), the sweep by itself in vivid and on
-B in calm, the radio link cut by the ridge (static) and clear over it, and finds the map's painting laid back on the ground after (and the one from the
+B in calm, the radio link cut by the ridge (static) and clear over it, the quadcopter beside a forest (the trees it
+would hit drawn as lines, the tree before it among them; none set down, none for the glider), and finds the map's painting laid back on the ground after (and the one from the
 north, when `maps_north` is there); and the 20 m ground
 round the eye (its square round the eye, the whole surface leaving it out, the eye's height over it; gone in the
 LiDAR view and back). `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
@@ -305,7 +328,9 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   houses solid, their windows and doors; the game starts at 6000 m, its height set by PgUp and PgDn (above); the
   land beyond the scene out to the horizon; the roads in the LiDAR view; the mother on her point, the map her
   camera's picture (P); her window on her point the Blender render itself; the ground at 2 m nearest the eye, the
-  relief Blender draws, in the painted 3D and the LiDAR and under the wheels.
+  relief Blender draws, in the painted 3D and the LiDAR and under the wheels; the LiDAR's sweep, depth, round points,
+  obstacles, ladder and the radio's static; the trees solid to the quadcopter, which bounces off them gently, and
+  drawn as white lines in the LiDAR where they turn red.
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies

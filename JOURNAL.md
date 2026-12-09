@@ -1386,6 +1386,49 @@ bounce; damage later, with the wrecks and the repairs). Then: "but only where th
 lines only on the trees the warning reaches, coming in as it turns amber and full where it is red, as the colour
 does; nowhere else.
 
+## The trees solid: white lines where they turn red, and a gentle bounce (9 Dec 2026)
+
+Adrian: "let's do the white lines first, and let it bounce lightly".
+
+**One shape for both.** Each tree's points already lie on one shape round its trunk, from its record: a cone for a
+conifer (from its top down to a quarter of its height), a dome for a broadleaf (cut a little under its middle), a
+ball for a bush; the points inside it or on it. That shape, and the trunk under the crown, is now what the
+quadcopter meets (`scripts/trees.gd`) and what the white lines draw (`shaders/lidar_hulls.gdshader`), so what is
+seen is what is hit.
+
+**The trees on the processor.** The LiDAR's 2.6 million records (21 MB) are read on another thread as the scene
+opens (the quadcopter meets the trees in the painted 3D too, not only in the LiDAR), and the LiDAR view makes its
+texture from the same bytes (they were read twice before: its first opening is a little quicker now). The trees
+near a place are found by a grid of 25 m squares, made for a 500 m chunk the first time a place in it is asked
+about (0.2 ms); then a look takes some 25 microseconds. Checked against all the records: 37 trees within 40 m of a
+place in the forest west of the valley, both ways.
+
+**The white lines.** Six lines from a tree's top down its sides, three rings round it, a line up its trunk: 61
+lines, 128 vertices a tree. The trees listed are those within some 75 m of the quadcopter whose crowns rise to 12 m
+under it or higher, the 256 nearest at most, found again each 4 m it flies; the graphics card draws each from the
+records already on it, standing on the same ground as its points, and fades each line by the same warning as the
+points: it comes in where they turn from amber to red (0.4) and is full by the time they are red (0.8). So
+hovering they are all round, and flying fast only ahead, as the colour is. Lines added together with what is under
+them: on the dark they glow, on the calm style's grey they show pale. None for the glider, which flies over the
+trees (nothing to meet). At most 32 768 vertices: nothing to the Intel card.
+
+**The bounce.** A ball of 0.5 m round the quadcopter (its rotors' reach and a little) is pushed out of any tree it
+has flown into; its way into the tree turned back at 0.3 of it (half a metre a second at least, a nudge it can
+feel), its way along the tree kept, so it slides off a crown it meets aslant; the knock fades in about half a
+second (its rotors holding it). The speed it is flown at is taken down to what is left of it ahead, so with W
+still held it meets the tree again, slower, and bounces off again: it nudges at it, as a small drone against a
+bush. Sunk onto a broadleaf's top it stays on it; a conifer's top is a point, so it slides off down between the
+trees. Over 7 km/h the panel's banner says so ("The quadcopter bounced off a tree at 29 km/h. Unbroken"). In the
+trial, flown into a 28 m conifer and a 20 m broadleaf at 29 km/h (each by a way clear of the others): into it at
+7.8 and 8.0 m/s, off it at 2.3 and 2.4, never nearer its crown than the ball's half metre, still flying. A bug found
+on the way: the banner's clock was not set back when a quadcopter was let out again, so after one bounce nothing
+was said for a while.
+
+**Claude's view.** In a dense forest at canopy height the drone now bumps its way along from crown to crown, slowly;
+that seems right for a small drone (the gaps are real), and the lines show which way is open. The buildings could
+be met the same way later (their walls and roofs are already solid in the view), and damage once the drones can
+break.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2256,3 +2299,7 @@ communication windows (the station sees an area only while it passes over); the 
   amber then red, a ladder and AGL in the middle, static as the quadcopter's link to the mother goes. Brackets for
   later (nothing to mark yet); no lines between trees. Section "The sensor's look". On the laptop: "it works well"; for later,
   the trees collidable, their shape drawn as white lines where they turn red.
+- **The trees solid** (Adrian: "let's do the white lines first, and let it bounce lightly"): each tree a cone, a dome
+  or a ball round its trunk (`trees.gd`, the records read as the scene opens), drawn as white lines in the LiDAR
+  where its points turn red (`lidar_hulls.gdshader`), and the quadcopter bouncing off it gently (0.3 of its way into
+  it). Section "The trees solid". The trials pass; pictures sent.

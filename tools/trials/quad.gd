@@ -6,7 +6,8 @@ extends RefCounted
 ## stands; by the mouse (D: the mouse flight on); set down beside the strip and up again; unbroken on a slope flown
 ## into (for now), up again; its
 ## battery (25 minutes hovering) and, empty, down where it is (lost, twice: none left); D far from the glider: not taken back; near
-## it: aboard, charging; R: two again. It prints the lines, then quits (exit code 1 when something is off). With
+## it: aboard, charging; R: two again. Among the trees (trees.gd): those near a place found as all the records say;
+## flown into a tree, it bounces off, gently, never into it; sunk onto one, it stays on it. It prints the lines, then quits (exit code 1 when something is off). With
 ## --out <folder>: pictures on the way.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
@@ -22,6 +23,7 @@ var n := -1
 var wait := 0
 var G: Script
 var _said := ""
+const Q_FULL := 18.0                    # m/s: the quadcopter full ahead (quad.gd's Q_V_AHEAD)
 
 
 func check(what: String, value: float, lo: float, hi: float, unit := "") -> void:
@@ -255,6 +257,8 @@ func start(a: Node) -> void:
 	says("taken back aboard from there", not a.quad_out, a._banner_text)
 	a._reset(false)
 
+	among_trees(a)
+
 	print("the battery")
 	key(KEY_D)
 	says("on the strip: set down beside the glider", a.quad_out and q.state == G.GROUND)
@@ -293,6 +297,99 @@ func start(a: Node) -> void:
 		]
 	else:
 		finish()
+
+
+## The trees, where a forest is west of the strip's valley: found near a place by their grid as all the records say;
+## the quadcopter flown into one (a conifer, at its crown's middle; a broadleaf), sunk onto one's top.
+func among_trees(a: Node) -> void:
+	print("among the trees")
+	var tr: Object = a.scene.trees
+	tr.bytes()                          # (read on another thread as the scene opened: waited for)
+	says("the trees read as the scene opened (the LiDAR's records)", tr.ready() and tr.count > 1000000,
+			"%d trees" % tr.count)
+	var spot := Vector2(-2500.0, 2672.0)
+	var found: PackedInt32Array = tr.near(spot.x, spot.y, 40.0)
+	var b: PackedByteArray = tr.bytes()
+	var all := 0
+	for id in tr.count:                 # (all the records: those whose crowns reach within 40 m)
+		var o: int = id * tr.RECORD
+		var x: float = tr._x0 + b.decode_u16(o) * tr._unit
+		if absf(x - spot.x) < 60.0:
+			var y: float = tr._y1 - b.decode_u16(o + 2) * tr._unit
+			if Vector2(x - spot.x, y - spot.y).length() < 40.0 + b[o + 5] * 0.05:
+				all += 1
+	says("the trees near a place, found by their grid: as all the records say", found.size() > 10 and found.size() == all,
+			"%d within 40 m (%d by all the records)" % [found.size(), all])
+	for kind: String in ["conifer", "broadleaf"]:
+		var way := clear_way(tr, found, kind == "conifer")   # (a tree of its kind and a way to it clear of the others)
+		var t: PackedFloat32Array = tr.tree(int(way.w))
+		var foot: float = a.scene.surface_at(t[0], t[1])
+		var to := Vector2(way.x, way.y)
+		a._reset(true)
+		key(KEY_D)
+		q.falling = false; q.spinning = 0.0; q.braking = false; q.state = G.AIR
+		q.x = t[0] - to.x * (t[3] + 18.0); q.y = t[1] - to.y * (t[3] + 18.0); q.z = foot + way.z
+		q.hdg = atan2(to.x, to.y)
+		q.v = 8.0; q.vz = 0.0; q.throttle = sqrt(8.0 / Q_FULL); q.knock = Vector3.ZERO; q.trees_hit = 0
+		_said = ""
+		var nearest := INF
+		var first := Vector2.ZERO
+		for i in 8 * 50:
+			q.step(0.02, 0, 0, 0, false)
+			a.tend(0.02)
+			nearest = minf(nearest, tr.outside(t, foot, Vector3(q.x, q.y, q.z)).w)
+			if q.trees_hit == 1 and first == Vector2.ZERO:
+				first = q.hit
+		says("flown into a %s (%d m tall) at 29 km/h: it bounces off, gently, never into it, still flying" % [kind,
+				roundi(t[2])], first.x > 6.0 and first.y > 0.25 * first.x and first.y < 0.35 * first.x
+				and nearest > q.Q_RADIUS - 0.05 and q.state == G.AIR and a.quad_out and "bounced off a tree" in _said,
+				"into it at %.1f m/s, off it at %.1f; %d times in 8 s (the rotors pushing on); %.2f m from its crown at the nearest" % [
+				first.x, first.y, q.trees_hit, nearest])
+		q.x = t[0] + 0.3; q.y = t[1]; q.z = foot + t[2] + 10.0; q.v = 0.0; q.vz = 0.0; q.throttle = 0.0
+		q.knock = Vector3.ZERO
+		nearest = INF
+		for i in 6 * 50:                # (sunk onto its top, ↓ held)
+			q.step(0.02, 0, 0, 1, false)
+			a.tend(0.02)
+			nearest = minf(nearest, tr.outside(t, foot, Vector3(q.x, q.y, q.z)).w)
+		if kind == "broadleaf":         # (a cone's top is a point: it slides off it, down between the trees)
+			says("sunk onto a broadleaf's top: it stays on it, never into it", q.state == G.AIR and nearest > q.Q_RADIUS - 0.05
+					and q.z > foot + t[2] - 2.0, "%.1f m over its top, %.2f m from its crown at the nearest" % [
+					q.z - foot - t[2], nearest])
+		else:
+			says("sunk onto a conifer's top: never into it", q.state == G.AIR and nearest > q.Q_RADIUS - 0.05,
+					"%.2f m from its crown at the nearest" % nearest)
+	a._reset(false)
+
+
+## Among the trees found, the tallest of a kind with a way to it clear of the others (from one of 8 sides, level, at
+## its crown's widest): the way (x, y), the height over its foot, its record.
+func clear_way(tr: Object, found: PackedInt32Array, conifer: bool) -> Vector4:
+	var kinds: Array = []
+	for id in found:
+		var u: PackedFloat32Array = tr.tree(id)
+		if (int(u[4]) == 1) == conifer and int(u[4]) != 2:
+			kinds.append(Vector2(-u[2], id))
+	kinds.sort()
+	for k: Vector2 in kinds:
+		var t: PackedFloat32Array = tr.tree(int(k.y))
+		var foot: float = game.scene.surface_at(t[0], t[1])
+		var up: float = 0.4 * t[2] if conifer else t[2] - minf(0.38 * t[2], 1.2 * t[3])
+		for side in 8:
+			var to := Vector2(sin(side * PI / 4.0), cos(side * PI / 4.0))
+			var clear := true
+			for step in 50:             # (from 20 m out to its crown's edge)
+				var at := Vector2(t[0], t[1]) - to * (t[3] + 0.5 + 20.0 * (1.0 - step / 50.0))
+				for id in tr.near(at.x, at.y, 2.0):
+					if id != int(k.y):
+						var o: PackedFloat32Array = tr.tree(id)
+						if tr.outside(o, game.scene.surface_at(o[0], o[1]), Vector3(at.x, at.y, foot + up)).w < 2.0:
+							clear = false
+				if not clear:
+					break
+			if clear:
+				return Vector4(to.x, to.y, up, k.y)
+	return Vector4(1.0, 0.0, 10.0, found[0])
 
 
 func finish() -> void:

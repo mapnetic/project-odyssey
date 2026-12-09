@@ -110,6 +110,16 @@ func kind() -> String:              # what flies: "glider" (quad.gd: "quad")
 	return "glider"
 
 
+func touches_trees() -> bool:       # the trees in its way (trees.gd): the quadcopter's, not the glider's (it flies
+	return false                    # over them)
+
+
+## Its velocity (m/s: east, north, up).
+func velocity() -> Vector3:
+	var level := sqrt(maxf(v * v - vz * vz, 0.0))   # (v along its path)
+	return Vector3(level * sin(hdg), level * cos(hdg), vz)
+
+
 func fuel_share() -> float:         # the tank (the mother: its battery) as a share of full
 	return fuel / FUEL_L
 

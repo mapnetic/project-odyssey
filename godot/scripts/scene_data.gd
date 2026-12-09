@@ -1,10 +1,12 @@
 extends RefCounted
 ## A flight scene made by tools/export_flight.py (data/<name>/): what is needed to fly over painted-map's land in
 ## real metres: the ground's heights, the sun, the airstrip, the air (thermals; the wind's rise on the slopes), the
-## land's pictures from straight above (the cockpit view's). The game is drawn on the map as a whole (rts_map.gd);
+## land's pictures from straight above (the cockpit view's), the trees (trees.gd: what flies among them meets
+## them; the LiDAR's records, tools/export_lidar.py). The game is drawn on the map as a whole (rts_map.gd);
 ## the export's picture of the scene and its depths (scene.jpg, depth.u16) are no longer read.
 ## Places are metres east (x) and north (y) of the area's centre, z above the sea.
 
+const Trees := preload("res://scripts/trees.gd")
 const TH_FOOT := 150.0              # m: a thermal gathers over its first 150 m
 const TH_CAP := 300.0               # m: and fades over its last 300
 
@@ -52,6 +54,7 @@ var _fine_order: Array[Vector2i] = []   # the order they were read in (the first
 var _fine_asked := {}               # the tiles being read on other threads: Vector2i(row, column) -> its task
 var _fine_got := {}                 # read there, not yet taken: Vector2i(row, column) -> their bytes (_fine_lock)
 var _fine_lock := Mutex.new()
+var trees := Trees.new()             # the trees, as what flies among them meets them (none: count 0)
 const FINE_KEEP := 64
 const FINE_PER := 10                # the ground's cell over the fine grid's (fine.gdshaderinc's FINE_PER)
 
@@ -107,6 +110,10 @@ func open(a_dir: String) -> String:
 		fine_tile = int(f.tile)
 		for t: Array in f.tiles:
 			_fine_there[Vector2i(int(t[0]), int(t[1]))] = true
+	var lidar_text := FileAccess.get_file_as_string(dir.path_join("lidar.json"))
+	var lidar: Variant = JSON.parse_string(lidar_text) if lidar_text != "" else null
+	if lidar is Dictionary and trees.open(dir, lidar):  # (read on another thread from now)
+		trees.ground = surface_at
 	return ""
 
 

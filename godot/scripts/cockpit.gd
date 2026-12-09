@@ -310,6 +310,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_lay_fine()
 	_add_ground(land, painted)
 	lidar = Lidar.new()
+	lidar.scene_trees = scene.trees
 	sub.add_child(lidar)
 	lidar.setup(scene.dir, _h, _nx, _ny, scene.g_x0, scene.g_y1, _step)
 	var plain := StandardMaterial3D.new()       # one colour per corner, no light
@@ -1389,9 +1390,10 @@ func refresh(show_thermals: bool) -> void:
 		RenderingServer.global_shader_parameter_set("lidar_pulse", pulse)
 		drone = Vector4(glider.x, glider.z, -glider.y, 1.0 if glider.state == Glider.AIR else 0.0)
 		RenderingServer.global_shader_parameter_set("drone_at", drone)   # (what it is about to hit: obstacle)
-		var level := sqrt(maxf(glider.v * glider.v - glider.vz * glider.vz, 0.0))
-		RenderingServer.global_shader_parameter_set("drone_way", Vector4(level * sin(glider.hdg), glider.vz,
-				-level * cos(glider.hdg), 0.0))
+		var way := glider.velocity()
+		RenderingServer.global_shader_parameter_set("drone_way", Vector4(way.x, way.z, -way.y, 0.0))
+		lidar.show_hulls(Vector3(glider.x, glider.y, glider.z), way.length(),   # (the trees it would hit, as lines)
+				glider.touches_trees() and glider.state == Glider.AIR)
 		lidar.ground_param("rings", 1.0 - smoothstep(20.0, 90.0, eye.z - _surface_height(eye.x, eye.y)))
 	_static.visible = link < 0.98 and not lens_shown()
 	if _static.visible:
