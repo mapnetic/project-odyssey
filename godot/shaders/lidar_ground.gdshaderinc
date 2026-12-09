@@ -9,7 +9,6 @@ uniform vec4 canopy_at = vec4(0.0, 0.0, 20.0, 0.0);         // its grid's first 
 uniform vec2 canopy_n = vec2(2.0, 2.0);
 uniform vec2 trees_reach = vec2(1100.0, 2000.0);  // m: the trees drawn as points out to here (their cover beyond)
 uniform float dots_px = 5.0;                     // px between the points
-uniform float pulse_at = -1.0;                   // m: how far the sweep has run (below 0: none)
 uniform float rings = 0.0;                       // the eye near the ground: 1; high over it: 0
 uniform float calm = 0.0;                        // the style: 0 vivid, 1 calm
 uniform vec3 sky = vec3(0.014, 0.02, 0.035);     // vivid: the dark under it all
@@ -156,6 +155,9 @@ void fragment() {
 		c *= 1.0 - 0.10 * line - 0.08 * big;                              // the lines of height: a little darker
 		c = mix(c, haze, 0.88 * (1.0 - exp(-d / 16000.0)));               // the far land into the haze
 		c += vec3(0.80, 0.88, 0.95) * 0.22 * ring;
+		c += vec3(0.80, 0.88, 0.95) * 0.30 * sweep_at(length(world - drone_at.xyz));   // (a scan asked for: faint)
+		float ob = obstacle(world, vec2(-3.0, 2.0));                     // the ground at the drone's height, near
+		c = mix(c, warning(ob) * shade * (1.0 + 0.4 * pts), 0.45 * ob);
 		ALBEDO = c;
 	} else {
 		vec3 n = normalize(cross(dFdx(world), dFdy(world)));
@@ -175,13 +177,15 @@ void fragment() {
 					: kd <= 1 ? vec3(0.95, 0.90, 0.80) : vec3(0.82, 0.88, 0.98);
 			road_line *= road_band * (1.0 - near_road);
 		}
-		float fade = 1.0 / (1.0 + d / 14000.0);
-		float sweep = pulse_at < 0.0 ? 0.0 : exp(-abs(d - pulse_at) / (25.0 + 0.015 * d));
+		float fade = depth_fade(d);
+		float sweep = sweep_at(length(world - drone_at.xyz));
 		float lit = mix(0.3, 1.0, faces) * fade;
 		vec3 c = sky + col * (0.09 * lit + pts * (0.95 + 1.2 * sweep) * lit + 0.10 * line * fade + 0.16 * big * fade);
 		c += col * 0.08 * sweep * fade + vec3(0.55, 0.92, 1.0) * 0.45 * ring;
 		c += road_line * 0.65 * fade;             // the roads far off; near, the paint and the rails
 		c += vec3(0.92, 0.96, 1.0) * (0.75 * road_edge + 0.9 * road_mark + 0.9 * road_rails) * near_road * fade;
+		float ob = obstacle(world, vec2(-3.0, 2.0));                     // the ground at the drone's height, near:
+		c = mix(c, sky + warning(ob) * (0.16 + 1.1 * pts), 0.85 * ob);   // its points amber, red
 		ALBEDO = c;
 	}
 }

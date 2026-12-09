@@ -75,7 +75,7 @@ func start(a_game: Node) -> void:
 		out = args[at + 1]
 	c = game.cockpit
 	steps = [painted, lidar_on, looked_round, looked_down, ahead, in_the_air, air_down, over_forest, over_village, vivid,
-			lidar_off]
+			sensors, lidar_off]
 
 
 func tick(_game: Node, _delta: float) -> bool:
@@ -274,6 +274,43 @@ func vivid() -> void:
 			and chunk_calm.all(func(v: Variant) -> bool: return v == 0.0) and c._env.background_mode == Environment.BG_COLOR,
 			"%d chunks" % chunk_calm.size())
 	shot("lidar_8_village_vivid", 8)
+
+
+func sensors() -> void:                 # the sweep, a scan asked for, what the drone may hit, the radio link
+	var g: Object = game.glider
+	game.refresh()
+	var at: Vector4 = c.drone
+	says("the shaders know where the drone is, and that it flies (its obstacles shown)", g.state == 1 and at.w == 1.0
+			and Vector3(at.x, at.y, at.z).distance_to(Vector3(g.x, g.z, -g.y)) < 1.0)
+	var pulse: float = c.pulse
+	says("vivid: the sweep runs out from it by itself", pulse >= 0.0 and pulse <= c.PULSE_EVERY * c.PULSE_SPEED,
+			"%d m out" % roundi(pulse))
+	c.set_lidar(true, true)
+	game.refresh()
+	var calm_pulse: float = c.pulse
+	key(KEY_B)
+	game.refresh()
+	var scan: float = c.pulse
+	says("calm: none by itself; B, a scan: one", calm_pulse < 0.0 and scan >= 0.0 and scan < 600.0, "%d m out" % roundi(scan))
+	c.set_lidar(true, false)
+	says("the radio link clear with no quadcopter out", game.link() == 1.0 and not c._static.visible)
+	var q: Object = game.quad                  # (the mother low on the far side of the ridge's top from it)
+	var look: Vector3 = game.station_look
+	var sc: Object = game.scene
+	var was := [g.x, g.y, g.z]
+	q.x = look.x - 2500.0; q.y = look.y + 600.0; q.z = sc.ground_at(q.x, q.y) + 30.0
+	g.x = look.x + 2500.0; g.y = look.y - 600.0; g.z = sc.ground_at(g.x, g.y) + 80.0
+	game.quad_out = true
+	var cut: float = game.link()
+	game.refresh()
+	says("the ridge between it and the mother: the link cut, static on the picture", cut < 0.2 and c._static.visible
+			and float((c._static.material as ShaderMaterial).get_shader_parameter("amount")) > 0.8, "link %.2f" % cut)
+	g.z = look.z + 1500.0                      # (and over the ridge: clear again)
+	var over: float = game.link()
+	game.quad_out = false
+	g.x = was[0]; g.y = was[1]; g.z = was[2]
+	game.refresh()
+	says("the mother over the ridge: clear again", over > 0.99 and not c._static.visible, "link %.2f" % over)
 
 
 func lidar_off() -> void:

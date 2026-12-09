@@ -53,6 +53,18 @@ fine_core={
 "type": "ivec4",
 "value": Vector4i(0, 0, 0, 0)
 }
+lidar_pulse={
+"type": "float",
+"value": -1.0
+}
+drone_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+drone_way={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 fine_morph={
 "type": "vec2",
 "value": Vector2(45, 110)

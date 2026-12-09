@@ -62,6 +62,11 @@ The design plays to the engine's strengths without forcing the integrated graphi
   - **Key objects as wireframes, vectors:** at the 5 to 10 points of interest on the map (the probes' wrecks,
     parked cars, antennas, cabins, fires), light models made of glowing lines and points (almost nothing to draw
     on integrated Intel graphics).
+  - **The sensor's look** (9 Dec 2026, ideas Adrian brought, taken): the sweep out from the drone lights what it
+    passes (B: a scan); things dim with the distance; round points; what the drone is about to hit, near it and at
+    its height, amber then red (a terrain warning's way, not lines between the trees: those would clutter the view);
+    a faint pitch ladder and AGL in the middle; static from the edges as the quadcopter's link to the mother goes.
+    Brackets round what is found (animals, people, wrecks) when those are in the game.
   - **A local "high-density ping":** low down, a scan raises the density of the LiDAR's points only in a small
     cone (about 30 m) ahead of the probe, outlining the object looked at clearly.
   - **The houses solid on the LiDAR** (9 Dec 2026): walls and roofs as the data gives them, the sensor's return off

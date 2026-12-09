@@ -39,6 +39,8 @@ const DOWN := Color("ff8a6a")
 const TARGET := Color(1.0, 0.45, 0.85)
 const AIM_KEYS := deg_to_rad(50.0)  # a second: the aim moved by an arrow held, flown by the mouse
 const QUADS := 2                    # quadcopters aboard the glider at the start
+const LINK_RANGE := 25000.0         # m: the quadcopter's radio reaches the mother so far at most (fading from 3/4 of it)
+const LINK_SAMPLES := 64            # points along the line between them, looked at for the ground in the way
 const DOCK := Vector2(500.0, 150.0) # m: the quadcopter taken back aboard this near the glider, across and down
 const ORBIT := 300.0                # m: the glider circles the quadcopter so wide, meanwhile
 const CHARGE := 6.0                 # % a minute: the quadcopter's battery charged aboard
@@ -260,8 +262,23 @@ func refresh(_delta := 0.016) -> void:
 	rts_map.show_air = show_air
 	rts_map.note()
 	_update_hud()
+	cockpit.link = link()
 	cockpit.refresh(show_air)
 	rts_map.lens = cockpit.lens_rect() if show_cockpit else Rect2()   # (her window's part of the picture, on the map)
+
+
+## How well the quadcopter hears the mother (1: clear; 0: lost): the line between them over the ground (cut by a
+## crest by more than 40 m: lost), and how far apart they are (LINK_RANGE). With none out, 1.
+func link() -> float:
+	if not quad_out:
+		return 1.0
+	var a := Vector3(plane.x, plane.y, plane.z)
+	var b := Vector3(quad.x, quad.y, quad.z + 1.0)
+	var worst := INF
+	for k in range(1, LINK_SAMPLES):
+		var p := a.lerp(b, float(k) / LINK_SAMPLES)
+		worst = minf(worst, p.z - scene.ground_at(p.x, p.y))
+	return smoothstep(-40.0, 10.0, worst) * (1.0 - smoothstep(0.75 * LINK_RANGE, LINK_RANGE, a.distance_to(b)))
 
 
 func _area() -> Rect2:                  # where the map shows: the window beside the panel
@@ -287,6 +304,9 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				_set_lidar(true, false)
 			else:
 				_set_lidar(false)
+		KEY_B:                          # the LiDAR's scan: a sweep out from the drone now
+			if cockpit.lidar_on:
+				cockpit.scan()
 		KEY_G:
 			_lock_on_target()
 		KEY_V:
@@ -768,6 +788,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["Click", "the target; right click: none"],
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
+			["B", "in the LiDAR: a scan, a sweep out from the drone"],
 			["View", "drag it: look round; double click it: ahead; the wheel over it: zoom (x8 at most)"],
 			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
 		help_grid.add_child(_label(item[0], INK, 12))

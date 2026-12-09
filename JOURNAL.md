@@ -1335,6 +1335,45 @@ and in which view.
 
 On the laptop, Adrian: "yes, it's much better now, thanks".
 
+## The sensor's look: sweep, depth, round points, obstacles, ladder, static (9 Dec 2026)
+
+Adrian brought a list of ideas for the LiDAR view, "to take it to the next level without loading the Intel graphics
+card": (1) a sweep or ping running out from the drone, lighting the points as it passes, by itself every few seconds
+or on a Scan key; (2) brackets round targets among the trees (a red stick man, an orange animal, a wreck); (3) depth:
+far points smaller and fainter; (4) round, soft points instead of squares near the camera; (5) a minimal sensor HUD,
+a pitch ladder and the height over the ground by the middle, and static at the edges when the link to the mother is
+cut by a crest. Then: perhaps join the nearest trees' points with lines, to see where one could hit; and the same
+list's answer to that: not lines everywhere (a cluttered net), but the trees near the drone and at its height turning
+amber, red, as an aircraft's terrain warning does. His question: "what do you think of these ideas? can you implement
+them? would you agree with them?"
+
+Claude's view: yes to nearly all, and cheap; some were half there. The sweep ran on the ground already (vivid, every
+5 s, 3 km/s: too fast to feel); the depth fade too, but faint (7% dimmer at 1 km). The brackets wait for what they
+would mark: animals, people and wrecks are in DESIGN.md, not yet in the game. Lines between trees: no, as the list
+itself says; the warning instead.
+
+What was made:
+- **The sweep** from the drone (not the eye: the same when it is seen from behind), at 1.2 km/s, every 4 s in vivid,
+  on the ground, the trees and the buildings alike (a global uniform, `lidar_pulse`); **B** a scan, one sweep, in
+  either style (calm has none by itself: it was asked to be easy on the eyes).
+- **Depth** (vivid): brighter near, as before at 1 km, a third as bright far off, for the ground, the trees and the
+  buildings (`depth_fade`).
+- **Round points**: the trees' points cut round, brighter in their middle (a `discard` there costs next to nothing:
+  their shader is a colour; the ground's was the costly one).
+- **Obstacles**: whatever is within some 90 m of the drone and at its height or over it (the trees and buildings
+  from 12 m under it, the ground from 3 m) turns amber, red within 25 m, the trees' points larger; hovering, all round
+  it; the faster it goes, only what is ahead and farther ahead (5 s of its way); none while it stands on the ground.
+  One distance in each shader (`obstacle`, from the global `drone_at` and `drone_way`).
+- **The HUD**: a faint ladder in the middle of the LiDAR view (the horizon and every 10 degrees to 30, tilted as the
+  eye banks, a gap for the nose and the aim), and "AGL 12 m" under it in either view, red under 15 m.
+- **The radio link**: while a quadcopter is out, the line from it to the mother looked at over the ground (64
+  points); a crest cutting it by 40 m, or 25 km apart: lost. Static creeps in from the picture's edges as it goes,
+  grains and torn lines, the middle clear till it is nearly lost; no words. The mother circles over the quadcopter,
+  so high up it is rare: it shows when she is brought low and a crest comes between.
+
+The trials pass (the LiDAR's checks the drone's place in the shaders, the sweep, B, and the link cut by the ridge and
+clear over it); pictures sent.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2200,3 +2239,7 @@ communication windows (the station sees an area only while it passes over); the 
   done, dioramas over the whole country first, six weeks of rendering, 12-14 GB, little to see in the plains);
   each painted area its own as it is made, and elsewhere forms the game makes itself. Section "Fine relief for all
   of Romania?".
+- **The sensor's look** (ideas Adrian brought: "would you agree with them?"): the sweep from the drone over the
+  ground, the trees and the buildings (B: a scan), depth in vivid, round points, what the drone is about to hit
+  amber then red, a ladder and AGL in the middle, static as the quadcopter's link to the mother goes. Brackets for
+  later (nothing to mark yet); no lines between trees. Section "The sensor's look".

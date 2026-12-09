@@ -121,8 +121,9 @@ const BEHIND := false               # flown by the mouse, the glider seen from b
 const CHASE := 30.0                 # m: seen from behind, the eye this far behind the glider (on the aim's line),
 const CHASE_UP := 5.5               # and this far over it: the glider a little under the view's middle
 const SEEN := 2                     # the glider's own layer: the sun lights it alone (the land's light is painted)
-const PULSE_EVERY := 5.0            # s: the LiDAR's sweep runs out from the eye this often
-const PULSE_SPEED := 3000.0         # m/s
+const PULSE_EVERY := 4.0            # s: the LiDAR's sweep runs out from the drone this often (vivid; a scan asked
+                                    # for, B: once, in either style)
+const PULSE_SPEED := 1200.0         # m/s
 const TARGET := Color(1.0, 0.45, 0.85)
 const PILLAR := 400.0               # m: the target's pillar, up from its place
 const LOCK_TURN := 8.0              # 1/s: how fast the eye comes round to the target, kept on it
@@ -159,6 +160,8 @@ var land_textures: Array = []      # the land's pictures from above, by rows and
 var _land_low: Array = []           # their smaller copies (LAND_LOW), for their colours round about
 var _lidar_set := false             # its ground told the surface's heights
 var _view: TextureRect
+var _static: ColorRect              # the radio link's static over the view, while it is weak (link_static.gdshader)
+var link := 1.0                     # the quadcopter's radio link to the mother (main.gd sets it): 1 clear, 0 lost
 var _overlay: Control
 var _frame: Control
 var _area := Rect2()                # the picture's part of the window: it stays inside
@@ -198,6 +201,9 @@ var _fine_win := Vector2i(-1, -1)   # their first tile (column, row)
 var _fine_any := false              # any fine heights in them
 var _fine_mesh := Vector4i.ZERO     # what the shaders were told: its first point, its points (0: none), its edge's step
 var _fine_core_at := Vector4i.ZERO  # (and of its core: its first point, its points)
+var _scan_at := -1.0                # s: when a scan was asked for (B), its sweep running out; below 0: none
+var pulse := -1.0                   # what the LiDAR's shaders were told: how far the sweep is out (m; below 0: none),
+var drone := Vector4.ZERO           # the drone's place (Godot's axes; w: 1 in the air)
 var _beyond: MeshInstance3D
 var _far_levels: Array[Dictionary] = []   # the land beyond's levels (far.json): x0, y1, cell, nx, ny, unit, h (its bytes)
 var _far_mat: ShaderMaterial        # (none: the scene's edge carried on, smoothed, into the haze: _beyond_mesh)
@@ -335,6 +341,14 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_view.offset_top = TITLE
 	add_child(_view)
+	_static = ColorRect.new()
+	_static.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_static.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_static.offset_top = TITLE
+	_static.material = ShaderMaterial.new()
+	(_static.material as ShaderMaterial).shader = load("res://shaders/link_static.gdshader")
+	_static.visible = false
+	add_child(_static)
 	_overlay = Control.new()
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1283,6 +1297,12 @@ func look_by(drag: Vector2) -> void:
 
 ## The LiDAR view on or off, calm or vivid: the ground's shape instead of the land's picture, the trees and
 ## buildings. False when the scene has no LiDAR data (tools/export_lidar.py).
+## A scan (B, in the LiDAR): a sweep out from the drone now, lighting the ground, the trees and the buildings as it
+## passes (in the vivid style one runs every PULSE_EVERY s by itself; in the calm one only this).
+func scan() -> void:
+	_scan_at = Time.get_ticks_msec() / 1000.0
+
+
 func set_lidar(on: bool, calm := true) -> bool:
 	if not ready_to_show or (on and not lidar.load_data()):
 		return false
@@ -1362,8 +1382,20 @@ func refresh(show_thermals: bool) -> void:
 	_move_fine(eye)
 	if lidar_on:
 		lidar.update(eye)
-		lidar.ground_param("pulse_at", -1.0 if lidar.calm else fmod(Time.get_ticks_msec() / 1000.0, PULSE_EVERY) * PULSE_SPEED)
+		var now := Time.get_ticks_msec() / 1000.0
+		pulse = -1.0 if lidar.calm else fmod(now, PULSE_EVERY) * PULSE_SPEED
+		if _scan_at >= 0.0 and now - _scan_at < PULSE_EVERY:
+			pulse = (now - _scan_at) * PULSE_SPEED
+		RenderingServer.global_shader_parameter_set("lidar_pulse", pulse)
+		drone = Vector4(glider.x, glider.z, -glider.y, 1.0 if glider.state == Glider.AIR else 0.0)
+		RenderingServer.global_shader_parameter_set("drone_at", drone)   # (what it is about to hit: obstacle)
+		var level := sqrt(maxf(glider.v * glider.v - glider.vz * glider.vz, 0.0))
+		RenderingServer.global_shader_parameter_set("drone_way", Vector4(level * sin(glider.hdg), glider.vz,
+				-level * cos(glider.hdg), 0.0))
 		lidar.ground_param("rings", 1.0 - smoothstep(20.0, 90.0, eye.z - _surface_height(eye.x, eye.y)))
+	_static.visible = link < 0.98 and not lens_shown()
+	if _static.visible:
+		(_static.material as ShaderMaterial).set_shader_parameter("amount", 1.0 - link)
 	for k in thermals_3d.size():
 		var t := scene.thermals[k]
 		thermals_3d[k].visible = (show_thermals
@@ -2240,6 +2272,11 @@ func _draw_hud() -> void:
 			where.append("nearly ahead")
 		_write(Vector2(w / 2.0, h - 26), "looking " + ", ".join(where), 12, HORIZONTAL_ALIGNMENT_CENTER, LOOK)
 		_write(Vector2(w / 2.0, h - 11), "double click: ahead", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
+	if lidar_on:                        # the sensor's: the horizon, every 10 degrees off it, in the middle
+		_draw_ladder(w, h)
+	var agl := g.z - scene.surface_at(g.x, g.y)   # (and how high over the ground under it, by the middle)
+	_write(Vector2(w / 2.0, h / 2.0 + 58), "AGL %d m" % roundi(agl), 11, HORIZONTAL_ALIGNMENT_CENTER,
+			DOWN if agl < 15.0 and g.state == Glider.AIR else DIM)
 	# speed on the left; height and climb on the right
 	_write(Vector2(12, h / 2.0 + 5), "%d" % roundi(g.v * Glider.KMH), 16, HORIZONTAL_ALIGNMENT_LEFT)
 	_write(Vector2(12, h / 2.0 + 19), "km/h", 10, HORIZONTAL_ALIGNMENT_LEFT)
@@ -2256,6 +2293,44 @@ func _draw_hud() -> void:
 				INK if up else DOWN)
 	elif g.state == Glider.CRASHED:
 		_write(Vector2(w / 2.0, h * 0.72), "CRASHED", 15, HORIZONTAL_ALIGNMENT_CENTER, DOWN)
+
+
+## The LiDAR view's ladder: the horizon and every 10 degrees above and below it (out to 30), across the middle of
+## the view, as they lie in it (tilted as the eye banks); a gap in the middle for the nose and the aim. Faint.
+func _draw_ladder(w: float, h: float) -> void:
+	var fwd := -camera.global_transform.basis.z
+	var flat := Vector3(fwd.x, 0.0, fwd.z)
+	if flat.length() < 0.1:             # (looking nearly straight down or up: no horizon to speak of)
+		return
+	flat = flat.normalized()
+	var mid := Vector2(w, h) / 2.0
+	var col := Color(INK.r, INK.g, INK.b, 0.5)
+	var shade := Color(0.0, 0.0, 0.0, 0.3)
+	var to_view := func(dir: Vector3) -> Vector2:
+		return camera.unproject_position(camera.global_position + dir * 1000.0) / Vector2(sub.size) * _overlay.size
+	for p in range(-30, 31, 10):
+		var a := deg_to_rad(p)
+		var dir := flat * cos(a) + Vector3.UP * sin(a)
+		if camera.is_position_behind(camera.global_position + dir * 1000.0):
+			continue
+		var s: Vector2 = to_view.call(dir)
+		if absf(s.y - mid.y) > h * 0.32 or absf(s.x - mid.x) > w * 0.32:
+			continue
+		var up: Vector2 = (to_view.call(flat * cos(a + 0.02) + Vector3.UP * sin(a + 0.02)) - s).normalized()
+		var across := Vector2(-up.y, up.x)
+		if across.x < 0.0:
+			across = -across
+		var gap := 46.0
+		var long := 120.0 if p == 0 else 54.0
+		for side in [-1.0, 1.0]:
+			var a0: Vector2 = s + across * gap * side
+			var a1: Vector2 = s + across * (gap + long) * side
+			_overlay.draw_line(a0, a1, shade, 3.0, true)
+			_overlay.draw_line(a0, a1, col, 1.2, true)
+			if p != 0:                  # (its ends turned towards the horizon; the number beside)
+				var tip: Vector2 = a1 - up * 6.0 * signf(p)
+				_overlay.draw_line(a1, tip, col, 1.2, true)
+				_write(a1 + across * 13.0 * side + Vector2(0, 4), "%d" % p, 10, HORIZONTAL_ALIGNMENT_CENTER, col)
 
 
 ## Over the render: the middle (a cross, on the place watched), the target (a diamond, how far from her), what the

@@ -165,7 +165,17 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   line, the railway's two rails bright; in the calm style as a map draws them, paved roads pale with a darker edge,
   the main ones a little warm, tracks greyer, paths dashed, the railway dark; sharp however near, a pale line a pixel
   wide far off, no flicker); the strip as its outline; near the ground the rings a scanning
-  sensor draws round itself (they bend with a slope: for landing). Beyond the scanned land: nothing. Its data
+  sensor draws round itself (they bend with a slope: for landing). **The sweep** runs out from the drone at
+  1.2 km/s, every 4 s in the vivid style, and once in either style when **B** asks for a scan, lighting the ground,
+  the trees and the buildings as it passes; in the vivid style things dim with the distance (brighter near, a third
+  as bright far off: the nearer slope stands out from the one behind); the trees' points round, brighter in their
+  middle. **What the drone is about to hit**: the trees, the buildings and the ground within some 90 m of it and at
+  its height or over it turn amber, red within 25 m, the trees' points larger (hovering, all round it; the faster
+  it goes, only what is ahead, some 5 s of its way; none while it stands on the ground). A faint **ladder** in the
+  middle (the horizon, every 10 degrees off it, tilted as the eye banks), and under it **AGL**, how high over the
+  ground under the drone (red under 15 m). **The radio link**: while a quadcopter is out, the ground between it
+  and the mother (a crest cutting their line) or too far (25 km) brings **static** in from the picture's edges,
+  more as the link goes, no words (in either view: `shaders/link_static.gdshader`). Beyond the scanned land: nothing. Its data
   stays on the graphics card as textures; the land is cut into 500 m chunks and only the near ones are drawn, each
   by a shared mesh that holds nothing but a count of vertices (the shaders read each tree and building from the
   textures). Its data is read the first time L is pressed (0.2 to 0.4 s).
@@ -260,7 +270,8 @@ glider on the strip and in the air, the wheel, M, dragging, its edges, the windo
 behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
 over a forest and over Zarnesti, finds the roads where they are (a main road, the railway, a gravel street, a track,
-a path, none in a field), and finds the map's painting laid back on the ground after (and the one from the
+a path, none in a field), the shaders told where the drone is (its obstacles), the sweep by itself in vivid and on
+B in calm, the radio link cut by the ridge (static) and clear over it, and finds the map's painting laid back on the ground after (and the one from the
 north, when `maps_north` is there); and the 20 m ground
 round the eye (its square round the eye, the whole surface leaving it out, the eye's height over it; gone in the
 LiDAR view and back). `target.gd` flies on the map (the probe where `map.json`'s formula puts it,

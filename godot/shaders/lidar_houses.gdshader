@@ -10,8 +10,9 @@ render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled;
 // Nothing is in the mesh but its vertices' count: vertex VERTEX_ID is corner (VERTEX_ID % 42) of building
 // first + VERTEX_ID / 42, read from the records (lidar_houses.bin.gz: [x, y], [long side, short side] cm, [walls,
 // roof's rise] cm, [direction, kind, shape]).
-// Vivid (calm 0): amber on the dark, a grain of points. Calm (calm 1): a soft warm white, shaded as the calm ground
-// is, going into the ground's grey far off.
+// Vivid (calm 0): amber on the dark, a grain of points, dimmer far off. Calm (calm 1): a soft warm white, shaded as
+// the calm ground is, going into the ground's grey far off. The sweep lights them as it passes; near the drone and
+// at its height (lidar_common's obstacle) amber, then red.
 
 #include "res://shaders/lidar_common.gdshaderinc"
 
@@ -225,7 +226,7 @@ void fragment() {
 		base = mix(base, vec3(0.36, 0.32, 0.28), door);
 		base = mix(base, vec3(0.86, 0.84, 0.79), rim);
 		col = base * shade * (1.0 - 0.32 * edge);
-		col = mix(col, fade_to, 0.85 * far_k);
+		col = mix(col, fade_to, 0.85 * far_k) * (1.0 + 0.35 * sweep_at(length(world - drone_at.xyz)));
 	} else {
 		float back = mix(0.12, 1.0, pow(faces, 0.8));          // the return
 		back = mix(back, 0.04, glass);
@@ -236,8 +237,11 @@ void fragment() {
 		vec2 off = abs(g - (floor(g / sp) + 0.5) * sp) / max(fwidth(g), vec2(1.0e-4));
 		float pts = 1.0 - smoothstep(0.6, 1.4, length(off));
 		vec3 amber = roof ? vec3(1.0, 0.66, 0.32) : vec3(1.0, 0.76, 0.42);
-		col = vec3(0.012, 0.018, 0.03) + amber * back * (0.45 + 0.55 * pts) * mix(1.0, 0.18, far_k);
-		col += vec3(1.0, 0.85, 0.55) * 0.6 * edge * mix(1.0, 0.18, far_k);
+		float lit = mix(1.0, 0.18, far_k) * depth_fade(d) * (1.0 + 1.2 * sweep_at(length(world - drone_at.xyz)));
+		col = vec3(0.012, 0.018, 0.03) + amber * back * (0.45 + 0.55 * pts) * lit;
+		col += vec3(1.0, 0.85, 0.55) * 0.6 * edge * lit;
 	}
+	float ob = obstacle(world, vec2(-12.0, -2.0));
+	col = mix(col, warning(ob) * mix(0.55, 1.0, faces), 0.85 * ob);
 	ALBEDO = col;
 }
