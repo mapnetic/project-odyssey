@@ -1,0 +1,43 @@
+{
+ "levels": [
+  {
+   "name": "near",
+   "x0": -60000.0,
+   "y1": 60000.0,
+   "cell": 100.0,
+   "nx": 1201,
+   "ny": 1201,
+   "unit": 0.1,
+   "heights": "far_near.u16",
+   "picture": "far_near.jpg",
+   "px": 50.0,
+   "pnx": 2400,
+   "pny": 2400
+  },
+  {
+   "name": "far",
+   "x0": -250000.0,
+   "y1": 250000.0,
+   "cell": 500.0,
+   "nx": 1001,
+   "ny": 1001,
+   "unit": 0.1,
+   "heights": "far_far.u16",
+   "picture": "far_far.jpg",
+   "px": 250.0,
+   "pnx": 2000,
+   "pny": 2000
+  }
+ ],
+ "credit": "Land beyond the scene: relief from Terrain Tiles (Mapzen, AWS; SRTM, GMTED, ETOPO1 and others); land cover \u00a9 ESA WorldCover project, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0)",
+ "sun": {
+  "az": 96.29250498999745,
+  "alt": 36.85235224018782
+ },
+ "scene": [
+  -10263.000372715622,
+  -19216.071892909553,
+  19802.91759603438,
+  10008.000372715447
+ ]
+}

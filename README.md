@@ -89,9 +89,17 @@ the game is played as Operator 14, flying probe 45 from orbit.
   two never meet with a change of colour and turning round changes only the detail. The land beyond the scene
   takes the same colours at its edge.
   A sky paling to the horizon, with the scene's own sun in it (where its picture is lit from); the far land paling
-  into it. Beyond the scene the land goes on from its edge (its heights and colours there, smoothed as it goes out)
-  and melts into the horizon's colour within some 15 km: the world's edge is never seen as an edge (it was a flat
-  grey plain). In it: the airstrip, the thermals within 6 km as
+  into it. **Beyond the scene the real land goes on to the horizon** (9 Dec; `far.json`, `tools/export_far.py`,
+  below): 260 km past its edges, on the real heights there (every 100 m within 60 km of the scene's middle, every
+  500 m beyond), its picture from above painted from what covers the ground (ESA WorldCover: woods, meadows, fields,
+  villages, rock, water) in the render's own colours (learnt from the scene's picture, class by class and height by
+  height, lit by the scene's sun; the fields each a colour of the scene's own fields), so the Fagaras, the Bucegi,
+  the Barsa plain and Brasov, the Danube's plain stand where they are. Its mesh (`_far_mesh`, 140 000 triangles)
+  meets the scene's surface at its edge at its heights (a skirt under it), its squares growing outwards; its shader
+  (`land_far.gdshader`) drops it with the earth's curve (from where the scene's flat land ends that way). The eye
+  then sees 330 km; the haze thickens with the distance and thins with the height (from 140 km to the horizon at
+  1500 m above the sea, to 300 km at 7000 m); nothing nearer than 40 m is drawn when high (the depth's precision).
+  Without `far.json`, the scene's edge carried on, smoothed, into the haze as before. In it: the airstrip, the thermals within 6 km as
   columns of yellow hoops (with T) (the clouds over them, tried on 8 Dec, dropped: too artificial), and over it the
   heading, the speed, the height and the climb. The big picture
   stays the map; this is the eye. **It looks round:** drag the view and the eye turns (all the way round, up to 60
@@ -176,8 +184,9 @@ the game is played as Operator 14, flying probe 45 from orbit.
   with `scene.jpg` and `depth.u16`, the first picture and its distances, which the game no longer reads),
   `maps/<col>_<row>/` with `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (a block of the map, by
   `tools/map_render.py`),
-  `lidar.json`, `lidar_trees.bin.gz`, `lidar_houses.bin.gz`, `lidar_canopy.bin.gz` (by `tools/export_lidar.py`; read
-  as plain files, `.gdignore` keeps Godot from importing them).
+  `lidar.json`, `lidar_trees.bin.gz`, `lidar_houses.bin.gz`, `lidar_canopy.bin.gz` (by `tools/export_lidar.py`),
+  `far.json`, `far_near.u16`, `far_far.u16`, `far_near.jpg`, `far_far.jpg` (the land beyond, by `tools/export_far.py`);
+  all read as plain files, `.gdignore` keeps Godot from importing them.
 - A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
 - Not moved yet: the two colour maps (the wind on the slopes, the heights) and the ground's height under the
   pointer.
@@ -411,6 +420,22 @@ buildings in 61 x 59 chunks of 500 m; 17 MB in gzip files that the game makes te
 
 ```
 python tools/export_lidar.py ../painted-map glider_craiului_top craiului
+```
+
+### The land beyond the scene (9 Dec 2026)
+
+The land round the scene out to the horizon, for the cockpit view seen from high up (from 6000 m the horizon is
+some 300 km off; the scene is 30 km across). Two squares round the scene's middle: 120 km across (heights every
+100 m, the picture at 50 m) and 500 km (500 m, 250 m). The heights from Terrain Tiles (AWS), what covers the ground
+from ESA WorldCover (read from its overviews by byte ranges), both through painted-map's engine and its cache; each
+kind of ground coloured as the scene's render colours it (its picture read class by class, in bands of 150 m of
+height, with how much brighter its sunlit slopes are; above 1650 m the colours of 1650 m, the scene's crest being
+white limestone and the Fagaras not), lit by the scene's sun; the fields laid out as fields (rectangles in blocks
+turned each its own way), each one of the scene's own fields' colours; near the scene's edges brought to the render's
+own colour there. 8 MB; about two minutes the first time (the downloads), seconds after:
+
+```
+python tools/export_far.py ../painted-map godot/data/craiului
 ```
 
 # The first prototype (1 Dec 2026, set aside)

@@ -55,6 +55,10 @@ func open(a_dir: String) -> String:
 	name = s.name
 	title = s.title
 	credit = s.credit
+	var far_text := FileAccess.get_file_as_string(dir.path_join("far.json"))
+	var far: Variant = JSON.parse_string(far_text) if far_text != "" else null
+	if far is Dictionary and far.has("credit"):     # (the land beyond the scene, when it is there: its sources)
+		credit += " " + str(far.credit) + "."
 	g_x0 = s.ground.x0; g_y1 = s.ground.y1; g_cell = s.ground.cell
 	g_nx = int(s.ground.nx); g_ny = int(s.ground.ny); g_unit = s.ground.unit
 	ground = FileAccess.get_file_as_bytes(dir.path_join("ground.u16"))

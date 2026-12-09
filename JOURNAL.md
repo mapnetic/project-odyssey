@@ -1063,6 +1063,41 @@ altitudes". Done:
   the scene's edge is plain (30 km of land, then a wall of haze): the land carried on to the horizon is the next
   step, and now the main one.
 
+## The land beyond the scene, out to the horizon (9 Dec 2026)
+
+Adrian: "ok, do the terrain now" (the step put off for the drones and the houses: the land carried on past the
+scene's edge, so the 3D view from high up does not end in a wall of haze). From 6000 m it was plain: 30 km of land,
+then a white band and the sky; looking north, streaks (the edge's colours drawn out).
+
+What was planned first (set aside): the scene mirrored in its own edges, out to the horizon. Claude's view: from
+6000 m a mirrored Piatra Craiului would be seen at once, twice, as artificial as the clouds were. The real land
+round it is public and close at hand:
+- **The heights:** Terrain Tiles (the same AWS tiles painted-map uses for its quick relief): 100 m within 60 km of
+  the scene's middle, 500 m out to 250 km.
+- **The colours:** ESA WorldCover (what covers the ground, 10 m, 2021; painted-map reads it already, by byte
+  ranges from its overviews), each kind of ground painted as the scene's own render paints it: the render's picture
+  read inside the scene, class by class (woods, meadows, fields, villages, rock, water) and by height in bands of
+  150 m, with how much brighter its slopes are in its sun; the far land lit by the same sun. Two things corrected on
+  the way: the Fagaras peaks came out white (the scene's crest is limestone; above 1650 m the colours of 1650 m now),
+  and the plains a sandy grain (now fields: rectangles in blocks of some 3 km, each block turned its own way, each
+  field one of the scene's own fields' colours). Near the scene's edges the colours are brought to the render's own
+  there, fading over 6 km. Sentinel-2's own pictures (painted-map has them) were left: their light and season
+  would have to be matched to the render's, and the classes take the render's palette as it is.
+- **In the game:** a mesh round the scene out to 260 km past its edges (140 000 triangles; its lines along the
+  scene's edges every 6th corner of its surface, its corners there on the surface's edge at its heights, a skirt
+  under it; its squares growing 6% a ring outwards), its heights brought to the scene's over the first 1.5 km;
+  the earth's curve in its shader (the land dropping away as the distance squared over the earth's diameter,
+  refraction in, counted from where the scene's flat land ends that way, so the two meet: at 260 km it drops 4.6 km,
+  and the horizon is curved). The haze thickens with the distance and thins with the height. The eye sees 330 km;
+  when it is high nothing nearer than 40 m is drawn (the depth buffer's precision far off).
+
+Seen now: from 6000 m the Fagaras to the west, the Bucegi to the east, the Barsa plain and Brasov to the north-east,
+the Danube's plain to the south; from 1200 m by the strip, real mountains on the horizon where the haze was. Close
+to the scene's edge the land beyond is coarser (100 m against the scene's 20 m, its picture 50 m against 4.2 m): the
+edge is seen as a change of detail, not of colour. Claude's view: for the mother at 2000 to 6000 m it is the right
+amount; finer beyond the edge would need painted-map's render there (a ring of blocks round the scene), a long render
+for later if the edge shows.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -1878,3 +1913,6 @@ communication windows (the station sees an area only while it passes over); the 
   pictures sent.
 - **The game starts at 6000 m, its height held; PgUp, PgDn (E, Q) 500 m higher or lower, H free** (Adrian). Section
   "The mother at 6000 m, its height in the player's hand". The trials pass.
+- **The land beyond the scene, real, to the horizon** (Adrian: "do the terrain now"): Terrain Tiles' heights and
+  ESA WorldCover's ground in the render's colours, 260 km round, the earth's curve, the haze by the height. Section
+  "The land beyond the scene, out to the horizon". The trials pass; pictures sent.

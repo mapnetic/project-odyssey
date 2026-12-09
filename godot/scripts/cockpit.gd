@@ -51,6 +51,18 @@ const FOV := 60.0                   # degrees, top to bottom
 const NEAR := 5.0                   # m: nothing nearer is drawn (less when the eye is close over the ground)
 const FAR := 90000.0
 const HAZE := [5000.0, 70000.0]     # m: the land pales into the horizon's colour from here to there
+# the land beyond the scene, out to the horizon (far.json, tools/export_far.py), when it is there:
+const FAR_OUT := 260000.0           # m past the scene's edges it reaches so far,
+const FAR_FIRST := 120.0            # its first ring of squares so deep, each next FAR_GROW times deeper,
+const FAR_GROW := 1.06
+const FAR_EVERY := 6                # along the scene's edges a line every so many of its surface's corners
+const FAR_BLEND := 1500.0           # m: its heights brought to the scene's at the scene's edge, fading over so much
+const SKIRT := 80.0                 # m: it hangs so far under the scene's edge (no chink between the two)
+const FAR_VIEW := 330000.0          # m: the eye sees so far then,
+const NEAR_HIGH := 40.0             # m: nothing nearer drawn when the eye is high (the depth's precision far off)
+const HAZE_LOW := [3000.0, 140000.0]     # m: the haze then, low (to 1500 m above the sea),
+const HAZE_HIGH := [5000.0, 300000.0]    # and high (7000 m: the air thinner, the land seen farther),
+const HAZE_CURVE := 0.6                  # thickening fast at first, then slowly (as the air's is)
 const EYE := 2.0                    # m: the eye at least this much over the surface (it is coarser than the ground)
 const STRIP_UP := 0.8               # m: the strip laid this much over the surface
 const THERMALS_NEAR := 6000.0       # m: the thermals shown are those this near
@@ -161,6 +173,8 @@ var _near: MeshInstance3D           # the ground round the eye at 20 m (land_nea
 var _near_n := Vector2i.ZERO        # its corners: columns, rows
 var _near_at := Vector2i(-1, -1)    # its first on the ground's grid
 var _beyond: MeshInstance3D
+var _far_levels: Array[Dictionary] = []   # the land beyond's levels (far.json): x0, y1, cell, nx, ny, unit, h (its bytes)
+var _far_mat: ShaderMaterial        # (none: the scene's edge carried on, smoothed, into the haze: _beyond_mesh)
 var _strip: MeshInstance3D
 var _strip_lines: MeshInstance3D    # the strip's outline, in the LiDAR view
 var target: Variant = null          # the place picked on the map (the scene's x, y, z), or null
@@ -258,7 +272,12 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	plain.vertex_color_use_as_albedo = true
 	plain.vertex_color_is_srgb = true
 	plain.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_beyond = _add_mesh(_beyond_mesh(), plain)
+	if _read_far():
+		_beyond = _add_mesh(_far_mesh(), _far_mat)
+		camera.far = FAR_VIEW
+		_env.fog_depth_curve = HAZE_CURVE
+	else:
+		_beyond = _add_mesh(_beyond_mesh(), plain)
 	if not scene.strip.is_empty():
 		_strip = _add_mesh(_strip_mesh(), plain)
 		_strip_lines = _add_mesh(_strip_outline(), _bright_lines(plain))
@@ -322,7 +341,11 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 			both.to_byte_array()))
 	var fix := _land_fix(pieces, info, gain, Color(tint.r, tint.g, tint.b).srgb_to_linear())
 	var fix_n := Vector2i(fix.get_width(), fix.get_height())
-	_beyond.mesh = _beyond_mesh(func(x: float, y: float) -> Color: return _fix_at(fix, x, y))
+	if _far_mat != null:                # (the land beyond: the land's colours beyond the painting, as the scene's)
+		var t := Color(tint.r, tint.g, tint.b).srgb_to_linear()
+		_far_mat.set_shader_parameter("tint", Vector3(t.r, t.g, t.b))
+	else:
+		_beyond.mesh = _beyond_mesh(func(x: float, y: float) -> Color: return _fix_at(fix, x, y))
 	fix.convert(Image.FORMAT_RGBAH)
 	var fix_tex := ImageTexture.create_from_image(fix)
 	var shader: Shader = load("res://shaders/land_ground.gdshader")
@@ -1029,7 +1052,15 @@ func refresh(show_thermals: bool) -> void:
 	var eye := _eye()
 	if aim_on:                          # (the eye behind the glider)
 		eye = Vector3(camera.position.x, -camera.position.z, camera.position.y)
-	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, NEAR)
+	var near_most := NEAR
+	if _far_mat != null:                # (seeing 300 km: the nearest drawn as far as it can be, for the depth's sake)
+		near_most = NEAR_HIGH
+		if model.visible:
+			near_most = minf(near_most, 0.5 * camera.position.distance_to(model.position))
+		var t := smoothstep(1500.0, 7000.0, eye.z)
+		_env.fog_depth_begin = lerpf(HAZE_LOW[0], HAZE_HIGH[0], t)
+		_env.fog_depth_end = lerpf(HAZE_LOW[1], HAZE_HIGH[1], t)
+	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, maxf(near_most, 0.3))
 	_move_near(eye)
 	if lidar_on:
 		lidar.update(eye)
@@ -1347,6 +1378,177 @@ func _beyond_mesh(fix := Callable()) -> ArrayMesh:
 				verts.append(rings[at.x][at.y])
 				vcols.append(ring_cols[at.x][at.y])
 	return _coloured(verts, vcols)
+
+
+## The land beyond's data (far.json: its levels' heights and pictures, tools/export_far.py), and its material; false
+## when it is not there (or not whole).
+func _read_far() -> bool:
+	var text := FileAccess.get_file_as_string(scene.dir.path_join("far.json"))
+	var d: Variant = JSON.parse_string(text) if text != "" else null
+	if not (d is Dictionary) or not d.has("levels") or d.levels.size() != 2:
+		return false
+	var pics: Array[ImageTexture] = []
+	var boxes: Array[Vector4] = []
+	for lv: Dictionary in d.levels:
+		var h := FileAccess.get_file_as_bytes(scene.dir.path_join(lv.heights))
+		var img := Image.load_from_file(ProjectSettings.globalize_path(scene.dir.path_join(lv.picture)))
+		if h.size() != int(lv.nx) * int(lv.ny) * 2 or img == null or img.is_empty():
+			_far_levels.clear()
+			return false
+		_far_levels.append({"x0": float(lv.x0), "y1": float(lv.y1), "cell": float(lv.cell), "nx": int(lv.nx),
+				"ny": int(lv.ny), "unit": float(lv.unit), "h": h})
+		img.generate_mipmaps()
+		pics.append(ImageTexture.create_from_image(img))
+		boxes.append(Vector4(float(lv.x0), float(lv.y1), float(lv.pnx) * float(lv.px), float(lv.pny) * float(lv.px)))
+	_far_mat = ShaderMaterial.new()
+	_far_mat.shader = load("res://shaders/land_far.gdshader")
+	_far_mat.set_shader_parameter("near_pic", pics[0])
+	_far_mat.set_shader_parameter("far_pic", pics[1])
+	_far_mat.set_shader_parameter("near_box", boxes[0])
+	_far_mat.set_shader_parameter("far_box", boxes[1])
+	_far_mat.set_shader_parameter("scene_box", Vector4(scene.g_x0, scene.g_y1 - (_ny - 1) * _step,
+			scene.g_x0 + (_nx - 1) * _step, scene.g_y1))
+	return true
+
+
+func _far_height(x: float, y: float) -> float:   # the land beyond's height at a place, from its finest level there
+	for k in _far_levels.size():
+		var lv := _far_levels[k]
+		var gx: float = (x - lv.x0) / lv.cell
+		var gy: float = (lv.y1 - y) / lv.cell
+		var nx: int = lv.nx
+		var ny: int = lv.ny
+		if k == _far_levels.size() - 1:        # (past the last level: its edge)
+			gx = clampf(gx, 0.0, nx - 1.001)
+			gy = clampf(gy, 0.0, ny - 1.001)
+		elif gx < 0.0 or gy < 0.0 or gx > nx - 1.001 or gy > ny - 1.001:
+			continue
+		var j := int(gx)
+		var i := int(gy)
+		var fx := gx - j
+		var fy := gy - i
+		var b: PackedByteArray = lv.h
+		var at := (i * nx + j) * 2
+		var row := nx * 2
+		return ((b.decode_u16(at) * (1.0 - fx) + b.decode_u16(at + 2) * fx) * (1.0 - fy)
+				+ (b.decode_u16(at + row) * (1.0 - fx) + b.decode_u16(at + row + 2) * fx) * fy) * float(lv.unit)
+	return 0.0
+
+
+## The land beyond the scene, out to FAR_OUT past its edges, on the real heights there (far.json): a grid whose lines
+## along the scene's edges are some FAR_EVERY of its surface's corners apart (its corners there on the surface's edge,
+## at its heights; the skirt covers what lies between) and grow outwards from FAR_FIRST, FAR_GROW times wider each; each square cut along the diagonal that
+## climbs less; its heights brought to the scene's along its edge (over FAR_BLEND); along the edge a skirt hangs from
+## it. Its UV is the place (east, north: m), where land_far.gdshader reads the pictures (and drops it with the earth's
+## curve).
+func _far_mesh() -> ArrayMesh:
+	var x_lo := scene.g_x0
+	var x_hi := scene.g_x0 + (_nx - 1) * _step
+	var y_hi := scene.g_y1
+	var y_lo := scene.g_y1 - (_ny - 1) * _step
+	var xs := _far_lines(x_lo, x_hi, _nx - 1)
+	var ys := _far_lines(y_lo, y_hi, _ny - 1)
+	var w := xs.size()
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var hs := PackedFloat32Array()
+	verts.resize(w * ys.size())
+	uvs.resize(w * ys.size())
+	hs.resize(w * ys.size())
+	for i in ys.size():
+		var y: float = ys[i]
+		for j in w:
+			var x: float = xs[j]
+			if x > x_lo and x < x_hi and y > y_lo and y < y_hi:
+				continue                # (inside the scene: the scene's own)
+			var ex := clampf(x, x_lo, x_hi)     # (the scene's edge nearest)
+			var ey := clampf(y, y_lo, y_hi)
+			var out := Vector2(x - ex, y - ey).length()
+			var h := _far_height(x, y)
+			if out < FAR_BLEND:
+				h += (_coarse_height(ex, ey) - _far_height(ex, ey)) * (1.0 - smoothstep(0.0, FAR_BLEND, out))
+			verts[i * w + j] = _g(Vector3(x, y, h))
+			uvs[i * w + j] = Vector2(x, y)
+			hs[i * w + j] = h
+	var index := PackedInt32Array()
+	for i in ys.size() - 1:
+		for j in w - 1:
+			if xs[j] >= x_lo and xs[j + 1] <= x_hi and ys[i] >= y_lo and ys[i + 1] <= y_hi:
+				continue                # (a square of the scene's own)
+			var c := i * w + j          # south-west (ys go north); d south-east, e north-west, f north-east
+			var d := c + 1
+			var e := c + w
+			var f := e + 1
+			if absf(hs[e] - hs[d]) <= absf(hs[f] - hs[c]):   # cut north-west to south-east
+				index.append_array([c, d, e, e, d, f])
+			else:
+				index.append_array([c, d, f, c, f, e])
+	# the skirt: the scene's edge (south, east, north, west), each corner of it once more SKIRT lower
+	var rim := PackedInt32Array()
+	var j_lo := xs.find(x_lo)
+	var j_hi := xs.find(x_hi)
+	var i_lo := ys.find(y_lo)
+	var i_hi := ys.find(y_hi)
+	for j in range(j_lo, j_hi):
+		rim.append(i_lo * w + j)
+	for i in range(i_lo, i_hi):
+		rim.append(i * w + j_hi)
+	for j in range(j_hi, j_lo, -1):
+		rim.append(i_hi * w + j)
+	for i in range(i_hi, i_lo, -1):
+		rim.append(i * w + j_lo)
+	var first := verts.size()
+	for k in rim:
+		verts.append(verts[k] - Vector3(0.0, SKIRT, 0.0))
+		uvs.append(uvs[k])
+	for e in rim.size():
+		var f := (e + 1) % rim.size()
+		index.append_array([rim[e], rim[f], first + e, first + e, rim[f], first + f])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var box := mesh.get_aabb()          # (its shader lowers it with the earth's curve: kept in view all the same)
+	mesh.custom_aabb = AABB(box.position - Vector3(0.0, 10000.0, 0.0), box.size + Vector3(0.0, 10000.0, 0.0))
+	return mesh
+
+
+## The lines of the land beyond along one axis (the scene from lo to hi, cells of its surface's squares): inside, some
+## FAR_EVERY of its corners apart (lo and hi exactly); outside, lines FAR_FIRST apart at first, FAR_GROW times wider each,
+## out to FAR_OUT.
+func _far_lines(lo: float, hi: float, cells: int) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	var outside: Array[float] = []
+	var d := 0.0
+	var step := FAR_FIRST
+	while d < FAR_OUT:
+		d += step
+		step *= FAR_GROW
+		outside.append(d)
+	for k in range(outside.size() - 1, -1, -1):
+		out.append(lo - outside[k])
+	var per := maxi(1, roundi(float(cells) / FAR_EVERY))
+	for k in per:
+		out.append(lo + (hi - lo) * k / per)
+	out.append(hi)
+	for v in outside:
+		out.append(hi + v)
+	return out
+
+
+func _coarse_height(x: float, y: float) -> float:          # the 40 m surface's height between its corners
+	var gj := clampf((x - scene.g_x0) / _step, 0.0, _nx - 1.001)
+	var gi := clampf((scene.g_y1 - y) / _step, 0.0, _ny - 1.001)
+	var j := int(gj)
+	var i := int(gi)
+	var fx := gj - j
+	var fy := gi - i
+	var k := i * _nx + j
+	return ((_h[k] * (1.0 - fx) + _h[k + 1] * fx) * (1.0 - fy)
+			+ (_h[k + _nx] * (1.0 - fx) + _h[k + _nx + 1] * fx) * fy)
 
 
 func _land_colour(x: float, y: float) -> Color:   # the land's picture at a place, over some 35 m (its smaller copies)

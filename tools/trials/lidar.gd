@@ -119,6 +119,33 @@ func painted() -> void:
 			if c._surface_height(x, y) < game.scene.ground_at(x, y) - 1.5:
 				under += 1
 		says("the surface's height under the eye over the 20 m ground's", under == 0, "%d of 400 places under" % under))
+	var far: ArrayMesh = c._beyond.mesh
+	var faces := far.surface_get_array_index_len(0) / 3
+	says("the land beyond to the horizon (far.json), seen 300 km off", c._far_mat != null
+			and c._beyond.material_override == c._far_mat and c.camera.far >= 300000.0,
+			"%d triangles" % faces)
+	says("and not too much of it for the laptop", faces > 50000 and faces < 400000, "%d triangles" % faces)
+	var omu: float = c._far_height(16100.0, -10490.0)
+	var moldoveanu: float = c._far_height(-40070.0, 6760.0)
+	says("its heights real: Omu (Bucegi, 2505 m), Moldoveanu (Fagaras, 2544 m)", omu > 2350.0 and omu < 2530.0
+			and moldoveanu > 2380.0 and moldoveanu < 2570.0, "%.0f m, %.0f m" % [omu, moldoveanu])
+	var v: PackedVector3Array = far.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = far.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var x_lo: float = game.scene.g_x0
+	var x_hi: float = x_lo + (c._nx - 1) * c._step
+	var y_hi: float = game.scene.g_y1
+	var y_lo: float = y_hi - (c._ny - 1) * c._step
+	var worst := 0.0
+	var on_edge := 0
+	for k in v.size():                  # (its corners on the scene's edge at the scene's own heights)
+		var p := uv[k]
+		if (absf(p.x - x_lo) < 0.01 or absf(p.x - x_hi) < 0.01) and p.y >= y_lo and p.y <= y_hi \
+				or (absf(p.y - y_lo) < 0.01 or absf(p.y - y_hi) < 0.01) and p.x >= x_lo and p.x <= x_hi:
+			if v[k].y > c._coarse_height(p.x, p.y) - c.SKIRT / 2.0:     # (not the skirt's)
+				worst = maxf(worst, absf(v[k].y - c._coarse_height(p.x, p.y)))
+				on_edge += 1
+	says("meeting the scene's edge at its heights", on_edge > 450 and worst < 0.01, "%d corners, %.3f m at most" % [
+			on_edge, worst])
 	shot("lidar_0_painted", 6)
 
 
