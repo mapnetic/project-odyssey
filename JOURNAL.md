@@ -1333,6 +1333,8 @@ Claude's view: the jolts should be gone (the tiles); the frames lighter on the l
 the vertices). If it still stutters, it would help to know whether it is a jolt now and then or slow all the time,
 and in which view.
 
+On the laptop, Adrian: "yes, it's much better now, thanks".
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -2177,4 +2179,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The 2 m ground made smooth** (Adrian: "it's great but unfortunately it stutters"): no shader cuts pixels out
   any more (the coarse surfaces sink under the finer), 2 m within 250 m of the eye and 4 m beyond (half the
   vertices), its tiles read ahead on other threads. A frame on the processor's renderer: 20% over what it was
-  without the 2 m ground -> 12% painted, 46% -> 35% LiDAR. Section "The 2 m ground made smooth".
+  without the 2 m ground -> 12% painted, 46% -> 35% LiDAR. Section "The 2 m ground made smooth". On the laptop:
+  "yes, it's much better now, thanks".
