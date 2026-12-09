@@ -1199,6 +1199,35 @@ What was made:
 The trials pass (the flight's new section: her point on the map's line of sight, three minutes circling it within
 30 m of her circle and her height to the metre, a flight key, P, a quadcopter out and gone).
 
+## Her viewpoint is the Blender render (9 Dec 2026)
+
+Adrian, after step 1: "you didn't understand me... I want that 2.5D Blender render to be the mother drone's
+viewpoint... what do you think?"
+
+Claude had made the map her camera's picture in name only: the caption and the frame were new, but her own window
+(the 360 camera, the cockpit view) still drew the land live, the 3D Adrian had said does not have the render's
+quality. What he meant: what she sees, in her own window, is the render.
+
+What was made:
+- **On her point her window shows the Blender render itself:** the map's pieces again (the same textures, nothing
+  loaded twice), moved and scaled in the window. The live 3D is not drawn meanwhile (lighter on the laptop's
+  graphics). Off her point (flown by hand, P on the way, over a quadcopter) the window is the live 3D again,
+  because then she is not where the render was taken from.
+- **Her camera on the ridge's top:** the highest ground the 1 m blocks show (2215 m, the crest by La Om). Her point
+  moved with it: 5.4 km south of the summit on the render's line of sight, still at 6000 m. The picture's middle,
+  used before, sat where the three 1 m blocks meet; the fourth quarter there is only at 4 m, and zoomed in that
+  quarter showed blurred.
+- **Looked round in:** dragged, the render moves under the hand; the wheel zooms from the whole map down to the
+  render's own pixels and twice past them; a double click goes back to the summit; G keeps it on a target picked on
+  the map. The title bar's square fills the screen with it. The map draws a frame round what her window shows.
+- **L** still gives the LiDAR, drawn live: it is a sensor, not a picture.
+
+Claude's view: this is the render from where she is as far as a telephoto camera goes. From 7 km off with a narrow
+view a real camera sees almost exactly the parallel render; but a wide view from her point (the horizon, the sky,
+the land under her) would need new renders from her very place (perspective, or a panorama round her): an hour or
+more each on painted-map, and fixed points make that possible. That and the other three mothers are the next
+steps, if Adrian wants them.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -2028,3 +2057,6 @@ communication windows (the station sees an area only while it passes over); the 
   of the picture's middle, circling it by herself, the 3D view's eye on the picture's middle; the map framed and
   captioned as her camera; P back to her point, a flight key off it. Section "The mother on her point, the map her
   camera's picture". The trials pass; a picture sent.
+- **Her viewpoint is the Blender render** (Adrian: "I want that 2.5D Blender render to be the mother drone's
+  viewpoint"): on her point her window shows the render itself, on the ridge's top, dragged and zoomed; her point
+  moved 5.4 km south of the summit. Section "Her viewpoint is the Blender render". The trials pass; pictures sent.

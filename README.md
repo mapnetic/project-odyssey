@@ -29,14 +29,19 @@ the scene's final render seen from straight above ("The land from above"). It st
 the game is played as Operator 14, flying probe 45 from orbit.
 
 **The map is the mother's camera** (9 Dec 2026, Adrian: "the mother drone flies to a fixed point and sees, in effect,
-the rendered 2.5D image"). The glider is the mother drone, and **her point** is south of the map's finest blocks, on
-the line its camera looks along (north, 35 degrees down) at 6000 m: 6.4 km south of the picture's middle (computed
+the rendered 2.5D image"; then: "I want that 2.5D Blender render to be the mother drone's viewpoint"). The glider is
+the mother drone, and **her point** is south of the ridge's top (the highest ground the map's finest blocks show,
+2215 m), on the line the map's camera looks along (north, 35 degrees down) at 6000 m: 5.4 km south of it (computed
 from the map, `_find_station` in `main.gd`). The game starts with her there, circling it by herself 900 m round,
-her height held (the 360 camera's eye, the cockpit view, kept on the picture's middle; dragged, it is free; a double
-click, back on it). The map says so: its corners framed, "MOTHER S · CAMERA · north, 35° down" and how she is ("on
-her point · 6000 m · 6.4 km south", "going to her point", "flown by hand", "over the quadcopter, its relay"); on her
-point she is not drawn in her own picture, but her circle on the ground is, and where she is on it; a small cross
-in the middle; M between the whole map and the picture. A flight key (W S, the arrows, Space, V) flies her by
+her height held. **Her window is her camera, and it shows the Blender render itself** (`cockpit.gd`, the lens):
+the map's own picture, not the land drawn live; on the summit at first, 2 km across; dragged, she looks round in
+it; the wheel zooms in, to the render's own pixels and twice past them; a double click, back on the summit; on the
+target when G keeps the eye on it; the button in its title fills the picture with it. L: the LiDAR, drawn live, as
+anywhere. While it shows the render the live view is not drawn at all (lighter on the laptop). The map says so:
+its corners framed, "MOTHER S · CAMERA · north, 35° down" and how she is ("on her point · 6000 m · 5.4 km south",
+"going to her point", "flown by hand", "over the quadcopter, its relay"), and a frame on it round what her window
+shows ("her window"); on her point she is not drawn in her own picture, but her circle on the ground is, and where
+she is on it; M between the whole map and the picture. Off her point her window is the live 3D view again. A flight key (W S, the arrows, Space, V) flies her by
 hand; **P** sends her back to her point (at 6000 m), from wherever she is. While a quadcopter is out she circles
 over it as before (its relay; to be taken back aboard), then goes back to her point. The picture is the same
 wherever she is: it is a parallel view, a direction and not a place. Later: four mothers, one each side (DESIGN.md).
@@ -219,8 +224,9 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the ground unbroken; started at 6000 m, the height held circling and flown by the mouse,
-PgUp, PgDn, H, never under 200 m over the ground; the mother on her point: where it is, on the map's line of sight,
-the map her camera's picture, three minutes circling it by herself, a flight key, P back from 4 km, a quadcopter
+PgUp, PgDn, H, never under 200 m over the ground; the mother on her point: where it is (south of the ridge's top),
+on the map's line of sight, the map her camera's picture, her window the render itself (on the summit, 2 km across,
+the map's frame round it, the wheel, L live and back), three minutes circling it by herself, a flight key, P back from 4 km, a quadcopter
 out and gone, R); it ends with exit code 1 when one is
 off. `quad.gd` checks the quadcopter: the glider flown at first, two aboard; D in the
 air (one dropped under the glider, falling at 32 m/s at most, its rotors started by themselves, hovering 30 m over
@@ -273,7 +279,7 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
 - **9 Dec 2026:** the drones unbroken for now; the quadcopter by the mouse at first, its speed eased in; the LiDAR's
   houses solid, their windows and doors; the game starts at 6000 m, its height set by PgUp and PgDn (above); the
   land beyond the scene out to the horizon; the roads in the LiDAR view; the mother on her point, the map her
-  camera's picture (P).
+  camera's picture (P); her window on her point the Blender render itself.
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies

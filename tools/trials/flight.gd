@@ -210,12 +210,31 @@ func start(game: Node) -> void:
 	var look: Vector3 = game.station_look
 	says("in the air on her point", game.on_station and g.state == G.AIR and absf(g.z - 6000.0) < 1.0
 			and absf(Vector2(g.x - point.x, g.y - point.y).length() - game.STATION_R) < 1.0)
-	check("her point south of the picture's middle by", look.y - point.y, 5500.0, 7500.0, "m")
+	check("her camera on the ridge's top (the highest the finest render shows)", look.z, 2150.0, 2240.0, "m")
+	check("her point south of it by", look.y - point.y, 5000.0, 7500.0, "m")
 	check("on the line the map's camera looks along (down)", rad_to_deg(atan2(point.z - look.z, look.y - point.y)), 34.9, 35.1, "degrees")
 	game._update_camera()
-	says("the map her camera's picture, she not drawn in it; the 3D view's eye on the picture's middle",
+	says("the map her camera's picture, she not drawn in it",
 			game.rts_map.camera_on and game.rts_map.caption.size() == 2 and "MOTHER S" in game.rts_map.caption[0]
-			and not game.rts_map.follow and game.cockpit.watch == look, " / ".join(game.rts_map.caption))
+			and not game.rts_map.follow, " / ".join(game.rts_map.caption))
+	var c: Object = game.cockpit
+	game.refresh()
+	game.refresh()
+	says("her window her camera: the Blender render itself, on the summit, nothing drawn live", c.lens_on and c.lens_shown()
+			and c._lens.visible and not c._view.visible and c.watch == look
+			and c.sub.render_target_update_mode == SubViewport.UPDATE_DISABLED
+			and c.lens_at.distance_to(game.rts_map.map_px(look.x, look.y, look.z)) < 1.0)
+	check("it spans at first", c.size.x / c.lens_s * float(game.rts_map.info.mpp), 1900.0, 2100.0, "m")
+	says("the map shows what her window shows", game.rts_map.lens.has_point(game.rts_map.map_px(look.x, look.y, look.z)))
+	var before: float = c.lens_s
+	c._lens_zoom(1.2, Vector2(10, 40))
+	says("the wheel zooms her camera, about the summit while on it", c.lens_s > before * 1.19
+			and c.lens_at.distance_to(game.rts_map.map_px(look.x, look.y, look.z)) < 1.0)
+	c.set_lidar(true)
+	says("L: the LiDAR, drawn live", not c.lens_shown() and c._view.visible
+			and c.sub.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
+	c.set_lidar(false)
+	says("and L off: the render again", c.lens_shown() and not c._view.visible)
 	var widest := 0.0
 	var closest := 1.0e9
 	var off_h := 0.0
@@ -230,8 +249,9 @@ func start(game: Node) -> void:
 	check("her height kept within", off_h, 0.0, 3.0, "m")
 	game._leave_station()
 	game._update_camera()
-	says("a flight key: flown by hand, drawn on the map again", not game.on_station and not game.rts_map.camera_on
-			and game.cockpit.watch == null and "flown by hand" in game.rts_map.caption[1])
+	says("a flight key: flown by hand, drawn on the map again; her window drawn live again", not game.on_station
+			and not game.rts_map.camera_on and game.cockpit.watch == null and "flown by hand" in game.rts_map.caption[1]
+			and not c.lens_shown() and c._view.visible)
 	for i in 50 * 120:
 		g.step_aim(0.02, 0, 0.0, 0.0, false)        # (two minutes to the north)
 	var gone := Vector2(g.x - point.x, g.y - point.y).length()

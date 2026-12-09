@@ -10,10 +10,11 @@ extends Control
 ## aboard), the glider circling over it on its own meanwhile; D near the glider takes it back. `glider` is the one
 ## flown.
 ## The glider is the mother drone, and the map is her camera's picture (Adrian, 9 Dec 2026: "the mother flies to a
-## fixed point and sees, in effect, the rendered 2.5D image"). Her point: south of the map's finest blocks, on the
-## line its camera looks along (north, the map's pitch down) at START_ALT; the game starts with her there, circling
-## it by herself (P: back to it; a flight key: flown by hand). While a quadcopter is out she circles over it, then
-## goes back to her point.
+## fixed point and sees, in effect, the rendered 2.5D image"), and her own window, her camera, shows that render
+## itself, not the land drawn live ("I want that 2.5D Blender render to be the mother drone's viewpoint"). Her
+## point: south of the ridge's top (the highest ground the finest blocks show), on the line the map's camera looks
+## along (north, the map's pitch down) at START_ALT; the game starts with her there, circling it by herself (P: back
+## to it; a flight key: flown by hand). While a quadcopter is out she circles over it, then goes back to her point.
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
@@ -53,7 +54,7 @@ var quad_out := false
 var _orbit_z := 0.0                 # the height the glider circles at while the quadcopter is out
 var on_station := false             # the mother on her point, circling it by herself (her camera: the map)
 var station := Vector3.INF          # her point: the middle of her circle (x, y), her height there (z); INF: none
-var station_look := Vector3.INF     # the place on the ground her camera's picture has in its middle
+var station_look := Vector3.INF     # the place her camera looks at: the ridge's top (the highest the finest render shows)
 var _mouse_before := false          # flown by the mouse before the quadcopter went out (it is flown so: Adrian, 9 Dec)
 var font: Font
 var show_air := true
@@ -122,6 +123,7 @@ func _ready() -> void:
 	cockpit.closed.connect(_set_cockpit.bind(false))
 	rts_map.attach(scene, glider, cockpit.land_textures)   # (the land beyond the map: the cockpit view's pictures)
 	cockpit.lay_map(rts_map.pieces_3d(), rts_map.info, RtsMap.BEYOND_TINT)   # (the map's painting on its ground)
+	cockpit.lay_lens(rts_map.copy_picture(), rts_map.map_px, rts_map.detail.merge(rts_map.fine), float(rts_map.info.mpp))
 	_find_station()
 	_build_hud()
 	move_child(cockpit, -1)             # (the cockpit view's window and the messages over the map and the panel)
@@ -259,6 +261,7 @@ func refresh(_delta := 0.016) -> void:
 	rts_map.note()
 	_update_hud()
 	cockpit.refresh(show_air)
+	rts_map.lens = cockpit.lens_rect() if show_cockpit else Rect2()   # (her window's part of the picture, on the map)
 
 
 func _area() -> Rect2:                  # where the map shows: the window beside the panel
@@ -393,8 +396,15 @@ func _circle_step(dt: float, middle: Vector2, radius: float, height: float) -> v
 
 ## The mother's point: south of the finest blocks' middle, on the line the map's camera looks along, at START_ALT.
 func _find_station() -> void:
-	var p: Variant = rts_map.ground_of(rts_map.fine.get_center())
-	if p == null:
+	var p := Vector3(0.0, 0.0, -INF)    # her camera on the ridge: the highest ground the finest render shows (every
+	for j in range(0, scene.g_ny, 5):   # 100 m; not the blocks' middle: they need not make a rectangle)
+		for i in range(0, scene.g_nx, 5):
+			var x := scene.g_x0 + i * scene.g_cell
+			var y := scene.g_y1 - j * scene.g_cell
+			var z := scene.ground_at(x, y)
+			if z > p.z and rts_map.in_detail(rts_map.map_px(x, y, z)):
+				p = Vector3(x, y, z)
+	if p.z == -INF:
 		return
 	station_look = p
 	var back: float = (START_ALT - p.z) / tan(deg_to_rad(float(rts_map.info.pitch)))   # (the camera looks north)
@@ -450,7 +460,8 @@ func _update_camera() -> void:
 		else:
 			state = "flown by hand; P: back to her point"
 	rts_map.camera_on = on_it
-	cockpit.set_watch(station_look if on_it else null)  # (the 360 camera, too, on the picture's middle)
+	cockpit.set_watch(station_look if on_it else null)  # (her window: the render itself, on the ridge's top)
+	cockpit.set_lens(on_it)
 	rts_map.caption = PackedStringArray(["%s  ·  CAMERA  ·  north, %d° down" % [CAMERA, roundi(float(rts_map.info.pitch))],
 			state])
 
@@ -563,7 +574,7 @@ func _reset(in_air: bool) -> void:
 	_update_camera()
 	if on_station:
 		rts_map.show_fine()
-		_say("The mother on her point, %d m up, %s south of the picture's middle, circling it by herself: the map is her camera's picture. D: a quadcopter; W S or the arrows: flown by hand; P: back to her point." % [
+		_say("The mother on her point, %d m up, %s south of the ridge's top, circling it by herself. Her window: her camera, the Blender render itself (drag, wheel). D: a quadcopter; W S or the arrows: flown by hand; P: back to her point." % [
 				roundi(plane.z), _far(station_look.y - station.y)], false)
 	else:
 		rts_map.set_follow(true, true)
@@ -749,7 +760,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["D", "a quadcopter dropped, to look close: it falls, then hovers (the glider circles over it)"]]
 	var flown := "fly with the mouse (as War Thunder): it goes where you aim%s; right button: look round; wheel: zoom; G: to the target; V again: the map" % (
 			" (up or down: it rises or sinks)" if m else "")
-	for item: Array in [["V", flown]] + own + [["P", "the mother to her point (%d m, south of the ridge): she circles it by herself; the map is her camera's picture" % roundi(START_ALT)],
+	for item: Array in [["V", flown]] + own + [["P", "the mother to her point (%d m, south of the ridge): she circles it by herself; her window her camera: the Blender render (drag, wheel)" % roundi(START_ALT)],
 			["R  A", "to the strip; in the air, on her point"],
 			["PgUp PgDn", "the glider's height held 500 m higher, lower (also E, Q); H: held there, or flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],

@@ -38,7 +38,10 @@ The design plays to the engine's strengths without forcing the integrated graphi
     point and sees, in effect, the rendered 2.5D image"): the colour and the beauty of the game are the map's
     painting, which is what its camera sees from its point (about 7 km off and 6000 m up, looking 35 degrees down;
     it circles there, its camera steady on a gimbal; in the game since 9 Dec: P sends her there, a flight key
-    takes her off it). The coloured 3D view stays as it is, for looking round; the
+    takes her off it). **Her own viewpoint is that render** (Adrian: "I want that 2.5D Blender render to be the
+    mother drone's viewpoint"): on her point her window shows the Blender render itself, zoomed and looked round in,
+    not the land drawn live; her camera on the ridge's top. The coloured 3D view stays as it is, for looking round
+    off her point; the
     work on the 3D goes to the LiDAR. **Later: four mothers, one at each cardinal point**, the land seen from the
     south, the north, the east or the west, switched between them (as the land turned in quarter turns); what one
     does not see behind a crest another does.

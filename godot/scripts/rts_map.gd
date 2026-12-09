@@ -90,6 +90,7 @@ var camera_on := false          # the mother on her point: the map her camera's 
 var caption := PackedStringArray()   # the camera's caption (its name, then how the mother is); none: not drawn
 var station := Vector3.INF      # the mother's point (the middle of her circle; z her height there); INF: none
 var station_r := 0.0            # m: her circle's radius
+var lens := Rect2()             # what her window shows of the picture (the frame's px; none: not drawn)
 var view_s := 1.0               # screen px for one of the map's
 var view_o := Vector2.ZERO      # where the map's top left corner is on the screen
 var fit := 1.0                  # view_s with the whole detailed map in the window
@@ -264,6 +265,31 @@ func pieces_3d() -> Array:
 		out.append({tex = s.texture, at = Vector4(s.position.x, s.position.y, size.x, size.y),
 				fade = m.get_shader_parameter("feather"), k = s.scale.x, low = _lows[n]})
 	return out
+
+
+## The map's picture again, for another view to show (the cockpit window's, as the mother's own camera on her
+## point): the land beyond and the pieces over it, the same textures and fades (nothing loaded twice), in the
+## frame's pixels.
+func copy_picture() -> Node2D:
+	var root := Node2D.new()
+	var far := Node2D.new()
+	far.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	far.modulate = _beyond.modulate
+	far.draw.connect(func() -> void:
+		for m in _beyond_meshes:
+			far.draw_mesh(m.mesh, m.tex))
+	root.add_child(far)
+	for s in _pieces:
+		var c := Sprite2D.new()
+		c.texture = s.texture
+		c.centered = false
+		c.position = s.position
+		c.scale = s.scale
+		c.texture_filter = s.texture_filter
+		c.material = s.material
+		c.use_parent_material = false
+		root.add_child(c)
+	return root
 
 
 func in_detail(p: Vector2) -> bool:     # a pixel of the frame on the detailed map (a block of the finest level)
@@ -953,7 +979,13 @@ func _draw_camera() -> void:            # the camera's frame: its corners, its c
 		var sx := 1.0 if k % 2 == 0 else -1.0
 		var sy := 1.0 if k < 2 else -1.0
 		top.draw_polyline(PackedVector2Array([at + Vector2(arm * sx, 0), at, at + Vector2(0, arm * sy)]), c, 2.0, true)
-	if camera_on:
+	if camera_on and lens.size != Vector2.ZERO:     # what her window shows of it: her lens, zoomed in
+		var r := Rect2(_on_screen(lens.position), lens.size * view_s)
+		top.draw_rect(r, Color(0, 0, 0, 0.45), false, 3.5)
+		top.draw_rect(r, PROBE, false, 1.5)
+		if r.size.x > 60.0:
+			_label(r.position + Vector2(r.size.x / 2.0, -9.0), "her window", PROBE, 11)
+	elif camera_on:                     # (no window: a cross in the middle instead)
 		var m := size / 2.0
 		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 			top.draw_line(m + d * 5.0, m + d * 14.0, Color(0, 0, 0, 0.4), 3.0, true)

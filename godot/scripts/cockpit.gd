@@ -24,6 +24,11 @@ extends Control
 ## The window is handled as a desktop's windows are: dragged by its title bar, resized by its edges and corners,
 ## filled over the picture and back by a double click on the title or its square button, closed by its cross.
 ## Where it was left is remembered for the next start.
+## The mother on her point (main.gd: on_station): her window is her own camera, and what it shows is the Blender
+## render itself, the map's picture (rendered by painted-map from her side, north, 35 degrees down), not the land
+## drawn live: her camera on the ridge's top at first (or on the target), dragged to look round in it, the wheel to
+## zoom in, to the render's own pixels and past them; a double click back on the ridge. L: the LiDAR, drawn live, as
+## anywhere.
 ## It keeps the game fluid on a weak graphics card (a laptop's own): when its frames come too slowly, it is drawn
 ## a step plainer (its edges smoothed less, then at fewer pixels, stretched over the window), and finer again when
 ## there is room.
@@ -115,6 +120,10 @@ const PULSE_SPEED := 3000.0         # m/s
 const TARGET := Color(1.0, 0.45, 0.85)
 const PILLAR := 400.0               # m: the target's pillar, up from its place
 const LOCK_TURN := 8.0              # 1/s: how fast the eye comes round to the target, kept on it
+const LENS_SEEN := 2000.0           # m: the mother's camera on her point (the render) this much across at first,
+const LENS_ZOOM := 2.0              # and at most so many screen pixels for one of the render's
+const LENS_STEP := 1.2              # a notch of the wheel: so much nearer or farther
+const LENS_BACK := Color(0.04, 0.05, 0.06)
 
 var scene: SceneData
 var glider: Glider                  # what is flown: the eye is its (the glider's seat, or the quadcopter's camera)
@@ -183,6 +192,15 @@ var watch: Variant = null           # a place the eye is kept on when nothing el
                                     # her camera on the land); dragging the view lets it go, a double click takes it back
 var _watch_free := false
 var _target_3d: MeshInstance3D
+var lens_on := false                # the mother on her point: her window shows the Blender render (the map's picture)
+var _lens: Control                  # that picture in the window: the map's pieces again, moved and scaled
+var _lens_picture: Node2D
+var _map_px := Callable()           # the scene's x, y, z -> the map's pixel
+var _lens_bounds := Rect2()         # the picture's pixels (the frame's): its middle stays inside
+var _lens_mpp := 1.0
+var lens_s := 0.0                   # screen px (the window's own) for one of the map's; 0: not set yet
+var lens_at := Vector2.ZERO         # the map's pixel in the window's middle
+var _lens_free := false             # dragged off the place watched
 var _bright: StandardMaterial3D     # lines in their own colours, no haze
 
 
@@ -311,6 +329,102 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_frame.draw.connect(_draw_frame)
 	add_child(_frame)
 	_recall()
+
+
+## The mother's camera on her point: the map's picture (RtsMap.copy_picture), map_px the scene's x, y, z to its pixels,
+## bounds the picture's pixels, mpp its metres a pixel.
+func lay_lens(picture: Node2D, map_px: Callable, bounds: Rect2, mpp: float) -> void:
+	if not ready_to_show:
+		return
+	_map_px = map_px
+	_lens_bounds = bounds
+	_lens_mpp = mpp
+	_lens = Control.new()
+	_lens.clip_contents = true
+	_lens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lens.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_lens.offset_top = TITLE
+	_lens.visible = false
+	_lens.draw.connect(func() -> void: _lens.draw_rect(Rect2(Vector2.ZERO, _lens.size), LENS_BACK))
+	add_child(_lens)
+	move_child(_lens, _view.get_index() + 1)
+	_lens_picture = picture
+	_lens.add_child(picture)
+
+
+## The mother on her point, or not: her window her camera's picture (the render), or the land drawn live.
+func set_lens(on: bool) -> void:
+	if on == lens_on or _lens == null:
+		return
+	lens_on = on
+	_lens_free = false
+	lens_at = Vector2.ZERO              # (brought straight to where she looks)
+	_show_which()
+
+
+func lens_shown() -> bool:              # the render in the window (not the LiDAR: that is drawn live)
+	return lens_on and _lens != null and not lidar_on
+
+
+func _show_which() -> void:             # the render or the live view; the live one not drawn while it is hidden
+	if not ready_to_show:
+		return
+	var lens := lens_shown()
+	if _lens != null:
+		_lens.visible = lens
+	_view.visible = not lens
+	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible and not lens else SubViewport.UPDATE_DISABLED
+	_overlay.queue_redraw()
+	_frame.queue_redraw()
+
+
+## The render's pixels across the window at first (LENS_SEEN), and the most and least the wheel goes to.
+func _lens_first() -> float:
+	return maxf(_lens.size.x, 1.0) / (LENS_SEEN / _lens_mpp)
+
+
+func _lens_limits() -> Vector2:
+	return Vector2(minf(_lens.size.x / _lens_bounds.size.x, _lens.size.y / _lens_bounds.size.y), LENS_ZOOM / _ui)
+
+
+## The camera's picture brought to where it looks: the target (kept on it), else the place watched (the picture's
+## middle), unless dragged off it.
+func _lens_step() -> void:
+	if _lens.size.x < 2.0 or _lens.size.y < 2.0:   # (not laid out yet)
+		return
+	if lens_s <= 0.0:
+		lens_s = _lens_first()
+	var lim := _lens_limits()
+	lens_s = clampf(lens_s, lim.x, lim.y)
+	var keep: Variant = target if locked and target != null else (watch if not _lens_free else null)
+	if keep != null:
+		var want: Vector2 = _map_px.call(keep.x, keep.y, keep.z)
+		var k := 1.0 - exp(-LOCK_TURN * clampf(get_process_delta_time(), 0.001, 0.1))
+		lens_at = want if lens_at == Vector2.ZERO else lens_at.lerp(want, k)
+	lens_at = lens_at.clamp(_lens_bounds.position, _lens_bounds.end)
+	_lens_picture.scale = Vector2(lens_s, lens_s)
+	_lens_picture.position = (_lens.size / 2.0 - lens_at * lens_s).round()
+
+
+## What the window shows of the picture (the frame's px): for the map to draw its frame.
+func lens_rect() -> Rect2:
+	if not lens_shown() or lens_s <= 0.0:
+		return Rect2()
+	var half := _lens.size / 2.0 / lens_s
+	return Rect2(lens_at - half, half * 2.0)
+
+
+func _lens_zoom(k: float, at: Vector2) -> void:   # about a point of the window: the picture's pixel there stays
+	if lens_s <= 0.0:
+		return
+	var lim := _lens_limits()
+	var s := clampf(lens_s * k, lim.x, lim.y)
+	var p := at - Vector2(0, TITLE) - _lens.size / 2.0
+	if not _lens_free or locked:        # (on the place watched: it stays in the middle)
+		p = Vector2.ZERO
+	lens_at += p / lens_s - p / s
+	lens_s = s
+	_overlay.queue_redraw()
 
 
 ## The map's detailed blocks (the oblique render: pieces, as RtsMap.pieces_3d gives them; info, its frame) laid on
@@ -688,7 +802,7 @@ func _draw_at_quality() -> void:
 
 
 func _process(delta: float) -> void:
-	if not adaptive or not visible or not ready_to_show:
+	if not adaptive or not visible or not ready_to_show or lens_shown():
 		return
 	_timed += delta
 	_frames += 1
@@ -883,7 +997,11 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index != MOUSE_BUTTON_LEFT:
 			if e.pressed and e.position.y > TITLE and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-				zoom_by(1.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0)   # (the camera's, not the map's)
+				var up: bool = e.button_index == MOUSE_BUTTON_WHEEL_UP
+				if lens_shown():
+					_lens_zoom(LENS_STEP if up else 1.0 / LENS_STEP, e.position)
+				else:
+					zoom_by(1.0 if up else -1.0)   # (the camera's, not the map's)
 			accept_event()
 			return
 		if not e.pressed:
@@ -909,18 +1027,23 @@ func _gui_input(e: InputEvent) -> void:
 			_looking = false
 			_look_back = watch == null
 			_watch_free = false
+			_lens_free = false
 			set_locked(false)
 		else:                               # in the view: the eye turns as it is dragged (and is free of the target)
 			_looking = true
 			_look_back = false
 			_watch_free = true
+			_lens_free = true
 			if locked:
 				set_locked(false)
 			mouse_default_cursor_shape = Control.CURSOR_DRAG
 		accept_event()
 	elif e is InputEventMouseMotion:
 		if _looking:
-			look_by(e.relative)
+			if lens_shown() and lens_s > 0.0:   # (the render dragged by the hand: what was under the pointer stays)
+				lens_at -= e.relative / lens_s
+			else:
+				look_by(e.relative)
 			accept_event()
 			return
 		if _grab == 0:
@@ -963,14 +1086,16 @@ func _draw_frame() -> void:             # the title bar with its two buttons, th
 	var w := size.x
 	_frame.draw_rect(Rect2(0, 0, w, TITLE), BAR)
 	var title := "Cockpit view"
+	if lens_shown():
+		title = "The mother's camera  ·  the Blender render"
 	if aim_on:
 		title += "  ·  flown by the mouse"
 	if lidar_on:
 		title += "  ·  LiDAR, calm" if lidar.calm else "  ·  LiDAR, vivid"
 	if locked:
 		title += "  ·  on the target"
-	elif watch != null and not _watch_free:
-		title += "  ·  on the picture's middle"
+	elif watch != null and not (_lens_free if lens_shown() else _watch_free):
+		title += "  ·  on the summit" if lens_shown() else "  ·  on the ridge's top"
 	_frame.draw_string(font, Vector2(9, 15.5), title,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
 	var c := Vector2(w - 16.0, TITLE / 2.0)                 # the cross: close
@@ -990,7 +1115,7 @@ func show_view(on: bool) -> void:
 	if not ready_to_show:
 		return
 	visible = on
-	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	_show_which()
 	_timed = 0.0
 	_frames = 0
 
@@ -1045,13 +1170,17 @@ func set_lidar(on: bool, calm := true) -> bool:
 	_env.background_color = Lidar.SKY
 	_env.sky = _calm_sky if on and calm else _sky
 	_env.fog_enabled = not on
-	_frame.queue_redraw()
+	_show_which()
 	return true
 
 
 ## The eye brought to where the glider is and turned as it is turned, then as it looks round.
 func refresh(show_thermals: bool) -> void:
 	if not visible or not ready_to_show:
+		return
+	if lens_shown():                    # (the render: nothing drawn live)
+		_lens_step()
+		_overlay.queue_redraw()
 		return
 	if aim_on:
 		_aim_camera()
@@ -1886,6 +2015,9 @@ func _line(a: Vector2, b: Vector2, col := INK) -> void:
 
 
 func _draw_hud() -> void:
+	if lens_shown():
+		_draw_lens_hud()
+		return
 	var w := _overlay.size.x
 	var h := _overlay.size.y
 	var g := glider
@@ -1969,3 +2101,46 @@ func _draw_hud() -> void:
 				INK if up else DOWN)
 	elif g.state == Glider.CRASHED:
 		_write(Vector2(w / 2.0, h * 0.72), "CRASHED", 15, HORIZONTAL_ALIGNMENT_CENTER, DOWN)
+
+
+## Over the render: the middle (a cross, on the place watched), the target (a diamond, how far from her), what the
+## window spans, her speed and height, how to look round.
+func _draw_lens_hud() -> void:
+	var w := _overlay.size.x
+	var h := _overlay.size.y
+	var m := Vector2(w, h) / 2.0
+	var on_it := locked or not _lens_free
+	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		_line(m + d * 5.0, m + d * 14.0, INK if on_it else DIM)
+	if target != null:
+		var c: Vector2 = m + (_map_px.call(target.x, target.y, target.z) - lens_at) * lens_s
+		var how_far := _far(Vector3(target.x - glider.x, target.y - glider.y, target.z - glider.z).length())
+		if Rect2(Vector2.ZERO, _overlay.size).grow(-14.0).has_point(c):
+			var dia := PackedVector2Array([c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9), c + Vector2(-9, 0), c + Vector2(0, -9)])
+			_overlay.draw_polyline(dia, Color(0, 0, 0, 0.55), 3.5, true)
+			_overlay.draw_polyline(dia, TARGET, 1.8, true)
+			_write(c + Vector2(0, 24), how_far, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
+		else:                           # out of it: an arrow at its edge, the way to drag
+			var dir := (c - m).normalized()
+			var room := m - Vector2(30, 42)
+			var t := minf(room.x / maxf(absf(dir.x), 1e-4), room.y / maxf(absf(dir.y), 1e-4))
+			var e := m + dir * t
+			_overlay.draw_set_transform(e, dir.angle(), Vector2.ONE)
+			_overlay.draw_colored_polygon(PackedVector2Array([Vector2(12, 0), Vector2(-7, 8), Vector2(-7, -8)]), TARGET)
+			_overlay.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_write(e - dir * 26.0 + Vector2(0, 4), how_far, 11, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
+	var across := w / lens_s * _lens_mpp
+	_write(Vector2(12, 18), "%s across" % _far(across), 11, HORIZONTAL_ALIGNMENT_LEFT, DIM)
+	var px := lens_s * _ui              # (screen pixels for one of the finest render's)
+	if px > 1.05:
+		_write(Vector2(12, 32), "the render's pixels ×%.1f" % px, 10, HORIZONTAL_ALIGNMENT_LEFT, DIM)
+	_write(Vector2(12, h / 2.0 + 5), "%d" % roundi(glider.v * Glider.KMH), 16, HORIZONTAL_ALIGNMENT_LEFT)
+	_write(Vector2(12, h / 2.0 + 19), "km/h", 10, HORIZONTAL_ALIGNMENT_LEFT)
+	_write(Vector2(w - 12, h / 2.0 + 5), "%d" % roundi(glider.z), 16, HORIZONTAL_ALIGNMENT_RIGHT)
+	_write(Vector2(w - 12, h / 2.0 + 19), "m", 10, HORIZONTAL_ALIGNMENT_RIGHT)
+	if locked:
+		_write(Vector2(w / 2.0, h - 26), "on the target", 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
+	elif _lens_free:
+		_write(Vector2(w / 2.0, h - 26), "looking round in the render", 12, HORIZONTAL_ALIGNMENT_CENTER, LOOK)
+	_write(Vector2(w / 2.0, h - 11), "drag: look round  ·  wheel: zoom  ·  double click: back on the summit", 10,
+			HORIZONTAL_ALIGNMENT_CENTER, DIM)
