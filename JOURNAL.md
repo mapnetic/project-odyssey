@@ -1374,6 +1374,16 @@ What was made:
 The trials pass (the LiDAR's checks the drone's place in the shaders, the sweep, B, and the link cut by the ridge and
 clear over it); pictures sent.
 
+On the laptop, Adrian: "it works well". And for later: "in the future I'll want to make the vegetation collidable...
+where the red obstacles appear, can we join the points with white vectors, from which the collidable surface
+results?" Claude's view: yes, and the two are one shape: each tree's points already lie on a cone (a conifer), a dome
+(a broadleaf) or a ball (a bush) round a trunk, from its record (height, crown); that shape drawn as white lines
+(a few from the top down its sides, a few rings round it) for the trees in the red zone only (a few dozen: nothing
+for the graphics card), and the same shape tested against the drone on the processor for the trees within some
+50 m (their records read per chunk, as the LiDAR's are): what is seen is what is hit. The buildings likewise (their
+walls and roofs are already solid). His to choose: what a hit does (the drones are unbreakable for now: a stop, a
+bounce; damage later, with the wrecks and the repairs).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2242,4 +2252,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The sensor's look** (ideas Adrian brought: "would you agree with them?"): the sweep from the drone over the
   ground, the trees and the buildings (B: a scan), depth in vivid, round points, what the drone is about to hit
   amber then red, a ladder and AGL in the middle, static as the quadcopter's link to the mother goes. Brackets for
-  later (nothing to mark yet); no lines between trees. Section "The sensor's look".
+  later (nothing to mark yet); no lines between trees. Section "The sensor's look". On the laptop: "it works well"; for later,
+  the trees collidable, their shape drawn as white lines where they turn red.
