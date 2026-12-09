@@ -21,6 +21,7 @@ const SCENE_DIR := "res://data/craiului"
 const SIDE := 300.0                 # px: the instruments' panel, beside the map (it hides none of it)
 const AIR := false                  # the air (the thermals, the wind on the slopes): left out for now (Adrian, 8 Dec:
                                     # a freer flight first); the scene's air stays in it, true brings it back
+const START_ALT := 6000.0           # m above the sea: the game starts in the air so high (Adrian, 9 Dec), holding it; A too
 const AIR_START := Vector4(1200.0, 2900.0, 900.0, 200.0)   # A: in the air here (x, y m), so high above the ground,
                                                             # heading so (degrees): before the ridge's north-eastern end
 const INK := Color("e8eef0")
@@ -90,6 +91,7 @@ func _ready() -> void:
 	plane = Glider.new(scene)
 	plane.said.connect(_say)
 	plane.air_start = AIR_START
+	plane.start_alt = START_ALT if args.find("--trial") < 0 else 0.0   # (the trials fly from the old start, by the wall)
 	quad = Quad.new(scene)
 	quad.said.connect(_say)
 	glider = plane
@@ -121,7 +123,7 @@ func _ready() -> void:
 	console.shut_down.connect(func() -> void: get_tree().quit())
 	resized.connect(_on_resized)
 	_on_resized()
-	_reset(false)
+	_reset(plane.start_alt > 0.0)       # (the game: in the air, high; a trial: on the strip)
 	if args.find("--trial") < 0:        # (a trial starts in the flight; tools/trials/console.gd starts the console itself)
 		console.start()
 		_view_cockpit()
@@ -274,6 +276,12 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			_reset(false)
 		KEY_A:
 			_reset(true)
+		KEY_PAGEUP, KEY_E:
+			_hold_by(1)
+		KEY_PAGEDOWN, KEY_Q:
+			_hold_by(-1)
+		KEY_H:
+			_hold_toggle()
 		KEY_X:
 			glider.throttle = 0.0
 		KEY_D:
@@ -408,6 +416,31 @@ func _lock_on_target() -> void:         # the cockpit view's eye kept on the tar
 	cockpit.set_locked(not cockpit.locked)
 	if cockpit.aim_on and cockpit.locked:
 		_say("Flying to the target: the aim turned to it, the height yours (up and down with the mouse). Move the mouse sideways: free.", false)
+
+
+## PgUp, PgDn (E, Q): the height the glider holds 500 m higher or lower (the quadcopter flown or not); it goes there on
+## its own, level, in seconds (a hand from outside the flight, to see the land from any height).
+func _hold_by(k: int) -> void:
+	if plane.state != Glider.AIR:
+		_say("The glider holds a height only in the air (A: in the air).", false)
+		return
+	var base: float = plane.hold_alt if plane.hold_alt >= 0.0 else snappedf(plane.z, Glider.HOLD_STEP)
+	plane.set_hold(base + k * Glider.HOLD_STEP)
+	_orbit_z = plane.hold_alt
+	_say("The glider to %d m, holding it there. PgUp PgDn (E Q): 500 m higher, lower; H: flown free." % roundi(plane.hold_alt), false)
+
+
+func _hold_toggle() -> void:            # H: the height held where it is, or let go (flown free)
+	if plane.state != Glider.AIR:
+		_say("The glider holds a height only in the air (A: in the air).", false)
+	elif plane.hold_alt >= 0.0:
+		plane.set_hold(-1.0)
+		_orbit_z = plane.z
+		_say("The glider flown free: its height yours. H: held again.", false)
+	else:
+		plane.set_hold(snappedf(plane.z, 10.0))
+		_orbit_z = plane.hold_alt
+		_say("The glider holding %d m. PgUp PgDn (E Q): 500 m higher, lower; H: flown free." % roundi(plane.hold_alt), false)
 
 
 func _far(metres: float) -> String:
@@ -607,7 +640,8 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["D", "a quadcopter dropped, to look close: it falls, then hovers (the glider circles over it)"]]
 	var flown := "fly with the mouse (as War Thunder): it goes where you aim%s; right button: look round; wheel: zoom; G: to the target; V again: the map" % (
 			" (up or down: it rises or sinks)" if m else "")
-	for item: Array in [["V", flown]] + own + [["R  A", "to the strip; start in the air"],
+	for item: Array in [["V", flown]] + own + [["R  A", "to the strip; in the air (%d m, held)" % roundi(START_ALT)],
+			["PgUp PgDn", "the glider's height held 500 m higher, lower (also E, Q); H: held there, or flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
 			["M", "the whole map; again: back to it"],
 			["Click", "the target; right click: none"],
@@ -675,7 +709,10 @@ func _update_hud() -> void:
 			what = "sink " + _signed(w)
 	if hud.has("Air"):
 		_show("Air", what, UP if w > 0.15 else DOWN if w < -0.15 else INK)
-	_show("Altitude", "%d m" % roundi(g.z))
+	var alt := "%d m" % roundi(g.z)
+	if g == plane and plane.holding():  # (the height it holds, or where it is going)
+		alt += ", held" if absf(plane.hold_alt - g.z) < 5.0 else " → %d" % roundi(plane.hold_alt)
+	_show("Altitude", alt)
 	_show("Above the ground", "%d m" % roundi(g.agl()))
 	var glide := "–"
 	if flying and g.vz < -0.05:

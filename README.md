@@ -34,7 +34,11 @@ the game is played as Operator 14, flying probe 45 from orbit.
   extent): the ground's height and slope, the air at any point.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
-  unbroken, A takes it up again), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
+  unbroken, A takes it up again; **the height it holds**: the game starts in the air at 6000 m (`START_ALT` in
+  `main.gd`; A too), holding it: level, the mouse only turning it; PgUp, PgDn (or E, Q) 500 m higher or lower, at
+  most 10 000 m and never under 200 m over the ground, gone to on its own in seconds, up to 150 m/s, eased in and
+  out (a hand from outside the flight, to see the land from any height); H holds it where it is, or lets it fly
+  free; the panel says "6000 m, held" or "5240 m → 4500"), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
   towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed; its
   roll and its climb eased in and out, never a jolt).
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
@@ -186,7 +190,8 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 ```
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
-airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the ground unbroken); it ends with exit code 1 when one is
+airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the ground unbroken; started at 6000 m, the height held circling and flown by the mouse,
+PgUp, PgDn, H, never under 200 m over the ground); it ends with exit code 1 when one is
 off. `quad.gd` checks the quadcopter: the glider flown at first, two aboard; D in the
 air (one dropped under the glider, falling at 32 m/s at most, its rotors started by themselves, hovering 30 m over
 the ground, not broken; flown; the glider circling round it at its height, and seen in its view); Space while it
@@ -234,6 +239,8 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   climb to the ridge, not two). A landing holds when it is gentle, level, slow and on ground flat enough, on the
   strip or on any field (and it can take off again from there); otherwise it is a crash. R: back to the strip; A: a
   start in the air; 1x, 2x, 4x, 8x: the clock.
+- **9 Dec 2026:** the drones unbroken for now; the quadcopter by the mouse at first, its speed eased in; the LiDAR's
+  houses solid, their windows and doors; the game starts at 6000 m, its height set by PgUp and PgDn (above).
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies

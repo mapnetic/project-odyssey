@@ -161,5 +161,49 @@ func start(game: Node) -> void:
 		t += 0.02
 	says("a wing down on the plain: unbroken, stopped", g.state == G.GROUND and g.v == 0.0 and "a wing" in last[0], last[0])
 
+	print("high: started at 6000 m, holding it; PgUp, PgDn, H")
+	g.start_alt = 6000.0
+	game._reset(true)
+	check("in the air at", g.z, 5999.0, 6001.0, "m")
+	says("holding it", g.holding() and g.hold_alt == 6000.0)
+	run(g, 60.0, 0, 1, 0)
+	check("a minute circling, the engine off: its height", g.z, 5995.0, 6005.0, "m")
+	for i in 50 * 30:
+		g.step_aim(0.02, 0, g.hdg + 0.3, deg_to_rad(40.0), false)   # (the aim high and to the right)
+	check("half a minute flown by the mouse, aimed 40 degrees up: its height", g.z, 5995.0, 6005.0, "m")
+	game._hold_by(1)
+	check("PgUp: to", g.hold_alt, 6500.0, 6500.0, "m")
+	t = 0.0
+	var fastest := 0.0
+	while absf(g.z - 6500.0) > 2.0 and t < 60.0:
+		g.step(0.02, 0, 0, 0, false)
+		fastest = maxf(fastest, g.vz)
+		t += 0.02
+	check("there in", t, 4.0, 10.0, "s")
+	run(g, 10.0)
+	check("and no further", g.z, 6495.0, 6505.0, "m")
+	for n in 4:
+		game._hold_by(-1)
+	check("PgDn four times: to", g.hold_alt, 4500.0, 4500.0, "m")
+	t = 0.0
+	fastest = 0.0
+	while absf(g.z - 4500.0) > 2.0 and t < 120.0:
+		g.step(0.02, 0, 0, 0, false)
+		fastest = minf(fastest, g.vz)
+		t += 0.02
+	check("2000 m down in", t, 12.0, 40.0, "s")
+	check("at most", -fastest, 100.0, 150.5, "m/s")
+	check("its path level on the way", rad_to_deg(g.path), -0.5, 0.5, "degrees")
+	game._hold_toggle()
+	says("H: flown free", not g.holding())
+	run(g, 30.0)
+	check("then gliding down as a glider (30 s)", g.z, 4500.0 - 40.0, 4500.0 - 10.0, "m")
+	game._hold_toggle()
+	check("H again: held", g.hold_alt, 4400.0, 4500.0, "m")
+	for n in 30:
+		game._hold_by(-1)
+	check("never lower than 200 m over the ground", g.hold_alt - sc.ground_at(g.x, g.y), 199.0, 201.0, "m")
+	g.start_alt = 0.0
+
 	print("the trial: %s" % ("all as it should be" if bad == 0 else "%d OFF" % bad))
 	game.get_tree().quit(1 if bad > 0 else 0)

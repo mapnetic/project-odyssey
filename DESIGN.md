@@ -64,6 +64,8 @@ The design plays to the engine's strengths without forcing the integrated graphi
 - **The mother drone (above: winged flight, high):**
   - A larger plane. It flies smoothly (cruising, or wide orbits over the valley), no vertical take-off or landing;
     for now it does not land at all.
+  - It starts at 6000 m (9 Dec 2026), its height held by itself and set by the operator (PgUp, PgDn: 500 m steps,
+    reached in seconds): the land looked at from any height.
   - Where it is matters: it has to stay **within radio range** (a line of sight over the crests!) while you
     operate a probe below.
 - **The descent probes (below: micro-drones, LiDAR only; e.g. Probe 45 and those after it):**

@@ -1045,6 +1045,24 @@ the doors and windows visible..... in the future we may need to go into a house 
   a door or a broken window. A later step: one kind of building first (the ruin, or a house by the strip), its
   inside made by hand, then by rule.
 
+## The mother at 6000 m, its height in the player's hand (9 Dec 2026)
+
+Adrian: "also make the mother drone spawn at 6000 m, and let me set the height from the game to see different
+altitudes". Done:
+- **The game starts in the air at 6000 m** (over the valley before the wall, as A did at 900 m over the ground),
+  and A starts there again; R is still the strip. The station's first message says so. (The trials still start
+  from the old places: their numbers are the flight's.)
+- **Its height held:** at 6000 m it holds it by itself, level; flown by the mouse, the aim only turns it (the eye
+  looks round freely and the height stays). **PgUp, PgDn (or E, Q): 500 m higher or lower**, from 200 m over the
+  ground under it to 10 000 m; it goes there on its own, up to 150 m/s, eased in and out, in seconds (500 m in
+  about 9 s, 2000 m in about 19), level all the way. **H** holds the height it has, or lets it go (flown free, a
+  glider again). The panel: "6000 m, held", or "5240 m → 4500" on the way. With the quadcopter out, the keys move the
+  mother (to bring it down to the quadcopter for D).
+- Claude's view: as a climb it is not real (a motor glider climbs 4 m/s; 6000 m would take 25 minutes); it is the
+  operator's hand on the camera, which is what Adrian asked for, to compare the land at heights. Seen from 6000 m
+  the scene's edge is plain (30 km of land, then a wall of haze): the land carried on to the horizon is the next
+  step, and now the main one.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -1858,3 +1876,5 @@ communication windows (the station sees an area only while it passes over); the 
   to full, the speed by its square). The trials pass.
 - **The LiDAR's houses solid**, their windows and doors on them; nothing seen through them. The trials pass;
   pictures sent.
+- **The game starts at 6000 m, its height held; PgUp, PgDn (E, Q) 500 m higher or lower, H free** (Adrian). Section
+  "The mother at 6000 m, its height in the player's hand". The trials pass.
