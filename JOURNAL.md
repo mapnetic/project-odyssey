@@ -1382,7 +1382,9 @@ results?" Claude's view: yes, and the two are one shape: each tree's points alre
 for the graphics card), and the same shape tested against the drone on the processor for the trees within some
 50 m (their records read per chunk, as the LiDAR's are): what is seen is what is hit. The buildings likewise (their
 walls and roofs are already solid). His to choose: what a hit does (the drones are unbreakable for now: a stop, a
-bounce; damage later, with the wrecks and the repairs).
+bounce; damage later, with the wrecks and the repairs). Then: "but only where they start to turn red": the white
+lines only on the trees the warning reaches, coming in as it turns amber and full where it is red, as the colour
+does; nowhere else.
 
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
