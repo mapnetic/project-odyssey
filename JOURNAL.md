@@ -1126,7 +1126,7 @@ finds them where they are: the main road to Rasnov, the railway, a gravel street
 field. Claude's view: the rivers and streams would read well the same way (water returns nothing to a LiDAR: a
 black ribbon), and the marked trails (`trails.npz`) could be shown with their colours: both next, if wanted.
 
-## The 2.5D map and the 360 camera's 3D: is more worth doing? (9 Dec 2026, under discussion)
+## The 2.5D map and the 360 camera's 3D: is more worth doing? (9 Dec 2026)
 
 Adrian: "the best quality of the map we get is still the 2.5D one... everything with the 360 camera doesn't have
 that quality... is there still any point doing something in that direction?"
@@ -1149,6 +1149,31 @@ So the two kept each for what it does best:
   by LiDAR alone), and it runs well on the laptop.
 - **The coloured 3D view stays as it is** (the horizon, the feel of flying, landing): fixes only, no more work for
   its looks.
+
+Adrian's answer, and the decision: "ok... let's do it this way... the mother drone flies to a fixed point and sees,
+in effect, the rendered 2.5D image... in the future we can put four mother drones, one at each cardinal point, and
+change the angle the land is seen from... what do you think?"
+
+Claude's view: yes; it fits the world as well as the pictures.
+- **Where the mother stands:** the render looks 35 degrees down. From 6000 m (where the game starts) over land at
+  about 1200 m, that line of sight starts some 7 km south of what it looks at (8.4 km away). The render has no
+  perspective, as a long lens from far off, so the place needs not be exact. The mother is a plane, so it circles
+  the point, and its camera on a gimbal stays on the land, the picture steady (as a reconnaissance drone does).
+- **Four mothers, four sides:** as the old isometric games turned their land in quarter turns. Each side hides
+  something: from the south the north faces behind the crest are not seen, the second mother sees them. That can be
+  the game itself, for Operator 14: only one mother's picture at a time (the link), and what hides from you moves
+  to the side you are not watching; a probe sent there, or a switch of mother, to catch it.
+- **What it costs:** each side its own renders: the land round the ridge at 1 m (three blocks of 7 km, about 50
+  minutes each here) and a coarser one at 4 m round it (about 80 minutes), so some four hours a side. From the north
+  one block at 1 m exists already (made for the 3D view); east and west need the map's renderer to turn to 90 and
+  270 degrees (now 0 and 180 only), a small change. About 35 MB of pictures a side: the laptop holds them well.
+- **What changes in the game:** the mother no longer flies for its views; the flight to its point is the start (or it
+  is simply there), the probes are flown from it, seen on its picture and by LiDAR. The coloured 3D view stays as it
+  is, for looking round.
+
+Proposed first steps: the mother at its point in the south, the map shown as its camera's picture; then the north
+mother on the render that exists, a key to change mother, the map turned (south at the top); then the north's 4 m
+render round it, then east and west.
 
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
@@ -1973,4 +1998,5 @@ communication windows (the station sees an area only while it passes over); the 
   a map. Section "The roads on the LiDAR view". The trials pass; pictures sent.
 - **The 2.5D map and the 3D: which to work on** (Adrian: "is there still any point?"). Claude's view: the coloured 3D
   view as it is; the colour's work on the 2.5D map, the 3D's on the LiDAR. Section "The 2.5D map and the 360 camera's
-  3D". Adrian's answer awaited.
+  3D". Adrian: the mother at a fixed point sees the 2.5D render; later four mothers, one each side, the view switched
+  between them. Claude's view and the first steps in the section.

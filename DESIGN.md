@@ -34,6 +34,13 @@ The design plays to the engine's strengths without forcing the integrated graphi
     sides (the map's camera looking north, and once more looking south over the ridge), each where it saw best.
     Round the scene the real land goes on to the horizon (9 Dec 2026): the Fagaras, the Bucegi, the plains, on their
     real heights and in the render's colours, the earth curving away.
+    **The mother at a fixed point sees the 2.5D render** (9 Dec 2026, Adrian: "the mother drone flies to a fixed
+    point and sees, in effect, the rendered 2.5D image"): the colour and the beauty of the game are the map's
+    painting, which is what its camera sees from its point (about 7 km off and 6000 m up, looking 35 degrees down;
+    it circles there, its camera steady on a gimbal). The coloured 3D view stays as it is, for looking round; the
+    work on the 3D goes to the LiDAR. **Later: four mothers, one at each cardinal point**, the land seen from the
+    south, the north, the east or the west, switched between them (as the land turned in quarter turns); what one
+    does not see behind a crest another does.
   - **Below: the micro-drones, the LiDAR probes (LiDAR only, monochrome).** Launched from the mother drone to go
     down into the valleys, the local fog and under the forest's thick canopy. Dropped from it, a probe falls with
     its rotors folded and stops by itself in a hover near the ground (30 m over it), or wherever the operator starts
