@@ -1335,6 +1335,21 @@ and in which view.
 
 On the laptop, Adrian: "yes, it's much better now, thanks".
 
+## Fine relief for all of Romania? (9 Dec 2026, a question)
+
+Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
+
+Claude's view, with the numbers so far: the 2 m relief is Copernicus' 30 m with Blender's carving on it (the rock's
+blocks, the sharpened crests, the gullies, the roadbeds): decoration, not measurement, as painted-map's scene.py
+says itself. What it is worth in the game is that the painting lies on the relief it was rendered from. For all of
+Romania (some 238 000 km², a thousand times the 224 km² done) it would take painted-map dioramas over the whole
+country first (some 3 000 of the size of a block), then some six weeks of rendering here (55 s for 4 km²) and some
+12-14 GB of tiles (fewer in the plains, which pack well); and in the plains, half the country, 2 m of decoration
+shows next to nothing. So: not as one job. Each painted area gets its own as it is made (the two tools do it in an
+hour or two); where there is no painting, the same kind of forms could be made by the game itself from the 20 m
+ground (rock on the steep, gullies down the fall line): no data, everywhere. A probe of that would be the south-east
+of the scene, which has no fine relief, beside Blender's.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -2181,3 +2196,7 @@ communication windows (the station sees an area only while it passes over); the 
   vertices), its tiles read ahead on other threads. A frame on the processor's renderer: 20% over what it was
   without the 2 m ground -> 12% painted, 46% -> 35% LiDAR. Section "The 2 m ground made smooth". On the laptop:
   "yes, it's much better now, thanks".
+- **Fine relief for all of Romania?** (Adrian: "would it be worth it?"): not as one job (a thousand times the area
+  done, dioramas over the whole country first, six weeks of rendering, 12-14 GB, little to see in the plains);
+  each painted area its own as it is made, and elsewhere forms the game makes itself. Section "Fine relief for all
+  of Romania?".
