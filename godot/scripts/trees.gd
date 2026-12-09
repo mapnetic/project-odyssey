@@ -28,6 +28,8 @@ var _bytes: PackedByteArray         # the records, once read
 var _got: PackedByteArray           # (read on the other thread, not yet taken)
 var _task := -1
 var _grids := {}                    # chunk -> [starts (a square's first in ids, and one past the last), ids]
+var _feet := {}                     # record -> the ground under its trunk (as asked for: FEET_KEEP at most)
+const FEET_KEEP := 50000
 
 
 ## The trees' records in a scene's folder (its lidar.json, read: data), read on another thread from now. False when
@@ -85,6 +87,15 @@ func _settle() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _task >= 0:    # (not let go while being read)
 		WorkerThreadPool.wait_for_task_completion(_task)
+
+
+## The ground under a tree's trunk (t: its record, tree(id)), kept once asked for.
+func foot(id: int, t: PackedFloat32Array) -> float:
+	if not _feet.has(id):
+		if _feet.size() >= FEET_KEEP:
+			_feet.clear()
+		_feet[id] = ground.call(t[0], t[1])
+	return _feet[id]
 
 
 ## A tree: x, y (its trunk), h (its height), r (its crown's radius), kind.
@@ -202,10 +213,10 @@ func touching(p: Vector3, radius: float) -> Array[Vector4]:
 	var found: Array[Vector4] = []
 	for id in near(p.x, p.y, radius):
 		var t := tree(id)
-		var foot: float = ground.call(t[0], t[1])
-		if p.z > foot + t[2] + radius or p.z < foot - radius:
+		var under := foot(id, t)
+		if p.z > under + t[2] + radius or p.z < under - radius:
 			continue
-		var o := outside(t, foot, p)
+		var o := outside(t, under, p)
 		if o.w < radius:
 			found.append(Vector4(o.x, o.y, o.z, radius - o.w))
 	found.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.w > b.w)

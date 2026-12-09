@@ -7,7 +7,8 @@ extends RefCounted
 ## into (for now), up again; its
 ## battery (25 minutes hovering) and, empty, down where it is (lost, twice: none left); D far from the glider: not taken back; near
 ## it: aboard, charging; R: two again. Among the trees (trees.gd): those near a place found as all the records say;
-## flown into a tree, it bounces off, gently, never into it; sunk onto one, it stays on it. It prints the lines, then quits (exit code 1 when something is off). With
+## flown into a tree, it bounces off, gently, never into it; sunk onto one, it stays on it; its obstacle sensors (the
+## cockpit's bars): a tree ahead, a crown over it, the ground rising beside it; none for the glider. It prints the lines, then quits (exit code 1 when something is off). With
 ## --out <folder>: pictures on the way.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
@@ -345,6 +346,19 @@ func among_trees(a: Node) -> void:
 				and nearest > q.Q_RADIUS - 0.05 and q.state == G.AIR and a.quad_out and "bounced off a tree" in _said,
 				"into it at %.1f m/s, off it at %.1f; %d times in 8 s (the rotors pushing on); %.2f m from its crown at the nearest" % [
 				first.x, first.y, q.trees_hit, nearest])
+		q.x = t[0] - to.x * (t[3] + 6.0); q.y = t[1] - to.y * (t[3] + 6.0); q.z = foot + way.z
+		q.hdg = atan2(to.x, to.y); q.v = 0.0; q.vz = 0.0; q.knock = Vector3.ZERO
+		var seen: PackedFloat32Array = q.obstacles(15.0)
+		var k := posmod(roundi(q.hdg / TAU * q.Q_SENSE_WAYS), q.Q_SENSE_WAYS)
+		var gap: float = tr.outside(t, foot, Vector3(q.x, q.y, q.z)).w - q.Q_RADIUS
+		says("its sensors: the %s 6 m ahead, as far as it is" % kind, seen.size() == q.Q_SENSE_WAYS + 2
+				and absf(seen[k] - gap) < 0.05 and gap > 5.0 and gap < 7.0, "%.2f m (%.2f)" % [seen[k], gap])
+		if kind == "broadleaf":         # (under its crown, 2 m under it, 3 m from its trunk)
+			var under: float = t[2] - 1.6 * minf(0.38 * t[2], 1.2 * t[3])
+			q.x = t[0] - to.x * 3.0; q.y = t[1] - to.y * 3.0; q.z = foot + under - 2.0
+			seen = q.obstacles(15.0)
+			says("under its crown: over it, as far as it is", absf(seen[q.Q_SENSE_WAYS] - 1.5) < 0.05,
+					"%.2f m (1.5)" % seen[q.Q_SENSE_WAYS])
 		q.x = t[0] + 0.3; q.y = t[1]; q.z = foot + t[2] + 10.0; q.v = 0.0; q.vz = 0.0; q.throttle = 0.0
 		q.knock = Vector3.ZERO
 		nearest = INF
@@ -359,6 +373,25 @@ func among_trees(a: Node) -> void:
 		else:
 			says("sunk onto a conifer's top: never into it", q.state == G.AIR and nearest > q.Q_RADIUS - 0.05,
 					"%.2f m from its crown at the nearest" % nearest)
+	var at := Vector2(spot.x - 100.0, spot.y - 40.0)    # (2 m over a slope: the ground rising to it uphill)
+	var sl: Vector3 = a.scene.slope_at(at.x, at.y)
+	q.x = at.x; q.y = at.y; q.z = a.scene.surface_at(at.x, at.y) + 2.0
+	var seen: PackedFloat32Array = q.obstacles(15.0)
+	var up := posmod(roundi(atan2(sl.x, sl.y) / TAU * q.Q_SENSE_WAYS), q.Q_SENSE_WAYS)
+	@warning_ignore("integer_division")
+	var down: int = (up + q.Q_SENSE_WAYS / 2) % q.Q_SENSE_WAYS
+	var flat_far := 1.5 / tan(deg_to_rad(sl.z))         # (as far as a plane slope would rise 1.5 m)
+	says("2 m over a slope (%d degrees): the ground in its way uphill, not downhill" % roundi(sl.z), seen[up] < 15.0
+			and seen[up] > 0.3 * flat_far and seen[up] < 3.0 * flat_far and seen[down] > seen[up],
+			"uphill %.1f m (a plane slope: %.1f), downhill %.1f" % [seen[up], flat_far, seen[down]])
+	a.refresh()
+	c._sensed_at = -1.0
+	a.refresh()
+	var shown: PackedFloat32Array = c.obstacles
+	a._reset(true)
+	a.refresh()
+	says("the cockpit's bars: the quadcopter's sensors read, none flying the glider", shown.size() == q.Q_SENSE_WAYS + 2
+			and shown[up] < 15.0 and c.obstacles.is_empty())
 	a._reset(false)
 
 

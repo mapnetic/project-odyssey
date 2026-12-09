@@ -177,7 +177,7 @@ func show_hulls(at: Vector3, speed: float, on: bool) -> void:
 	var found: Array[Vector2] = []      # their distances across and their records
 	for id in scene_trees.near(at.x, at.y, reach + HULL_SPARE):
 		var t: PackedFloat32Array = scene_trees.tree(id)
-		if scene_trees.ground.call(t[0], t[1]) + t[2] > at.z - 12.0:
+		if scene_trees.foot(id, t) + t[2] > at.z - 12.0:
 			found.append(Vector2(Vector2(t[0] - at.x, t[1] - at.y).length() - t[3], id))
 	if found.size() > HULLS_MOST:
 		found.sort()

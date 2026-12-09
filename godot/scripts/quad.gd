@@ -46,6 +46,9 @@ const Q_RADIUS := 0.5               # m: it meets a tree this far from its middl
 const Q_BOUNCE := 0.3               # its way into a tree turned back so much (gently),
 const Q_KNOCK_MIN := 0.5            # m/s: and at least this much (a nudge felt: off the tree, not stuck to it)
 const Q_KNOCK_TAU := 0.5            # s: the knock's way, held back by its rotors in about so long
+const Q_SENSE_WAYS := 12            # its obstacle sensors: so many ways round it (30 degrees each), and over and under it
+const Q_SENSE_STEPS := [1.0, 2.0, 3.0, 4.0, 5.0, 6.5, 8.0, 10.0, 12.0, 15.0, 18.0, 22.0, 27.0, 33.0, 40.0, 48.0, 56.0]
+const Q_GROUND_IN_WAY := 0.5        # m: the ground round it in its way where it rises to within so much under it
 
 var yaw_rate := 0.0                 # rad/s: how fast it turns now
 var falling := false                # dropped from the glider, its rotors not yet on
@@ -109,6 +112,47 @@ func launch(from: Object) -> void:          # (from: the glider)
 		said.emit("The quadcopter set down beside the glider (battery %d%%). ↑: up; D beside the glider: back aboard." % roundi(fuel), false)
 	top = z
 	air = Vector3.ZERO
+
+
+## What is near it, as its obstacle sensors see it (the cockpit's bars): how far (m, from its rotors' reach: 0 when
+## touching) to the nearest tree or ground rising to its height each way round it (Q_SENSE_WAYS of them, the first
+## to the north, clockwise), then to the nearest tree over it and under it (the ground under it: its height over
+## it); INF where there is nothing within reach. The ground looked at along each way's middle, at Q_SENSE_STEPS.
+func obstacles(reach: float) -> PackedFloat32Array:
+	var far := PackedFloat32Array()
+	far.resize(Q_SENSE_WAYS + 2)
+	far.fill(INF)
+	var at := Vector3(x, y, z)
+	var tr := scene.trees
+	for id in tr.near(x, y, reach + Q_RADIUS):
+		var t := tr.tree(id)
+		var foot := tr.foot(id, t)
+		if z > foot + t[2] + reach + Q_RADIUS or z < foot - reach - Q_RADIUS:
+			continue
+		var o := tr.outside(t, foot, at)
+		var gap := maxf(o.w - Q_RADIUS, 0.0)
+		if gap > reach:
+			continue
+		var k := Q_SENSE_WAYS + (0 if o.z < -0.7 else 1)     # (the way out of it down: it is over; up: under)
+		if absf(o.z) <= 0.7:
+			k = posmod(roundi(atan2(-o.x, -o.y) / TAU * Q_SENSE_WAYS), Q_SENSE_WAYS)
+		far[k] = minf(far[k], gap)
+	var clear := z - Q_GROUND_IN_WAY - scene.surface_at(x, y)
+	if clear > 0.0:                     # (set down, or nearly: not round it)
+		for k in Q_SENSE_WAYS:
+			var way := Vector2(sin(k * TAU / Q_SENSE_WAYS), cos(k * TAU / Q_SENSE_WAYS))
+			var was := 0.0
+			var was_clear := clear
+			for d: float in Q_SENSE_STEPS:
+				if d > reach:
+					break
+				var now := z - Q_GROUND_IN_WAY - scene.surface_at(x + way.x * d, y + way.y * d)
+				if now <= 0.0:          # (between the last step and this, where it rose to its height)
+					far[k] = minf(far[k], lerpf(was, d, was_clear / (was_clear - now)))
+					break
+				was = d
+				was_clear = now
+	return far
 
 
 ## By the keys: throttle (-1, 0, 1: S, W), turn (-1, 0, 1: ← →), nose (-1: ↑, up; 1: ↓, down), brake (Space: stop).

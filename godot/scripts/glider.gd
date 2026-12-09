@@ -114,6 +114,11 @@ func touches_trees() -> bool:       # the trees in its way (trees.gd): the quadc
 	return false                    # over them)
 
 
+## What is near it, as obstacle sensors see it (quad.gd: the quadcopter's; the glider has none): empty.
+func obstacles(_reach: float) -> PackedFloat32Array:
+	return PackedFloat32Array()
+
+
 ## Its velocity (m/s: east, north, up).
 func velocity() -> Vector3:
 	var level := sqrt(maxf(v * v - vz * vz, 0.0))   # (v along its path)

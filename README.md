@@ -81,7 +81,14 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   aslant), the knock fading in about half a second as its rotors hold it; the speed it is flown at taken down to
   what is left of it ahead, so with W still held it meets the tree again, slower, and bounces off again; sunk onto
   a broadleaf's top it stays on it (a conifer's top is a point: it slides off between the trees). "The quadcopter
-  bounced off a tree at 29 km/h", over 7 km/h. **Flown by the mouse at first** (D turns the mouse flight on, as V does, and
+  bounced off a tree at 29 km/h", over 7 km/h. **Its obstacle sensors** (`obstacles`, ten times a second): how far
+  to the nearest tree or ground rising to its height each of 12 ways round it, and to a tree over it and under it.
+  **The cockpit view shows them as a drone's own screen does** (either view, the painted 3D too, where the trees are
+  only painted on the ground; Adrian: "yes, do the bars with the distance too"): a bar towards each way something is
+  near, on a ring round the middle as the view looks (ahead at its top, behind at its foot), amber within 15 m
+  (faster: within 3 s of its way), red within 5 m (or 1 s), blinking within 2 m, how far written by the nearest in
+  each quarter round ("2.7 m"); a chevron over or under the middle for a crown over it or under it (a reading: 0.5 ms
+  within 15 m, 1 ms within 54 m, in a forest). **Flown by the mouse at first** (D turns the mouse flight on, as V does, and
   the glider's way of flying comes back when it is aboard again). Four rotors: it hovers, turns where it stands (90
   degrees a second), goes up to 65 km/h (gently: the throttle takes 2.5 s from naught to full, and the speed asked
   goes with its square, so half the throttle is a quarter of the speed, some 16 km/h, for tight places), rises 5 m/s and sinks 4, holds its height when nothing asks; its camera (the cockpit
@@ -282,7 +289,9 @@ set down beside the strip and up again; flown into the ridge with the mouse flig
 again), its battery run out (lost; the mouse flight as it was), none left; R; its battery (25 minutes hovering);
 among the trees (the trees near a place found by their grid as all 2.6 million records say; flown into a conifer and
 a broadleaf at 29 km/h, each by a way clear of the others: bounced off at 0.3 of its speed, never into it, still
-flying, told so; sunk onto their tops: never into them, on the broadleaf's). `mouse.gd` checks the flight by the mouse: V, the eye in the seat, the mouse's moves (the aim kept within 35
+flying, told so; sunk onto their tops: never into them, on the broadleaf's; its sensors: each tree 6 m ahead as far
+as it is, a crown 1.5 m over it, the ground rising uphill 2 m over a slope and not downhill, the cockpit's bars read
+for it and none for the glider). `mouse.gd` checks the flight by the mouse: V, the eye in the seat, the mouse's moves (the aim kept within 35
 degrees of the heading and 25 of the path, pulled round as the glider turns), its right button and wheel through the game's own input, then the glider flown at an aim (the take-off and climb-out, a turn, a pull straight up with the engine
 off and a dive, never a stall nor past the never-exceed, a turn about, a landing aimed at the strip, G to the
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles

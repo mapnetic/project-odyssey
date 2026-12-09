@@ -1441,6 +1441,20 @@ hit. Claude's other suggestions, for him to choose: the trees nearest the drone 
 no lines at all: the local "high-density ping" in the design); the way a real drone shows it, amber and red bars at
 the view's edge towards what is near, with how far (2.4 m); a flash over the tree's points where it is touched.
 
+**The bars with the distance.** Adrian: "yes, do the bars with the distance too". The quadcopter has obstacle
+sensors now (`quad.gd`'s `obstacles`, read ten times a second): how far, from its rotors' reach, to the nearest tree
+(the shape it meets) or the ground rising to within half a metre under it, each of 12 ways round it (the ground looked
+at along each way's middle, out to 56 m), and to the nearest tree over it and under it (the ground under it is its
+height over it, AGL, already shown). The cockpit view shows them as a drone's own screen does: a ring round the
+middle, as the view looks (ahead at its top, behind at its foot, right and left at its sides; it turns as the eye
+looks round), a bar on it towards each way something is near, amber within 15 m (faster: within 3 s of its way), red
+within 5 m (or 1 s), blinking within 2 m; how far written inside the ring by the nearest bar of each quarter round
+("2.7 m"); a chevron over or under the middle for a crown over it or under it. In both views: in the painted 3D the
+trees are only painted on the ground, so there the bars are the only sign that one is in the way. The trees' feet
+are kept once found (they do not move), so a reading takes little. Checked: each tree 6 m ahead read as far as it is
+(5.50 m for a broadleaf's side, 6.22 for a cone's slanting side), a crown 1.5 m over it read 1.50, 2 m over a 10
+degree slope the ground in its way 9.2 m uphill (a plane slope: 8.5) and nothing downhill; none for the glider.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2316,3 +2330,5 @@ communication windows (the station sees an area only while it passes over); the 
   where its points turn red (`lidar_hulls.gdshader`), and the quadcopter bouncing off it gently (0.3 of its way into
   it). Section "The trees solid". The trials pass; pictures sent. On the laptop: the shapes drawn whole looked unreal ("any
   suggestions?"): now the trees' own points joined, on their side towards the drone, the shapes met not drawn.
+  Then "do the bars with the distance too": the quadcopter's obstacle sensors, a ring of amber and red bars round the
+  middle of the view with how far, in both views.
