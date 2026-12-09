@@ -52,6 +52,9 @@ const BOTTOM := 16
 const STEP := 2                     # the surface's corners: every STEP-th of the ground's heights (2 x 20 m: 40 m)
 const NEAR_N := 401                 # round the eye the ground at every one of its heights (20 m): so many each way
 const NEAR_MORPH := Vector2(2400.0, 3800.0)   # m from the eye: those, then turning into the 40 m surface's
+const FINE_N := 501                 # nearest the eye the ground at 2 m (where Blender drew it): so many points each way
+const FINE_MORPH := Vector2(45.0, 110.0)   # m in from its edge: the coarse surface round it, turning into the fine
+const FINE_WIN := 3                 # the fine heights read round it: so many tiles each way (fine.gdshaderinc)
 const FOV := 60.0                   # degrees, top to bottom
 const NEAR := 5.0                   # m: nothing nearer is drawn (less when the eye is close over the ground)
 const FAR := 90000.0
@@ -181,6 +184,14 @@ var _painted: Array[Material] = []
 var _near: MeshInstance3D           # the ground round the eye at 20 m (land_near.gdshader), once the map is laid
 var _near_n := Vector2i.ZERO        # its corners: columns, rows
 var _near_at := Vector2i(-1, -1)    # its first on the ground's grid
+var _ground_rg: ImageTexture        # the ground's heights as they are (RG8: ground.u16)
+var _fine: MeshInstance3D           # the ground nearest the eye at 2 m (land_fine, lidar_fine), when the scene has it
+var _fine_painted: ShaderMaterial   # (its painted 3D: once the map is laid)
+var _fine_img: Image                # the fine heights round it (RG8, FINE_WIN tiles each way), and their texture
+var _fine_tex: ImageTexture
+var _fine_win := Vector2i(-1, -1)   # their first tile (column, row)
+var _fine_any := false              # any fine heights in them
+var _fine_mesh := Vector4i.ZERO     # what the shaders were told: its first point, its points (0: none), its edge's step
 var _beyond: MeshInstance3D
 var _far_levels: Array[Dictionary] = []   # the land beyond's levels (far.json): x0, y1, cell, nx, ny, unit, h (its bytes)
 var _far_mat: ShaderMaterial        # (none: the scene's edge carried on, smoothed, into the haze: _beyond_mesh)
@@ -284,6 +295,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	painted.texture_repeat = false
 	painted.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_read_heights()
+	_lay_fine()
 	_add_ground(land, painted)
 	lidar = Lidar.new()
 	sub.add_child(lidar)
@@ -585,27 +597,34 @@ func _lay_near(paint: Callable) -> void:
 		_near.custom_aabb = AABB(Vector3(-1e6, -1e5, -1e6), Vector3(2e6, 2e5, 2e6))   # (its corners moved in the shader)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/land_near.gdshader")
-	m.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(scene.g_nx, scene.g_ny,
-			false, Image.FORMAT_RG8, scene.ground)))
+	m.set_shader_parameter("heights", _ground_rg)
 	m.set_shader_parameter("grid", Vector4(scene.g_x0, scene.g_y1, scene.g_cell, scene.g_unit))
 	m.set_shader_parameter("grid_n", Vector2i(scene.g_nx, scene.g_ny))
 	m.set_shader_parameter("near_n", _near_n)
 	m.set_shader_parameter("morph", NEAR_MORPH)
-	m.set_shader_parameter("land_frame", Vector3(float(land.x0), float(land.y1), float(land.px)))
+	var both: Array[ShaderMaterial] = [m]
+	if _fine != null:                   # (the ground at 2 m nearest the eye: coloured as this)
+		_fine_painted = ShaderMaterial.new()
+		_fine_painted.shader = load("res://shaders/land_fine.gdshader")
+		both.append(_fine_painted)
 	var cols_at: Array = land.cols_at
 	var rows_at: Array = land.rows_at
-	m.set_shader_parameter("land_cut", Vector2(float(cols_at[1]) if cols_at.size() > 2 else 1e9,
-			float(rows_at[1]) if rows_at.size() > 2 else 1e9))
-	for r in rows.size():
-		for c in (rows[r] as Array).size():
-			var piece: Dictionary = rows[r][c]
-			m.set_shader_parameter("land%d" % (r * 2 + c), land_textures[r][c])
-			m.set_shader_parameter("land_at%d" % (r * 2 + c), Vector4(float(piece.i), float(piece.j),
-					float(piece.nx), float(piece.ny)))
-	paint.call(m)
+	for mat in both:
+		mat.set_shader_parameter("land_frame", Vector3(float(land.x0), float(land.y1), float(land.px)))
+		mat.set_shader_parameter("land_cut", Vector2(float(cols_at[1]) if cols_at.size() > 2 else 1e9,
+				float(rows_at[1]) if rows_at.size() > 2 else 1e9))
+		for r in rows.size():
+			for c in (rows[r] as Array).size():
+				var piece: Dictionary = rows[r][c]
+				mat.set_shader_parameter("land%d" % (r * 2 + c), land_textures[r][c])
+				mat.set_shader_parameter("land_at%d" % (r * 2 + c), Vector4(float(piece.i), float(piece.j),
+						float(piece.nx), float(piece.ny)))
+		paint.call(mat)
 	_near.material_override = m
 	_near.visible = not lidar_on
 	_near_at = Vector2i(-1, -1)
+	if _fine != null and not lidar_on:
+		_fine.material_override = _fine_painted
 
 
 ## The ground round the eye brought under it, in steps of two of its corners (the 40 m surface's: it meets that
@@ -661,6 +680,99 @@ func _near_mesh(n: Vector2i) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## The ground nearest the eye at 2 m (fine.gdshaderinc), when the scene has it (data/<name>/fine/: the relief
+## Blender draws): its mesh made once (a grid of FINE_N points each way, moved in the shader), the shaders' global
+## uniforms told the ground's grid; its material the painted 3D's (_lay_near) or the LiDAR's (set_lidar).
+func _lay_fine() -> void:
+	_ground_rg = ImageTexture.create_from_image(Image.create_from_data(scene.g_nx, scene.g_ny, false, Image.FORMAT_RG8,
+			scene.ground))
+	RenderingServer.global_shader_parameter_set("ground_rg", _ground_rg)
+	RenderingServer.global_shader_parameter_set("ground_grid", Vector4(scene.g_x0, scene.g_y1, scene.g_cell, scene.g_unit))
+	RenderingServer.global_shader_parameter_set("ground_n", Vector2i(scene.g_nx, scene.g_ny))
+	RenderingServer.global_shader_parameter_set("fine_morph", FINE_MORPH)
+	RenderingServer.global_shader_parameter_set("fine_mesh", _fine_mesh)
+	if scene.fine.is_empty() or (scene.g_nx - 1) * scene.FINE_PER < FINE_N or (scene.g_ny - 1) * scene.FINE_PER < FINE_N:
+		return
+	var n := FINE_N
+	var verts := PackedVector3Array()
+	verts.resize(n * n)
+	for i in n:
+		for j in n:
+			verts[i * n + j] = Vector3(j, 0.0, i)
+	var index := PackedInt32Array()
+	index.resize(6 * (n - 1) * (n - 1))
+	var k := 0
+	for i in n - 1:
+		for j in n - 1:
+			var a := i * n + j
+			index[k] = a; index[k + 1] = a + n; index[k + 2] = a + n + 1
+			index[k + 3] = a; index[k + 4] = a + n + 1; index[k + 5] = a + 1
+			k += 6
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_fine = _add_mesh(mesh, null)
+	_fine.custom_aabb = AABB(Vector3(-1e6, -1e5, -1e6), Vector3(2e6, 2e5, 2e6))   # (its points moved in the shader)
+	_fine.visible = false
+	var t := scene.fine_tile * FINE_WIN
+	_fine_img = Image.create_empty(t, t, false, Image.FORMAT_RG8)
+	_fine_tex = ImageTexture.create_from_image(_fine_img)
+	RenderingServer.global_shader_parameter_set("fine_rg", _fine_tex)
+
+
+## The ground at 2 m brought under the eye, in steps of the 40 m surface's squares (so it meets either coarse surface
+## along its lines: the 20 m one round the eye, land_near, in the painted 3D; the whole surface in the LiDAR's); the
+## fine heights round it read as it crosses into another tile; the coarse surfaces told to leave its square out but
+## for its outer ring (fine_covers). Where none are near, none drawn.
+func _move_fine(eye: Vector3) -> void:
+	if _fine == null:
+		return
+	var k := scene.FINE_PER * STEP
+	var span := FINE_N - 1
+	var at := Vector2i(
+			clampi(k * roundi(((eye.x - scene.g_x0) / scene.fine_cell - span / 2.0) / k), 0,
+				((scene.g_nx - 1) * scene.FINE_PER - span) / k * k),
+			clampi(k * roundi(((scene.g_y1 - eye.y) / scene.fine_cell - span / 2.0) / k), 0,
+				((scene.g_ny - 1) * scene.FINE_PER - span) / k * k))
+	var win := Vector2i(at.x / scene.fine_tile, at.y / scene.fine_tile)
+	if win != _fine_win:
+		_fine_win = win
+		_fill_fine()
+	var on := _fine_any and _fine.material_override != null and (lidar_on or (_near != null and _near.visible))
+	_fine.visible = on
+	var mesh := Vector4i(at.x, at.y, FINE_N if on else 0, STEP if lidar_on else 1)
+	if mesh != _fine_mesh:
+		_fine_mesh = mesh
+		RenderingServer.global_shader_parameter_set("fine_mesh", mesh)
+
+
+func _fill_fine() -> void:              # the fine heights of the tiles from _fine_win, into its texture
+	var t := scene.fine_tile
+	_fine_img.fill(Color(0.0, 0.0, 0.0))
+	_fine_any = false
+	for r in FINE_WIN:
+		for c in FINE_WIN:
+			var bytes := scene.fine_bytes(_fine_win.y + r, _fine_win.x + c)
+			if not bytes.is_empty():
+				_fine_img.blit_rect(Image.create_from_data(t, t, false, Image.FORMAT_RG8, bytes), Rect2i(0, 0, t, t),
+						Vector2i(c * t, r * t))
+				_fine_any = true
+	_fine_tex.update(_fine_img)
+	RenderingServer.global_shader_parameter_set("fine_win", Vector4i(_fine_win.x * t, _fine_win.y * t, FINE_WIN * t,
+			FINE_WIN * t))
+
+
+## Is the ground at 2 m drawn nearest the eye now, and where (its first point's place: x, y; its side, m)?
+func fine_square() -> Vector3:
+	if _fine == null or not _fine.visible:
+		return Vector3.ZERO
+	return Vector3(scene.g_x0 + _fine_mesh.x * scene.fine_cell, scene.g_y1 - _fine_mesh.y * scene.fine_cell,
+			(FINE_N - 1) * scene.fine_cell)
 
 
 ## What brings the picture from above to the painting's colours, at every other corner of the surface (80 m; RGB,
@@ -1148,6 +1260,8 @@ func set_lidar(on: bool, calm := true) -> bool:
 		lidar.set_calm(calm)
 	for k in _ground.size():
 		_ground[k].material_override = lidar.ground_material if on else _painted[k]
+	if _fine != null:
+		_fine.material_override = lidar.fine_material if on else _fine_painted
 	_beyond.visible = not on            # (beyond the scanned land: nothing)
 	if _near != null:
 		_near.visible = not on and _near.material_override != null
@@ -1204,11 +1318,11 @@ func refresh(show_thermals: bool) -> void:
 		_env.fog_depth_end = lerpf(HAZE_LOW[1], HAZE_HIGH[1], t)
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, maxf(near_most, 0.3))
 	_move_near(eye)
+	_move_fine(eye)
 	if lidar_on:
 		lidar.update(eye)
-		var m := lidar.ground_material
-		m.set_shader_parameter("pulse_at", -1.0 if lidar.calm else fmod(Time.get_ticks_msec() / 1000.0, PULSE_EVERY) * PULSE_SPEED)
-		m.set_shader_parameter("rings", 1.0 - smoothstep(20.0, 90.0, eye.z - _surface_height(eye.x, eye.y)))
+		lidar.ground_param("pulse_at", -1.0 if lidar.calm else fmod(Time.get_ticks_msec() / 1000.0, PULSE_EVERY) * PULSE_SPEED)
+		lidar.ground_param("rings", 1.0 - smoothstep(20.0, 90.0, eye.z - _surface_height(eye.x, eye.y)))
 	for k in thermals_3d.size():
 		var t := scene.thermals[k]
 		thermals_3d[k].visible = (show_thermals
@@ -1321,9 +1435,9 @@ func _coloured(verts: PackedVector3Array, cols: PackedColorArray, kind := Mesh.P
 	return mesh
 
 
-## The surface's height at a place: the higher of the 40 m surface's (between its corners) and the 20 m ground's
-## round the eye (as it is drawn: its square cut along the diagonal that climbs less), so what stands on it, and the
-## eye, stay over both.
+## The surface's height at a place: the highest of the 40 m surface's (between its corners), the 20 m ground's
+## round the eye (as it is drawn: its square cut along the diagonal that climbs less) and the 2 m ground's nearest
+## it, so what stands on it, and the eye, stay over them all.
 func _surface_height(x: float, y: float) -> float:
 	var gj := clampf((x - scene.g_x0) / _step, 0.0, _nx - 1.001)
 	var gi := clampf((scene.g_y1 - y) / _step, 0.0, _ny - 1.001)
@@ -1351,7 +1465,7 @@ func _surface_height(x: float, y: float) -> float:
 		fine = nw + (ne - nw) * fx + (se - ne) * fy if fx >= fy else nw + (sw - nw) * fy + (se - sw) * fx
 	else:
 		fine = nw + (ne - nw) * fx + (sw - nw) * fy if fx + fy <= 1.0 else se + (sw - se) * (1.0 - fx) + (ne - se) * (1.0 - fy)
-	return maxf(coarse, fine)
+	return maxf(maxf(coarse, fine), scene.fine_at(x, y))   # (and the 2 m ground's, where it is: below 0 where not)
 
 
 func _read_heights() -> void:           # the surface's corners: every STEP-th of the ground's heights

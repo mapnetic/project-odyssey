@@ -49,7 +49,9 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
 - `project.godot`, `main.tscn`: one scene with one script; everything else is made in code. GL Compatibility
   renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
 - `scripts/scene_data.gd`: a scene read from `data/<name>/` (the ground's heights, the strip, the air, the land's
-  extent): the ground's height and slope, the air at any point.
+  extent): the ground's height and slope, the air at any point; **the ground at 2 m where Blender drew it**
+  (`fine/`, tiles of 500 m read as they are needed, 64 kept): `surface_at`, what the glider's wheels and the
+  quadcopter's feet touch (the 20 m ground where there is none).
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
   unbroken, A takes it up again; **the height it holds**: the game starts in the air at 6000 m (`START_ALT` in
@@ -85,7 +87,12 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   the crests sharp; a grid of 401 x 401 corners moved with the eye in steps of 40 m, its heights read in its shader
   from the ground's own, each square cut along the diagonal that climbs less as the whole surface's are; from
   2.4 km to 3.8 km it turns into the 40 m surface, so its edge is that surface's and neither a step nor a crack
-  shows: `shaders/land_near.gdshader`; the eye kept over both), and laid on it the land seen from straight above
+  shows: `shaders/land_near.gdshader`; the eye kept over both; **nearest the eye, 1 km across, at 2 m: the relief
+  the map's own render was drawn from** (Blender's: its rock sculpted, its crest, its couloirs; the next section's
+  "The ground at 2 m"), a grid of 501 x 501 points moved with the eye in steps of 40 m, its heights read from the
+  tiles round it (`fine.gdshaderinc`, the shaders' global uniforms), turning into the 20 m ground over its last
+  110 m, so the painting lies on the ground it was rendered from: `shaders/land_fine.gdshader`), and laid on it the
+  land seen from straight above
   (`land_<row>_<col>.jpg`): **the scene's final render made once more looking straight down**, 4.2 m per pixel (the same trees, houses, roads and fields, the
   same sun and shadows, the picture's own colours; 30 x 29 km in four pieces, a texture each). From altitude the
   seat's view reads as the map does. Close to the ground it is soft (a pixel is 4 m) and nothing stands on it: the
@@ -140,7 +147,9 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   high, the forests darker grey-green, shaded by its slopes as a relief map is, into a grey haze far off under a
   grey sky; the trees soft sage, the buildings a soft white; no pulse); L again, **vivid** (on the dark: the
   ground as points coloured by their height, low blue, teal, green, yellow, the summits pale; a pulse); L a third
-  time, the land's picture again. In both: the ground's points on a grid whose step doubles with the distance
+  time, the land's picture again. **Nearest the eye the ground at 2 m** as in the painted 3D (`lidar_fine.gdshader`:
+  the rock's blocks and steps, the couloirs; at its edge the whole surface, 40 m), the trees and buildings standing
+  on it. In both: the ground's points on a grid whose step doubles with the distance
   (always about 5 px apart: no shimmer; in the calm style only a faint grain), lines every 50 m of height,
   the forests' green where crowns cover the ground; the trees within 2 km as clouds of points on their crowns (cones
   for conifers, domes for broadleaves, balls for bushes; 2.65 million in the scene, painted-map's own); the
@@ -227,7 +236,9 @@ airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the gro
 PgUp, PgDn, H, never under 200 m over the ground; the mother on her point: where it is (south of the ridge's top),
 on the map's line of sight, the map her camera's picture, her window the render itself (on the summit, 2 km across,
 the map's frame round it, the wheel, L live and back), three minutes circling it by herself, a flight key, P back from 4 km, a quadcopter
-out and gone, R); it ends with exit code 1 when one is
+out and gone, R; the ground at 2 m: all round the ridge's top, its summit, how far off the 20 m ground it is, the
+game's own on the strip, the glider standing on it, the cockpit drawing it round the eye in the painted 3D and the
+LiDAR); it ends with exit code 1 when one is
 off. `quad.gd` checks the quadcopter: the glider flown at first, two aboard; D in the
 air (one dropped under the glider, falling at 32 m/s at most, its rotors started by themselves, hovering 30 m over
 the ground, not broken; flown; the glider circling round it at its height, and seen in its view); Space while it
@@ -279,7 +290,8 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
 - **9 Dec 2026:** the drones unbroken for now; the quadcopter by the mouse at first, its speed eased in; the LiDAR's
   houses solid, their windows and doors; the game starts at 6000 m, its height set by PgUp and PgDn (above); the
   land beyond the scene out to the horizon; the roads in the LiDAR view; the mother on her point, the map her
-  camera's picture (P); her window on her point the Blender render itself.
+  camera's picture (P); her window on her point the Blender render itself; the ground at 2 m nearest the eye, the
+  relief Blender draws, in the painted 3D and the LiDAR and under the wheels.
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies
@@ -448,10 +460,34 @@ straight above by scene.py's orthographic camera, the ground alone (`DIORAMA_HEI
 anything standing on it), each pixel's world position written by Cycles (the position pass), so the rock as Blender
 carves and displaces it, the sharpened crest and the cut roadbeds are in it; the game's 20 m grid has none of them.
 2 x 2 km at 1 m in 79 s here. Out: a float32 `.npy` (rows from the north) and its `.json` (the north-west corner, m a
-pixel). Not in the game yet: the probe and its numbers are in the journal ("A DEM from the Blender render").
+pixel). The probe and its numbers are in the journal ("A DEM from the Blender render"); the game has it since, at 2 m
+round the eye (below).
 
 ```
 python ../project-odyssey/tools/blender_heights.py --out <folder> -- . rts_map_m1_0 -3047,-1517 2000
+```
+
+### The ground at 2 m (9 Dec 2026)
+
+The relief Blender draws, for the game round the eye: `tools/blender_heights.py --rect` covers each map project's
+fine area with squares of 2 km at 1 m (the last of each row and column moved back to end on the edge; a square
+already made is kept), and `tools/export_fine.py` joins them on a grid ten times finer than the game's ground and
+lying on it (every 10th point one of its corners, 2.004 m apart): each point the mean of the 1 m pixels round it,
+one project fading into the next over 300 m where they lie over each other, the game's own ground (its squares cut
+as the game cuts them) taken over towards the edge (150 m) and round the airstrip. Out: `fine/` in the scene, tiles
+of 250 x 250 points (some 500 m), each a lossless WebP (R the low byte, G the high byte of the height in 0.1 m
+units, the same two bytes as `ground.u16`; 0: none there), which Godot reads as it is, and `fine.json`. The
+whole: 56 squares (some 55 s each, about an hour; a few pixels with no ground under them, under water left out,
+filled from round them), 788 tiles, 11.4 MB, two minutes to join. Over the game's ground: 0.9 m RMS, 66 m at most
+(the rock). The south-east of the scene and its far south have none: the game's ground there.
+
+```
+# in painted-map: each fine block's rectangle (west, north, east, south), squares of 2 km
+python ../project-odyssey/tools/blender_heights.py --out projects/fine_heights --rect=-6720,6100,780,-3700 -- . rts_map_m1_0 2000
+python ../project-odyssey/tools/blender_heights.py --out projects/fine_heights --rect=-6720,-3300,780,-9900 -- . rts_map_m1_m1 2000
+python ../project-odyssey/tools/blender_heights.py --out projects/fine_heights --rect=150,6200,7650,-3200 -- . rts_map 2000
+# in project-odyssey
+python tools/export_fine.py ../painted-map/projects/fine_heights godot/data/craiului
 ```
 
 ### The LiDAR view's data (7 Dec 2026; the roads 9 Dec)

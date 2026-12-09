@@ -85,7 +85,7 @@ func launch(from: Object) -> void:          # (from: the glider)
 		said.emit("The quadcopter dropped (battery %d%%): falling, its rotors folded; they start by themselves %d m over the ground. Space: now." % [roundi(fuel), roundi(Q_HOVER_AT)], false)
 	else:
 		x += 6.0 * cos(hdg); y -= 6.0 * sin(hdg)
-		z = scene.ground_at(x, y) + GEAR_M
+		z = scene.surface_at(x, y) + GEAR_M
 		state = GROUND
 		flights = 0
 		said.emit("The quadcopter set down beside the glider (battery %d%%). ↑: up; D beside the glider: back aboard." % roundi(fuel), false)
@@ -123,7 +123,7 @@ func step_aim(dt: float, c_throttle: int, aim_hdg: float, aim_path: float, c_bra
 ## the next 3 s); once started, Q_SPIN later its fall stopped (_move: braking). Meeting the ground first, broken.
 func _fall(dt: float, start: bool) -> void:
 	if spinning <= 0.0:
-		var g := maxf(scene.ground_at(x, y), scene.ground_at(x + sin(hdg) * v * 3.0, y + cos(hdg) * v * 3.0))
+		var g := maxf(scene.surface_at(x, y), scene.surface_at(x + sin(hdg) * v * 3.0, y + cos(hdg) * v * 3.0))
 		var need := Q_HOVER_AT + vz * vz / (2.0 * 0.8 * Q_BRAKE) + maxf(-vz, 0.0) * Q_SPIN
 		if start or z - g - GEAR_M <= need:
 			spinning = Q_SPIN
@@ -162,7 +162,7 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 		throttle = 0.0
 	if state == GROUND:
 		v = 0.0; vz = 0.0; yaw_rate = 0.0; bank = 0.0; pitch = 0.0; path = 0.0
-		z = scene.ground_at(x, y) + GEAR_M
+		z = scene.surface_at(x, y) + GEAR_M
 		if vz_want > 0.3 and fuel > 0.0:
 			state = AIR
 			flights += 1
@@ -177,7 +177,7 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 	hdg = fposmod(hdg + yaw_rate * dt, TAU)
 	var room := clampf((Q_CEILING[1] - z) / (Q_CEILING[1] - Q_CEILING[0]), 0.0, 1.0)
 	vz_want = minf(vz_want, Q_UP * room)
-	var over := z - scene.ground_at(x, y) - GEAR_M
+	var over := z - scene.surface_at(x, y) - GEAR_M
 	if over < Q_EASE[0]:
 		vz_want = maxf(vz_want, -lerpf(Q_EASE[1], Q_DOWN, clampf(over / Q_EASE[0], 0.0, 1.0)))
 	if braking:                         # (its fall being stopped: at most Q_BRAKE; by themselves, so as to stop
@@ -203,7 +203,7 @@ func _advance_quad(dt: float) -> void:
 	time_air += dt
 	dist += v * dt
 	top = maxf(top, z)
-	var g := scene.ground_at(x, y)
+	var g := scene.surface_at(x, y)
 	if z > g + GEAR_M:
 		return
 	var sl := scene.slope_at(x, y)

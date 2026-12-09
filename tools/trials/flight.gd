@@ -274,5 +274,41 @@ func start(game: Node) -> void:
 	game._reset(false)
 	says("R: the strip, off her point", not game.on_station and g.state == G.GROUND)
 
+	print("the ground at 2 m where Blender drew it: on the ridge, under the wheels, round the eye")
+	says("the scene has it", not sc.fine.is_empty(), "%d tiles of %d m" % [sc.fine.get("tiles", []).size(),
+			roundi(sc.fine_tile * sc.fine_cell)])
+	var top := -INF
+	var most := 0.0
+	var mean := 0.0
+	var n := 0
+	for dy in range(-300, 301, 10):
+		for dx in range(-300, 301, 10):
+			var f: float = sc.fine_at(look.x + dx, look.y + dy)
+			if f < 0.0:
+				continue
+			var off: float = absf(f - sc.ground_at(look.x + dx, look.y + dy))
+			top = maxf(top, f)
+			most = maxf(most, off)
+			mean += off
+			n += 1
+	says("all round the ridge's top", n == 61 * 61, "%d of %d points" % [n, 61 * 61])
+	check("its summit at 2 m", top, 2150.0, 2260.0, "m")
+	check("the 2 m ground off the 20 m one: at most", most, 5.0, 80.0, "m")
+	check("on the mean", mean / maxf(n, 1), 0.3, 6.0, "m")
+	check("on the strip it is the game's own", absf(sc.surface_at(st.x, st.y) - sc.ground_at(st.x, st.y)), 0.0, 0.3, "m")
+	check("the glider on the strip stands on it", g.z - sc.surface_at(g.x, g.y), G.GEAR_M - 0.01, G.GEAR_M + 0.01, "m")
+	g.x = look.x; g.y = look.y - 150.0; g.z = look.z + 120.0
+	game.refresh()
+	var sq: Vector3 = c.fine_square()
+	says("the cockpit draws it round the eye (the painted 3D)", sq.z > 900.0 and g.x > sq.x + 300.0
+			and g.x < sq.x + sq.z - 300.0 and g.y < sq.y - 300.0 and g.y > sq.y - sq.z + 300.0
+			and c._fine.material_override == c._fine_painted and c._fine_mesh.w == 1, "%d m across" % roundi(sq.z))
+	c.set_lidar(true)
+	game.refresh()
+	says("and in the LiDAR, meeting the whole surface", c.fine_square().z > 900.0
+			and c._fine.material_override == c.lidar.fine_material and c._fine_mesh.w == 2)
+	c.set_lidar(false)
+	game._reset(false)
+
 	print("the trial: %s" % ("all as it should be" if bad == 0 else "%d OFF" % bad))
 	game.get_tree().quit(1 if bad > 0 else 0)

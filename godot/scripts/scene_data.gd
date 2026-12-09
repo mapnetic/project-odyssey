@@ -41,6 +41,16 @@ var dir := ""                       # the folder it was read from
 var land := {}                      # the land seen from straight above, as the engine paints it (the cockpit view
                                     # lays it on the ground): file, x0, y1 (its first pixel's middle), px (m per
                                     # pixel), nx, ny; empty: the scene has none
+# the ground at 2 m where Blender drew it (fine/: tools/export_fine.py): a grid ten times finer than the ground's,
+# its point (0, 0) the ground's first corner, in tiles read as they are needed
+var fine := {}                      # fine.json; empty: none
+var fine_cell := 0.0                # m
+var fine_tile := 250                # points a tile's side
+var _fine_there := {}               # Vector2i(row, column) of each tile there
+var _fine_read := {}                # the tiles read: Vector2i(row, column) -> their bytes (uint16 a point)
+var _fine_order: Array[Vector2i] = []   # the order they were read in (the first let go past FINE_KEEP)
+const FINE_KEEP := 64
+const FINE_PER := 10                # the ground's cell over the fine grid's (fine.gdshaderinc's FINE_PER)
 
 
 ## Reads the scene in a folder; "" when all went well, else what went wrong.
@@ -86,6 +96,14 @@ func open(a_dir: String) -> String:
 		has_air = true
 	if s.has("land"):
 		land = s.land
+	var fine_text := FileAccess.get_file_as_string(dir.path_join("fine/fine.json"))
+	var f: Variant = JSON.parse_string(fine_text) if fine_text != "" else null
+	if f is Dictionary and int(f.per) == FINE_PER and absf(float(f.cell) * FINE_PER - g_cell) < 1e-3:   # (on its grid)
+		fine = f
+		fine_cell = float(f.cell)
+		fine_tile = int(f.tile)
+		for t: Array in f.tiles:
+			_fine_there[Vector2i(int(t[0]), int(t[1]))] = true
 	return ""
 
 
@@ -101,6 +119,63 @@ func ground_at(x: float, y: float) -> float:
 	var row := g_nx * 2
 	return ((ground.decode_u16(k) * (1.0 - fx) + ground.decode_u16(k + 2) * fx) * (1.0 - fy)
 			+ (ground.decode_u16(k + row) * (1.0 - fx) + ground.decode_u16(k + row + 2) * fx) * fy) * g_unit
+
+
+## The ground where it is finest: at 2 m where Blender drew it (between its points), else the ground's own. What
+## touches the ground (the glider's wheels, the quad's feet) touches this.
+func surface_at(x: float, y: float) -> float:
+	var f := fine_at(x, y)
+	return f if f >= 0.0 else ground_at(x, y)
+
+
+## The ground at 2 m at a place, between its points; below 0 where there is none.
+func fine_at(x: float, y: float) -> float:
+	if fine.is_empty():
+		return -1.0
+	var gj := (x - g_x0) / fine_cell
+	var gi := (g_y1 - y) / fine_cell
+	var j := floori(gj)
+	var i := floori(gi)
+	var a := fine_point(j, i)
+	var b := fine_point(j + 1, i)
+	var c := fine_point(j, i + 1)
+	var d := fine_point(j + 1, i + 1)
+	if a < 0.0 or b < 0.0 or c < 0.0 or d < 0.0:
+		return -1.0
+	var fx := gj - j
+	var fy := gi - i
+	return lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy)
+
+
+## The fine height at a point of its grid (column, row); below 0: none there.
+func fine_point(j: int, i: int) -> float:
+	if j < 0 or i < 0:
+		return -1.0
+	var bytes := fine_bytes(i / fine_tile, j / fine_tile)
+	if bytes.is_empty():
+		return -1.0
+	var v := bytes.decode_u16(((i % fine_tile) * fine_tile + j % fine_tile) * 2)
+	return v * g_unit if v > 0 else -1.0
+
+
+## A tile of the fine heights (row, column), as its bytes: uint16 a point, rows from the north (RG8 as it is);
+## empty where there is none. Read when first asked for; the least lately read let go past FINE_KEEP.
+func fine_bytes(r: int, c: int) -> PackedByteArray:
+	var key := Vector2i(r, c)
+	if _fine_read.has(key):
+		return _fine_read[key]
+	if not _fine_there.has(key):
+		return PackedByteArray()
+	var img := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join("fine/r_%d_c%d.webp" % [r, c])))
+	var bytes := PackedByteArray()
+	if img != null and img.get_width() == fine_tile and img.get_height() == fine_tile:
+		img.convert(Image.FORMAT_RG8)
+		bytes = img.get_data()
+	_fine_read[key] = bytes
+	_fine_order.append(key)
+	if _fine_order.size() > FINE_KEEP:
+		_fine_read.erase(_fine_order.pop_front())
+	return bytes
 
 
 ## The ground's gradient to the east (x) and to the north (y), and its slope in degrees (z).

@@ -1261,6 +1261,47 @@ each 7 x 7 km of ground) are 290 MB as 16-bit heights, too much for the laptop a
 the rock's forms (5 to 20 m) is lost; 2 m near the eye, read in squares as the eye moves, keeps them. The whole fine
 area would take about an hour to render (some 40 squares of 2 km). Adrian's call.
 
+## The ground at 2 m round the eye (9 Dec 2026)
+
+Adrian: "yes, do it at 2 m round the eye" (Claude's offer after the probe: the whole fine area rendered, in the game
+at 2 m round the eye, for the 3D and the LiDAR).
+
+What was made:
+- **The whole fine area rendered** by `tools/blender_heights.py --rect`: each of the three fine blocks' rectangles
+  covered by squares of 2 km at 1 m, the ground alone, as in the probe: 56 squares, some 55 s each (an hour). One
+  of them had 15 pixels with no ground under them (a pond's water left out): a few such are now filled from round
+  them, more refuse the square.
+- **`tools/export_fine.py`**: the squares joined on a grid ten times finer than the game's ground and lying on it
+  (2.004 m; every 10th point one of its corners, so the two meet along its lines), each point the mean of the 1 m
+  pixels round it; where two projects lie over each other one fades into the other over 300 m; towards the edge of
+  them all, and round the airstrip, the game's own ground taken over (150 m), so no step where the fine ends and the
+  strip lies on the ground it always did. Tiles of 250 x 250 points (some 500 m), each a lossless WebP: the two bytes
+  of the height (0.1 m units) as R and G, as `ground.u16` has them. WebP's own prediction does what a delta coding
+  would (0.39 bytes a point on the probe's square, against 0.46 for gzip of 2D deltas and 1.46 for gzip as it is),
+  and Godot reads it natively: no decoding loop in GDScript. The whole: 788 tiles, 11.4 MB (the game's data was
+  89 MB), two minutes to join; over the game's ground 0.9 m RMS, 66 m at most (the rock). The south-east of the
+  scene and its far south (no fine block there) keep the 20 m ground.
+- **The game:** `scene_data.gd` reads the tiles as they are needed (64 kept); `surface_at`, the 2 m ground where it
+  is, is what the glider's wheels and the quadcopter's feet touch. The cockpit draws a grid of 501 x 501 points
+  (1 km) round the eye, moved in steps of 40 m (the whole surface's squares), its heights from the nine tiles round
+  it (one texture, refilled when the eye crosses into another tile: 14 ms cold here, 0.4 ms warm); over its last
+  110 m it turns into the coarse surface round it (the 20 m ground in the painted 3D, the 40 m surface in the
+  LiDAR), whose own shaders leave its square out but for that ring (the two lying as one there, no crack). The
+  shaders share it by global uniforms (`fine.gdshaderinc`): the painted 3D (`land_fine`), the LiDAR's ground
+  (`lidar_fine`, its light from the 2 m neighbours, the coarse surface's where it turns into it), and the LiDAR's
+  trees and buildings, which stand on it. The shaders' common parts moved into includes (`land_pictures`,
+  `lidar_ground.gdshaderinc`) so the 2 m ground is coloured exactly as the rest.
+
+What it shows (pictures sent): in the LiDAR the rock's blocks and steps on the ridge's faces, where the 20 m grid
+had a smooth slope; in the painted 3D the outlines near the eye (the crest, the rock), the painting now on the relief
+it was rendered from. The difference is near the eye: past 400 m it is the 20 m ground again.
+
+Claude's view: what the 3D and the LiDAR show near the eye is now the relief the painting shows, and the wheels
+touch it. Two limits: it reaches 1 km across (a 4 m ring out to 2 km would be the next step if it is missed from
+higher up), and on a software renderer the frame took 28% longer with it (on a graphics card the grid's 250 000
+points should cost a millisecond or two; to be seen on the laptop). The south-east of the scene (beyond the fine
+blocks) has none: the game's ground there as before.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -2098,3 +2139,7 @@ communication windows (the station sees an area only while it passes over); the 
   (`DIORAMA_HEIGHTS`), `tools/blender_heights.py` makes them; 2 x 2 km round La Om at 1 m in 79 s. The same large
   shape as the game's (2.5 m RMS), the rock's sculpting and the couloirs added (slopes over 60 degrees on 5.2% of it
   against 1.0%). Section "A DEM from the Blender render". Pictures sent.
+- **The ground at 2 m round the eye** (Adrian: "yes, do it at 2 m round the eye"): the whole fine area rendered from
+  above, joined into tiles of 2 m (`tools/export_fine.py`, lossless WebP), and in the game: the painted 3D, the
+  LiDAR (its trees and buildings standing on it) and the wheels on it, 1 km across round the eye. Section "The
+  ground at 2 m round the eye". The trials pass; pictures sent.

@@ -115,7 +115,7 @@ func fuel_share() -> float:         # the tank (the mother: its battery) as a sh
 
 
 func agl() -> float:
-	return maxf(0.0, z - scene.ground_at(x, y) - GEAR_M)
+	return maxf(0.0, z - scene.surface_at(x, y) - GEAR_M)
 
 
 ## Back to the strip's end, the tank full; or (in_air, or no strip) in the air at air_start, the engine off.
@@ -131,16 +131,16 @@ func reset(in_air := false) -> void:
 		hdg = fposmod(h + PI, TAU)
 		v = 0.0
 		state = GROUND
-		z = scene.ground_at(x, y) + GEAR_M
+		z = scene.surface_at(x, y) + GEAR_M
 		said.emit("On the strip. Hold W: the throttle up; it lifts off by itself at 77 km/h. V: fly with the mouse.", false)
 	else:
-		x = air_start.x; y = air_start.y; z = scene.ground_at(x, y) + air_start.z
+		x = air_start.x; y = air_start.y; z = scene.surface_at(x, y) + air_start.z
 		hdg = deg_to_rad(air_start.w)
 		v = 29.0; vset = 29.0
 		state = AIR
 		flights = 1
 		if start_alt > 0.0:
-			z = maxf(start_alt, scene.ground_at(x, y) + HOLD_LOW)
+			z = maxf(start_alt, scene.surface_at(x, y) + HOLD_LOW)
 			hold_alt = z
 			said.emit("In the air at %d m, holding it. PgUp PgDn (or E Q): 500 m higher, lower; H: flown free. V: fly with the mouse." % roundi(z), false)
 		else:
@@ -156,7 +156,7 @@ func set_hold(alt: float) -> void:
 		hold_alt = -1.0
 		_lift = 0.0
 		return
-	hold_alt = clampf(alt, scene.ground_at(x, y) + HOLD_LOW, HOLD_TOP)
+	hold_alt = clampf(alt, scene.surface_at(x, y) + HOLD_LOW, HOLD_TOP)
 
 
 func holding() -> bool:
@@ -164,7 +164,7 @@ func holding() -> bool:
 
 
 func _lift_step(dt: float) -> float:   # its way up or down to the height held (never so fast it overshoots)
-	var gap := maxf(hold_alt, scene.ground_at(x, y) + HOLD_LOW) - z
+	var gap := maxf(hold_alt, scene.surface_at(x, y) + HOLD_LOW) - z
 	var most := minf(HOLD_RATE, sqrt(1.6 * HOLD_ACC * absf(gap)))
 	_lift = move_toward(_lift, clampf(gap / HOLD_TAU, -most, most), HOLD_ACC * dt)
 	return _lift
@@ -174,7 +174,7 @@ func _crash(reason: String) -> void:
 	if UNBREAKABLE:                     # stopped where it is, on the ground, whole
 		state = GROUND
 		v = 0.0; vz = 0.0; throttle = 0.0; bank = 0.0; path = 0.0
-		z = scene.ground_at(x, y) + GEAR_M
+		z = scene.surface_at(x, y) + GEAR_M
 		said.emit("Hit the ground: %s. Unbroken (the drones cannot break, for now). A: back in the air; R: to the strip." % reason, true)
 		return
 	state = CRASHED
@@ -234,7 +234,7 @@ func _roll(dt: float, pw: float, c_turn: float) -> void:
 	hdg = fposmod(hdg + c_turn * deg_to_rad(16.0) * clampf(v / 6.0, 0.0, 1.0) * dt, TAU)
 	x += sin(hdg) * v * dt
 	y += cos(hdg) * v * dt
-	z = scene.ground_at(x, y) + GEAR_M
+	z = scene.surface_at(x, y) + GEAR_M
 	vz = 0.0; bank = 0.0; pitch = atan(up); path = 0.0
 	air = scene.air_at(x, y, z)
 	if sl.z > ROLL_SLOPE and UNBREAKABLE:   # (too steep to roll on: it stays where it is)
@@ -351,7 +351,7 @@ func _advance(dt: float, vh: float) -> void:
 	_lifted += dt
 	dist += vh * dt
 	top = maxf(top, z)
-	var g := scene.ground_at(x, y)
+	var g := scene.surface_at(x, y)
 	if z > g + GEAR_M:
 		return
 	# it meets the ground: a landing when gentle, level, slow and on ground flat enough

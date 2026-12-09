@@ -876,7 +876,7 @@ func _draw_glider(c: Glider, alpha: float) -> void:   # what flies, lit by the s
 
 func _draw_flight() -> void:            # the strip, the thermals, the target, the way flown, the shadow, the glider
 	_draw_ground_things()
-	var gz := scene.ground_at(glider.x, glider.y)
+	var gz := scene.surface_at(glider.x, glider.y)
 	var under := _at(glider.x, glider.y, gz)
 	if camera_on:                       # the mother on her point: not in her own picture; her circle on the ground
 		_draw_station()

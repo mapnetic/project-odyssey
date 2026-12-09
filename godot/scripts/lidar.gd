@@ -27,6 +27,7 @@ var loaded := false                             # its textures made
 var calm := true                                # the style: calm, or vivid
 var info := {}
 var ground_material: ShaderMaterial             # for the cockpit's surface
+var fine_material: ShaderMaterial               # for its ground at 2 m round the eye (lidar_fine.gdshader)
 var trees_shown := 0                            # (for the trials: the chunks drawn now, their trees and buildings)
 var houses_shown := 0
 var chunks_shown := 0
@@ -95,14 +96,16 @@ func load_data() -> bool:
 		return false
 	ground_material = ShaderMaterial.new()
 	ground_material.shader = load("res://shaders/lidar_ground.gdshader")
-	ground_material.set_shader_parameter("canopy", canopy)
-	ground_material.set_shader_parameter("canopy_at", Vector4(_surface.x, _surface.y, 0.0, 0.0))
-	ground_material.set_shader_parameter("trees_reach", TREES_REACH)
-	ground_material.set_shader_parameter("sky", Vector3(SKY.r, SKY.g, SKY.b))
-	ground_material.set_shader_parameter("haze", Vector3(CALM_HAZE.r, CALM_HAZE.g, CALM_HAZE.b))
-	ground_material.set_shader_parameter("heights", _heights)
-	ground_material.set_shader_parameter("surface", _surface)
-	ground_material.set_shader_parameter("surface_n", _surface_n)
+	fine_material = ShaderMaterial.new()
+	fine_material.shader = load("res://shaders/lidar_fine.gdshader")
+	ground_param("canopy", canopy)
+	ground_param("canopy_at", Vector4(_surface.x, _surface.y, 0.0, 0.0))
+	ground_param("trees_reach", TREES_REACH)
+	ground_param("sky", Vector3(SKY.r, SKY.g, SKY.b))
+	ground_param("haze", Vector3(CALM_HAZE.r, CALM_HAZE.g, CALM_HAZE.b))
+	ground_param("heights", _heights)
+	ground_param("surface", _surface)
+	ground_param("surface_n", _surface_n)
 	_set_roads()
 	_tree_material = _records_material("res://shaders/lidar_trees.gdshader", trees)
 	_tree_material.set_shader_parameter("per_tree", TREE_POINTS)
@@ -116,19 +119,25 @@ func load_data() -> bool:
 	return true
 
 
+## A parameter of the ground's, on the whole surface's material and on the fine ground's.
+func ground_param(param: String, value: Variant) -> void:
+	ground_material.set_shader_parameter(param, value)
+	fine_material.set_shader_parameter(param, value)
+
+
 func _set_roads() -> void:             # the roads' squares and pieces (when the data has them: else none drawn)
 	var r: Dictionary = info.get("roads", {})
 	var cells := _texture(r.cells, Image.FORMAT_RGBA8, int(r.nx), int(r.ny), true) if r.has("cells") else null
 	var parts := _texture(r.parts, Image.FORMAT_RGBAF, int(r.width), int(r.rows), true) if r.has("parts") else null
 	if cells == null or parts == null:
-		ground_material.set_shader_parameter("road_at", Vector4(0.0, 0.0, 40.0, 0.0))
+		ground_param("road_at", Vector4(0.0, 0.0, 40.0, 0.0))
 		return
-	ground_material.set_shader_parameter("road_cells", cells)
-	ground_material.set_shader_parameter("road_parts", parts)
-	ground_material.set_shader_parameter("road_at", Vector4(r.x0, r.y1, r.cell, 1.0))
-	ground_material.set_shader_parameter("road_n", Vector2i(int(r.nx), int(r.ny)))
-	ground_material.set_shader_parameter("road_half", PackedFloat32Array(r.half))
-	ground_material.set_shader_parameter("road_margin", float(r.margin))
+	ground_param("road_cells", cells)
+	ground_param("road_parts", parts)
+	ground_param("road_at", Vector4(r.x0, r.y1, r.cell, 1.0))
+	ground_param("road_n", Vector2i(int(r.nx), int(r.ny)))
+	ground_param("road_half", PackedFloat32Array(r.half))
+	ground_param("road_margin", float(r.margin))
 	road_pieces = int(r.count)
 
 
@@ -165,9 +174,9 @@ func road_at(x: float, y: float) -> int:
 
 ## The ground's material told where its canopy lies (the ground's grid) and the heights its colours span.
 func set_ground(g_x0: float, g_y1: float, cell: float, low: float, high: float) -> void:
-	ground_material.set_shader_parameter("canopy_at", Vector4(g_x0, g_y1, cell, 0.0))
-	ground_material.set_shader_parameter("canopy_n", Vector2(info.canopy.nx, info.canopy.ny))
-	ground_material.set_shader_parameter("elevation", Vector2(low, high))
+	ground_param("canopy_at", Vector4(g_x0, g_y1, cell, 0.0))
+	ground_param("canopy_n", Vector2(info.canopy.nx, info.canopy.ny))
+	ground_param("elevation", Vector2(low, high))
 
 
 func _records_material(path: String, records: ImageTexture) -> ShaderMaterial:
@@ -186,7 +195,7 @@ func set_calm(on: bool) -> void:
 	calm = on
 	if not loaded:
 		return
-	var materials: Array[ShaderMaterial] = [ground_material, _tree_material, _house_material]
+	var materials: Array[ShaderMaterial] = [ground_material, fine_material, _tree_material, _house_material]
 	for c: Dictionary in _chunks.values():
 		for m: Variant in c.values():
 			if m != null:
