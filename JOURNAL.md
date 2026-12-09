@@ -1175,6 +1175,30 @@ Proposed first steps: the mother at its point in the south, the map shown as its
 mother on the render that exists, a key to change mother, the map turned (south at the top); then the north's 4 m
 render round it, then east and west.
 
+## The mother on her point, the map her camera's picture (9 Dec 2026)
+
+Adrian: "ok, start with step 1" (the mother at her point in the south, the map shown as her camera's picture).
+
+What was made:
+- **Her point**, worked out from the map itself: the middle of its finest blocks (the three at 1 m round the ridge),
+  the ground there (1495 m), and the line the map's camera looks along (north, 35 degrees down) followed up to 6000
+  m: 6.4 km south of the picture's middle, over the hills south of the ridge.
+- **She circles it by herself**, 900 m round, her height held; the 3D view's eye (the 360 camera) kept on the
+  picture's middle, so the cockpit window shows the ridge from where she is (dragged, it is free; a double click
+  brings it back).
+- **The map as her camera:** its corners framed, a caption ("MOTHER S · CAMERA · north, 35° down", then how she is),
+  a small cross in the middle. On her point she is not drawn in her own picture (in a parallel view she would sit
+  over the very place she looks at, the picture's middle), but her circle on the ground is, with where she is on it.
+- **Flown by hand** with a flight key (W S, the arrows, Space, V): the map follows her again, as before; **P** sends
+  her back to her point from anywhere (from 4 km off she is back in under three minutes).
+- **The quadcopter as before:** while it is out she circles over it (its relay, and to take it back aboard), then
+  goes back to her point by herself. Claude's view: the picture does not change while she is away from her point
+  (the render is a direction, not a place), so nothing is lost; whether she should stay on her point even with a
+  quadcopter out (then it needs another way home) is Adrian's call, for later, with the four mothers.
+
+The trials pass (the flight's new section: her point on the map's line of sight, three minutes circling it within
+30 m of her circle and her height to the metre, a flight key, P, a quadcopter out and gone).
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -2000,3 +2024,7 @@ communication windows (the station sees an area only while it passes over); the 
   view as it is; the colour's work on the 2.5D map, the 3D's on the LiDAR. Section "The 2.5D map and the 360 camera's
   3D". Adrian: the mother at a fixed point sees the 2.5D render; later four mothers, one each side, the view switched
   between them. Claude's view and the first steps in the section.
+- **The mother on her point, the map her camera's picture** (Adrian: "ok, start with step 1"): 6000 m, 6.4 km south
+  of the picture's middle, circling it by herself, the 3D view's eye on the picture's middle; the map framed and
+  captioned as her camera; P back to her point, a flight key off it. Section "The mother on her point, the map her
+  camera's picture". The trials pass; a picture sent.

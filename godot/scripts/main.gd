@@ -9,6 +9,11 @@ extends Control
 ## What flies: the glider, and, D, a quadcopter launched from it (quad.gd: to look at something close; two
 ## aboard), the glider circling over it on its own meanwhile; D near the glider takes it back. `glider` is the one
 ## flown.
+## The glider is the mother drone, and the map is her camera's picture (Adrian, 9 Dec 2026: "the mother flies to a
+## fixed point and sees, in effect, the rendered 2.5D image"). Her point: south of the map's finest blocks, on the
+## line its camera looks along (north, the map's pitch down) at START_ALT; the game starts with her there, circling
+## it by herself (P: back to it; a flight key: flown by hand). While a quadcopter is out she circles over it, then
+## goes back to her point.
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
@@ -36,6 +41,8 @@ const QUADS := 2                    # quadcopters aboard the glider at the start
 const DOCK := Vector2(500.0, 150.0) # m: the quadcopter taken back aboard this near the glider, across and down
 const ORBIT := 300.0                # m: the glider circles the quadcopter so wide, meanwhile
 const CHARGE := 6.0                 # % a minute: the quadcopter's battery charged aboard
+const STATION_R := 900.0            # m: the mother circles her point so wide
+const CAMERA := "MOTHER S"          # her name on her camera's picture (the one in the south; later one each side)
 
 var scene: SceneData
 var glider: Glider                  # what is flown: the plane (the glider) or its quadcopter
@@ -44,6 +51,9 @@ var quad: Quad
 var quads := QUADS                  # quadcopters left (one may be out)
 var quad_out := false
 var _orbit_z := 0.0                 # the height the glider circles at while the quadcopter is out
+var on_station := false             # the mother on her point, circling it by herself (her camera: the map)
+var station := Vector3.INF          # her point: the middle of her circle (x, y), her height there (z); INF: none
+var station_look := Vector3.INF     # the place on the ground her camera's picture has in its middle
 var _mouse_before := false          # flown by the mouse before the quadcopter went out (it is flown so: Adrian, 9 Dec)
 var font: Font
 var show_air := true
@@ -112,6 +122,7 @@ func _ready() -> void:
 	cockpit.closed.connect(_set_cockpit.bind(false))
 	rts_map.attach(scene, glider, cockpit.land_textures)   # (the land beyond the map: the cockpit view's pictures)
 	cockpit.lay_map(rts_map.pieces_3d(), rts_map.info, RtsMap.BEYOND_TINT)   # (the map's painting on its ground)
+	_find_station()
 	_build_hud()
 	move_child(cockpit, -1)             # (the cockpit view's window and the messages over the map and the panel)
 	move_child(banner, -1)
@@ -158,9 +169,15 @@ func _process(delta: float) -> void:
 	var c_nose := int(Input.is_key_pressed(KEY_DOWN)) - int(Input.is_key_pressed(KEY_UP))
 	if cockpit.aim_on and (c_turn != 0 or c_nose != 0):     # (flown by the mouse, the arrows move the aim too)
 		cockpit.aim_by(Vector2(c_turn, c_nose) * AIM_KEYS * minf(delta, 0.1) / Cockpit.AIM_PER_PX)
+	var by_herself := on_station and glider == plane and plane.state == Glider.AIR
+	if by_herself and (c_throttle != 0 or c_turn != 0 or c_nose != 0 or Input.is_key_pressed(KEY_SPACE)):
+		_leave_station()                # (a flight key: the mother flown by hand)
+		by_herself = false
 	while dt > 0.0:
 		var step := minf(dt, 0.02)
-		if cockpit.aim_on:
+		if by_herself:
+			_circle_step(step, Vector2(station.x, station.y), STATION_R, station.z)
+		elif cockpit.aim_on:
 			glider.step_aim(step, c_throttle, cockpit.aim_yaw, cockpit.aim_pitch, Input.is_key_pressed(KEY_SPACE))
 		else:
 			glider.step(step, c_throttle, c_turn, c_nose, Input.is_key_pressed(KEY_SPACE))
@@ -224,6 +241,8 @@ func _hold_mouse(on: bool) -> void:
 func _set_mouse_flight(on: bool) -> void:
 	if on and not cockpit.ready_to_show:
 		return
+	if on and on_station and glider == plane:
+		_leave_station()
 	if on and not show_cockpit:
 		_set_cockpit(true)
 	cockpit.set_aim(on)
@@ -235,6 +254,7 @@ func _set_mouse_flight(on: bool) -> void:
 
 ## The map, the instruments and the cockpit view brought up to the glider as it is now.
 func refresh(_delta := 0.016) -> void:
+	_update_camera()
 	rts_map.show_air = show_air
 	rts_map.note()
 	_update_hud()
@@ -282,6 +302,8 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			_hold_by(-1)
 		KEY_H:
 			_hold_toggle()
+		KEY_P:
+			_to_station()
 		KEY_X:
 			glider.throttle = 0.0
 		KEY_D:
@@ -299,12 +321,12 @@ func _launch_quad() -> void:
 		_say("No quadcopter left aboard. R: back to the strip (two again).", false)
 		return
 	_mouse_before = cockpit.aim_on      # (the quadcopter flown by the mouse; the glider, back, as it was)
-	if not cockpit.aim_on:
-		_set_mouse_flight(true)
 	quad.launch(plane)
 	quad_out = true
 	_orbit_z = plane.z
 	_fly(quad)
+	if not cockpit.aim_on:              # (after: the mouse flies the quadcopter, the mother keeps her point)
+		_set_mouse_flight(true)
 
 
 ## D again: the quadcopter taken back aboard, when it is near enough (DOCK); its battery charged there.
@@ -341,7 +363,11 @@ func _fly(c: Glider) -> void:           # what is flown now: the cockpit view, t
 	rts_map.glider = c
 	rts_map.other = plane if c == quad else null
 	rts_map.clear_trail()
-	rts_map.set_follow(true, true)
+	_update_camera()
+	if c == plane and on_station:       # (back from the quadcopter: the view stays where it is, the mother not followed)
+		rts_map.set_follow(false)
+	else:
+		rts_map.set_follow(true, true)
 	_name_rows()
 	_fill_help()
 
@@ -349,14 +375,84 @@ func _fly(c: Glider) -> void:           # what is flown now: the cockpit view, t
 ## The glider on its own while the quadcopter flies: round it, ORBIT wide, to the right, at the height it had; the
 ## throttle as the height asks.
 func _orbit_step(dt: float) -> void:
+	_circle_step(dt, Vector2(quad.x, quad.y), ORBIT, _orbit_z)
+
+
+## The glider flown by itself round a place (its middle), so wide, to the right (from farther off, in to it), at a
+## height (held, or the throttle as it asks).
+func _circle_step(dt: float, middle: Vector2, radius: float, height: float) -> void:
 	if plane.state != Glider.AIR:
 		return
-	var out := Vector2(plane.x - quad.x, plane.y - quad.y)
+	var out := Vector2(plane.x - middle.x, plane.y - middle.y)
 	var d := maxf(out.length(), 1.0)
 	out /= d
-	var way := Vector2(out.y, -out.x) - out * clampf(1.5 * (d - ORBIT) / ORBIT, -1.0, 1.0)
-	var c_throttle := 1 if plane.z < _orbit_z - 3.0 else (-1 if plane.z > _orbit_z + 3.0 else 0)
-	plane.step_aim(dt, c_throttle, atan2(way.x, way.y), clampf((_orbit_z - plane.z) * 0.01, -0.1, 0.1), false)
+	var way := Vector2(out.y, -out.x) - out * clampf(1.5 * (d - radius) / radius, -1.0, 1.0)
+	var c_throttle := 1 if plane.z < height - 3.0 else (-1 if plane.z > height + 3.0 else 0)
+	plane.step_aim(dt, c_throttle, atan2(way.x, way.y), clampf((height - plane.z) * 0.01, -0.1, 0.1), false)
+
+
+## The mother's point: south of the finest blocks' middle, on the line the map's camera looks along, at START_ALT.
+func _find_station() -> void:
+	var p: Variant = rts_map.ground_of(rts_map.fine.get_center())
+	if p == null:
+		return
+	station_look = p
+	var back: float = (START_ALT - p.z) / tan(deg_to_rad(float(rts_map.info.pitch)))   # (the camera looks north)
+	station = Vector3(p.x, p.y - back, START_ALT)
+	rts_map.station = station
+	rts_map.station_r = STATION_R
+
+
+## P: the mother back to her point (at START_ALT), circling it by herself; the map her camera's picture.
+func _to_station() -> void:
+	if station == Vector3.INF:
+		return
+	if plane.state != Glider.AIR:
+		_say("The mother goes to her point only from the air (A: in the air, on it).", false)
+		return
+	if glider == plane and cockpit.aim_on:
+		_set_mouse_flight(false)
+	on_station = true
+	plane.set_hold(station.z)
+	_orbit_z = plane.hold_alt
+	var off := Vector2(plane.x - station.x, plane.y - station.y).length()
+	if glider == plane:
+		_update_camera()
+		rts_map.show_fine()
+		_say("The mother to her point (%s away), %d m up: she circles it by herself, her camera on the land. W S or the arrows: flown by hand." % [
+				_far(maxf(off - STATION_R, 0.0)), roundi(station.z)], false)
+	else:
+		_say("The mother back to her point once the quadcopter is aboard (meanwhile she circles over it).", false)
+
+
+func _leave_station() -> void:          # a flight key: the mother flown by hand
+	on_station = false
+	_update_camera()
+	rts_map.clear_trail()               # (her circles round the point: not her way)
+	rts_map.set_follow(true)
+	_say("The mother off her point, flown by hand. P: back to it.", false)
+
+
+## The map's caption as her camera's, and whether she is on her point there (not drawn in her own picture).
+func _update_camera() -> void:
+	if station == Vector3.INF:
+		return
+	var state := "on the ground"
+	var on_it := false
+	if plane.state == Glider.AIR:
+		if glider == quad:
+			state = "over the quadcopter, its relay" + ("; then back to her point" if on_station else "")
+		elif on_station:
+			var off := Vector2(plane.x - station.x, plane.y - station.y).length()
+			on_it = off < STATION_R * 1.5
+			state = ("on her point  ·  %d m  ·  %s south" % [roundi(plane.z), _far(station_look.y - station.y)]) if on_it \
+					else "going to her point, %s off" % _far(off - STATION_R)
+		else:
+			state = "flown by hand; P: back to her point"
+	rts_map.camera_on = on_it
+	cockpit.set_watch(station_look if on_it else null)  # (the 360 camera, too, on the picture's middle)
+	rts_map.caption = PackedStringArray(["%s  ·  CAMERA  ·  north, %d° down" % [CAMERA, roundi(float(rts_map.info.pitch))],
+			state])
 
 
 func _set_air(on: bool) -> void:
@@ -447,17 +543,30 @@ func _far(metres: float) -> String:
 	return "%d m" % roundi(metres) if metres < 1000.0 else "%.1f km" % (metres / 1000.0)
 
 
-func _reset(in_air: bool) -> void:     # the glider back to the strip (or in the air), its quadcopters aboard, charged
+## The glider back to the strip (or in the air: in the game, on her point), its quadcopters aboard, charged.
+func _reset(in_air: bool) -> void:
 	quad_out = false
 	quads = QUADS
 	quad.fuel = 100.0
+	var at_point := in_air and plane.start_alt > 0.0 and station != Vector3.INF
+	on_station = false
 	if glider != plane:
 		_fly(plane)
 		if cockpit.aim_on != _mouse_before:
 			_set_mouse_flight(_mouse_before)
+	if at_point and cockpit.aim_on:
+		_set_mouse_flight(false)
+	plane.air_start = Vector4(station.x + STATION_R, station.y, AIR_START.z, 180.0) if at_point else AIR_START
 	plane.reset(in_air)
+	on_station = at_point
 	rts_map.clear_trail()
-	rts_map.set_follow(true, true)
+	_update_camera()
+	if on_station:
+		rts_map.show_fine()
+		_say("The mother on her point, %d m up, %s south of the picture's middle, circling it by herself: the map is her camera's picture. D: a quadcopter; W S or the arrows: flown by hand; P: back to her point." % [
+				roundi(plane.z), _far(station_look.y - station.y)], false)
+	else:
+		rts_map.set_follow(true, true)
 
 
 func _say(text: String, keep: bool) -> void:
@@ -557,7 +666,7 @@ func _build_hud() -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(gap)
-	for item: Array in [["Strip", false, "Back to the strip, the tank full (R)"], ["Air", true, "Start in the air before the wall (A)"]]:
+	for item: Array in [["Strip", false, "Back to the strip, the tank full (R)"], ["Air", true, "In the air, the mother on her point (A)"]]:
 		var b := Button.new()
 		b.text = item[0]
 		b.tooltip_text = item[2]
@@ -640,7 +749,8 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["D", "a quadcopter dropped, to look close: it falls, then hovers (the glider circles over it)"]]
 	var flown := "fly with the mouse (as War Thunder): it goes where you aim%s; right button: look round; wheel: zoom; G: to the target; V again: the map" % (
 			" (up or down: it rises or sinks)" if m else "")
-	for item: Array in [["V", flown]] + own + [["R  A", "to the strip; in the air (%d m, held)" % roundi(START_ALT)],
+	for item: Array in [["V", flown]] + own + [["P", "the mother to her point (%d m, south of the ridge): she circles it by herself; the map is her camera's picture" % roundi(START_ALT)],
+			["R  A", "to the strip; in the air, on her point"],
 			["PgUp PgDn", "the glider's height held 500 m higher, lower (also E, Q); H: held there, or flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
 			["M", "the whole map; again: back to it"],
@@ -739,6 +849,8 @@ func _update_hud() -> void:
 	hud.fuel_bar.add_theme_stylebox_override("fill", _flat(DOWN if g.fuel_share() < 0.2 else ACCENT, 3))
 	var slowest := flying and not m and g.v < Glider.V_STALL * sqrt(1.0 / cos(g.bank)) * 1.06
 	var text := "in the air"
+	if g == plane and rts_map.camera_on:
+		text = "on her point"
 	var col := INK
 	if g.state == Glider.CRASHED:
 		text = "crashed"; col = WARN

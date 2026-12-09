@@ -37,7 +37,8 @@ The design plays to the engine's strengths without forcing the integrated graphi
     **The mother at a fixed point sees the 2.5D render** (9 Dec 2026, Adrian: "the mother drone flies to a fixed
     point and sees, in effect, the rendered 2.5D image"): the colour and the beauty of the game are the map's
     painting, which is what its camera sees from its point (about 7 km off and 6000 m up, looking 35 degrees down;
-    it circles there, its camera steady on a gimbal). The coloured 3D view stays as it is, for looking round; the
+    it circles there, its camera steady on a gimbal; in the game since 9 Dec: P sends her there, a flight key
+    takes her off it). The coloured 3D view stays as it is, for looking round; the
     work on the 3D goes to the LiDAR. **Later: four mothers, one at each cardinal point**, the land seen from the
     south, the north, the east or the west, switched between them (as the land turned in quarter turns); what one
     does not see behind a crest another does.

@@ -203,7 +203,56 @@ func start(game: Node) -> void:
 	for n in 30:
 		game._hold_by(-1)
 	check("never lower than 200 m over the ground", g.hold_alt - sc.ground_at(g.x, g.y), 199.0, 201.0, "m")
+
+	print("the mother on her point: the map her camera's picture; P, a flight key, a quadcopter")
+	game._reset(true)
+	var point: Vector3 = game.station
+	var look: Vector3 = game.station_look
+	says("in the air on her point", game.on_station and g.state == G.AIR and absf(g.z - 6000.0) < 1.0
+			and absf(Vector2(g.x - point.x, g.y - point.y).length() - game.STATION_R) < 1.0)
+	check("her point south of the picture's middle by", look.y - point.y, 5500.0, 7500.0, "m")
+	check("on the line the map's camera looks along (down)", rad_to_deg(atan2(point.z - look.z, look.y - point.y)), 34.9, 35.1, "degrees")
+	game._update_camera()
+	says("the map her camera's picture, she not drawn in it; the 3D view's eye on the picture's middle",
+			game.rts_map.camera_on and game.rts_map.caption.size() == 2 and "MOTHER S" in game.rts_map.caption[0]
+			and not game.rts_map.follow and game.cockpit.watch == look, " / ".join(game.rts_map.caption))
+	var widest := 0.0
+	var closest := 1.0e9
+	var off_h := 0.0
+	for i in 50 * 180:
+		game._circle_step(0.02, Vector2(point.x, point.y), game.STATION_R, point.z)
+		var d := Vector2(g.x - point.x, g.y - point.y).length()
+		widest = maxf(widest, d)
+		closest = minf(closest, d)
+		off_h = maxf(off_h, absf(g.z - 6000.0))
+	check("three minutes by herself: the farthest from her point", widest, 850.0, 1050.0, "m")
+	check("the nearest", closest, 750.0, 950.0, "m")
+	check("her height kept within", off_h, 0.0, 3.0, "m")
+	game._leave_station()
+	game._update_camera()
+	says("a flight key: flown by hand, drawn on the map again", not game.on_station and not game.rts_map.camera_on
+			and game.cockpit.watch == null and "flown by hand" in game.rts_map.caption[1])
+	for i in 50 * 120:
+		g.step_aim(0.02, 0, 0.0, 0.0, false)        # (two minutes to the north)
+	var gone := Vector2(g.x - point.x, g.y - point.y).length()
+	game._to_station()
+	says("P: back to her point", game.on_station and g.hold_alt == 6000.0, "from %s" % game._far(gone))
+	t = 0.0
+	while Vector2(g.x - point.x, g.y - point.y).length() > game.STATION_R * 1.2 and t < 600.0:
+		game._circle_step(0.02, Vector2(point.x, point.y), game.STATION_R, point.z)
+		t += 0.02
+	check("there in", t, gone / 40.0, gone / 20.0, "s")
+	game._launch_quad()
+	game._update_camera()
+	says("a quadcopter out: she circles over it (its relay), then back", game.glider == game.quad and game.on_station
+			and not game.rts_map.camera_on and "over the quadcopter" in game.rts_map.caption[1], game.rts_map.caption[1])
+	game._lose_quad("a trial")
+	game._update_camera()
+	says("the quadcopter gone: hers again, still on her point", game.glider == g and game.on_station
+			and game.rts_map.camera_on)
 	g.start_alt = 0.0
+	game._reset(false)
+	says("R: the strip, off her point", not game.on_station and g.state == G.GROUND)
 
 	print("the trial: %s" % ("all as it should be" if bad == 0 else "%d OFF" % bad))
 	game.get_tree().quit(1 if bad > 0 else 0)

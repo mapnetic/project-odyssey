@@ -179,6 +179,9 @@ var _strip: MeshInstance3D
 var _strip_lines: MeshInstance3D    # the strip's outline, in the LiDAR view
 var target: Variant = null          # the place picked on the map (the scene's x, y, z), or null
 var locked := false                 # the eye kept on it
+var watch: Variant = null           # a place the eye is kept on when nothing else steers it (the mother on her point:
+                                    # her camera on the land); dragging the view lets it go, a double click takes it back
+var _watch_free := false
 var _target_3d: MeshInstance3D
 var _bright: StandardMaterial3D     # lines in their own colours, no haze
 
@@ -753,6 +756,12 @@ func set_target(where: Variant) -> void:
 	_frame.queue_redraw()
 
 
+func set_watch(where: Variant) -> void:   # (null: none)
+	if (where == null) != (watch == null):
+		_watch_free = false
+	watch = where
+
+
 func set_locked(on: bool) -> void:      # the eye kept on the target (flown by the mouse: the aim, the glider after it)
 	locked = on and target != null
 	if locked:
@@ -896,13 +905,15 @@ func _gui_input(e: InputEvent) -> void:
 				_grab = MOVE
 				_grab_from = e.global_position
 				_grab_rect = Rect2(position, size)
-		elif e.double_click:                # in the view: ahead again
+		elif e.double_click:                # in the view: ahead again (or on the place watched)
 			_looking = false
-			_look_back = true
+			_look_back = watch == null
+			_watch_free = false
 			set_locked(false)
 		else:                               # in the view: the eye turns as it is dragged (and is free of the target)
 			_looking = true
 			_look_back = false
+			_watch_free = true
 			if locked:
 				set_locked(false)
 			mouse_default_cursor_shape = Control.CURSOR_DRAG
@@ -958,6 +969,8 @@ func _draw_frame() -> void:             # the title bar with its two buttons, th
 		title += "  ·  LiDAR, calm" if lidar.calm else "  ·  LiDAR, vivid"
 	if locked:
 		title += "  ·  on the target"
+	elif watch != null and not _watch_free:
+		title += "  ·  on the picture's middle"
 	_frame.draw_string(font, Vector2(9, 15.5), title,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
 	var c := Vector2(w - 16.0, TITLE / 2.0)                 # the cross: close
@@ -1123,8 +1136,9 @@ func _seat_camera() -> void:            # the eye turned as the glider is, then 
 	var ax := glider.axes()
 	var eye := _eye()
 	var seat := Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0]))
-	if locked and target != null:       # the eye brought round to the target, and kept on it
-		var l := seat.inverse() * (_g(Vector3(target.x, target.y, target.z)) - _g(eye))   # (the seat's: x right, y up,
+	var keep: Variant = target if locked and target != null else (watch if not (_watch_free or _looking) else null)
+	if keep != null:                    # the eye brought round to the target (or the place watched), and kept on it
+		var l := seat.inverse() * (_g(Vector3(keep.x, keep.y, keep.z)) - _g(eye))         # (the seat's: x right, y up,
 		var want_yaw := atan2(l.x, -l.z)                                                  # z back)
 		var want_pitch := clampf(atan2(l.y, Vector2(l.x, l.z).length()), deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
 		var k := 1.0 - exp(-LOCK_TURN * minf(get_process_delta_time(), 0.1))

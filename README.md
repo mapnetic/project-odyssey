@@ -28,6 +28,19 @@ click on the land picks a target that the cockpit view can keep its eye on (**G*
 the scene's final render seen from straight above ("The land from above"). It starts on **the station's console**:
 the game is played as Operator 14, flying probe 45 from orbit.
 
+**The map is the mother's camera** (9 Dec 2026, Adrian: "the mother drone flies to a fixed point and sees, in effect,
+the rendered 2.5D image"). The glider is the mother drone, and **her point** is south of the map's finest blocks, on
+the line its camera looks along (north, 35 degrees down) at 6000 m: 6.4 km south of the picture's middle (computed
+from the map, `_find_station` in `main.gd`). The game starts with her there, circling it by herself 900 m round,
+her height held (the 360 camera's eye, the cockpit view, kept on the picture's middle; dragged, it is free; a double
+click, back on it). The map says so: its corners framed, "MOTHER S · CAMERA · north, 35° down" and how she is ("on
+her point · 6000 m · 6.4 km south", "going to her point", "flown by hand", "over the quadcopter, its relay"); on her
+point she is not drawn in her own picture, but her circle on the ground is, and where she is on it; a small cross
+in the middle; M between the whole map and the picture. A flight key (W S, the arrows, Space, V) flies her by
+hand; **P** sends her back to her point (at 6000 m), from wherever she is. While a quadcopter is out she circles
+over it as before (its relay; to be taken back aboard), then goes back to her point. The picture is the same
+wherever she is: it is a parallel view, a direction and not a place. Later: four mothers, one each side (DESIGN.md).
+
 - `project.godot`, `main.tscn`: one scene with one script; everything else is made in code. GL Compatibility
   renderer (it runs on an old laptop). No `class_name` and no imported files, so no editor run is ever needed.
 - `scripts/scene_data.gd`: a scene read from `data/<name>/` (the ground's heights, the strip, the air, the land's
@@ -35,7 +48,7 @@ the game is played as Operator 14, flying probe 45 from orbit.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
   unbroken, A takes it up again; **the height it holds**: the game starts in the air at 6000 m (`START_ALT` in
-  `main.gd`; A too), holding it: level, the mouse only turning it; PgUp, PgDn (or E, Q) 500 m higher or lower, at
+  `main.gd`; A too), on the mother's point (above), holding it: level, the mouse only turning it; PgUp, PgDn (or E, Q) 500 m higher or lower, at
   most 10 000 m and never under 200 m over the ground, gone to on its own in seconds, up to 150 m/s, eased in and
   out (a hand from outside the flight, to see the land from any height); H holds it where it is, or lets it fly
   free; the panel says "6000 m, held" or "5240 m → 4500"), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
@@ -206,7 +219,9 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
 airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the ground unbroken; started at 6000 m, the height held circling and flown by the mouse,
-PgUp, PgDn, H, never under 200 m over the ground); it ends with exit code 1 when one is
+PgUp, PgDn, H, never under 200 m over the ground; the mother on her point: where it is, on the map's line of sight,
+the map her camera's picture, three minutes circling it by herself, a flight key, P back from 4 km, a quadcopter
+out and gone, R); it ends with exit code 1 when one is
 off. `quad.gd` checks the quadcopter: the glider flown at first, two aboard; D in the
 air (one dropped under the glider, falling at 32 m/s at most, its rotors started by themselves, hovering 30 m over
 the ground, not broken; flown; the glider circling round it at its height, and seen in its view); Space while it
@@ -257,7 +272,8 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   start in the air; 1x, 2x, 4x, 8x: the clock.
 - **9 Dec 2026:** the drones unbroken for now; the quadcopter by the mouse at first, its speed eased in; the LiDAR's
   houses solid, their windows and doors; the game starts at 6000 m, its height set by PgUp and PgDn (above); the
-  land beyond the scene out to the horizon; the roads in the LiDAR view.
+  land beyond the scene out to the horizon; the roads in the LiDAR view; the mother on her point, the map her
+  camera's picture (P).
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies
