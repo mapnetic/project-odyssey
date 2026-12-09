@@ -1098,6 +1098,34 @@ edge is seen as a change of detail, not of colour. Claude's view: for the mother
 amount; finer beyond the edge would need painted-map's render there (a ring of blocks round the scene), a long render
 for later if the edge shows.
 
+## The roads on the LiDAR view (9 Dec 2026)
+
+Adrian: "add the roads to the LiDAR view too". The roads are OpenStreetMap's, as painted-map already keeps them for
+its posters (`lines.npz`: 2 600 km in the scene of main roads, streets, tracks, paths and railway, with their
+surface, paved or not), in the scene's own metres.
+
+How they are drawn: not as lines laid over the ground (a 40 m surface: they would cut into it or float, and flicker
+far off), but in the ground's own shader. Each road is cut into its straight pieces, and each piece is listed in
+every 40 m square it comes within its half-width and 12 m of (430 000 pieces in all, 61 at most in a square); a
+point of the ground looks up its square and measures its distance to that square's pieces. So a road's edge is
+sharp however near the eye, and a road narrower than a pixel far off is drawn a pixel wide and fainter by as much:
+no flicker. A first try with a grid of distances (10 m) was set aside on paper: between its points a 5 m road
+would have thinned or vanished.
+
+The look, in the two styles:
+- **Vivid** (the LiDAR's own colours): as a LiDAR's intensity shows a road. Asphalt returns little, so its points
+  are dark; the paint returns much, so its edge lines and the main roads' dashes (3 m of every 12) are bright;
+  gravel and earth paler; a path a thin pale line; the railway its ballast and two bright rails. Under the trees
+  the road shows all the same (a LiDAR sees the ground through the crowns: its forest roads are what it is known
+  for). Far off, where a road is two pixels wide or less, a pale line.
+- **Calm** (the map): paved roads pale with a darker edge round them, the main ones a little warm, the gravel streets
+  and tracks greyer, paths dashed, the railway dark; shaded a little by the slopes.
+
+The widths are the asphalt's, not the poster's (main roads 8 m, streets 4.8 m, tracks 3 m, paths 1.2 m). The trial
+finds them where they are: the main road to Rasnov, the railway, a gravel street, a track, a path, nothing in a
+field. Claude's view: the rivers and streams would read well the same way (water returns nothing to a LiDAR: a
+black ribbon), and the marked trails (`trails.npz`) could be shown with their colours: both next, if wanted.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -1916,3 +1944,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The land beyond the scene, real, to the horizon** (Adrian: "do the terrain now"): Terrain Tiles' heights and
   ESA WorldCover's ground in the render's colours, 260 km round, the earth's curve, the haze by the height. Section
   "The land beyond the scene, out to the horizon". The trials pass; pictures sent.
+- **The roads on the LiDAR view** (Adrian: "add the roads to the LiDAR view too"): roads, streets, tracks, paths and
+  the railway in the ground's shader, sharp near, a pixel's line far off; in vivid as a LiDAR's intensity, in calm as
+  a map. Section "The roads on the LiDAR view". The trials pass; pictures sent.

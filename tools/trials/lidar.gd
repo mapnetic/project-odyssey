@@ -1,7 +1,7 @@
 extends RefCounted
 ## A trial of the cockpit view's LiDAR view (L) and of the eye looking round in it, handled by keys and a mouse that
 ## are not there: L on the strip (its data read, the calm style, the ground's shape instead of the land's picture,
-## the trees and buildings near drawn, the far ones not); the view dragged: the eye turns, the window stays; down as
+## the trees and buildings near drawn, the far ones not, the roads on the ground where they are); the view dragged: the eye turns, the window stays; down as
 ## far as straight under the glider and no further; a double click: ahead again; in the air, looking down; over a
 ## forest and over Zarnesti; L again: the vivid style; L again: the land's picture back. It prints the lines, then quits (exit code 1 when something is off). With --out <folder>: pictures
 ## of it on the way (the window filling the map).
@@ -163,6 +163,14 @@ func lidar_on() -> void:
 				and l.houses_shown > 0, "%d chunks, %d trees, %d buildings, %d vertices" % [l.chunks_shown, l.trees_shown,
 				l.houses_shown, l.vertices_shown])
 		says("far ones not (fewer chunks than the scene's %d)" % (l._cnx * l._cny), l.chunks_shown < l._cnx * l._cny / 10))
+	var l: Node3D = c.lidar
+	var at: Vector4 = l.ground_material.get_shader_parameter("road_at")
+	says("the roads read and laid on the ground's shader", l.road_pieces > 100000 and at.w == 1.0
+			and l.ground_material.get_shader_parameter("road_parts") is ImageTexture, "%d pieces" % l.road_pieces)
+	var found := [l.road_at(6939.6, 4201.95), l.road_at(5777.85, 2456.42), l.road_at(5611.75, 1827.31),
+			l.road_at(5322.05, 1624.37), l.road_at(4962.73, 1545.81), l.road_at(6200.0, 500.0)]
+	says("where they are: the main road to Rasnov, the railway, a gravel street, a track, a path; none in a field",
+			found == [0, 7, 4 + 8, 5 + 8, 6 + 8, -1], str(found))
 	shot("lidar_1_strip", 6)
 
 

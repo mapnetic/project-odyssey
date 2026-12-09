@@ -2,7 +2,8 @@ extends Node3D
 ## The cockpit view as the probe's sensors see it (a LiDAR): the world's shapes as points and lines on the dark, no
 ## sun, no shadows. The ground: points coloured by their height (shaders/lidar_ground.gdshader, laid on the cockpit's
 ## own surface instead of the land's picture); the trees: clouds of points on their crowns; the buildings: solid,
-## their walls and roofs, the windows and the doors on them. Two styles: vivid (bright colours on the dark) and calm (muted greys, a relief map's shading, a haze far
+## their walls and roofs, the windows and the doors on them; the roads, tracks, paths and the railway drawn on the
+## ground by its shader (their pieces listed per 40 m square, each fragment measuring its distance to them). Two styles: vivid (bright colours on the dark) and calm (muted greys, a relief map's shading, a haze far
 ## off: easier on the eyes for long). The trees and buildings are the painted-map diorama's own (tools/export_lidar.py: data/<name>/lidar.json
 ## and its files), kept on the graphics card as textures; the land is cut into chunks (CHUNK m squares), and only the
 ## chunks near the eye are drawn, each by a mesh shared by all chunks of its size that holds nothing but a count of
@@ -29,6 +30,7 @@ var ground_material: ShaderMaterial             # for the cockpit's surface
 var trees_shown := 0                            # (for the trials: the chunks drawn now, their trees and buildings)
 var houses_shown := 0
 var chunks_shown := 0
+var road_pieces := 0                            # the roads' pieces read (0: the data has none)
 var vertices_shown := 0                         # (their shared meshes' vertices: what the graphics card runs through)
 var _dir := ""
 var _heights: ImageTexture
@@ -45,6 +47,7 @@ var _size := 500.0
 var _cnx := 0
 var _cny := 0
 var _was := Vector3(INF, INF, INF)              # where the eye was when the chunks were last chosen
+var _kept := {}                                 # file -> its bytes (the roads': road_at reads them)
 
 
 ## The data's description (data/<name>/lidar.json) and the cockpit's surface (its corners' heights, rows from the
@@ -68,12 +71,14 @@ func setup(dir: String, heights: PackedFloat32Array, nx: int, ny: int, x0: float
 	return true
 
 
-func _texture(part: Dictionary, format: Image.Format, w: int, h: int) -> ImageTexture:   # a gzip file as a texture
-	var bytes := FileAccess.get_file_as_bytes(_dir.path_join(part.file)).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
-	var per := 2 if format == Image.FORMAT_RG8 else 4
+func _texture(file: String, format: Image.Format, w: int, h: int, keep := false) -> ImageTexture:   # a gzip file as a
+	var bytes := FileAccess.get_file_as_bytes(_dir.path_join(file)).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	var per: int = {Image.FORMAT_RG8: 2, Image.FORMAT_RGBA8: 4, Image.FORMAT_RGBAF: 16}[format]   # texture
 	if bytes.size() != w * h * per:
-		push_error("%s is not the size lidar.json says" % part.file)
+		push_error("%s is not the size lidar.json says" % file)
 		return null
+	if keep:
+		_kept[file] = bytes
 	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, format, bytes))
 
 
@@ -82,9 +87,9 @@ func load_data() -> bool:
 	if loaded or not ready_to_show:
 		return loaded
 	var t := Time.get_ticks_msec()
-	var trees := _texture(info.trees, Image.FORMAT_RGBA8, int(info.trees.width), int(info.trees.rows))
-	var houses := _texture(info.houses, Image.FORMAT_RGBA8, int(info.houses.width), int(info.houses.rows))
-	var canopy := _texture(info.canopy, Image.FORMAT_RG8, int(info.canopy.nx), int(info.canopy.ny))
+	var trees := _texture(info.trees.file, Image.FORMAT_RGBA8, int(info.trees.width), int(info.trees.rows))
+	var houses := _texture(info.houses.file, Image.FORMAT_RGBA8, int(info.houses.width), int(info.houses.rows))
+	var canopy := _texture(info.canopy.file, Image.FORMAT_RG8, int(info.canopy.nx), int(info.canopy.ny))
 	if trees == null or houses == null or canopy == null:
 		ready_to_show = false
 		return false
@@ -98,6 +103,7 @@ func load_data() -> bool:
 	ground_material.set_shader_parameter("heights", _heights)
 	ground_material.set_shader_parameter("surface", _surface)
 	ground_material.set_shader_parameter("surface_n", _surface_n)
+	_set_roads()
 	_tree_material = _records_material("res://shaders/lidar_trees.gdshader", trees)
 	_tree_material.set_shader_parameter("per_tree", TREE_POINTS)
 	_tree_material.set_shader_parameter("reach", TREES_REACH)
@@ -105,8 +111,56 @@ func load_data() -> bool:
 	_house_material.set_shader_parameter("reach", HOUSES_REACH)
 	loaded = true
 	set_calm(calm)
-	print("the LiDAR view: %d trees, %d buildings read (%d ms)" % [info.trees.count, info.houses.count, Time.get_ticks_msec() - t])
+	print("the LiDAR view: %d trees, %d buildings, %d pieces of roads read (%d ms)" % [info.trees.count, info.houses.count,
+			road_pieces, Time.get_ticks_msec() - t])
 	return true
+
+
+func _set_roads() -> void:             # the roads' squares and pieces (when the data has them: else none drawn)
+	var r: Dictionary = info.get("roads", {})
+	var cells := _texture(r.cells, Image.FORMAT_RGBA8, int(r.nx), int(r.ny), true) if r.has("cells") else null
+	var parts := _texture(r.parts, Image.FORMAT_RGBAF, int(r.width), int(r.rows), true) if r.has("parts") else null
+	if cells == null or parts == null:
+		ground_material.set_shader_parameter("road_at", Vector4(0.0, 0.0, 40.0, 0.0))
+		return
+	ground_material.set_shader_parameter("road_cells", cells)
+	ground_material.set_shader_parameter("road_parts", parts)
+	ground_material.set_shader_parameter("road_at", Vector4(r.x0, r.y1, r.cell, 1.0))
+	ground_material.set_shader_parameter("road_n", Vector2i(int(r.nx), int(r.ny)))
+	ground_material.set_shader_parameter("road_half", PackedFloat32Array(r.half))
+	ground_material.set_shader_parameter("road_margin", float(r.margin))
+	road_pieces = int(r.count)
+
+
+## The road under a place (x east, y north), as the ground's shader finds it: its kind (lidar.json's roads.kinds'
+## index, plus 8 when unpaved; the one the place is most inside of), or -1 where there is none.
+func road_at(x: float, y: float) -> int:
+	var r: Dictionary = info.get("roads", {})
+	if road_pieces == 0:
+		return -1
+	var cells: PackedByteArray = _kept[r.cells]
+	var parts: PackedByteArray = _kept[r.parts]
+	var cell: float = r.cell
+	var j := floori((x - r.x0) / cell)
+	var i := floori((r.y1 - y) / cell)
+	if j < 0 or i < 0 or j >= int(r.nx) or i >= int(r.ny):
+		return -1
+	var o := (i * int(r.nx) + j) * 4
+	var first_part := cells[o] + cells[o + 1] * 256 + cells[o + 2] * 65536
+	var p := Vector2(x - (r.x0 + j * cell) + 64.0, y - (r.y1 - (i + 1) * cell) + 64.0)
+	var best := -1
+	var most := 0.0
+	for k in cells[o + 3]:
+		var b := (first_part + k) * 16
+		var e := Vector4(parts.decode_float(b), parts.decode_float(b + 4), parts.decode_float(b + 8), parts.decode_float(b + 12))
+		var code := floorf(e.x / 256.0)
+		var a := Vector2(e.x - 256.0 * code, e.y - 256.0 * floorf(e.y / 256.0))
+		var d := Geometry2D.get_closest_point_to_segment(p, a, Vector2(e.z, e.w)).distance_to(p)
+		var inside: float = float(r.half[int(code) & 7]) - d
+		if inside >= 0.0 and inside > most or best < 0 and inside >= 0.0:
+			best = int(code)
+			most = inside
+	return best
 
 
 ## The ground's material told where its canopy lies (the ground's grid) and the heights its colours span.

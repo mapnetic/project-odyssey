@@ -129,7 +129,12 @@ the game is played as Operator 14, flying probe 45 from orbit.
   buildings within 2.6 km **solid** (55 000; their walls and roofs as painted-map draws them, gable, hip, half-hip,
   pyramid, flat, shed; nothing seen through them, the sensor's return off their faces; **their windows** in rows a
   floor apart, 2.8 m, every 3.2 m along, **and their doors** on the long wall facing south, a church's in its west end: so a
-  house's way in is seen, for a look inside one day); the strip as its outline; near the ground the rings a scanning
+  house's way in is seen, for a look inside one day); **the roads** on the ground (the main roads, the streets, the
+  tracks, the paths and the railway, OpenStreetMap's through painted-map: in the vivid style as a LiDAR's intensity
+  shows them, the asphalt dark between bright painted edges and dashes, gravel and earth paler, a path a thin pale
+  line, the railway's two rails bright; in the calm style as a map draws them, paved roads pale with a darker edge,
+  the main ones a little warm, tracks greyer, paths dashed, the railway dark; sharp however near, a pale line a pixel
+  wide far off, no flicker); the strip as its outline; near the ground the rings a scanning
   sensor draws round itself (they bend with a slope: for landing). Beyond the scanned land: nothing. Its data
   stays on the graphics card as textures; the land is cut into 500 m chunks and only the near ones are drawn, each
   by a shared mesh that holds nothing but a count of vertices (the shaders read each tree and building from the
@@ -184,7 +189,8 @@ the game is played as Operator 14, flying probe 45 from orbit.
   with `scene.jpg` and `depth.u16`, the first picture and its distances, which the game no longer reads),
   `maps/<col>_<row>/` with `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (a block of the map, by
   `tools/map_render.py`),
-  `lidar.json`, `lidar_trees.bin.gz`, `lidar_houses.bin.gz`, `lidar_canopy.bin.gz` (by `tools/export_lidar.py`),
+  `lidar.json`, `lidar_trees.bin.gz`, `lidar_houses.bin.gz`, `lidar_canopy.bin.gz`, `lidar_road_cells.bin.gz`,
+  `lidar_road_parts.bin.gz` (by `tools/export_lidar.py`),
   `far.json`, `far_near.u16`, `far_far.u16`, `far_near.jpg`, `far_far.jpg` (the land beyond, by `tools/export_far.py`);
   all read as plain files, `.gdignore` keeps Godot from importing them.
 - A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
@@ -218,7 +224,8 @@ console and back and forth to the flight. `map.gd` handles the flight's view, th
 glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the small map, the glider
 behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
-over a forest and over Zarnesti, and finds the map's painting laid back on the ground after (and the one from the
+over a forest and over Zarnesti, finds the roads where they are (a main road, the railway, a gravel street, a track,
+a path, none in a field), and finds the map's painting laid back on the ground after (and the one from the
 north, when `maps_north` is there); and the 20 m ground
 round the eye (its square round the eye, the whole surface leaving it out, the eye's height over it; gone in the
 LiDAR view and back). `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
@@ -249,7 +256,8 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   strip or on any field (and it can take off again from there); otherwise it is a crash. R: back to the strip; A: a
   start in the air; 1x, 2x, 4x, 8x: the clock.
 - **9 Dec 2026:** the drones unbroken for now; the quadcopter by the mouse at first, its speed eased in; the LiDAR's
-  houses solid, their windows and doors; the game starts at 6000 m, its height set by PgUp and PgDn (above).
+  houses solid, their windows and doors; the game starts at 6000 m, its height set by PgUp and PgDn (above); the
+  land beyond the scene out to the horizon; the roads in the LiDAR view.
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies
@@ -411,12 +419,15 @@ python ../project-odyssey/tools/map_match.py . rts_map_4m rts_map rts_map_m1_0 \
 (`<x,y>`: the map's middle in the source project's local metres; then its side in metres and the angle; `--mpp 1`
 the ground in a pixel, `MAP_SUN=HH:MM` another hour.)
 
-### The LiDAR view's data (7 Dec 2026)
+### The LiDAR view's data (7 Dec 2026; the roads 9 Dec)
 
 The trees and buildings of the diorama the scene was made from, for the cockpit view's LiDAR view (L), in the
 flight scene's own frame: each tree's place (to 0.5 m), height, crown and kind; each building's footprint, walls and
 roof; how much of the ground the crowns cover (for the forests seen from afar). 2 648 329 trees and 55 447
-buildings in 61 x 59 chunks of 500 m; 17 MB in gzip files that the game makes textures of. Five seconds:
+buildings in 61 x 59 chunks of 500 m; and the roads (painted-map's `lines.npz`, OpenStreetMap's: 2 600 km of
+roads, tracks, paths and railway in the scene), cut into 430 000 pieces listed per 40 m square (every piece within
+its half-width and 12 m of the square), which the ground's shader measures its distance to, so a road's edges are
+sharp however near. 22 MB in gzip files that the game makes textures of. Five seconds:
 
 ```
 python tools/export_lidar.py ../painted-map glider_craiului_top craiului

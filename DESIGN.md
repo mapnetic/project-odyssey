@@ -58,6 +58,10 @@ The design plays to the engine's strengths without forcing the integrated graphi
     every 3.2 m, the door on the ground floor). Later, perhaps: **going into a house** to inspect it (Adrian: "in
     the future we may need to go into a house to inspect things"): the probe in at a door or a broken window, the
     inside made up from the house's size and kind, scanned as it turns.
+  - **The roads on the LiDAR** (9 Dec 2026): OpenStreetMap's roads, streets, tracks, paths and railway on the
+    ground, as a LiDAR's intensity shows them (asphalt dark, its paint bright, gravel paler, the rails bright), seen
+    under the forest too; in the calm style as a map draws them. Later, perhaps: the rivers as black ribbons (water
+    returns nothing), the marked trails in their colours.
 
 ---
 
