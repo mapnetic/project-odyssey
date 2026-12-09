@@ -43,6 +43,7 @@ var quad: Quad
 var quads := QUADS                  # quadcopters left (one may be out)
 var quad_out := false
 var _orbit_z := 0.0                 # the height the glider circles at while the quadcopter is out
+var _mouse_before := false          # flown by the mouse before the quadcopter went out (it is flown so: Adrian, 9 Dec)
 var font: Font
 var show_air := true
 var show_cockpit := true
@@ -289,6 +290,9 @@ func _launch_quad() -> void:
 	if quads <= 0:
 		_say("No quadcopter left aboard. R: back to the strip (two again).", false)
 		return
+	_mouse_before = cockpit.aim_on      # (the quadcopter flown by the mouse; the glider, back, as it was)
+	if not cockpit.aim_on:
+		_set_mouse_flight(true)
 	quad.launch(plane)
 	quad_out = true
 	_orbit_z = plane.z
@@ -308,6 +312,8 @@ func _dock_quad() -> void:
 		return
 	quad_out = false
 	_fly(plane)
+	if cockpit.aim_on != _mouse_before:
+		_set_mouse_flight(_mouse_before)
 	_say("The quadcopter back aboard (its battery %d%%, charging). D: out again." % roundi(quad.fuel), false)
 
 
@@ -315,6 +321,8 @@ func _lose_quad(why: String) -> void:   # crashed, or down with its battery empt
 	quads -= 1
 	quad_out = false
 	_fly(plane)
+	if cockpit.aim_on != _mouse_before:
+		_set_mouse_flight(_mouse_before)
 	_say("The quadcopter is lost: %s. %d left aboard." % [why, quads], true)
 
 
@@ -412,6 +420,8 @@ func _reset(in_air: bool) -> void:     # the glider back to the strip (or in the
 	quad.fuel = 100.0
 	if glider != plane:
 		_fly(plane)
+		if cockpit.aim_on != _mouse_before:
+			_set_mouse_flight(_mouse_before)
 	plane.reset(in_air)
 	rts_map.clear_trail()
 	rts_map.set_follow(true, true)

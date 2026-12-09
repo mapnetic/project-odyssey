@@ -52,6 +52,8 @@ const LAND_SLOPE := 9.0             # degrees
 const ROLL_SLOPE := 14.0            # degrees: steeper than this it cannot roll
 
 enum {GROUND, AIR, CRASHED}
+const UNBREAKABLE := true           # (Adrian, 9 Dec: "make the drones indestructible for now"): what would break it
+                                    # only stops it on the ground
 
 var scene: SceneData
 var x := 0.0
@@ -134,6 +136,12 @@ func reset(in_air := false) -> void:
 
 
 func _crash(reason: String) -> void:
+	if UNBREAKABLE:                     # stopped where it is, on the ground, whole
+		state = GROUND
+		v = 0.0; vz = 0.0; throttle = 0.0; bank = 0.0; path = 0.0
+		z = scene.ground_at(x, y) + GEAR_M
+		said.emit("Hit the ground: %s. Unbroken (the drones cannot break, for now). A: back in the air; R: to the strip." % reason, true)
+		return
 	state = CRASHED
 	why = reason
 	v = 0.0; vz = 0.0; throttle = 0.0
@@ -194,6 +202,9 @@ func _roll(dt: float, pw: float, c_turn: float) -> void:
 	z = scene.ground_at(x, y) + GEAR_M
 	vz = 0.0; bank = 0.0; pitch = atan(up); path = 0.0
 	air = scene.air_at(x, y, z)
+	if sl.z > ROLL_SLOPE and UNBREAKABLE:   # (too steep to roll on: it stays where it is)
+		v = 0.0
+		return
 	if sl.z > ROLL_SLOPE and v > 8.0:
 		_crash("the ground is too steep to roll on")
 		return

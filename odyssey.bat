@@ -25,16 +25,18 @@ echo.
 echo  Getting the latest version from GitHub (%BRANCH%)...
 git -C "%CODE%" fetch --quiet origin
 if errorlevel 1 goto offline
-git -C "%CODE%" checkout --quiet -B %BRANCH% origin/%BRANCH%
+git -C "%CODE%" checkout --quiet --force -B %BRANCH% origin/%BRANCH%
 if errorlevel 1 goto nobranch
 goto start
 
 :offline
-echo  No answer from GitHub: the game opens as it already is.
+echo  No answer from GitHub: the game opens as it already is (an older version).
+timeout /t 15
 goto start
 
 :nobranch
-echo  The version %BRANCH% could not be set up (see above): the game opens as it already is.
+echo  The version %BRANCH% could not be set up (see above): the game opens as it already is (an older version).
+pause
 goto start
 
 :start
@@ -47,6 +49,7 @@ timeout /t 3 >nul
 goto :eof
 
 :game
+set "ODYSSEY_HANDOFF=1"
 call "%CODE%\start.bat"
 goto :eof
 

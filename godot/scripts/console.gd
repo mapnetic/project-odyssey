@@ -82,6 +82,7 @@ func start() -> void:
 		_check("terrain map", "LOADED" if map_ok else "NO DATA", OK if map_ok else WARN),
 		_check("orbit view", "OFFLINE", OFF),
 		_check("archive", "EMPTY", OFF),
+		_check("console build", build_id() if build_id() != "" else "UNKNOWN", OK if build_id() != "" else WARN),
 		"",
 		"[font_size=24]%s[/font_size]" % greeting,
 	]
@@ -123,6 +124,32 @@ func _part_of_day(hour: int) -> String:
 	if hour >= 18 and hour < 22:
 		return "Good evening"
 	return "Working late"
+
+
+## The game's version as git left it (odyssey.bat brings it up to date): its commit, and when it came (the time of
+## git's last move of HEAD, local), so an old copy shows: "d2af650, 9 Dec 14:02". Empty without git.
+static func build_id() -> String:
+	var git := ProjectSettings.globalize_path("res://").path_join("../.git")
+	var head := FileAccess.get_file_as_string(git.path_join("HEAD")).strip_edges()
+	var commit := head
+	if head.begins_with("ref: "):
+		var ref := head.substr(5)
+		commit = FileAccess.get_file_as_string(git.path_join(ref)).strip_edges()
+		if commit == "":
+			for line in FileAccess.get_file_as_string(git.path_join("packed-refs")).split("\n"):
+				if line.ends_with(" " + ref):
+					commit = line.get_slice(" ", 0)
+	if commit.length() < 7:
+		return ""
+	var out := commit.substr(0, 7)
+	var moves := FileAccess.get_file_as_string(git.path_join("logs/HEAD")).strip_edges().split("\n")
+	var bits := moves[moves.size() - 1].get_slice("\t", 0).split(" ")    # (old, new, who, unix time, zone)
+	var t := int(bits[bits.size() - 2]) if bits.size() >= 3 else 0
+	if t > 0:
+		var d := Time.get_datetime_dict_from_unix_time(t + Time.get_time_zone_from_system().bias * 60)
+		var months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+		out += ", %d %s %02d:%02d" % [d.day, months[d.month - 1], d.hour, d.minute]
+	return out
 
 
 func _check(what: String, state: String, col: Color) -> String:   # a start line: what, dots, its state
@@ -256,7 +283,13 @@ func _build_hub() -> void:
 	_log_box.add_theme_constant_override("separation", 10)
 	lbox.add_child(_log_box)
 	_messages()
-	col.add_child(_label("Enter: the probe's feed  ·  M: the map  ·  in the feed, Esc: back to the console", DIM, 13))
+	var foot := HBoxContainer.new()
+	foot.add_child(_label("Enter: the probe's feed  ·  M: the map  ·  in the feed, Esc: back to the console", DIM, 13))
+	var spring := Control.new()
+	spring.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(spring)
+	foot.add_child(_label(("build " + build_id()) if build_id() != "" else "", DIM, 13))
+	col.add_child(foot)
 
 
 func _module(parent: Control, key: String, title: String, what: String, state: String, col: Color, on: bool) -> void:

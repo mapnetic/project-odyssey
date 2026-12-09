@@ -3,8 +3,9 @@ extends RefCounted
 ## the air: one dropped under the glider, falling, stopped by itself 30 m over the ground (or by Space where it is),
 ## flown, the glider circling over it on its own (round it, at its height); up
 ## and down by the keys (its height held when neither asks), full ahead (65 km/h), Space to a stop, a turn where it
-## stands; by the mouse; set down beside the strip and up again; broken on a slope flown into (lost: one left); its
-## battery (25 minutes hovering) and, empty, down where it is (lost); D far from the glider: not taken back; near
+## stands; by the mouse (D: the mouse flight on); set down beside the strip and up again; unbroken on a slope flown
+## into (for now), up again; its
+## battery (25 minutes hovering) and, empty, down where it is (lost, twice: none left); D far from the glider: not taken back; near
 ## it: aboard, charging; R: two again. It prints the lines, then quits (exit code 1 when something is off). With
 ## --out <folder>: pictures on the way.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
@@ -144,8 +145,11 @@ func start(a: Node) -> void:
 	keys(5.0, 0, 1)
 	check("↓ held: the sink", -q.vz, 3.8, 4.0, "m/s")
 	keys(3.0)
+	q.throttle = 0.5
+	keys(8.0)
+	check("half ahead: a quarter of the speed", q.v * 3.6, 15.5, 17.0, "km/h")
 	q.throttle = 1.0
-	keys(10.0)
+	keys(14.0)
 	check("full ahead: the speed", q.v * 3.6, 64.0, 65.5, "km/h")
 	keys(3.0, 0, 0, true)
 	check("Space: to a stop in 3 s", q.v * 3.6, 0.0, 0.5, "km/h")
@@ -204,27 +208,34 @@ func start(a: Node) -> void:
 		a.tend(0.02)
 	check("a minute aboard: its battery charged by", q.fuel - charge, 5.5, 6.5, "%")
 
-	print("lost")
+	print("unbroken; lost")
 	a._reset(true)
 	key(KEY_D)
+	says("D: flown by the mouse", c.aim_on)
+	q.falling = false
 	q.z = sc.ground_at(q.x, q.y) + 20.0
 	q.throttle = 1.0
 	var t := 0.0
-	while a.quad_out and t < 900.0:
+	while q.state == G.AIR and t < 900.0:
 		q.step(0.02, 0, 0, 0, false)
 		a.tend(0.02)
 		t += 0.02
-	says("full ahead into the ridge: broken, lost, the glider flown again", not a.quad_out and a.glider == p
-			and a.quads == 1, a._banner_text)
-	key(KEY_D)
-	q.fuel = 2.0
-	t = 0.0
-	while a.quad_out and t < 600.0:
-		q.step(0.02, 0, 0, 0, false)
-		a.tend(0.02)
-		t += 0.02
-	says("its battery run out: down where it was, lost", not a.quad_out and a.quads == 0 and "battery" in a._banner_text,
-			a._banner_text)
+	says("full ahead into the ridge: unbroken (for now), set down there, still out", a.quad_out and a.glider == q
+			and q.state == G.GROUND and a.quads == 2 and "Unbroken" in _said, _said)
+	keys(1.0, 0, -1)
+	says("↑: up again from there", q.state == G.AIR)
+	for lose: int in [1, 0]:
+		q.fuel = 2.0
+		t = 0.0
+		while a.quad_out and t < 600.0:
+			q.step(0.02, 0, 0, 0, false)
+			a.tend(0.02)
+			t += 0.02
+		says("its battery run out: down where it was, lost (%d left)" % lose, not a.quad_out and a.quads == lose
+				and "battery" in a._banner_text, a._banner_text)
+		if lose == 1:
+			says("the glider flown again, the mouse flight off again as it was", a.glider == p and not c.aim_on)
+			key(KEY_D)
 	key(KEY_D)
 	says("none left: D tells so", not a.quad_out and "No quadcopter" in a._banner_text)
 	a._reset(false)

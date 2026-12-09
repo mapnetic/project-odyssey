@@ -6,18 +6,21 @@ extends "res://scripts/glider.gd"
 ## the way"): it falls with its rotors folded, the glider's speed carried and lost to the air, to some 115 km/h at
 ## most; its rotors start by themselves in time to stop it 30 m over the ground (braking at 1.4 g at most), or
 ## sooner, Space or ↑; then it hovers where it is. Four rotors: it hovers, turns where it
-## stands, goes up to 65 km/h, rises 5 m/s and sinks 4; its camera on a gimbal, held level (the cockpit view is its
+## stands, goes up to 65 km/h (W held 2.5 s, the speed the square of the throttle: fine when slow; gentle to speed
+## up: Adrian, 9 Dec, it was hard to fly in tight places), rises 5 m/s and sinks 4; its camera on a gimbal, held level (the cockpit view is its
 ## camera while it flies). Its battery lasts about 25 minutes hovering, less flying fast; empty, it comes down where
-## it is. It sets down anywhere not too steep (the last 15 m eased) and rises again; it breaks on a slope flown into.
+## it is. It sets down anywhere not too steep (the last 15 m eased) and rises again; it would break on a slope flown
+## into (for now unbreakable: set down there, whole).
 ## It is flown as the glider is (the same fields, the same steps): by the keys (step: W S the rotors' push ahead,
 ## ← → turn, ↑ ↓ up and down, Space stop) or by the mouse (step_aim: it turns to the aim; the aim up or down, it rises
 ## or sinks; level, it holds its height).
 
 const Q_V_AHEAD := 18.0             # m/s: full ahead, 65 km/h
-const Q_ACC := 4.0                  # m/s2: to a faster speed at most,
+const Q_ACC := 2.0                  # m/s2: to a faster speed at most (gentle: flown in tight places),
 const Q_DEC := 5.0                  # to a slower one (it holds still where nothing pushes),
 const Q_STOP := 8.0                 # and Space: to a stop
-const Q_TAU := 0.6                  # s: how slowly the speed comes to the one asked (still again in 4 s from full ahead)
+const Q_TAU := 1.0                  # s: how slowly the speed comes to the one asked (still again in 5 s from full ahead)
+const Q_THROTTLE_S := 2.5           # s: W held from none to full ahead (its speed the square of it: fine when slow)
 const Q_YAW := deg_to_rad(90.0)     # a second: the quickest turn
 const Q_YAW_TAU := 0.25             # s: how slowly the turn comes and goes
 const Q_YAW_PER := 4.0              # the turn (rad/s) for each radian the aim is off the heading
@@ -143,7 +146,7 @@ func _fall(dt: float, start: bool) -> void:
 
 
 func _controls(dt: float, c_throttle: int, c_brake: bool) -> float:   # the push ahead, the battery
-	throttle = clampf(throttle + c_throttle * dt / 0.8, 0.0, 1.0)
+	throttle = clampf(throttle + c_throttle * dt / Q_THROTTLE_S, 0.0, 1.0)
 	fuel = maxf(0.0, fuel - draining() / 60.0 * dt)
 	if fuel < Q_LOW and not _low_said and state == AIR:
 		_low_said = true
@@ -164,7 +167,7 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 			state = AIR
 			flights += 1
 		return
-	var want := 0.0 if brake else power() * Q_V_AHEAD
+	var want := 0.0 if brake else power() * power() * Q_V_AHEAD   # (a quarter ahead: 1 m/s; a half: 4.5)
 	var acc := -Q_STOP if brake else clampf((want - v) / Q_TAU, -Q_DEC, Q_ACC)
 	if absf(want - v) < 0.02 and not brake:
 		acc = (want - v) / maxf(dt, 1e-3)
@@ -225,6 +228,12 @@ func _advance_quad(dt: float) -> void:
 
 
 func _crash(reason: String) -> void:
+	if UNBREAKABLE:                     # set down where it hit, whole; ↑ takes it up again
+		state = GROUND
+		v = 0.0; vz = 0.0; yaw_rate = 0.0; throttle = 0.0
+		falling = false; spinning = 0.0; braking = false; _auto = false
+		said.emit("The quadcopter hit the ground: %s. Unbroken (the drones cannot break, for now). ↑: up again." % reason.trim_prefix("the quadcopter "), false)
+		return
 	state = CRASHED
 	why = reason
 	v = 0.0; vz = 0.0; throttle = 0.0

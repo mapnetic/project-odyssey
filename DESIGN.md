@@ -51,6 +51,11 @@ The design plays to the engine's strengths without forcing the integrated graphi
     on integrated Intel graphics).
   - **A local "high-density ping":** low down, a scan raises the density of the LiDAR's points only in a small
     cone (about 30 m) ahead of the probe, outlining the object looked at clearly.
+  - **The houses solid on the LiDAR** (9 Dec 2026): walls and roofs as the data gives them, the sensor's return off
+    their faces and nothing seen through them, their **windows and doors** marked (a floor every 2.8 m, a window
+    every 3.2 m, the door on the ground floor). Later, perhaps: **going into a house** to inspect it (Adrian: "in
+    the future we may need to go into a house to inspect things"): the probe in at a door or a broken window, the
+    inside made up from the house's size and kind, scanned as it turns.
 
 ---
 
@@ -67,6 +72,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
   - **Resources and stock at stake:** each probe launched has a limited battery, and down there it can be lost
     or brought down (which explains the wrecks of Probes 1 to 44 naturally). You can recover or repair it, or
     launch the next probe from the mother drone's stock.
+  - **For now nothing breaks** (9 Dec 2026, Adrian: "make the drones indestructible for now"): a drone that meets
+    the ground stops there, unbroken; only an empty battery loses a probe. The losses come back with the story.
+  - Flown by the mouse at first; its speed eased in, slow and fine at low throttle for tight places.
 
 ---
 

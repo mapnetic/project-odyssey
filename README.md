@@ -11,8 +11,9 @@ how we got there: `JOURNAL.md`.
 
 On Windows: put `odyssey.bat` in a new, empty folder (e.g. `Documents\odyssey`) and double-click it. The first time
 it downloads the game (it needs Git, as the poster studio does); every time after, it updates it to the latest
-version and starts it with the game's own `start.bat`. `start.bat` (it can also be double-clicked as it is)
-downloads Godot the first time (one file of about 85 MB into `godot-engine` beside the game's folder, nothing to
+version and starts it with the game's own `start.bat`. `start.bat` double-clicked by itself goes through
+`odyssey.bat` first when it is beside the game's folder (so it too opens the latest version; it did not until
+9 Dec, and an old copy was played), then downloads Godot the first time (one file of about 85 MB into `godot-engine` beside the game's folder, nothing to
 install; the version is pinned in it: 4.7.2) and opens the game. No Godot editor is needed and nothing is imported:
 the game runs from a fresh clone.
 
@@ -32,7 +33,8 @@ the game is played as Operator 14, flying probe 45 from orbit.
 - `scripts/scene_data.gd`: a scene read from `data/<name>/` (the ground's heights, the strip, the air, the land's
   extent): the ground's height and slope, the air at any point.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
-  crashes), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
+  meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
+  unbroken, A takes it up again), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
   towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed; its
   roll and its climb eased in and out, never a jolt).
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
@@ -41,11 +43,14 @@ the game is played as Operator 14, flying probe 45 from orbit.
   (the glider's speed carried and lost to the air, some 115 km/h straight down at most; the camera looking on as
   the ground comes up); its rotors start by themselves in time to stop it 30 m over the ground (braking at 1.4 g
   at most, planned on the ground under it and where it goes in the next 3 s), or sooner where it is, Space (or ↑);
-  then it hovers. Meeting the ground still falling, it breaks. Four rotors: it hovers, turns where it stands (90 degrees a
-  second), goes up to 65 km/h, rises 5 m/s and sinks 4, holds its height when nothing asks; its camera (the cockpit
+  then it hovers. **Unbreakable for now**: meeting the ground still falling, or flown into a slope, it stops where
+  it is, unbroken (↑ takes it up again). **Flown by the mouse at first** (D turns the mouse flight on, as V does, and
+  the glider's way of flying comes back when it is aboard again). Four rotors: it hovers, turns where it stands (90
+  degrees a second), goes up to 65 km/h (gently: the throttle takes 2.5 s from naught to full, and the speed asked
+  goes with its square, so half the throttle is a quarter of the speed, some 16 km/h, for tight places), rises 5 m/s and sinks 4, holds its height when nothing asks; its camera (the cockpit
   view) on a gimbal, held level, and the glider seen in it. Its battery lasts about 25 minutes hovering, less flying
   fast; empty, it comes down where it is, lost. It sets down anywhere not too steep (the last 15 m eased) and rises
-  again; flown into a slope, it breaks, lost. D again within 500 m of the glider (and 150 m under it): back aboard,
+  again. D again within 500 m of the glider (and 150 m under it): back aboard,
   its battery charged there (6% a minute). R: back to the strip, two again. The same fields and steps as the glider
   (it extends `glider.gd`), so the panel, the map and the cockpit view take either. The panel says "falling",
   "rotors starting", "stopping its fall", "hovering".
@@ -109,7 +114,10 @@ the game is played as Operator 14, flying probe 45 from orbit.
   (always about 5 px apart: no shimmer; in the calm style only a faint grain), lines every 50 m of height,
   the forests' green where crowns cover the ground; the trees within 2 km as clouds of points on their crowns (cones
   for conifers, domes for broadleaves, balls for bushes; 2.65 million in the scene, painted-map's own); the
-  buildings within 2.6 km as their edges (55 000); the strip as its outline; near the ground the rings a scanning
+  buildings within 2.6 km **solid** (55 000; their walls and roofs as painted-map draws them, gable, hip, half-hip,
+  pyramid, flat, shed; nothing seen through them, the sensor's return off their faces; **their windows** in rows a
+  floor apart, 2.8 m, every 3.2 m along, **and their doors** on the long wall facing south, a church's in its west end: so a
+  house's way in is seen, for a look inside one day); the strip as its outline; near the ground the rings a scanning
   sensor draws round itself (they bend with a slope: for landing). Beyond the scanned land: nothing. Its data
   stays on the graphics card as textures; the land is cut into 500 m chunks and only the near ones are drawn, each
   by a shared mesh that holds nothing but a count of vertices (the shaders read each tree and building from the
@@ -129,7 +137,9 @@ the game is played as Operator 14, flying probe 45 from orbit.
   clock ("Good evening, Operator 14.") and signs the operator in by itself (no code to type; a key skips it). Then
   the console: the modules (the probe's feed, i.e. the flight, and the map are online; the view from orbit and the
   archive not yet), probe 45's state, the station's log. Enter opens the probe's feed, M the map; in the flight Esc
-  comes back to the console. SHUT DOWN. While it is shown the flight waits.
+  comes back to the console. SHUT DOWN. While it is shown the flight waits. The start's lines and the console's
+  foot name **the game's build** (the commit and when it was taken: "build d2af650, 8 Dec 22:53"), so an old copy
+  shows itself.
 - `scripts/rts_map.gd`: **the map as a whole, the flight's view**, the land seen obliquely by a parallel camera,
   every pixel as wide on the ground (1 m a pixel). It is made of blocks of 7 x 7 km, each rendered on its own
   (`maps/<col>_<row>/`: `0_0` round the strip, `-1_0` west of it along the main ridge, `-1_-1` south of that, the
@@ -176,14 +186,15 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 ```
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
-airbrakes, the tank, a thermal, the wind on the wall, a landing, the crashes); it ends with exit code 1 when one is
+airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the ground unbroken); it ends with exit code 1 when one is
 off. `quad.gd` checks the quadcopter: the glider flown at first, two aboard; D in the
 air (one dropped under the glider, falling at 32 m/s at most, its rotors started by themselves, hovering 30 m over
 the ground, not broken; flown; the glider circling round it at its height, and seen in its view); Space while it
 falls (stopped where it was, then back aboard); up and
-down by the keys (its height held when neither asks), full ahead (65 km/h), Space to a stop, a turn where it stands;
-by the mouse; D far from the glider (not taken back) and near it (aboard, charging); set down beside the strip and
-up again; broken on the ridge (lost), its battery run out (lost), none left; R; its battery (25 minutes hovering). `mouse.gd` checks the flight by the mouse: V, the eye in the seat, the mouse's moves (the aim kept within 35
+down by the keys (its height held when neither asks), half ahead (some 16 km/h), full ahead (65 km/h), Space to a
+stop, a turn where it stands; by the mouse; D far from the glider (not taken back) and near it (aboard, charging);
+set down beside the strip and up again; flown into the ridge with the mouse flight on (unbroken, stopped, up
+again), its battery run out (lost; the mouse flight as it was), none left; R; its battery (25 minutes hovering). `mouse.gd` checks the flight by the mouse: V, the eye in the seat, the mouse's moves (the aim kept within 35
 degrees of the heading and 25 of the path, pulled round as the glider turns), its right button and wheel through the game's own input, then the glider flown at an aim (the take-off and climb-out, a turn, a pull straight up with the engine
 off and a dive, never a stall nor past the never-exceed, a turn about, a landing aimed at the strip, G to the
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles

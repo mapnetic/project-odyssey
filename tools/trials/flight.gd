@@ -151,14 +151,15 @@ func start(game: Node) -> void:
 	while g.state == G.AIR and t < 100.0:
 		g.step(0.02, 0, 0, 1, false)
 		t += 0.02
-	says("a dive into the ground", g.state == G.CRASHED and g.why.begins_with("it met the ground"), g.why)
+	says("a dive into the ground: unbroken (for now), stopped on it", g.state == G.GROUND and g.v == 0.0
+			and "it met the ground" in last[0] and "Unbroken" in last[0], last[0])
 	game._reset(true)
 	g.x = st.x; g.y = st.y - 600.0; g.z = sc.ground_at(g.x, g.y) + 25.0; g.v = 24.0; g.vset = 24.0
 	t = 0.0
 	while g.state == G.AIR and t < 100.0:
 		g.step(0.02, 0, 1, 0, false)
 		t += 0.02
-	says("a wing down on the plain", g.state == G.CRASHED and g.why.begins_with("a wing"), g.why)
+	says("a wing down on the plain: unbroken, stopped", g.state == G.GROUND and g.v == 0.0 and "a wing" in last[0], last[0])
 
 	print("the trial: %s" % ("all as it should be" if bad == 0 else "%d OFF" % bad))
 	game.get_tree().quit(1 if bad > 0 else 0)

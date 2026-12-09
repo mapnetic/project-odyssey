@@ -956,6 +956,7 @@ Done:
   is wanted later: at 2 m only round the ridge, a level between the two.
 
 
+## Operator 14: the game's design bible (8 Dec 2026)
 
 Adrian brought the whole concept in one document ("this would be roughly the concept of the game as a whole... we
 keep working on the story"): now `DESIGN.md`, the bible, translated; the decisions go there, the discussion stays
@@ -996,6 +997,53 @@ LiDAR view, the console); most of it is near. Notes:
 - **Near steps, offered:** the quadcopter's view LiDAR only (and named a probe); the glider higher, its circle at
   2000 to 4000 m; then the radio link over the crests. Later: the silhouettes, the wrecks and the points of
   interest, the dense ping.
+
+## Unbreakable drones, the quadcopter by the mouse, solid houses (9 Dec 2026)
+
+Adrian, first: "remove the clouds completely". Then, with a picture from the laptop (cumulus clouds over the
+land, the banner "the quadcopter is lost ... met the ground at 63 km/h"): "these unrealistic clouds are the ones I
+meant to get rid of". Those clouds had been gone since the day before (`feaa884`): the picture was an old version.
+Adrian: "I didn't click odyssey.bat ... that's why it was the old version". `start.bat` opens the game as the
+folder holds it; only `odyssey.bat` brings it up to date. Done:
+- **The game says its build:** the start's lines and the console's foot ("build d2af650, 8 Dec 22:53", the commit
+  and when it was taken, read from the folder's git files), so an old copy shows itself at once.
+- **`start.bat` goes through `odyssey.bat`** when it is double-clicked by itself in the folder `odyssey.bat` set up
+  (the folder named project-odyssey, `odyssey.bat` beside it): it updates the game, then opens it. A copy cloned by
+  hand elsewhere opens as before. `odyssey.bat` itself: where GitHub does not answer or the version cannot be set up,
+  it says so and waits (15 s, or a key) instead of closing at once, and its update forces the folder to the latest
+  version even where a file was changed by hand.
+
+Then: "before the terrain, make the drones indestructible for now..... also I like how the quadcopter moves with
+the mouse..... make that its default..... and the same, the quadcopter's problem is that its speed grows too fast
+and it is hard to control in small places..... the houses look striped at the moment.... let's make them out of
+polygons.... what do you think.... the way the radar reflects off them.... and you can't see into them..... and make
+the doors and windows visible..... in the future we may need to go into a house to inspect things". Done:
+- **The drones unbroken, for now** (`UNBREAKABLE := true` in `glider.gd`, which the quadcopter extends). The glider
+  dived into the ground or with a wing down stops where it hit (A takes it up again, R to the strip); the
+  quadcopter falling into the ground or flown into a slope stops there (↑ up again). Its battery still runs out
+  (lost): that is a plan's mistake, not a pilot's. Claude's view: right while the world is being looked at; the
+  losses come back with the story (probes numbered and spent), behind one switch.
+- **The quadcopter by the mouse at first:** D turns the mouse flight on as it lets the quadcopter out (as V does),
+  and the way the glider was flown comes back when it is aboard again (or lost, or R).
+- **Its speed eased in:** the throttle takes 2.5 s from naught to full (it was 1 s), the speed asked goes with its
+  square (half the throttle: a quarter of 65 km/h, some 16 km/h), and it gathers speed at 2 m/s² (it was 4). Full
+  ahead still 65 km/h. Low throttles are fine for a street; the last half for crossing a valley.
+- **The houses solid.** Their edges were lines (the stripes: a wireframe seen through); now each building is its
+  walls and its roof as painted-map builds them (gable, hip, half-hip, pyramid, flat, shed; the same records, 4
+  pixels each, read by the shader; 14 triangles a building, the mesh still only a count). In the calm style a warm
+  white with grey roofs, lit from the north-west as the ground; in the vivid one the sensor's amber return on its
+  faces, with a grain of points, its edges bright. Nothing is seen through them: what the LiDAR sees of a house is
+  its outside. **Windows and doors** as painted-map places them: a floor every 2.8 m, a window every 3.2 m along a
+  wall (tall on a church's long walls, high and small on large buildings, small on huts), the door in the middle of
+  the long wall facing south (a gate on large buildings), a church's in its west end, none on ruins; dark glass, a door darker, a frame.
+  (Parts of one building that lie on the same plane drew in stripes: each building is grown by 1 to 5 cm of its
+  own, so no two faces meet exactly.)
+- Claude's view on **going into a house:** possible, and the doors now mark the way in. The data holds only the
+  outside (a box, a roof, its kind); the inside would be made up from it (rooms by the size and the kind: a house
+  of two rooms and a hall, a barn one space, a church a nave), a LiDAR scan of an interior is a lovely thing (the
+  points on walls and furniture, a room revealed as the probe turns). The quadcopter is 30 cm or so: it can go in at
+  a door or a broken window. A later step: one kind of building first (the ruin, or a house by the strip), its
+  inside made by hand, then by rule.
 
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
@@ -1800,4 +1848,13 @@ communication windows (the station sees an area only while it passes over); the 
 - **The painting from the north** (`maps_north/0_0`, 68 minutes) and **the ridge's southern half at 1 m**
   (`maps/-1_-1`, 50 minutes): both laid on the 3D relief, the second also on the map (M). The land from above at
   2 m not done (7 hours here, too much for the laptop's graphics; reasons in the section). The trials pass;
+  pictures sent.
+
+### 9 Dec 2026
+
+- **The game says its build; `start.bat` goes through `odyssey.bat`** (Adrian played an old copy, the cumuli
+  still in it: he had started `start.bat`). Section "Unbreakable drones, the quadcopter by the mouse, solid houses".
+- **The drones unbroken for now; the quadcopter by the mouse at first, its speed eased in** (the throttle 2.5 s
+  to full, the speed by its square). The trials pass.
+- **The LiDAR's houses solid**, their windows and doors on them; nothing seen through them. The trials pass;
   pictures sent.

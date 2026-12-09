@@ -4,6 +4,16 @@ rem Project Odyssey: starts the game. odyssey.bat calls this after it has brough
 rem be double-clicked as it is.
 rem The game runs in Godot. The first time, Godot itself is downloaded (one file of about 85 MB, nothing to install)
 rem into the folder godot-engine beside this folder; then the game opens in its own window.
+rem Double-clicked where odyssey.bat set the game up (this folder is project-odyssey and odyssey.bat is beside it),
+rem it goes through odyssey.bat first, so the game opened is always the latest version: odyssey.bat brings this
+rem folder up to date and comes back here (ODYSSEY_HANDOFF marks that it has).
+if defined ODYSSEY_HANDOFF goto ready
+set "ODYSSEY_HANDOFF=1"
+for %%I in ("%~dp0.") do if /i not "%%~nxI"=="project-odyssey" goto ready
+if not exist "%~dp0..\odyssey.bat" goto ready
+"%~dp0..\odyssey.bat"
+:ready
+set "ODYSSEY_HANDOFF="
 setlocal
 set "HERE=%~dp0"
 set "VER=4.7.2-stable"

@@ -1,8 +1,8 @@
 extends Node3D
 ## The cockpit view as the probe's sensors see it (a LiDAR): the world's shapes as points and lines on the dark, no
 ## sun, no shadows. The ground: points coloured by their height (shaders/lidar_ground.gdshader, laid on the cockpit's
-## own surface instead of the land's picture); the trees: clouds of points on their crowns; the buildings: their
-## edges. Two styles: vivid (bright colours on the dark) and calm (muted greys, a relief map's shading, a haze far
+## own surface instead of the land's picture); the trees: clouds of points on their crowns; the buildings: solid,
+## their walls and roofs, the windows and the doors on them. Two styles: vivid (bright colours on the dark) and calm (muted greys, a relief map's shading, a haze far
 ## off: easier on the eyes for long). The trees and buildings are the painted-map diorama's own (tools/export_lidar.py: data/<name>/lidar.json
 ## and its files), kept on the graphics card as textures; the land is cut into chunks (CHUNK m squares), and only the
 ## chunks near the eye are drawn, each by a mesh shared by all chunks of its size that holds nothing but a count of
@@ -15,7 +15,7 @@ const TREES_REACH := Vector2(1100.0, 2000.0)    # m: the trees thin out and dim 
 const HOUSES_REACH := Vector2(800.0, 2600.0)    # m: the buildings dim from here to there
 const TREE_STEP := 128                          # a chunk's trees drawn by a shared mesh for a multiple of so many
 const HOUSE_STEP := 32
-const HOUSE_CORNERS := 34                       # vertices a building (17 lines)
+const HOUSE_CORNERS := 42                       # vertices a building (14 triangles: its walls and roof)
 const EDGE := 100.0                             # m: a chunk's buildings and crowns reach this far past its sides
 const SKY := Color(0.012, 0.018, 0.03)         # vivid: the dark
 const CALM_SKY := Color(0.07, 0.085, 0.11)      # calm: the sky over, paling to the haze at the horizon (linear light)
@@ -242,7 +242,7 @@ func update(eye: Vector3) -> void:
 		var box := AABB(Vector3(w[2] - EDGE, w[4].x, -w[3] - EDGE), Vector3(_size + 2.0 * EDGE, w[4].y - w[4].x, _size + 2.0 * EDGE))
 		_chunks[c].trees = _drawn(_chunks[c].trees, w[0], TREE_STEP, TREE_POINTS, Mesh.PRIMITIVE_POINTS,
 				_tree_material, info.chunk.trees[c], box)
-		_chunks[c].houses = _drawn(_chunks[c].houses, w[1], HOUSE_STEP, HOUSE_CORNERS, Mesh.PRIMITIVE_LINES,
+		_chunks[c].houses = _drawn(_chunks[c].houses, w[1], HOUSE_STEP, HOUSE_CORNERS, Mesh.PRIMITIVE_TRIANGLES,
 				_house_material, info.chunk.houses[c], box)
 		trees_shown += w[0]
 		houses_shown += w[1]
