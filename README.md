@@ -441,6 +441,19 @@ python ../project-odyssey/tools/map_match.py . rts_map_4m rts_map rts_map_m1_0 \
 (`<x,y>`: the map's middle in the source project's local metres; then its side in metres and the angle; `--mpp 1`
 the ground in a pixel, `MAP_SUN=HH:MM` another hour.)
 
+### The relief as Blender draws it (9 Dec 2026, a probe)
+
+`tools/blender_heights.py` gives the heights of what the map's render shows: a square of a map project seen from
+straight above by scene.py's orthographic camera, the ground alone (`DIORAMA_HEIGHTS=1`: no trees, houses or
+anything standing on it), each pixel's world position written by Cycles (the position pass), so the rock as Blender
+carves and displaces it, the sharpened crest and the cut roadbeds are in it; the game's 20 m grid has none of them.
+2 x 2 km at 1 m in 79 s here. Out: a float32 `.npy` (rows from the north) and its `.json` (the north-west corner, m a
+pixel). Not in the game yet: the probe and its numbers are in the journal ("A DEM from the Blender render").
+
+```
+python ../project-odyssey/tools/blender_heights.py --out <folder> -- . rts_map_m1_0 -3047,-1517 2000
+```
+
 ### The LiDAR view's data (7 Dec 2026; the roads 9 Dec)
 
 The trees and buildings of the diorama the scene was made from, for the cockpit view's LiDAR view (L), in the

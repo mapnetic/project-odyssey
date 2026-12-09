@@ -1228,6 +1228,39 @@ the land under her) would need new renders from her very place (perspective, or 
 more each on painted-map, and fixed points make that possible. That and the other three mothers are the next
 steps, if Adrian wants them.
 
+## A DEM from the Blender render: the probe on the ridge (9 Dec 2026)
+
+Adrian: "one more thing... the Blender render makes the slopes steeper, maybe more irregular... can we get a DEM
+from the Blender render? just asking". Claude: not by reading the picture (heights guessed from light and shade),
+but by asking Blender for the relief it drew; a probe on a square of the ridge first. Adrian: "ok, do the probe on a
+square of the ridge".
+
+What was made:
+- **painted-map's scene.py, `DIORAMA_HEIGHTS=1`** (with its orthographic camera from above, `DIORAMA_ORTHO`): the
+  ground alone (trees, houses, fences, walls, wires hidden), one sample, no pixel filter, and Cycles' position pass
+  written as 32-bit floats: each pixel's world point, so its height, the rock's carving and displacement included.
+- **`tools/blender_heights.py`**: the map project's square (the trees cut out), scene.py run on it, the heights
+  read back and checked (each pixel exactly on its place), saved for the game's frame.
+- **The probe:** 2 x 2 km round La Om (the highest the 1 m blocks show), from `rts_map_m1_0`, 1 m a pixel: 79 s.
+  Compared with the game's ground over the same square as shaded relief from above, as clay in Blender from the
+  south and the west, and in the game's LiDAR view (both as meshes at 2 m, their own normals).
+
+What it shows:
+- **The large shape is the same.** Blender's relief minus the game's: +0.3 m on average, 2.5 m RMS; the summit
+  2228 m against 2227. The mean slope is the same (36.9 degrees in both). The game's ground already comes from the same
+  DEM, the crest raised to the summits' heights.
+- **What Blender adds is the detail:** its mesh at 7.5 m instead of 20 m (no staircase along the crest), and, where
+  rock is mapped, the rock sculpted: blocks and steps of 5 to 20 m, up to 60 m over and 35 m under the game's ground
+  in places (1.4% of the square differs by more than 10 m); the couloirs and the paths cut as grooves. Slopes over
+  60 degrees: 5.2% of the square against 1.0%; over 70: 2.5% against 0.01%; the steepest 88.5 against 71.
+- So the steepness seen in the render is the rock's sculpting and the light on it, not steeper slopes overall.
+
+Claude's view: the heights can be had, fast and exact, and they are what the painting shows, so the 3D, the LiDAR
+and the painting laid on the relief would agree. The cost is their size: at 1 m the three fine blocks (some 145 km2:
+each 7 x 7 km of ground) are 290 MB as 16-bit heights, too much for the laptop at once; at 5 m 12 MB, but much of
+the rock's forms (5 to 20 m) is lost; 2 m near the eye, read in squares as the eye moves, keeps them. The whole fine
+area would take about an hour to render (some 40 squares of 2 km). Adrian's call.
+
 ## The story: probes on a silent Earth (7 Dec 2026, under discussion)
 
 (Replaced on 8 Dec by Operator 14: `DESIGN.md`, and the section above. Kept as it was.)
@@ -2060,3 +2093,8 @@ communication windows (the station sees an area only while it passes over); the 
 - **Her viewpoint is the Blender render** (Adrian: "I want that 2.5D Blender render to be the mother drone's
   viewpoint"): on her point her window shows the render itself, on the ridge's top, dragged and zoomed; her point
   moved 5.4 km south of the summit. Section "Her viewpoint is the Blender render". The trials pass; pictures sent.
+- **A DEM from the Blender render, the probe** (Adrian: "can we get a DEM from the Blender render?", then "do the
+  probe on a square of the ridge"): painted-map's scene.py writes the ground's heights from above
+  (`DIORAMA_HEIGHTS`), `tools/blender_heights.py` makes them; 2 x 2 km round La Om at 1 m in 79 s. The same large
+  shape as the game's (2.5 m RMS), the rock's sculpting and the couloirs added (slopes over 60 degrees on 5.2% of it
+  against 1.0%). Section "A DEM from the Blender render". Pictures sent.
