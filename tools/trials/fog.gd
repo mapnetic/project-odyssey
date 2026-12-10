@@ -57,6 +57,8 @@ func start(a_game: Node) -> void:
 	steps = [set_up, field, swells, gpu_bake, as_drawn,
 		func() -> void: put(Vector3(6000.0, -8000.0, 4200.0), TOP, false),
 		high,
+		func() -> void: put(Vector3(OVER.x, OVER.y, 3600.0), Vector3(OVER.x + 1500.0, OVER.y - 2500.0, 2000.0), false),
+		deck,
 		func() -> void: put(Vector3(OVER.x, OVER.y, top_at(OVER) + 12.0), Vector3(0.0, -3000.0, 1990.0), false),
 		over_it,
 		func() -> void: put(Vector3(OVER.x, OVER.y, top_at(OVER) - 10.0), Vector3(0.0, -3000.0, 1980.0), false),
@@ -151,9 +153,9 @@ func swells() -> void:
 	var mean := 0.0
 	for h in tops:
 		mean += h / tops.size()
-	check("their top on the whole, over its field's", mean, -6.0, 6.0, "m")
-	check("high to low", tops.max() - tops.min(), 20.0, 70.0, "m")
-	check("lowest, over its lowest kept (FOG_LOW)", tops.min(), -c.FOG_LOW, 0.0, "m")
+	check("their top on the whole, over its field's (the clouds' heads on it)", mean, 40.0, 0.9 * c.FOG_DECK_HIGH, "m")
+	check("high to low", tops.max() - tops.min(), 50.0, c.FOG_DECK_HIGH + 40.0, "m")
+	check("lowest, over its lowest kept (FOG_LOW)", tops.min(), -c.FOG_LOW, c.FOG_DECK_HIGH, "m")
 	check("in 10 s, a place's top rises or falls (on the whole)", moved, 1.5, 15.0, "m")
 
 
@@ -198,6 +200,21 @@ func as_drawn() -> void:
 		off = maxf(off, absf(gpu - cpu))
 	check("the game's own reckoning off theirs, at most", off, 0.0, 0.05, "m")
 	_bake.queue_free()
+
+
+func deck() -> void:                    # (Adrian, 10 Dec: "something dramatic", a cumulus deck from an airliner)
+	print("its clouds from above (3600 m, looking down on them):")
+	var img := picture("fog_1b_deck")
+	var w := img.get_width()
+	var h := img.get_height()
+	var lum: Array[float] = []
+	for y in range(int(h * 0.3), int(h * 0.95), 6):
+		for x in range(int(w * 0.25), int(w * 0.95), 6):
+			var p := img.get_pixel(x, y)
+			lum.append(0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b)
+	lum.sort()
+	check("their heads lit, their sides in shadow (bright less dark, the middle 80%)", lum[int(lum.size() * 0.9)]
+			- lum[int(lum.size() * 0.1)], 0.08, 0.6)
 
 
 func put(at: Vector3, look: Vector3, lidar: bool) -> void:   # (the quadcopter there, hovering, the eye on look)
@@ -293,12 +310,12 @@ func passing() -> void:                 # (the eye held 3 m over its top; later 
 	print("a swell passing over the eye (held where it is):")
 	var z := top_at(OVER) + 3.0
 	var later := -1.0
-	for k in range(1, 720):
+	for k in range(1, 1800):
 		c.fog_clock = CLOCK + k * 0.5
 		if top_at(OVER) > z + 6.0:
 			later = c.fog_clock
 			break
-	says("one rises over it within 6 minutes", later > 0.0, "%.1f s on" % (later - CLOCK))
+	says("one rises over it within 15 minutes", later > 0.0, "%.1f s on" % (later - CLOCK))
 	c.fog_clock = CLOCK
 	put(Vector3(OVER.x, OVER.y, z), Vector3(0.0, -3000.0, z - 20.0), false)
 	wait = 0

@@ -4,7 +4,7 @@ volume (Cycles: light scattered inside it) whose top is a billowed height field,
 height field itself. Rendered a little larger than the tile, then made to repeat without seams (its margins
 cross-faded over the opposite edge).
 
-    python tools/fog_tile.py <out folder> [--px 1024] [--samples 64] [--sun-az 96.3] [--sun-alt 36.9]
+    python tools/fog_tile.py <out folder> [--px 1024] [--samples 64] [--sun-az 96.3] [--sun-alt 22] [--seed 0]
 
 Out: fog_tile.png (lit, sRGB), fog_tile_h.png (its top's height, 16 bits: 0 = TILE_LOW, 65535 = TILE_HIGH m) and
 fog_tile.json. bpy (pip install bpy==5.2.3), numpy, Pillow.
@@ -64,11 +64,17 @@ def build(bpy, px, samples, az, alt):
     return sc, side
 
 
-def height_nodes(nt, coord):
+def height_nodes(nt, coord, seed=0):
     """Its top's height (m) at a place: billows (cells, rounded on top, creased between), on broad swells, with a
     fine fleece; the same nodes for the volume and for the height pass."""
     N = nt.nodes
     L = nt.links
+    if seed:                            # (another deck: the same nodes, somewhere else in their noise)
+        sh = N.new("ShaderNodeVectorMath")
+        sh.operation = "ADD"
+        L.new(coord, sh.inputs[0])
+        sh.inputs[1].default_value = (seed * 10007.0, seed * 7919.0, 0.0)
+        coord = sh.outputs[0]
     sep = N.new("ShaderNodeSeparateXYZ")
     L.new(coord, sep.inputs[0])
     def noise(scale, detail, rough, dims="2D"):
@@ -134,7 +140,7 @@ def height_nodes(nt, coord):
     return h, sep.outputs["Z"]
 
 
-def volume_material(bpy):
+def volume_material(bpy, seed):
     m = bpy.data.materials.new("fog")
     m.use_nodes = True
     nt = m.node_tree
@@ -143,7 +149,7 @@ def volume_material(bpy):
     N.clear()
     out = N.new("ShaderNodeOutputMaterial")
     geo = N.new("ShaderNodeNewGeometry")         # (the world's position: the box is scaled)
-    h, z = height_nodes(nt, geo.outputs["Position"])
+    h, z = height_nodes(nt, geo.outputs["Position"], seed)
     d = N.new("ShaderNodeMath")                    # how far under its top
     d.operation = "SUBTRACT"
     L.new(h, d.inputs[0])
@@ -162,7 +168,7 @@ def volume_material(bpy):
     return m
 
 
-def height_material(bpy):
+def height_material(bpy, seed):
     m = bpy.data.materials.new("height")
     m.use_nodes = True
     nt = m.node_tree
@@ -171,7 +177,7 @@ def height_material(bpy):
     N.clear()
     out = N.new("ShaderNodeOutputMaterial")
     geo = N.new("ShaderNodeNewGeometry")
-    h, _ = height_nodes(nt, geo.outputs["Position"])
+    h, _ = height_nodes(nt, geo.outputs["Position"], seed)
     k = N.new("ShaderNodeMapRange")
     k.inputs["From Min"].default_value = TILE_LOW
     k.inputs["From Max"].default_value = TILE_HIGH
@@ -208,6 +214,7 @@ def main():
     ap.add_argument("--samples", type=int, default=64)
     ap.add_argument("--sun-az", type=float, default=96.3)
     ap.add_argument("--sun-alt", type=float, default=22.0)
+    ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     import bpy
     os.makedirs(a.out, exist_ok=True)
@@ -215,7 +222,7 @@ def main():
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.0))
     box = bpy.context.active_object
     box.scale = (side * 1.02, side * 1.02, 400.0)
-    box.data.materials.append(volume_material(bpy))
+    box.data.materials.append(volume_material(bpy, a.seed))
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_depth = "16"
     lit = os.path.join(a.out, "_lit.png")
@@ -225,7 +232,7 @@ def main():
     bpy.data.objects.remove(box)
     bpy.ops.mesh.primitive_plane_add(size=side * 1.02, location=(0.0, 0.0, 0.0))
     plane = bpy.context.active_object
-    plane.data.materials.append(height_material(bpy))
+    plane.data.materials.append(height_material(bpy, a.seed))
     sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0.0
     sc.view_settings.view_transform = "Raw"
     sc.cycles.samples = 4
@@ -241,7 +248,7 @@ def main():
     px = a.px
     Image.fromarray((np.clip(seamless(L, px), 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(a.out, "fog_tile.png"))
     Image.fromarray((np.clip(seamless(H, px), 0, 1) * 65535 + 0.5).astype(np.uint16)).save(os.path.join(a.out, "fog_tile_h.png"))
-    json.dump({"tile_m": TILE, "px": px, "low": TILE_LOW, "high": TILE_HIGH, "sun_az": a.sun_az, "sun_alt": a.sun_alt},
+    json.dump({"tile_m": TILE, "px": px, "low": TILE_LOW, "high": TILE_HIGH, "sun_az": a.sun_az, "sun_alt": a.sun_alt, "seed": a.seed},
               open(os.path.join(a.out, "fog_tile.json"), "w"))
     for f in (lit, hp):
         os.remove(f)

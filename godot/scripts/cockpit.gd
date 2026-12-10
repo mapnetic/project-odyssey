@@ -90,10 +90,18 @@ const FOG_PAST_MOST := 1200.0       # m: and at most so much
 const FOG_SWELLS := [               # its top's swells (Adrian, 10 Dec: "a bit 3D ... waves that move a bit"): size (m),
 	[1900.0, 7.0, Vector2(4.0, 1.5), 1.0 / 60.0, 0.0, false],    # height (m, either way), drift (east, north: m/s),
 	[640.0, 11.0, Vector2(6.0, 2.5), 1.0 / 25.0, 0.9, false],    # change of shape (1/s; 0: it only drifts), turn
-	[230.0, 5.0, Vector2(-4.0, 7.0), 1.0 / 12.0, 2.1, true],     # (radians), billowed (puffs). As fog_top.gdshaderinc's
-	[85.0, 1.4, Vector2(8.0, -2.5), 0.0, 3.3, false],            # fog_swell, which draws them (the same numbers, the
-	[32.0, 0.4, Vector2(2.5, 9.0), 0.0, 4.6, false],             # same hash). Faster than a real one's (a game's
-]                                   # minutes; Adrian: "waves that move a bit"), as in a time-lapse, gently
+]                                   # (radians), billowed. As fog_top.gdshaderinc's fog_waves (the same numbers, the
+                                    # same hash); the clouds' heads on them are the deck's (FOG_DECK)
+const FOG_DECK := "res://data/fog_deck"   # the cloud deck on its top (Adrian, 10 Dec: "a mask with Blender ...
+                                    # something dramatic"; tools/fog_tile.py, tools/fog_deck.py): its tiles' light and
+                                    # tops, laid on a lattice's hexagons (fog_top.gdshaderinc's fog_deck_top)
+const FOG_DECK_HIGH := 150.0        # m: its heads' height over the swells, at the most
+const FOG_DECK_SCALE := 2.0         # its tiles laid twice as large as Blender drew them (heads of 700 m: seen from
+                                    # kilometres over them, a cumulus deck's)
+const FOG_DECK_LATTICE := 1300.0    # m: its lattice's spacing (a hexagon's tile each)
+const FOG_DECK_DRIFT := Vector2(5.0, 2.0)      # m/s: its clouds, with the wind (fog_top.gdshaderinc's)
+const FOG_LATTICE_DRIFT := Vector2(3.6, 0.9)   # m/s: the lattice under them (heads growing and melting)
+const FOG_DECK_SHARP := 6.0
 const FOG_LOW := 35.0               # m under its mean top: its swells never lower (over it, the land wholly under this
                                     # is not drawn: its top hides it; Adrian: "two worlds drawn apart")
 const FOG_NEAR_LOW := 60.0          # m: so, for the ground round the eye (its 20 m and 2 m crests over the 40 m one's)
@@ -244,6 +252,9 @@ var _fog_field_n := Vector2i.ZERO
 var fog_covers := false                 # fog.json's top over all of the land (tools/fog_field.py --cover): over it,
                                         # none of the painted land drawn
 var _fog_field_at := Vector4.ZERO       # its first point (east, north: m), its spacing (m)
+var _deck_h := PackedFloat32Array()     # the cloud deck's tops (FOG_DECK: three a texel, rows from the north)
+var _deck_n := 0                        # texels a side
+var _deck_tile := 1024.0                # m: a tile's side
 var _under_fog: Array[MeshInstance3D] = []   # the surface's squares wholly under its lowest (FOG_LOW): not drawn over it
 var _over_fog := false              # (they are hidden)
 var _block_high := PackedFloat32Array()   # the surface's highest in each block of BLOCK x BLOCK of its squares
@@ -1366,6 +1377,31 @@ func _set_fog_field() -> void:
 	_fog_field_at = field_at
 	RenderingServer.global_shader_parameter_set("fog_field", ImageTexture.create_from_image(field))
 	RenderingServer.global_shader_parameter_set("fog_field_at", field_at)
+	_set_fog_deck()
+
+
+## The cloud deck on the fog's top (FOG_DECK), for the graphics card and the game (fog_deck_top); none without it.
+func _set_fog_deck() -> void:
+	var dir := ProjectSettings.globalize_path(FOG_DECK)
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("fog_deck.json")))
+	var lit := Image.load_from_file(dir.path_join("fog_deck.png")) if info is Dictionary else null
+	var raw := FileAccess.get_file_as_bytes(dir.path_join("fog_deck_h.bin"))
+	if lit == null or raw.is_empty():
+		push_warning("no cloud deck: " + dir)
+		return
+	_deck_n = int(info.px)
+	_deck_tile = float(info.tile_m) * FOG_DECK_SCALE
+	var high := Image.create_from_data(_deck_n, _deck_n, false, Image.FORMAT_RGBH, raw)
+	var f := high.duplicate() as Image  # (the game's: the same half floats, as numbers)
+	f.convert(Image.FORMAT_RGBF)
+	_deck_h = f.get_data().to_float32_array()
+	lit.convert(Image.FORMAT_RGB8)
+	lit.generate_mipmaps()
+	high.generate_mipmaps()
+	RenderingServer.global_shader_parameter_set("fog_deck", ImageTexture.create_from_image(lit))
+	RenderingServer.global_shader_parameter_set("fog_deck_h", ImageTexture.create_from_image(high))
+	RenderingServer.global_shader_parameter_set("fog_deck_at", Vector4(_deck_tile, FOG_DECK_HIGH, FOG_DECK_LATTICE,
+			1.0))
 
 
 func _lay_fog() -> void:
@@ -1503,8 +1539,8 @@ func _high_in(j0: int, i0: int, j1: int, i1: int) -> float:   # the surface's hi
 	return high
 
 
-## The fog's top at a place (east, north: m), as its swells are now (FOG_SWELLS; fog_top.gdshaderinc's fog_swell,
-## the same numbers, the same hash: where it is drawn).
+## The fog's top at a place (east, north: m), as its swells and its deck's clouds are now (FOG_SWELLS, FOG_DECK;
+## fog_top.gdshaderinc's fog_swell, the same numbers, the same hash: where it is drawn).
 func fog_top_at(x: float, north: float) -> float:
 	var h := fog_base(x, north)
 	for s: Array in FOG_SWELLS:
@@ -1518,7 +1554,56 @@ func fog_top_at(x: float, north: float) -> float:
 		if s[5]:                        # (billowed, its creases soft)
 			n = sqrt((2.0 * n - 1.0) * (2.0 * n - 1.0) + 0.25)
 		h += (n - 0.5) * 2.0 * float(s[1])
-	return h
+	return h + fog_deck_top(x, north)
+
+
+## The cloud deck's heads at a place (m over the swells), as they are now: fog_top.gdshaderinc's fog_deck_top at
+## its finest (the lattice's triangle, each corner's tile shifted, blended, the higher the more).
+func fog_deck_top(x: float, north: float) -> float:
+	if _deck_n == 0:
+		return 0.0
+	var st := (Vector2(x, north) - FOG_LATTICE_DRIFT * _fog_t) / FOG_DECK_LATTICE
+	var sk := Vector2(st.x - 0.57735027 * st.y, 1.15470054 * st.y)
+	var bx := int(floorf(sk.x))
+	var by := int(floorf(sk.y))
+	var fx := sk.x - floorf(sk.x)
+	var fy := sk.y - floorf(sk.y)
+	var z := 1.0 - fx - fy
+	var s := 1 if z < 0.0 else 0
+	var s2 := 2.0 * s - 1.0
+	var b := [-z * s2, s - fy * s2, s - fx * s2]
+	var v := [Vector2i(bx + s, by + s), Vector2i(bx + s, by + 1 - s), Vector2i(bx + 1 - s, by + s)]
+	var q := Vector2(x, north) - FOG_DECK_DRIFT * _fog_t
+	var uv := Vector2(q.x, -q.y) / _deck_tile
+	var sum := 0.0
+	var wsum := 0.0
+	for i in 3:
+		var c: Vector2i = v[i]
+		var o := Vector2(_fog_hash(c.x, c.y, 7001), _fog_hash(c.x, c.y, 7002))
+		var k := int(floorf(_fog_hash(c.x, c.y, 7003) * 3.0))
+		var hh := _deck_at(uv + o, k)
+		var w: float = b[i] * b[i] * exp(FOG_DECK_SHARP * hh)
+		sum += hh * w
+		wsum += w
+	return sum / wsum * FOG_DECK_HIGH
+
+
+func _deck_at(uv: Vector2, k: int) -> float:   # (a tile's top, between its texels, repeating: the graphics card's)
+	var gx := uv.x * _deck_n - 0.5
+	var gy := uv.y * _deck_n - 0.5
+	var x0 := floorf(gx)
+	var y0 := floorf(gy)
+	var fx := gx - x0
+	var fy := gy - y0
+	var i0 := posmod(int(x0), _deck_n)
+	var i1 := posmod(int(x0) + 1, _deck_n)
+	var j0 := posmod(int(y0), _deck_n)
+	var j1 := posmod(int(y0) + 1, _deck_n)
+	var a := _deck_h[(j0 * _deck_n + i0) * 3 + k]
+	var bb := _deck_h[(j0 * _deck_n + i1) * 3 + k]
+	var c := _deck_h[(j1 * _deck_n + i0) * 3 + k]
+	var d := _deck_h[(j1 * _deck_n + i1) * 3 + k]
+	return lerpf(lerpf(a, bb, fx), lerpf(c, d, fx), fy)
 
 
 static func _fog_noise(x: float, y: float, z: float, changes: bool) -> float:   # (fog_top.gdshaderinc's fog_noise)

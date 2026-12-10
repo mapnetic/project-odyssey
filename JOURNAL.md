@@ -1931,6 +1931,29 @@ edge to the sky stays sharp from above (a cumulus' top is sharp; the softness is
 yes (the troughs between heads grey: in the tile already), and the rotors' vortices later, as a trough the drone
 leaves behind it in the surface.
 
+## The cumulus deck in the game (10 Dec 2026)
+
+Adrian: "and the same texture repeats forever?" Claude: no: several tiles from Blender, laid on the hexagons of a
+lattice, each hexagon from one of them, shifted at random, blended into its neighbours over its edges (hex tiling:
+the eye finds no pattern), with the broad swells over them and, far off, the detail fading. Adrian: "ok".
+
+Done: three tiles (`tools/fog_tile.py --seed 0, 1, 2`), packed into `godot/data/fog_deck` (`tools/fog_deck.py`:
+each tile's brightness in one colour of a picture, their tops in half floats), laid twice as large as Blender drew
+them (heads some 700 m across, up to 150 m high: from kilometres over them a cumulus deck's). In the fog's shader:
+each place's triangle of the lattice (1300 m), its three corners' tiles (shift and tile from a hash), blended by
+their nearness and, where two meet, the higher head the more (so heads overlap as clouds do, not cross-fade into
+mush). The clouds drift with the wind (5 m/s); the lattice drifts slower under them, so as its hexagons pass,
+heads grow and melt: motion for the price of nothing. The smaller swells (230, 85, 32 m) are gone: the heads are
+those now; the two broad ones stay. The mesh is lifted by the heads near the eye, coarser with distance; the game
+reckons the heads itself (`fog_deck_top`: the same hash and texels), within a millimetre of the graphics card's,
+so a drone can fly into a head.
+
+On the way: the heads' light at first saturated to white near the eye (its range spread out now: shadows a
+grey-blue 0.5); with the texture's own slanted filtering the lattice's edges showed as dotted lines (now one
+mip level for the coarser way); and the fog field's own slope over the relief, lit as before, showed through the
+clouds as long straight streaks (no longer lit). The top is higher on the whole by the heads (some 90 m), so the
+land is deeper under it.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2889,3 +2912,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The fog as a cumulus deck** (Adrian: "a mask with Blender ... something dramatic"): `tools/fog_tile.py`, a
   seamless 1024 m tile of a cloud deck drawn by Blender as a volume. Section "The fog as a cumulus deck, drawn by
   Blender".
+- **The cumulus deck in the game** (Adrian: "does the same texture repeat forever?" ... "ok"): three Blender tiles
+  on a hex lattice, drifting, heads growing and melting. Section "The cumulus deck in the game".

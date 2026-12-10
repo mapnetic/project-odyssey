@@ -1,10 +1,10 @@
-// The sea of fog's top (cockpit.gd's FOG), shared by its own surface (fog_sea.gdshader: lifted by its swells, lit
-// by the sun from their slopes) and the land's shaders (land_ground, land_pictures, land_far: where its top meets
-// the slopes, its shore, the ground fading into it). Adrian, 10 Dec: "the fog a bit 3D ... like clouds, with waves
-// that move a bit". As a sea of fog under an inversion: its top soft rounded swells, tens of metres high and a few
-// hundred across, at five sizes, each drifting its own way (a wind), the three largest slowly changing shape too
-// (a noise over time); its shore rising and falling on the slopes as they pass. cockpit.gd works the same swells out
-// for the eye (_swell: the same numbers, the same hash), so it knows when one closes over it.
+// The sea of fog's top (cockpit.gd's FOG), shared by its own surface (fog_sea.gdshader: lifted by its swells and
+// its clouds' heads, lit by the deck's light) and the land's shaders (land_ground, land_pictures, land_far: where its
+// top meets the slopes, its shore, the ground fading into it). Adrian, 10 Dec: "the fog a bit 3D ... like clouds,
+// with waves that move a bit", then "a mask with Blender ... something dramatic": broad soft swells, drifting and
+// slowly changing shape (a noise over time), and on them a cumulus deck drawn by Blender (fog_deck_top), drifting
+// with the wind, its heads growing and melting; its shore rising and falling on the slopes as they pass. cockpit.gd
+// works the same out for the eye (fog_top_at: the same numbers, the same hash), so it knows when one closes over it.
 
 global uniform vec4 fog_sea;                // its top's mean height (m), the time (s), 1 when it is drawn, 0
 global uniform sampler2D fog_field : filter_nearest, repeat_disable;   // its top, varying (RF, m; tools/fog_field.py:
@@ -136,20 +136,93 @@ vec3 fog_size(vec2 p, float size, float high, vec2 drift, float change, float tu
 
 // The swells at a place: the height of its top over its mean (m), and its slope (east, north). As cockpit.gd's
 // FOG_SWELLS: size (m), height (either way, m), drift (east, north: m/s), change (1/s), turn (radians), billowed.
-vec3 fog_swell(vec2 p, float spacing) {
+// Broad and smooth: the clouds' heads on them are the deck's (fog_deck).
+vec3 fog_waves(vec2 p, float spacing) {
 	return fog_size(p, 1900.0, 7.0, vec2(4.0, 1.5), 1.0 / 60.0, 0.0, false, spacing)
-			+ fog_size(p, 640.0, 11.0, vec2(6.0, 2.5), 1.0 / 25.0, 0.9, false, spacing)
-			+ fog_size(p, 230.0, 5.0, vec2(-4.0, 7.0), 1.0 / 12.0, 2.1, true, spacing)
-			+ fog_size(p, 85.0, 1.4, vec2(8.0, -2.5), 0.0, 3.3, false, spacing)
-			+ fog_size(p, 32.0, 0.4, vec2(2.5, 9.0), 0.0, 4.6, false, spacing);
+			+ fog_size(p, 640.0, 11.0, vec2(6.0, 2.5), 1.0 / 25.0, 0.9, false, spacing);
 }
 
-// Its colour at a place, from its swells there: white where they face the sun and on their crests, a soft grey-blue
-// in their hollows and on their sides away from it (the sky's light), and where the mountains keep the sun off it.
-vec3 fog_colour(vec2 p, vec3 swell) {
+// The cloud deck on them (Adrian, 10 Dec: "a mask with Blender ... something dramatic", a cumulus deck as seen from
+// an airliner): heads of cloud drawn by Blender (tools/fog_tile.py: tiles of 1024 m, each its light and its top;
+// tools/fog_deck.py: three of them in one texture, a colour each). Not one tile repeated ("does the same texture
+// repeat forever?"): laid on the hexagons of a lattice, each hexagon from one of the tiles, shifted at random,
+// blended into its neighbours over its edge, the higher heads winning there (Mikkelsen's hex tiling, its offsets
+// only: the tiles' light comes from the scene's sun, so they are never turned). The clouds drift with the wind and
+// the lattice drifts slower under them, so as its hexagons pass, heads grow and melt. cockpit.gd works out the
+// same (fog_deck_top) for the eye.
+global uniform sampler2D fog_deck : filter_linear_mipmap, repeat_enable;     // its tiles' light (red, green, blue)
+global uniform sampler2D fog_deck_h : filter_linear_mipmap, repeat_enable;   // their tops (0 to 1)
+global uniform vec4 fog_deck_at;            // a tile's side (m), the heads' height (m), the lattice's spacing (m),
+                                            // 1 when there is one
+const vec2 FOG_DECK_DRIFT = vec2(5.0, 2.0);       // m/s: the clouds, east and north
+const vec2 FOG_LATTICE_DRIFT = vec2(3.6, 0.9);    // m/s: the lattice under them
+const float FOG_DECK_SHARP = 6.0;           // where two hexagons blend, the higher head the more (e^(6 h))
+
+// The lattice at a place: the triangle it lies in, its corners (the hexagons' middles), its share of each.
+void fog_lattice(vec2 p, out vec3 b, out ivec2 v1, out ivec2 v2, out ivec2 v3) {
+	vec2 st = (p - FOG_LATTICE_DRIFT * fog_sea.y) / fog_deck_at.z;
+	vec2 sk = vec2(st.x - 0.57735027 * st.y, 1.15470054 * st.y);
+	ivec2 base = ivec2(floor(sk));
+	vec2 f = sk - floor(sk);
+	float z = 1.0 - f.x - f.y;
+	int s = z < 0.0 ? 1 : 0;
+	float s2 = 2.0 * float(s) - 1.0;
+	b = vec3(-z * s2, float(s) - f.y * s2, float(s) - f.x * s2);
+	v1 = base + ivec2(s, s);
+	v2 = base + ivec2(s, 1 - s);
+	v3 = base + ivec2(1 - s, s);
+}
+
+// One hexagon's tile at a place, as fine as lod: its top there (0 to 1), its light (when lit), its share's weight.
+vec3 fog_hex(vec2 uv, ivec2 v, float b, float lod, bool lit) {
+	vec2 o = vec2(fog_hash(v.x, v.y, 7001), fog_hash(v.x, v.y, 7002));
+	float k = floor(fog_hash(v.x, v.y, 7003) * 3.0);
+	vec3 m = vec3(k == 0.0 ? 1.0 : 0.0, k == 1.0 ? 1.0 : 0.0, k == 2.0 ? 1.0 : 0.0);
+	float h = dot(textureLod(fog_deck_h, uv + o, lod).rgb, m);
+	float l = lit ? dot(textureLod(fog_deck, uv + o, lod).rgb, m) : 0.0;
+	return vec3(h, l, b * b * exp(FOG_DECK_SHARP * h));
+}
+
+vec2 fog_deck_uv(vec2 p) {              // (a place on the tiles, as the clouds have drifted)
+	vec2 q = p - FOG_DECK_DRIFT * fog_sea.y;
+	return vec2(q.x, -q.y) / fog_deck_at.x;
+}
+
+// The deck at a place: its heads' height (m, over the swells) and its light (0 to 1). Unlit: as fine as spacing (m)
+// shows (the mesh's); lit: as the screen's pixels show it (gx, gy: fog_deck_uv's derivatives across them, which
+// the fragment works out: none in the vertex).
+vec2 fog_deck_top(vec2 p, float spacing, bool lit, vec2 gx, vec2 gy) {
+	if (fog_deck_at.w < 0.5) {
+		return vec2(0.0, 0.7);
+	}
+	vec3 b;
+	ivec2 v1;
+	ivec2 v2;
+	ivec2 v3;
+	fog_lattice(p, b, v1, v2, v3);
+	vec2 uv = fog_deck_uv(p);
+	float px = float(textureSize(fog_deck_h, 0).x);
+	float lod = lit ? log2(max(max(length(gx), length(gy)) * px, 1.0e-6))   // (the coarser way: no bands far off)
+			: log2(max(spacing, 1.0e-6) * px / fog_deck_at.x) + 2.0;   // (the mesh: a texel 4 of its steps)
+	lod = max(lod, 0.0);
+	vec3 a = fog_hex(uv, v1, b.x, lod, lit);
+	vec3 c = fog_hex(uv, v2, b.y, lod, lit);
+	vec3 d = fog_hex(uv, v3, b.z, lod, lit);
+	float w = a.z + c.z + d.z;
+	return vec2((a.x * a.z + c.x * c.z + d.x * d.z) / w * fog_deck_at.y, (a.y * a.z + c.y * c.z + d.y * d.z) / w);
+}
+
+// Its top over its field's at a place (m; the swells and the deck's heads), and the swells' slope (east, north).
+vec3 fog_swell(vec2 p, float spacing) {
+	return fog_waves(p, spacing) + vec3(fog_deck_top(p, spacing, false, vec2(0.0), vec2(0.0)).x, 0.0, 0.0);
+}
+
+// Its colour at a place, from its swells' slope there and the deck's light: white where the clouds' heads face the
+// sun, grey-blue in their shadows and between them (the sky's light), and where the mountains keep the sun off it.
+vec3 fog_colour(vec2 p, vec3 swell, float lit) {
 	vec3 n = normalize(vec3(-swell.y, 1.0, swell.z));
-	float k = 0.64 + (dot(n, fog_sun.xyz) - fog_sun.y) * 2.3 + 0.2 * clamp(swell.x / 14.0, -1.0, 1.0);
-	vec3 c = mix(vec3(0.74, 0.79, 0.88), vec3(0.985, 0.98, 0.965), clamp(k, 0.0, 1.0));
+	float k = clamp((lit - 0.3) / 0.62 + (dot(n, fog_sun.xyz) - fog_sun.y) * 1.6, 0.0, 1.0);
+	vec3 c = mix(vec3(0.47, 0.53, 0.65), vec3(0.985, 0.98, 0.965), k * (2.0 - k) * 0.6 + k * 0.4);
 	vec2 uv = (vec2(p.x - fog_shade_at.x, fog_shade_at.y - p.y) / fog_shade_at.z + 0.5) / vec2(textureSize(fog_shade, 0));
 	if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
 		c = mix(c, vec3(0.66, 0.72, 0.84), 0.9 * texture(fog_shade, uv).r);
@@ -165,12 +238,17 @@ vec4 fog_over(vec3 world, vec3 eye) {
 		return vec4(0.0);
 	}
 	vec2 p = vec2(world.x, -world.z);
+	vec2 uv = fog_deck_uv(p);           // (its light as the land's pixels show it; its height as theirs: worked
+	vec2 gx = dFdx(uv);                 // out before any return, all the pixels together)
+	vec2 gy = dFdy(uv);
 	float base = fog_base(p);
-	if (world.y > base + 120.0) {
+	if (world.y > base + fog_deck_at.y + 120.0) {
 		return vec4(0.0);
 	}
-	vec3 swell = fog_swell(p, 0.06 * length(world.xz - eye.xz) + 0.3);   // (as its surface's mesh lies there)
-	float top = base + swell.x;
+	float spacing = 0.06 * length(world.xz - eye.xz) + 0.3;   // (as its surface's mesh lies there)
+	vec3 swell = fog_waves(p, spacing);
+	vec2 deck = fog_deck_top(p, spacing, true, gx, gy);
+	float top = base + swell.x + deck.x;
 	float over = world.y - top;
 	float a = 1.0;
 	if (over > 0.0) {
@@ -181,5 +259,5 @@ vec4 fog_over(vec3 world, vec3 eye) {
 	if (a < 0.002) {
 		return vec4(0.0);
 	}
-	return vec4(fog_colour(p, swell), a);
+	return vec4(fog_colour(p, swell, deck.y), a);
 }

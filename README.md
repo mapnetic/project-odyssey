@@ -175,16 +175,22 @@ camera; dropped with the two kinds.)
   it up to 4000 m was tried and taken out again (JOURNAL). Its top (Adrian, 10 Dec: "dense and white, like in the Blender render", then "a bit
   3D ... like clouds, with waves that move a bit"): a surface round the eye out to the horizon
   (`shaders/fog_sea.gdshader`), rings finer near the eye, lifted by **soft swells that move**
-  (`fog_top.gdshaderinc`, `FOG_SWELLS`): five sizes (a simplex noise: no square lattice to show), from 1.9 km across and 7 m high to 32 m and 0.4 m, the
-  middle one billowed (rounded puffs, soft creases between), each drifting its own way at 2 to 9 m/s and the three
-  largest slowly changing shape, 20 to 50 m from lowest to highest over a few kilometres; lit by the scene's sun from
-  their slopes (white crests and sides facing it, soft grey-blue hollows), grey-blue too where the mountains keep
-  the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the start: with the scene's sun 37
-  degrees up, a fringe on the ridges' far sides); each size only where the mesh, or a pixel, is fine enough for it;
+  (`fog_top.gdshaderinc`, `FOG_SWELLS`: two sizes of a simplex noise, 1.9 km and 640 m across, 7 and 11 m high,
+  drifting and slowly changing shape), and on them **a cumulus deck drawn by Blender** (10 Dec; Adrian: "a mask
+  with Blender ... something dramatic", then "does the same texture repeat forever?"): `data/fog_deck`, three
+  tiles of `tools/fog_tile.py` (a cloud deck rendered as a volume, its light and its top's height) packed by
+  `tools/fog_deck.py`, laid twice as large as drawn (2048 m a tile, heads some 700 m across and up to 150 m high:
+  `FOG_DECK_*` in `cockpit.gd`), **not one tile repeated**: on the hexagons of a lattice (1300 m), each from one
+  of the three, shifted at random, blended into its neighbours, the higher heads winning (hex tiling). The clouds
+  drift with the wind (5 m/s) and the lattice slower under them, so heads grow and melt as its hexagons pass. Its
+  colour is the tile's light (white heads, grey-blue shadows between them) and the swells' slopes, grey-blue too
+  where the mountains keep the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the
+  start); the mesh lifted by the heads' height near the eye (coarser with the distance: no bands);
   dropping with the earth's curve beyond the scene, as the land there does. Opaque: the land's own shaders fade the
   ground into it at its shore (`fog_over`: over its top a thin haze, thinning by e every 12 m, thicker the slanter
   it is seen), so its edge is soft and **rises and falls on the slopes as the swells pass**. The game reckons the
-  same swells itself (`fog_top_at`: the same numbers and hash, within a millimetre of what is drawn), so it knows
+  same swells and heads itself (`fog_top_at`, `fog_deck_top`: the same numbers, hash and texels, within a
+  millimetre of what is drawn), so it knows
   when one closes over the eye. **Two worlds** (Adrian: "split everything into 2 worlds rendered separately, one
   over the fog and one under it"): over the fog, the surface's squares wholly under its lowest (`FOG_LOW`, 35 m under
   its top) are not drawn, nor the ground round the eye when all of it is under it (in their own meshes, split at the
@@ -677,11 +683,16 @@ seconds; numpy and scipy):
 python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500
 ```
 
-A tile of the fog's top as a cumulus deck, drawn by Blender as a volume (seamless, 1024 m; lit picture and
-height; not used by the game yet; bpy 5.2.3; some 15 minutes at 512 px on this machine's CPU):
+The fog's cumulus deck: tiles drawn by Blender as a volume (seamless, 1024 m; lit picture and height; bpy
+5.2.3; some 15 to 30 minutes each at 512 px on this machine's CPU), then the three packed for the game
+(`godot/data/fog_deck`):
 
 ```
-python tools/fog_tile.py /tmp/fog_tile --px 512 --samples 32
+python tools/fog_tile.py /tmp/deck0 --px 512 --samples 32 --seed 0
+```
+
+```
+python tools/fog_deck.py godot/data/fog_deck /tmp/deck0 /tmp/deck1 /tmp/deck2
 ```
 
 # The first prototype (1 Dec 2026, set aside)
