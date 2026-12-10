@@ -1696,6 +1696,30 @@ what is under the fog is not even sent to the card.
   longer needed in it at all), no depth read, and the two never drawn together, so the laptop should keep its
   full pixels; the LiDAR's cost stays what it is.
 
+## The fog a little 3D, its waves moving? (10 Dec 2026, a question)
+
+Adrian: "I'd still like the fog to be a bit 3D ... or how do you think it would be more natural? what does a fog
+look like? you know how clouds are, with waves that move a bit ... I don't know if it's possible but I'd like it".
+
+Claude's view, of what a sea of fog under an inversion looks like from above (the Carpathians on an autumn
+morning):
+- **Its top is not flat:** a field of soft rounded swells, some tens of metres high and a few hundred across,
+  rougher near its edges and over the ridges. Most of its 3D look is the light on them: the tops bright in the sun,
+  the hollows and the sides away from it a soft grey-blue. Far off it looks smooth, the swells foreshortened, their
+  outlines just showing against the sky.
+- **It moves, slowly:** it drifts like a slow river; its edge laps the slopes like a sea on a shore, rising and
+  falling tens of metres; over saddles it pours down the far side (a cloud waterfall) and wisps tear off it. Seen
+  in real time, gently; in a time-lapse, flowing.
+- **How, on the laptop, cheaply:** its top a surface shaped by a few sizes of swell that drift slowly, each its own
+  way (a wind), the mesh finer near the eye, lit by the scene's sun from its own slopes (bright tops, blue-grey
+  hollows), its edge rising and falling on the slopes, the peaks' shadows on it baked once. No volume of fog worked
+  out in each pixel (that is real 3D but too heavy for an integrated card). It is the floor of the world over the
+  fog ("Two worlds drawn apart"); the land under it still not drawn.
+- **Blender for its top** (step 2 of "The fog ultra-realistic") matters less then: a picture is still; a moving top
+  has to be the game's own. Later, if wanted: the fog pouring over one or two saddles, a flow laid by hand.
+
+Offered: a probe of the moving swells.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2620,3 +2644,6 @@ communication windows (the station sees an area only while it passes over); the 
   one below ... what do you think?"): Claude's view, yes: over it only the sky, the fog's picture and the land out
   of it; under it, in the painted view, nothing (white), the LiDAR its own world as now; the change unseen, inside
   the fog. Section "Two worlds drawn apart".
+- **The fog a little 3D, its waves moving?** (Adrian: "clouds with waves that move a bit ... I'd like it"): Claude's
+  view, yes, cheaply: its top a surface of soft swells drifting slowly, lit by the sun from its own slopes, its edge
+  lapping the slopes; no volume worked out per pixel. A probe offered. Section "The fog a little 3D".
