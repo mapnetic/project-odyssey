@@ -1580,9 +1580,41 @@ lore there will be 4 renders of the area, from the 4 cardinal points, but it wil
 Open:
 - The mother's window on her point. On 9 Dec it was "her camera" showing the Blender render. In the new lore the
   render is the old map, so her live camera should see the fog sea with the peaks out of it, and the render could
-  be shown as the map called up. Left as it is until Adrian decides.
+  be shown as the map called up. (Settled the same day: no point of her own at all, "Two kinds only", below.)
 - 2000 m is a first guess at "a little of the tops showing". Lower (1800 m) shows more of the crest; higher (2100
   m) only the very tops.
+
+## Two kinds only: the main drone flies, the quadcopters hold a place (10 Dec 2026)
+
+Adrian, asked whether the mother's window on her point should now show the fog (her live camera) and the old map
+apart: "we'll do it like this ... there will be 2 types: the main drone that flies and quadcopter probes with
+fixed-point flight ... otherwise nothing else will exist".
+
+**Decided.**
+- Two kinds of drone, nothing else: the main drone (the glider, "the mother"), which flies, and the quadcopter
+  probes, which hold a fixed point.
+- The main drone has no point of its own. Gone: P (back to her point), her circling it by herself, her window
+  showing the Blender render as her camera (9 Dec), the map as her camera's picture. The idea of four mothers, one
+  at each cardinal point, goes too; the four sides stay only as the four maps of the story.
+
+**What was made.**
+- `main.gd`: no station, no P. The game starts as before at 6000 m, at the same place: 5.4 km south of the ridge's
+  top, where the map's camera would be. She no longer circles there; she flies north towards the ridge, her height
+  held, over the sea of fog. A quadcopter out: she circles over it, as before, and stays with it.
+- `cockpit.gd`: the window always the live view (the render in it, its zoom, drag and frame removed).
+- `rts_map.gd`: the map's caption "THE MAP FROM BEFORE · from the south, 35° down" and "the area as it was, rendered
+  from the data gathered before the event"; her circle on the map gone; the map follows her.
+- The console's first message says it: over the fog, the old map, the LiDAR under it.
+- `flight.gd`'s step for her point is now the two kinds (the start, no P, the map from before, the live window,
+  flown on by herself); `lidar.gd` takes the ridge's top from the start's reckoning.
+
+**Claude's view.** It is cleaner, and it fits the fog. A plane circling a point was a stand-in for a camera that is
+now a map from before. The game is now one loop: fly high over the fog, choose where to look, send a probe down.
+The quadcopters already hold their place by themselves: dropped, one stops 30 m over the ground; left alone, it
+holds its height.
+
+Open: "fixed-point flight" could also mean more than this: a probe sent to a place picked on the map (a click) that
+flies there by itself and holds it, instead of being flown by hand. Asked.
 
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
@@ -2484,3 +2516,7 @@ communication windows (the station sees an area only while it passes over); the 
   through. The Blender map, in DESIGN, is the area as it was before the event, four renders from the cardinal
   points. Section "The sea of fog, and the map from before". The trials pass (`fog.gd` new, 22 checks); pictures
   sent.
+- **Two kinds only** (Adrian: "there will be 2 types: the main drone that flies and quadcopter probes with
+  fixed-point flight ... nothing else"): the mother's point (P), her circling it and her window as the render are
+  gone; she starts south of the ridge flying towards it; the map is "the map from before". Section "Two kinds
+  only". The trials pass.

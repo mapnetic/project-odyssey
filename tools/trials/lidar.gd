@@ -297,7 +297,7 @@ func sensors() -> void:                 # the sweep, a scan asked for, what the 
 	c.set_lidar(true, false)
 	says("the radio link clear with no quadcopter out", game.link() == 1.0 and not c._static.visible)
 	var q: Object = game.quad                  # (the mother low on the far side of the ridge's top from it)
-	var look: Vector3 = game.station_look
+	var look: Vector3 = game.ridge_top
 	var sc: Object = game.scene
 	var was := [g.x, g.y, g.z]
 	q.x = look.x - 2500.0; q.y = look.y + 600.0; q.z = sc.ground_at(q.x, q.y) + 30.0

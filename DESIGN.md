@@ -39,25 +39,18 @@ The design plays to the engine's strengths without forcing the integrated graphi
     sides (the map's camera looking north, and once more looking south over the ridge), each where it saw best.
     Round the scene the real land goes on to the horizon (9 Dec 2026): the Fagaras, the Bucegi, the plains, on their
     real heights and in the render's colours, the earth curving away.
-    **The mother at a fixed point sees the 2.5D render** (9 Dec 2026, Adrian: "the mother drone flies to a fixed
-    point and sees, in effect, the rendered 2.5D image"): the colour and the beauty of the game are the map's
-    painting, which is what its camera sees from its point (about 7 km off and 6000 m up, looking 35 degrees down;
-    it circles there, its camera steady on a gimbal; in the game since 9 Dec: P sends her there, a flight key
-    takes her off it). **Her own viewpoint is that render** (Adrian: "I want that 2.5D Blender render to be the
-    mother drone's viewpoint"): on her point her window shows the Blender render itself, zoomed and looked round in,
-    not the land drawn live; her camera on the ridge's top. The coloured 3D view stays as it is, for looking round
-    off her point; the
-    work on the 3D goes to the LiDAR. **Later: four mothers, one at each cardinal point**, the land seen from the
-    south, the north, the east or the west, switched between them (as the land turned in quarter turns); what one
-    does not see behind a crest another does.
+    **Two kinds only** (10 Dec 2026, Adrian: "there will be 2 types: the main drone that flies and quadcopter
+    probes with fixed-point flight ... nothing else"): the main drone flies, always (it is a plane: it has no
+    point of its own to hold); holding a place is the quadcopters' part. Dropped with this: the mother at a fixed
+    point seeing the 2.5D render as her camera (9 Dec), and the four mothers, one at each cardinal point (an idea
+    for later); the four sides live on as the four maps of the story (below).
     **The render in the story: the map from before** (10 Dec 2026, with the sea of fog; Adrian: "the Blender
     render stays... as lore there will be 4 renders of the area, from the 4 cardinal points, but it will only be
     a virtually rendered map (as it is), part of the story: the map rendered from spatial data from before the
     game's event"). The painted map is not what a camera sees now: it is the area as it was, drawn from the data
     gathered before the event; four of them, from the south, the north, the east and the west (the south and the
     north rendered so far). What the cameras see now is the sea of fog with the peaks out of it, and under it
-    only the LiDAR. (Still to settle with Adrian: the mother's window on her point, 9 Dec "her camera", becomes
-    the old map shown there.)
+    only the LiDAR. The coloured 3D view is the live eye, over the fog; the work on the 3D goes to the LiDAR.
   - **Below: the micro-drones, the LiDAR probes (LiDAR only, monochrome).** Launched from the mother drone to go
     down into the valleys, the local fog and under the forest's thick canopy. Dropped from it, a probe falls with
     its rotors folded and stops by itself in a hover near the ground (30 m over it), or wherever the operator starts
@@ -124,16 +117,23 @@ The design plays to the engine's strengths without forcing the integrated graphi
 
 ## 3. The drones and how they fly
 
-- **The mother drone (above: winged flight, high):**
+**Two kinds, and nothing else** (10 Dec 2026, Adrian: "there will be 2 types: the main drone that flies and
+quadcopter probes with fixed-point flight ... nothing else"): the main drone, which flies, and the quadcopter
+probes, which hold a place.
+
+- **The mother drone, the main drone (above: winged flight, high):**
   - A larger plane. It flies smoothly (cruising, or wide orbits over the valley), no vertical take-off or landing;
     for now it does not land at all.
   - It starts at 6000 m (9 Dec 2026), its height held by itself and set by the operator (PgUp, PgDn: 500 m steps,
-    reached in seconds): the land looked at from any height.
+    reached in seconds): the land looked at from any height. It always flies: no point of its own to circle (10
+    Dec); in the game it starts south of the ridge's top, flying towards it, over the sea of fog.
   - Where it is matters: it has to stay **within radio range** (a line of sight over the crests!) while you
     operate a probe below.
-- **The descent probes (below: micro-drones, LiDAR only; e.g. Probe 45 and those after it):**
+- **The descent probes, quadcopters (below: micro-drones, LiDAR only; e.g. Probe 45 and those after it):**
   - Launched from the mother drone for reconnaissance low down, right down near the ground, with a **360-degree
     LiDAR** on a gimbal: they see by LiDAR only.
+  - **Fixed-point flight** (10 Dec 2026): they hold a place, hovering (the main drone cannot); dropped, one stops
+    by itself 30 m over the ground and stays there until flown.
   - **Resources and stock at stake:** each probe launched has a limited battery, and down there it can be lost
     or brought down (which explains the wrecks of Probes 1 to 44 naturally). You can recover or repair it, or
     launch the next probe from the mother drone's stock.

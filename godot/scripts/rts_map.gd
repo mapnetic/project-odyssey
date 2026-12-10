@@ -21,9 +21,9 @@ extends Control
 ## frame on it; a click there takes the view to that place. A click on the land picks a target (a right click: none):
 ## the place on the ground under the pointer (the eye's ray through it, followed down to where it first meets the
 ## ground), shown in the cockpit view (cockpit.gd) and on the instruments (main.gd).
-## It is the mother's camera (Adrian, 9 Dec 2026: "the mother flies to a fixed point and sees, in effect, the rendered
-## 2.5D image"): a caption says so, its corners framed; on her point (camera_on) she is not drawn in her own picture
-## but her circle on the ground is, where she flies round it; a small cross in the window's middle.
+## It is the map from before (Adrian, 10 Dec 2026: "a virtually rendered map ... the map rendered from spatial data
+## from before the game's event"): the area as it was, not what a camera sees now (now a sea of fog lies over it); a
+## caption says so, its corners framed.
 ## The map's pixels and the scene's metres are one frame (the first block's map.json: the source project's local
 ## metres): a place (x east, y north, z up) is at ((x - u0) / mpp, (v0 + size sin(pitch) - (y sin(pitch) +
 ## z cos(pitch))) / mpp); the other blocks' pixels are offset from it by their windows.
@@ -85,12 +85,8 @@ var ready_to_show := false      # the blocks read, their pieces
 var info := {}                  # the first block's map.json: the frame (u0, v0, size, pitch, mpp)
 var blocks: Array[Dictionary] = []   # each: name, info (its map.json), at (its rect in the frame's pixels), small
 var detail := Rect2()           # the detailed map: all its blocks (the rect round them, in the frame's pixels)
-var fine := Rect2()             # its finest level's blocks (the camera's picture at first)
-var camera_on := false          # the mother on her point: the map her camera's picture, she not drawn in it
-var caption := PackedStringArray()   # the camera's caption (its name, then how the mother is); none: not drawn
-var station := Vector3.INF      # the mother's point (the middle of her circle; z her height there); INF: none
-var station_r := 0.0            # m: her circle's radius
-var lens := Rect2()             # what her window shows of the picture (the frame's px; none: not drawn)
+var fine := Rect2()             # its finest level's blocks
+var caption := PackedStringArray()   # the map's caption (its name, then what it is); none: not drawn
 var view_s := 1.0               # screen px for one of the map's
 var view_o := Vector2.ZERO      # where the map's top left corner is on the screen
 var fit := 1.0                  # view_s with the whole detailed map in the window
@@ -265,31 +261,6 @@ func pieces_3d() -> Array:
 		out.append({tex = s.texture, at = Vector4(s.position.x, s.position.y, size.x, size.y),
 				fade = m.get_shader_parameter("feather"), k = s.scale.x, low = _lows[n]})
 	return out
-
-
-## The map's picture again, for another view to show (the cockpit window's, as the mother's own camera on her
-## point): the land beyond and the pieces over it, the same textures and fades (nothing loaded twice), in the
-## frame's pixels.
-func copy_picture() -> Node2D:
-	var root := Node2D.new()
-	var far := Node2D.new()
-	far.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	far.modulate = _beyond.modulate
-	far.draw.connect(func() -> void:
-		for m in _beyond_meshes:
-			far.draw_mesh(m.mesh, m.tex))
-	root.add_child(far)
-	for s in _pieces:
-		var c := Sprite2D.new()
-		c.texture = s.texture
-		c.centered = false
-		c.position = s.position
-		c.scale = s.scale
-		c.texture_filter = s.texture_filter
-		c.material = s.material
-		c.use_parent_material = false
-		root.add_child(c)
-	return root
 
 
 func in_detail(p: Vector2) -> bool:     # a pixel of the frame on the detailed map (a block of the finest level)
@@ -526,7 +497,7 @@ func probe_px() -> Vector2:
 
 ## The view kept on the glider (on), or let go; zoomed in to follow it (closer: as near as it was) or when asked.
 func set_follow(on: bool, zoom_in := false) -> void:
-	follow = on and glider != null and not camera_on       # (on her point, the mother is the camera: not followed)
+	follow = on and glider != null
 	if follow:
 		if zoom_in or view_s < follow_zoom * 0.99:
 			view_s = follow_zoom
@@ -538,12 +509,6 @@ func show_whole() -> void:              # the whole detailed map
 	follow = false
 	view_s = fit
 	centre_on(detail.get_center())
-
-
-func show_fine() -> void:               # the finest level's blocks: the camera's picture as it first is
-	follow = false
-	view_s = minf(size.x / fine.size.x, size.y / fine.size.y)
-	centre_on(fine.get_center())
 
 
 func set_target(where: Variant) -> void:
@@ -686,13 +651,8 @@ func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others a
 	if not visible or not (e is InputEventKey) or not e.pressed or e.echo or glider == null:
 		return
 	match e.keycode:
-		KEY_M:                          # the whole detailed map; again, back to the glider (on her point: the picture)
-			if camera_on:
-				if view_s <= fit * 1.01:
-					show_fine()
-				else:
-					show_whole()
-			elif not follow and view_s <= fit * 1.01:
+		KEY_M:                          # the whole detailed map; again, back to the glider
+			if not follow and view_s <= fit * 1.01:
 				set_follow(true, true)
 			else:
 				show_whole()
@@ -878,10 +838,6 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 	_draw_ground_things()
 	var gz := scene.surface_at(glider.x, glider.y)
 	var under := _at(glider.x, glider.y, gz)
-	if camera_on:                       # the mother on her point: not in her own picture; her circle on the ground
-		_draw_station()
-		_draw_target(null)
-		return
 	var xf := Transform2D(0.0, Vector2(view_s, view_s), 0.0, view_o)
 	var me := _on_screen(probe_px())
 	_draw_target(under)
@@ -928,7 +884,7 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 		var note := ("Beyond the detailed map: the land from above" if here == 0.0
 				else "A coarser map here: %d m a pixel" % roundi(here))
 		var w := font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		var y := PAD + (16.0 + 17.0 * caption.size() if caption.size() > 0 else 0.0)   # (under the camera's caption)
+		var y := PAD + (16.0 + 17.0 * caption.size() if caption.size() > 0 else 0.0)   # (under the map's caption)
 		top.draw_rect(Rect2(PAD, y, w + 20.0, 26.0), Color(0, 0, 0, 0.6))
 		top.draw_string(font, Vector2(PAD + 10.0, y + 17.0), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
 
@@ -951,26 +907,7 @@ func _draw_target(from: Variant) -> void:   # a pin on its place; a faint line t
 	_label(head + Vector2(0, -12), "target  ·  " + _far(d), TARGET)
 
 
-func _draw_station() -> void:           # the mother's circle round her point, on the ground; where she is on it
-	if station == Vector3.INF:
-		return
-	var ring := PackedVector2Array()
-	for n in 73:
-		var a := TAU * n / 72.0
-		var x := station.x + station_r * sin(a)
-		var y := station.y + station_r * cos(a)
-		ring.append(_at(x, y, scene.ground_at(x, y)))
-	for n in 72:                        # (dashed: every other piece)
-		if n % 2 == 0:
-			top.draw_line(ring[n], ring[n + 1], Color(0, 0, 0, 0.45), 4.0, true)
-			top.draw_line(ring[n], ring[n + 1], Color(PROBE, 0.85), 2.0, true)
-	var here := _at(glider.x, glider.y, scene.ground_at(glider.x, glider.y))
-	top.draw_circle(here, 6.0, Color(0, 0, 0, 0.6))
-	top.draw_circle(here, 4.0, PROBE)
-	_label(here + Vector2(0, -16), "the mother  ·  %d m" % roundi(glider.z), PROBE)
-
-
-func _draw_camera() -> void:            # the camera's frame: its corners, its caption; on her point, a cross in the middle
+func _draw_caption() -> void:           # the map's frame: its corners, its caption
 	var c := Color(1, 1, 1, 0.55)
 	var arm := 26.0
 	var inset := 6.0
@@ -979,17 +916,6 @@ func _draw_camera() -> void:            # the camera's frame: its corners, its c
 		var sx := 1.0 if k % 2 == 0 else -1.0
 		var sy := 1.0 if k < 2 else -1.0
 		top.draw_polyline(PackedVector2Array([at + Vector2(arm * sx, 0), at, at + Vector2(0, arm * sy)]), c, 2.0, true)
-	if camera_on and lens.size != Vector2.ZERO:     # what her window shows of it: her lens, zoomed in
-		var r := Rect2(_on_screen(lens.position), lens.size * view_s)
-		top.draw_rect(r, Color(0, 0, 0, 0.45), false, 3.5)
-		top.draw_rect(r, PROBE, false, 1.5)
-		if r.size.x > 60.0:
-			_label(r.position + Vector2(r.size.x / 2.0, -9.0), "her window", PROBE, 11)
-	elif camera_on:                     # (no window: a cross in the middle instead)
-		var m := size / 2.0
-		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-			top.draw_line(m + d * 5.0, m + d * 14.0, Color(0, 0, 0, 0.4), 3.0, true)
-			top.draw_line(m + d * 5.0, m + d * 14.0, Color(1, 1, 1, 0.6), 1.2, true)
 	var w := 0.0
 	for line in caption:
 		w = maxf(w, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
@@ -1036,10 +962,9 @@ func _draw_top() -> void:
 	top.draw_rect(m.grow(3.0), Color(1, 1, 1, 0.3), false, 1.0)
 	if target != null:
 		top.draw_circle(on_mini.call(map_px(target.x, target.y, target.z)), 3.5, TARGET)
-	if glider != null:                  # (on her point: the mother where she is over the ground, not in her picture)
-		var pp: Vector2 = on_mini.call(map_px(glider.x, glider.y, scene.ground_at(glider.x, glider.y)) if camera_on
-				else probe_px())
+	if glider != null:
+		var pp: Vector2 = on_mini.call(probe_px())
 		top.draw_circle(pp, 4.5, Color(0, 0, 0, 0.7))
 		top.draw_circle(pp, 3.0, PROBE)
 	if caption.size() > 0:
-		_draw_camera()
+		_draw_caption()

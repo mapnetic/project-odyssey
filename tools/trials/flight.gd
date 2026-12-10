@@ -204,75 +204,37 @@ func start(game: Node) -> void:
 		game._hold_by(-1)
 	check("never lower than 200 m over the ground", g.hold_alt - sc.ground_at(g.x, g.y), 199.0, 201.0, "m")
 
-	print("the mother on her point: the map her camera's picture; P, a flight key, a quadcopter")
+	print("two kinds only: the main drone flies (no point of her own); the map from before; a quadcopter")
 	game._reset(true)
-	var point: Vector3 = game.station
-	var look: Vector3 = game.station_look
-	says("in the air on her point", game.on_station and g.state == G.AIR and absf(g.z - 6000.0) < 1.0
-			and absf(Vector2(g.x - point.x, g.y - point.y).length() - game.STATION_R) < 1.0)
-	check("her camera on the ridge's top (the highest the finest render shows)", look.z, 2150.0, 2240.0, "m")
-	check("her point south of it by", look.y - point.y, 5000.0, 7500.0, "m")
-	check("on the line the map's camera looks along (down)", rad_to_deg(atan2(point.z - look.z, look.y - point.y)), 34.9, 35.1, "degrees")
-	game._update_camera()
-	says("the map her camera's picture, she not drawn in it",
-			game.rts_map.camera_on and game.rts_map.caption.size() == 2 and "MOTHER S" in game.rts_map.caption[0]
-			and not game.rts_map.follow, " / ".join(game.rts_map.caption))
+	var look: Vector3 = game.ridge_top
+	var start: Vector4 = game._start
+	says("in the air at the start, 6000 m up, flying north, holding it", g.state == G.AIR and absf(g.z - 6000.0) < 1.0
+			and Vector2(g.x - start.x, g.y - start.y).length() < 1.0 and absf(wrapf(g.hdg, -PI, PI)) < 0.01
+			and g.holding())
+	check("the ridge's top (the highest the finest render shows)", look.z, 2150.0, 2240.0, "m")
+	check("the start south of it by", look.y - start.y, 5000.0, 7500.0, "m")
+	check("on the line the map's camera looks along (down)", rad_to_deg(atan2(6000.0 - look.z, look.y - start.y)), 34.9, 35.1, "degrees")
+	says("no point of her own, no P", not ("on_station" in game) and not game.has_method("_to_station")
+			and not ("station" in game.rts_map) and not ("lens_on" in game.cockpit))
+	says("the map: the map from before, following her", game.rts_map.caption.size() == 2
+			and "MAP FROM BEFORE" in game.rts_map.caption[0] and game.rts_map.follow, " / ".join(game.rts_map.caption))
 	var c: Object = game.cockpit
 	game.refresh()
-	game.refresh()
-	says("her window her camera: the Blender render itself, on the summit, nothing drawn live", c.lens_on and c.lens_shown()
-			and c._lens.visible and not c._view.visible and c.watch == look
-			and c.sub.render_target_update_mode == SubViewport.UPDATE_DISABLED
-			and c.lens_at.distance_to(game.rts_map.map_px(look.x, look.y, look.z)) < 1.0)
-	check("it spans at first", c.size.x / c.lens_s * float(game.rts_map.info.mpp), 1900.0, 2100.0, "m")
-	says("the map shows what her window shows", game.rts_map.lens.has_point(game.rts_map.map_px(look.x, look.y, look.z)))
-	var before: float = c.lens_s
-	c._lens_zoom(1.2, Vector2(10, 40))
-	says("the wheel zooms her camera, about the summit while on it", c.lens_s > before * 1.19
-			and c.lens_at.distance_to(game.rts_map.map_px(look.x, look.y, look.z)) < 1.0)
-	c.set_lidar(true)
-	says("L: the LiDAR, drawn live", not c.lens_shown() and c._view.visible
-			and c.sub.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
-	c.set_lidar(false)
-	says("and L off: the render again", c.lens_shown() and not c._view.visible)
-	var widest := 0.0
-	var closest := 1.0e9
+	says("her window: the live view", c._view.visible and c.sub.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
+	var north0: float = g.y
 	var off_h := 0.0
-	for i in 50 * 180:
-		game._circle_step(0.02, Vector2(point.x, point.y), game.STATION_R, point.z)
-		var d := Vector2(g.x - point.x, g.y - point.y).length()
-		widest = maxf(widest, d)
-		closest = minf(closest, d)
-		off_h = maxf(off_h, absf(g.z - 6000.0))
-	check("three minutes by herself: the farthest from her point", widest, 850.0, 1050.0, "m")
-	check("the nearest", closest, 750.0, 950.0, "m")
-	check("her height kept within", off_h, 0.0, 3.0, "m")
-	game._leave_station()
-	game._update_camera()
-	says("a flight key: flown by hand, drawn on the map again; her window drawn live again", not game.on_station
-			and not game.rts_map.camera_on and game.cockpit.watch == null and "flown by hand" in game.rts_map.caption[1]
-			and not c.lens_shown() and c._view.visible)
 	for i in 50 * 120:
-		g.step_aim(0.02, 0, 0.0, 0.0, false)        # (two minutes to the north)
-	var gone := Vector2(g.x - point.x, g.y - point.y).length()
-	game._to_station()
-	says("P: back to her point", game.on_station and g.hold_alt == 6000.0, "from %s" % game._far(gone))
-	t = 0.0
-	while Vector2(g.x - point.x, g.y - point.y).length() > game.STATION_R * 1.2 and t < 600.0:
-		game._circle_step(0.02, Vector2(point.x, point.y), game.STATION_R, point.z)
-		t += 0.02
-	check("there in", t, gone / 40.0, gone / 20.0, "s")
+		game.glider.step(0.02, 0, 0, 0, false)
+		off_h = maxf(off_h, absf(g.z - 6000.0))
+	check("two minutes by herself: flown on north", g.y - north0, 2500.0, 6000.0, "m")
+	check("her height kept within", off_h, 0.0, 3.0, "m")
 	game._launch_quad()
-	game._update_camera()
-	says("a quadcopter out: she circles over it (its relay), then back", game.glider == game.quad and game.on_station
-			and not game.rts_map.camera_on and "over the quadcopter" in game.rts_map.caption[1], game.rts_map.caption[1])
+	says("a quadcopter out: flown, she circles over it", game.glider == game.quad and game.quad_out)
 	game._lose_quad("a trial")
-	game._update_camera()
-	says("the quadcopter gone: hers again, still on her point", game.glider == g and game.on_station
-			and game.rts_map.camera_on)
+	says("the quadcopter gone: hers again", game.glider == g)
 	g.start_alt = 0.0
 	game._reset(false)
-	says("R: the strip, off her point", not game.on_station and g.state == G.GROUND)
+	says("R: the strip", g.state == G.GROUND)
 
 	print("the ground at 2 m where Blender drew it: on the ridge, under the wheels, round the eye")
 	says("the scene has it", not sc.fine.is_empty(), "%d tiles of %d m" % [sc.fine.get("tiles", []).size(),

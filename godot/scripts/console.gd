@@ -324,7 +324,7 @@ func _module(parent: Control, key: String, title: String, what: String, state: S
 func _messages() -> void:          # the station's log at the shift's start (its times a few minutes back)
 	var now := int(Time.get_unix_time_from_system())
 	for m: Array in [
-			[14, "MISSION CONTROL", "Good shift, %s. Probe %s is on her point, 6000 m up south of Piatra Craiului, circling, her camera on the ridge, and reports green. Light wind, sun on the slopes. Send a quadcopter down where you want to look." % [OPERATOR, PROBE]],
+			[14, "MISSION CONTROL", "Good shift, %s. Probe %s is 6000 m up south of Piatra Craiului, over the fog, and reports green. The fog lies over the whole area; only the high tops come out of it. Your map is the old one, from before. Send a quadcopter down where you want to look: under the fog, only its LiDAR sees." % [OPERATOR, PROBE]],
 			[11, "PROBE %s" % PROBE, "Systems check complete. Flight controls: manual. Autopilot: offline. Sensors: limited."],
 			[3, "STATION", "Orbit view and archive offline until the next uplink."]]:
 		var t := Time.get_datetime_dict_from_unix_time(now - int(m[0]) * 60)
