@@ -1911,6 +1911,26 @@ the land by the same curve). The game's own reckoning still matches the graphics
 Then Adrian: "it looks more natural, but ... can we make a mask with Blender? a static one, and then maybe add some
 cheaper effects so that it moves?" (below, next).
 
+## The fog as a cumulus deck, drawn by Blender (10 Dec 2026, under way)
+
+Adrian: "can we make a mask with Blender? a static one, and then maybe add some cheaper effects so that it moves?"
+Then, with a picture of a cumulus deck seen from an airliner (big rounded heads, grey in their shadows, blue in the
+gaps): "I don't want to be optimistic, but if we get something dramatic I wouldn't mind ... something like this".
+
+`tools/fog_tile.py` (Blender, as a Python module): a tile of 1024 m of cloud deck, seen from straight above, drawn
+as a real volume (light scattered inside it many times over, which is what makes a cloud white and its shadowed
+sides grey), lit by the scene's sun brought low (22°, so the heads throw shadows). Its top is heads over heads: big
+ones (some 340 m across, up to 150 m high), smaller ones on their flanks, small ones on those (cauliflower), on a
+broad swell. Out come the lit picture and its top's height; both repeat without seams.
+
+The plan from here, Claude's view: in the game, the fog's surface samples the tile (two copies of it, at different
+sizes and slightly turned, so its repeat does not show), takes its light from the picture and its shape from the
+height (the heads standing up out of the surface near the eye); its motion cheap: the copies drifting slowly at
+different speeds, so heads seem to grow and melt as they pass over each other. To the questions left open: its
+edge to the sky stays sharp from above (a cumulus' top is sharp; the softness is in its shadows), darker lower down
+yes (the troughs between heads grey: in the tile already), and the rotors' vortices later, as a trough the drone
+leaves behind it in the surface.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2866,3 +2886,6 @@ communication windows (the station sees an area only while it passes over); the 
   fog; only the fog drawn over it".
 - **The fog's squares gone** (Adrian's screenshot): simplex noise for its swells, a cubic B-spline for its field.
   Section "The fog's squares gone; a texture from Blender?".
+- **The fog as a cumulus deck** (Adrian: "a mask with Blender ... something dramatic"): `tools/fog_tile.py`, a
+  seamless 1024 m tile of a cloud deck drawn by Blender as a volume. Section "The fog as a cumulus deck, drawn by
+  Blender".

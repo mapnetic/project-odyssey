@@ -677,6 +677,13 @@ seconds; numpy and scipy):
 python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500
 ```
 
+A tile of the fog's top as a cumulus deck, drawn by Blender as a volume (seamless, 1024 m; lit picture and
+height; not used by the game yet; bpy 5.2.3; some 15 minutes at 512 px on this machine's CPU):
+
+```
+python tools/fog_tile.py /tmp/fog_tile --px 512 --samples 32
+```
+
 # The first prototype (1 Dec 2026, set aside)
 
 Everything below describes the first prototype (`game/v1.html`, reached from the start page): the coordinator of a
