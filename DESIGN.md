@@ -28,8 +28,7 @@
   like clouds, with waves that move a bit"): its top soft rounded swells, tens of metres high and hundreds across,
   drifting and slowly changing shape (faster than a real one's, gently, as in a time-lapse), white where the sun is
   on them and grey-blue in their hollows; its shore rising and falling on the slopes as they pass; a swell can close
-  over a drone that hovers just over it. Over the
-  fog and under it are two worlds, drawn apart: over it, only what
+  over a drone that hovers just over it. Over the fog and under it are two worlds, drawn apart: over it, only what
   stands out of it; in it, nothing but white (and the LiDAR's own world).
 - **The psychological stakes:** why did Probes 1 to 44 fall? Why are the hay meadows by Zarnesti mown? And why,
   when your drone shows up on the LiDAR, do the things down there hide from **you**?
