@@ -1478,6 +1478,49 @@ tracks the LiDAR already has, round the trees (trees.gd), in small groups, the h
 A first step offered: a few people on the paths near the strip, walking, in the LiDAR, recognised as the drone
 nears, and a short animation of it sent, to judge the movement on it before going further.
 
+## People on the paths near the strip (10 Dec 2026, a probe)
+
+Adrian: "yes" (to the probe: a few people on the paths near the strip, walking, appearing in the LiDAR as the drone
+comes near, and an animation to judge the movement before going further).
+
+**What was made** (`people.gd`; the cockpit draws them):
+- **Six people**, set walking when the LiDAR view is first on, on the tracks and paths within 750 m of the strip:
+  two together, side by side, the same pace and the same ways (one tall, one short, so their steps differ), and four
+  alone, each their own height (1.58 to 1.9 m), pace (1.2 to 1.5 m/s) and side of the track.
+- **Where they walk**: the LiDAR's roads as they are (`lidar_road_*`, cut into 40 m squares, so a road's pieces
+  overlap from square to square: the way on from a point is found among the pieces through it, the farthest kept
+  in each direction). Tracks, paths and the village's lanes, never a main road or the railway. At a junction a way
+  picked, straight on mostly; at a dead end, or 1.2 km from where one began, a stop, a moment, round and back. Now
+  and then a stop of a few seconds, often a look round (a turn, a wait, back to the way). The corners cut, as people
+  cut them.
+- **The walk** (as Claude said it had to be, for it to look real): a step some 0.4 of the height; each foot set down
+  where the walk will need it (planned on the way ahead, so it lands right on a bend too), on the 2 m ground, and
+  never moved while it bears the body: it rolls onto its toe as the body passes over (the heel rising, the ankle
+  going forward and up round the toe), then is lifted, swung and set down heel first. The hips are as high as the
+  legs that bear them reach: so they drop a little as the feet part and rise as one passes under them, by itself
+  (the first try, with the foot flat until it lifted, rose and fell 9 to 12 cm, a march; with the foot rolling onto
+  its toe and the knee a little bent, some 3 cm, as people do). They sway over the foot that bears them and turn
+  with the legs, the shoulders against them; the knees bend forward to meet the feet (two bones, by the height);
+  the arms swing against the legs, the elbow bending more forward. Stopping: one more step, then the back foot
+  beside the front one, the body easing over them. Turning where they stand: a foot at a time.
+- **The drone**: flying within 70 m, heard (set down, not): they stop, turn to it and watch, the head going back as
+  it is higher. Some wave, some point at it (of the two together, one waves, the other points), for a few seconds,
+  then again. Gone past 110 m (or after 40 s), they walk on.
+- **What the sensors make of them**: from 600 m a red return flickering where one is (nothing behind the ground);
+  seen a second within 350 m, brackets round it and "HUMAN 87% · 143 m" (surer nearer, less under trees); within
+  180 m the figure itself, red, as it moves; under a tree's crown broken, its lines dropping in and out as the leaves
+  let it through. The figures are drawn over the view, from where the joints are, not by the graphics card: six
+  people cost some 0.2 ms a frame.
+- The trial (`tools/trials/people.gd`, 25 checks) measures the walk: a foot never moved while down (0 mm), the legs
+  always reaching the feet, the knees never backwards, the hips' rise and fall some 3 cm, a step 0.41 of the height,
+  on the roads all along in five minutes of six walking.
+
+**Claude's view.** On the animation the walk reads as people at once, the two together most of all (their steps out
+of time with each other, as two people's are). What would make it better next: the figure at 300 m is a few pixels,
+so the drone's zoom (the wheel) is what makes the sensor's moment; people in the village and coming out of the
+houses; children (smaller, quicker, running); a run (for the trees, from the drone); people near the drone wherever
+it is, not only by the strip; and their voices (a shout, a dog) later, with sound.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2363,3 +2406,8 @@ communication windows (the station sees an area only while it passes over); the 
   move (the point-light walkers); feet planted, the body's rise and fall, each one different, never at a constant
   speed; the sensor's recognition the cinematic part. A probe offered (a few people on the paths, an animation of
   it). Section "People as red stick figures?".
+- **People on the paths near the strip** (Adrian: "yes", to the probe): six on the tracks and paths by the strip
+  (`people.gd`), walking as bodies walk (feet set down and kept, rolling onto the toe, the hips rising and falling
+  some 3 cm, knees and arms), stopping to watch the drone (waving, pointing), drawn by the LiDAR's sensors as a red
+  return, then "HUMAN" in brackets, then red stick figures. Section "People on the paths near the strip". The trial
+  passes (25 checks); two animations sent (a tracking shot beside the two, the drone coming to them).

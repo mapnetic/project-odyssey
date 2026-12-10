@@ -8,7 +8,8 @@ extends Control
 ## game: where it points the glider goes; glider.gd step_aim).
 ## What flies: the glider, and, D, a quadcopter launched from it (quad.gd: to look at something close; two
 ## aboard), the glider circling over it on its own meanwhile; D near the glider takes it back. `glider` is the one
-## flown.
+## flown. People walk the paths near the strip (people.gd, the cockpit's: they hear the one flown), on the flight's
+## clock.
 ## The glider is the mother drone, and the map is her camera's picture (Adrian, 9 Dec 2026: "the mother flies to a
 ## fixed point and sees, in effect, the rendered 2.5D image"), and her own window, her camera, shows that render
 ## itself, not the land drawn live ("I want that 2.5D Blender render to be the mother drone's viewpoint"). Her
@@ -168,6 +169,7 @@ func _process(delta: float) -> void:
 	if console.visible:
 		return                          # (the flight waits while the console is shown)
 	var dt := minf(delta, 0.1) * time_x
+	cockpit.step_people(dt)             # (the people near the strip: they walk on, hear the one flown)
 	var c_throttle := int(Input.is_key_pressed(KEY_W)) - int(Input.is_key_pressed(KEY_S))
 	var c_turn := int(Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_LEFT))
 	var c_nose := int(Input.is_key_pressed(KEY_DOWN)) - int(Input.is_key_pressed(KEY_UP))

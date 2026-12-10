@@ -54,7 +54,11 @@ The design plays to the engine's strengths without forcing the integrated graphi
   - **Animals:** **orange vector** silhouettes or skeletons (deer, wolves, bears, birds) in the LiDAR layer.
   - **People:** **red vector** silhouettes, stick figures, in the LiDAR layer: almost nothing for the graphics to
     draw, wholly believable as a drone's recognition overlay, and very tense to look at (a red dot running
-    between the white houses in the fog).
+    between the white houses in the fog). Known by how they move (the point-light walkers): feet set down and kept,
+    the body rising and falling a little, the arms against the legs, each one different, never at one speed. The
+    sensor's moment is the cinematic part: a red return far off, then brackets and "HUMAN" as it is recognised, then
+    the figure as the drone nears, broken under the trees; they hear the drone, stop, turn to it, wave or point
+    (10 Dec 2026, a probe on the paths by the strip: `people.gd`).
 - **Detail close up on the LiDAR (without loading the graphics):**
   - **90% of the low probes' flight at 100 to 400 m:** the height where the ground at 4 m a pixel, the white
     houses and the green forest look clean; down near the ground only at points (downloading a black box, a

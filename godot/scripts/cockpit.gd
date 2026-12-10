@@ -20,7 +20,8 @@ extends Control
 ## from behind instead, a model of it.
 ## L: the world as the probe's sensors see it (a LiDAR, lidar.gd): the ground's shape, the trees as clouds of
 ## points, the buildings as their edges; no sun, no shadows; calm (muted greys, a haze far off), and L again vivid
-## (bright colours on the dark), and L again the land's picture.
+## (bright colours on the dark), and L again the land's picture. The people near the strip (people.gd, set walking
+## when it is first on) as its sensors make them out: a red return, then "HUMAN" in brackets, then red stick figures.
 ## The window is handled as a desktop's windows are: dragged by its title bar, resized by its edges and corners,
 ## filled over the picture and back by a double click on the title or its square button, closed by its cross.
 ## Where it was left is remembered for the next start.
@@ -38,6 +39,7 @@ signal closed                       # its cross was clicked
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
 const Lidar := preload("res://scripts/lidar.gd")
+const People := preload("res://scripts/people.gd")
 
 const WIDE := 480.0                 # px: the window's width at first (at most 0.6 of the picture's), 16:10
 const TITLE := 22.0                 # px: its title bar
@@ -130,6 +132,7 @@ const SENSE_RED := Vector2(5.0, 1.0)      # red within 5 m (or 1 s of its way),
 const SENSE_BLINK := 2.0                  # blinking within 2 m
 const AMBER := Color(1.0, 0.72, 0.18)
 const RED := Color(1.0, 0.24, 0.16)
+const PERSON := Color(1.0, 0.16, 0.12)   # a person, as the sensors draw one (people.gd)
 const TARGET := Color(1.0, 0.45, 0.85)
 const PILLAR := 400.0               # m: the target's pillar, up from its place
 const LOCK_TURN := 8.0              # 1/s: how fast the eye comes round to the target, kept on it
@@ -212,6 +215,7 @@ var pulse := -1.0                   # what the LiDAR's shaders were told: how fa
 var drone := Vector4.ZERO           # the drone's place (Godot's axes; w: 1 in the air)
 var obstacles := PackedFloat32Array()   # what the quadcopter's sensors see (quad.gd obstacles; empty: none, flying the
 var _sensed_at := -1.0              # glider or standing), and when they last read
+var people := People.new()          # people on the paths near the strip (set walking when the LiDAR is first on)
 var _beyond: MeshInstance3D
 var _far_levels: Array[Dictionary] = []   # the land beyond's levels (far.json): x0, y1, cell, nx, ny, unit, h (its bytes)
 var _far_mat: ShaderMaterial        # (none: the scene's edge carried on, smoothed, into the haze: _beyond_mesh)
@@ -1327,6 +1331,8 @@ func set_lidar(on: bool, calm := true) -> bool:
 	lidar_on = on
 	if on:
 		lidar.set_calm(calm)
+		if people.walkers.is_empty():
+			people.start(scene, lidar.roads())
 	for k in _ground.size():
 		_ground[k].material_override = lidar.ground_material if on else _painted[k]
 	if _fine != null:
@@ -2292,6 +2298,7 @@ func _draw_hud() -> void:
 		_write(Vector2(w / 2.0, h - 11), "double click: ahead", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
 	if lidar_on:                        # the sensor's: the horizon, every 10 degrees off it, in the middle
 		_draw_ladder(w, h)
+		_draw_people()
 	var agl := g.z - scene.surface_at(g.x, g.y)   # (and how high over the ground under it, by the middle)
 	_write(Vector2(w / 2.0, h / 2.0 + 58), "AGL %d m" % roundi(agl), 11, HORIZONTAL_ALIGNMENT_CENTER,
 			DOWN if agl < 15.0 and g.state == Glider.AIR else DIM)
@@ -2370,6 +2377,99 @@ func _draw_obstacles(w: float, h: float) -> void:
 		var c: Color = colour.call(d)
 		_overlay.draw_polyline(chevron, Color(c.r, c.g, c.b, blink if d < SENSE_BLINK else 1.0), 4.0, true)
 		_write(Vector2(mid.x + 30.0, y + 4.0 + tip * 0.5), _gap(d), 12, HORIZONTAL_ALIGNMENT_LEFT, colour.call(d))
+
+
+## Time on for the people near the strip (dt s of the flight's): they walk, and hear the one flown; what the LiDAR
+## makes of them, from the eye.
+func step_people(dt: float) -> void:
+	if people.walkers.is_empty():
+		return
+	people.step(dt, Vector3(glider.x, glider.y, glider.z), glider.state == Glider.AIR)
+	if lidar_on:
+		people.sense(_eye(), dt)
+
+
+func _on_view(p: Vector3) -> Vector2:   # a place of the scene on the view (the overlay's pixels)
+	return camera.unproject_position(_g(p)) / Vector2(sub.size) * _overlay.size
+
+
+## The people as the LiDAR's sensors make them out (Adrian, 10 Dec: "the sensor would pick the people out and draw
+## them on the screen as red stick figures"): from far, a return flickering where one is (none behind the ground);
+## seen a while nearer, brackets round it and what it is ("HUMAN", how sure, how far); near, its figure, as it moves,
+## broken where trees cover it.
+func _draw_people() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var tick := floori(now * 8.0)
+	var labels: Array[Rect2] = []       # (the labels written: one over another, not on it)
+	for p: People.Walker in people.walkers:
+		var chest := Vector3(p.pos.x, p.pos.y, p.z + 0.3 * p.h)
+		if not p.in_sight or p.dist == INF or camera.is_position_behind(_g(chest)):
+			continue
+		var c := _on_view(chest)
+		if not Rect2(Vector2.ZERO, _overlay.size).grow(40.0).has_point(c):
+			continue
+		if not people.known(p):         # a return, not yet known for what it is
+			var a := 0.35 + 0.65 * _hash01(tick * 7 + p.id * 131)
+			_overlay.draw_circle(c, 3.5, Color(0, 0, 0, 0.5 * a))
+			_overlay.draw_circle(c, 2.2, Color(PERSON.r, PERSON.g, PERSON.b, a))
+			continue
+		var fig := people.figure(p)
+		var lines: PackedVector3Array = fig.lines
+		var flat := PackedVector2Array()
+		var box := Rect2(c, Vector2.ZERO)
+		for q in lines:
+			var v := _on_view(q)
+			flat.append(v)
+			box = box.expand(v)
+		var head := _on_view(fig.head)
+		var tall := maxf(box.size.y, 1.0)
+		var per_m := tall / p.h
+		var hr := maxf(float(fig.head_r) * per_m, 1.5)
+		box = box.expand(head - Vector2(hr, hr)).expand(head + Vector2(hr, hr))
+		var drawn := p.dist < People.FIGURE_FAR and tall > 6.0
+		if drawn:
+			var thick := clampf(tall / 45.0, 1.4, 3.0)
+			for k in range(0, flat.size(), 2):
+				if p.covered and _hash01(tick * 31 + k * 7 + p.id * 131) < 0.45:
+					continue            # (under the trees: what the leaves let through)
+				_overlay.draw_line(flat[k], flat[k + 1], Color(0, 0, 0, 0.55), thick + 2.0, true)
+			for k in range(0, flat.size(), 2):
+				if p.covered and _hash01(tick * 31 + k * 7 + p.id * 131) < 0.45:
+					continue
+				_overlay.draw_line(flat[k], flat[k + 1], PERSON, thick, true)
+			_overlay.draw_arc(head, hr, 0.0, TAU, 20, Color(0, 0, 0, 0.55), thick + 2.0, true)
+			_overlay.draw_arc(head, hr, 0.0, TAU, 20, PERSON, thick, true)
+		else:
+			_overlay.draw_circle(c, 2.5, PERSON)
+		var size := Vector2(maxf(box.size.x, tall * 0.45), tall).max(Vector2(14.0, 26.0)) + Vector2(10.0, 10.0)
+		var r := Rect2(box.get_center() - size / 2.0, size)
+		var arm := minf(8.0, size.x * 0.3)
+		for corner in 4:                # brackets round it
+			var at := Vector2(r.position.x if corner % 2 == 0 else r.end.x, r.position.y if corner < 2 else r.end.y)
+			var sx := 1.0 if corner % 2 == 0 else -1.0
+			var sy := 1.0 if corner < 2 else -1.0
+			_line(at, at + Vector2(arm * sx, 0.0), PERSON)
+			_line(at, at + Vector2(0.0, arm * sy), PERSON)
+		var what := "HUMAN %d%%  ·  %s" % [roundi(people.sure(p) * 100.0), _gap(p.dist)]
+		if p.covered:
+			what += "  ·  under trees"
+		var wide := font.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var label := Rect2(r.get_center().x - wide / 2.0, r.position.y - 17.0, wide, 13.0)
+		var moved := true
+		while moved:
+			moved = false
+			for o in labels:
+				if o.intersects(label):
+					label.position.y = o.position.y - 14.0
+					moved = true
+		labels.append(label)
+		_write(Vector2(r.get_center().x, label.end.y - 1.0), what, 11, HORIZONTAL_ALIGNMENT_CENTER, PERSON)
+
+
+static func _hash01(n: int) -> float:   # a number's own, between 0 and 1
+	var x := (n * 374761393 + 668265263) & 0x7fffffff
+	x = ((x ^ (x >> 13)) * 1274126177) & 0x7fffffff
+	return float(x & 0xffff) / 65535.0
 
 
 func _gap(d: float) -> String:          # how far, as the bars say it

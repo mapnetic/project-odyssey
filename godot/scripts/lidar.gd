@@ -222,6 +222,15 @@ func _set_roads() -> void:             # the roads' squares and pieces (when the
 	road_pieces = int(r.count)
 
 
+## The roads as read, for what walks them (people.gd): [lidar.json's roads, its squares' bytes, its pieces'];
+## empty: the data has none.
+func roads() -> Array:
+	if road_pieces == 0:
+		return []
+	var r: Dictionary = info.roads
+	return [r, _kept[r.cells], _kept[r.parts]]
+
+
 ## The road under a place (x east, y north), as the ground's shader finds it: its kind (lidar.json's roads.kinds'
 ## index, plus 8 when unpaved; the one the place is most inside of), or -1 where there is none.
 func road_at(x: float, y: float) -> int:

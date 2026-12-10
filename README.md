@@ -59,6 +59,21 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   microseconds a look); each a crown round its trunk, a cone for a conifer (from its top down to a quarter of its
   height), a dome for a broadleaf, a ball for a bush, and its trunk under the crown: the shapes the LiDAR's points lie
   on, so what is seen is what is hit; how far a place is outside one, and which way out.
+- `scripts/people.gd`: **people on the tracks and paths near the strip** (10 Dec, a probe; Adrian: "the sensor
+  would pick the people out and draw them on the screen as red stick figures"): six, set walking when the LiDAR view
+  is first on (two together, side by side), on the LiDAR's roads (tracks, paths, the village's lanes; never a main
+  road or the railway): at a junction a way picked (straight on, mostly), at a dead end (or 1.2 km from where one
+  began) a stop, a moment, round and back; now and then a stop, a look round. **Their walk as a body walks**: steps
+  as long as their height and pace have them (some 0.4 of the height), each foot set down on the 2 m ground and kept
+  there while the body passes over it (it never slides; it rolls onto its toe, its heel rising, the toe kept), then
+  lifted and swung to where it will next be set down (planned on the way ahead); the hips over the feet as high as
+  the legs reach, so they fall a little as the feet part and rise as one passes under them (some 3 cm), swaying over
+  the foot that bears them and turning with the legs; the knees bent forward to meet the feet (two bones, their
+  lengths by the height); the arms swinging against the legs; stopping, the back foot brought beside the front one;
+  turning where they stand, a foot at a time. **The drone heard** (flying, within 70 m): they stop, turn to it and
+  watch, the head back as it is higher; some wave, some point at it; gone (110 m) or after 40 s, they walk on. Six
+  walking: some 0.2 ms a frame. What the sensors make of them (`sense`, from the eye): none behind the ground,
+  covered under a tree's crown, known for a person after a second seen within 350 m.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
   unbroken, A takes it up again; **the height it holds**: the game starts in the air at 6000 m (`START_ALT` in
@@ -199,7 +214,13 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   drone only (what a sensor sees of it; the shape the quadcopter meets, `trees.gd`, is not drawn: a cone or a dome
   drawn whole made the trees look unreal), each line coming in where its points turn from amber to red and full by the time they are red (the trees within some 75 m and up
   to 12 m under it, the 256 nearest at most, found again each 4 m it flies; `shaders/lidar_hulls.gdshader`); none
-  for the glider, which flies over them. **The radio link**: while a quadcopter is out, the ground between it
+  for the glider, which flies over them. **The people** (`people.gd`, near the strip) as the sensors make them out:
+  a red return flickering where one is, from 600 m (none behind the ground); seen a second within 350 m, brackets
+  round it and what it is ("HUMAN 87% · 143 m"; one label over another, not on it); within 180 m **its figure as a
+  red stick figure**, moving as it moves (head, spine, shoulders, hips, arms, legs, feet), broken where a tree's
+  crown covers it ("under trees"); to see them: R (the strip), D (the quadcopter beside the glider), ↑, L, and
+  look round: they walk the tracks round the strip, the nearest a few hundred metres off at most.
+  **The radio link**: while a quadcopter is out, the ground between it
   and the mother (a crest cutting their line) or too far (25 km) brings **static** in from the picture's edges,
   more as the link goes, no words (in either view: `shaders/link_static.gdshader`). Beyond the scanned land: nothing. Its data
   stays on the graphics card as textures; the land is cut into 500 m chunks and only the near ones are drawn, each
@@ -310,8 +331,15 @@ round the eye (its square round the eye, the whole surface leaving it out, the e
 LiDAR view and back). `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
 its way flown, F letting it go and following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
 nearer the eye hides it), locks the cockpit view on it with G (within a degree, still as the glider turns), frees
-it, clears it. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`). A trial starts in
-the flight, not on the console. The last six need a screen (on a machine without one: under `xvfb-run`, as the
+it, clears it. `people.gd` checks the people near the strip: none before the LiDAR is first on, then six on its
+tracks and paths, two together; five minutes of their walk (on the roads they walk all along, a foot set down
+never moving and its toe kept as it rolls onto it, the legs always reaching the feet, the knees bent forward, the
+hips rising and falling 1.5 to 6 cm, a step 0.35 to 0.46 of the height, stops and turns, the two still together,
+under half a millisecond a frame); the drone set down 30 m off (not heard), flying there (heard: stopped, turned to
+it, watching, waving or pointing, the head back), gone (walking on); the sensors (a return from 450 m not yet known,
+known after a second from 250 m, none behind a hill, covered under a crown), and the two drawn red on the view 9 m
+off. `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`, `people.gd`). A trial starts in
+the flight, not on the console. The last seven need a screen (on a machine without one: under `xvfb-run`, as the
 second line with `xvfb-run -a` before it).
 
 ## The flight test (what is being built now)
@@ -340,7 +368,10 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   camera's picture (P); her window on her point the Blender render itself; the ground at 2 m nearest the eye, the
   relief Blender draws, in the painted 3D and the LiDAR and under the wheels; the LiDAR's sweep, depth, round points,
   obstacles, ladder and the radio's static; the trees solid to the quadcopter, which bounces off them gently, and
-  drawn as white lines in the LiDAR where they turn red (their own points joined, not their simple shapes).
+  drawn as white lines in the LiDAR where they turn red (their own points joined, not their simple shapes); its
+  obstacle bars (a drone's own, with the distance).
+- **10 Dec 2026:** **people** on the tracks and paths near the strip (a probe), walking as bodies walk, stopping to
+  watch the drone (some wave, some point), drawn by the LiDAR's sensors as red stick figures (`people.gd`, above).
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies
