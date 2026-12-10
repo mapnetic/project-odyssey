@@ -1794,6 +1794,22 @@ engine at full throttle, it reached that speed at once, and the angle that holds
 themselves (a speed limiter, as a drone's): aimed 30 degrees down with the engine full it goes down some 16 m/s,
 never past 220 km/h. By the keys, as before, S takes the throttle down (X: the engine off) to go down.
 
+## Lines across the view that never went away (10 Dec 2026)
+
+Adrian, with a screenshot from the laptop: "these lines still show up now; I went into the clouds with the drone and
+they don't go away." Thin grey lines across the whole view, the sky too, two by two at even spacing.
+
+They did not show on the trial machine's software renderer, and the fog was not it: the lines were over the sky, which
+the fog never covers. What draws over everything, sky included, is the radio link's static (`link_static.gdshader`),
+shown as soon as the link to the mother is a little weak (under 0.98, the mother flown far off while the quadcopter
+was in the clouds). Its torn lines came from the old `fract(sin(...))` hash, fed the screen row and a frame count
+that grows all game (30 a second). On Intel graphics `sin` of such large numbers loses its precision: the hash froze,
+so the same rows were torn every frame, still lines, instead of a flicker now and then.
+
+Done: an integer hash (the same kind as the fog's), the frame count wrapped. The static now flickers as meant; at a
+link barely weak, a line torn now and then, never fixed ones. Claude's view: if lines still show with the quadcopter
+aboard (no static then), it is something else, and a screenshot with the HUD would tell.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2734,3 +2750,5 @@ communication windows (the station sees an area only while it passes over); the 
   throttle (was 4); off the strip after 6 s. Section "A stronger engine".
 - **It would not go down except with PgDn** (Adrian): aimed down with the strong engine it hit its never-exceed and
   climbed; now the engine eases off and the airbrakes come out near it, so it goes down (16 m/s at 30 degrees).
+- **Lines across the view** (Adrian): the radio static's hash froze on Intel (sin of large numbers) into fixed torn
+  lines; now an integer hash. Section "Lines across the view that never went away".
