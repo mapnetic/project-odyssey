@@ -21,7 +21,7 @@ void vertex() {
 	place = vec2(VERTEX.x, -VERTEX.z);
 	vec2 d = place - eye;
 	float dist = length(d);
-	VERTEX.y = fog_sea.x + fog_swell(place, 0.06 * dist + 0.3).x;
+	VERTEX.y = fog_base(place) + fog_swell(place, 0.06 * dist + 0.3).x;
 	vec2 u = d / max(dist, 1.0);
 	float flat_to = 0.0;                // (as land_far.gdshader: from where the scene's flat land ends this way)
 	if (eye.x > scene_box.x && eye.x < scene_box.z && eye.y > scene_box.y && eye.y < scene_box.w) {

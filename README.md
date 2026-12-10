@@ -161,9 +161,15 @@ camera; dropped with the two kinds.)
   Without `far.json`, the scene's edge carried on, smoothed, into the haze as before. **A sea of fog over the
   area** (10 Dec; Adrian: "the fog reaches about to the mountains' tops... over the fog the normal camera works, in
   the fog visibility is 0, it is all white, and in the fog only the LiDAR works"; `FOG` in `cockpit.gd`): its top
-  at 2050 m (`FOG_TOP`; Adrian: "round Piatra Craiului 2% of the height should be out of the fog"), so only the
-  highest ridges and peaks stand out of it (2% of the ground within 5 km of Piatra Craiului's top, 3% of the whole
-  scene). Abrupt: a cloud thinning over it up to 4000 m was tried and taken out again (JOURNAL). Its top (Adrian, 10 Dec: "dense and white, like in the Blender render", then "a bit
+  **varying** (Adrian: "1% of Piatra Craiului seen ... the fog's height varying ... only 1% seen at every mountain
+  group"; `fog.json`, `tools/fog_field.py`): at each place the height over which 1% of the ground within 5 km
+  stands, as drawn (a field at 500 m over the scene and the land beyond out to 60 km, worked out on the ground at
+  100 m; off the mountains, where the ground round a place stands under 400 m over its middle, raised by up to
+  150 m so the hills stay under it). So from 750 m over the scene's basins (300 m on the plains beyond) to 2700 m
+  over the highest ridges; 2100 m over
+  Piatra Craiului's top, its crest 1% out (within 5 km), each mountain group's highest 1% out the same; past the
+  field's edge, rising out of sight. Without `fog.json`, level at 2050 m (`FOG_TOP`). Abrupt: a cloud thinning over
+  it up to 4000 m was tried and taken out again (JOURNAL). Its top (Adrian, 10 Dec: "dense and white, like in the Blender render", then "a bit
   3D ... like clouds, with waves that move a bit"): a surface round the eye out to the horizon
   (`shaders/fog_sea.gdshader`), rings finer near the eye, lifted by **soft swells that move**
   (`fog_top.gdshaderinc`, `FOG_SWELLS`): five sizes, from 1.9 km across and 7 m high to 32 m and 0.4 m, the
@@ -309,6 +315,7 @@ it opens).
   `lidar.json`, `lidar_trees.bin.gz`, `lidar_houses.bin.gz`, `lidar_canopy.bin.gz`, `lidar_road_cells.bin.gz`,
   `lidar_road_parts.bin.gz` (by `tools/export_lidar.py`),
   `far.json`, `far_near.u16`, `far_far.u16`, `far_near.jpg`, `far_far.jpg` (the land beyond, by `tools/export_far.py`);
+  `fog.json` (the sea of fog's top, varying: `tools/fog_field.py`, from the scene's ground and the land beyond's);
   all read as plain files, `.gdignore` keeps Godot from importing them.
 - A screen with scaled text (a laptop at 125 or 150%): everything is drawn that much larger (`-- --ui 1.5`: by hand).
 - Not moved yet: the two colour maps (the wind on the slopes, the heights) and the ground's height under the
@@ -657,6 +664,13 @@ own colour there. 8 MB; about two minutes the first time (the downloads), second
 
 ```
 python tools/export_far.py ../painted-map godot/data/craiului
+```
+
+Then the sea of fog's top over it, varying (`fog.json`: 1% of the ground within 5 km out of it at each place, the
+hills off the mountains under it; seconds; numpy and scipy):
+
+```
+python tools/fog_field.py godot/data/craiului
 ```
 
 # The first prototype (1 Dec 2026, set aside)

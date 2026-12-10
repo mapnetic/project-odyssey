@@ -45,6 +45,8 @@ var land := {}                      # the land seen from straight above, as the 
                                     # pixel), nx, ny; empty: the scene has none
 # the ground at 2 m where Blender drew it (fine/: tools/export_fine.py): a grid ten times finer than the ground's,
 # its point (0, 0) the ground's first corner, in tiles read as they are needed
+var fog := {}                       # fog.json (tools/fog_field.py): the sea of fog's top, varying; empty: level
+var fog_tops := PackedFloat32Array()   # its heights (m) on its grid, rows from the north
 var fine := {}                      # fine.json; empty: none
 var fine_cell := 0.0                # m
 var fine_tile := 250                # points a tile's side
@@ -102,6 +104,11 @@ func open(a_dir: String) -> String:
 		has_air = true
 	if s.has("land"):
 		land = s.land
+	var fog_text := FileAccess.get_file_as_string(dir.path_join("fog.json"))
+	var fg: Variant = JSON.parse_string(fog_text) if fog_text != "" else null
+	if fg is Dictionary and fg.tops.size() == int(fg.nx) * int(fg.ny) and int(fg.nx) >= 2 and int(fg.ny) >= 2:
+		fog = fg
+		fog_tops = PackedFloat32Array(fg.tops)
 	var fine_text := FileAccess.get_file_as_string(dir.path_join("fine/fine.json"))
 	var f: Variant = JSON.parse_string(fine_text) if fine_text != "" else null
 	if f is Dictionary and int(f.per) == FINE_PER and absf(float(f.cell) * FINE_PER - g_cell) < 1e-3:   # (on its grid)

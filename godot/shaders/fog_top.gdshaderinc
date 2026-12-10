@@ -7,12 +7,32 @@
 // for the eye (_swell: the same numbers, the same hash), so it knows when one closes over it.
 
 global uniform vec4 fog_sea;                // its top's mean height (m), the time (s), 1 when it is drawn, 0
+global uniform sampler2D fog_field : filter_nearest, repeat_disable;   // its top, varying (RF, m; tools/fog_field.py:
+global uniform vec4 fog_field_at;           // 1% of the ground round each place out of it): its first point (east,
+                                            // north: m), its points' spacing (m)
 global uniform sampler2D fog_shade : filter_linear, repeat_disable;   // fog_shade.gdshader's: 1 where the mountains
 global uniform vec4 fog_shade_at;           // keep the sun off it; its first texel (east, north: m), its step (m)
 global uniform vec4 fog_sun;                // towards the sun (Godot's axes)
 
 const float FOG_HAZE = 12.0;                // m: over its top a thin haze, thinning by e over so much (its shore soft)
 const float FOG_HAZE_DEEP = 2.5;            // and so thick at its top (straight down: 1 - e^-2.5 of the ground hidden)
+
+// Its top's height at a place before its swells (m): its field between its points (texelFetch, so to the
+// millimetre what cockpit.gd's fog_base works out; past its edge, its edge's, rising by FOG_PAST a metre out: the
+// land beyond it, not worked out, under it).
+const float FOG_PAST = 0.05;
+const float FOG_PAST_MOST = 1200.0;         // m: and at most so much
+
+float fog_base(vec2 p) {
+	ivec2 n = textureSize(fog_field, 0);
+	vec2 g0 = vec2(p.x - fog_field_at.x, fog_field_at.y - p.y) / fog_field_at.z;
+	vec2 g = clamp(g0, vec2(0.0), vec2(n - ivec2(1)));
+	ivec2 c = min(ivec2(floor(g)), n - ivec2(2));
+	vec2 f = g - vec2(c);
+	return mix(mix(texelFetch(fog_field, c, 0).r, texelFetch(fog_field, c + ivec2(1, 0), 0).r, f.x),
+			mix(texelFetch(fog_field, c + ivec2(0, 1), 0).r, texelFetch(fog_field, c + ivec2(1, 1), 0).r, f.x), f.y)
+			+ min(FOG_PAST * fog_field_at.z * length(g0 - g), FOG_PAST_MOST);
+}
 
 float fog_hash(int x, int y, int z) {       // 0 to 1 at a lattice point (integers only: the same in cockpit.gd)
 	uint h = (uint(x + 1048576) * 0x8da6b343u) ^ (uint(y + 1048576) * 0xd8163841u) ^ (uint(z + 1048576) * 0xcb1ab31fu);
@@ -99,12 +119,16 @@ vec3 fog_colour(vec2 p, vec3 swell) {
 // land it hides (a: 0 to 1) and its colour (rgb). Under its top, all (its surface hides it there in any case); over
 // it, its thin haze along the way, so its shore is soft, rising and falling as the swells pass.
 vec4 fog_over(vec3 world, vec3 eye) {
-	if (fog_sea.z < 0.5 || world.y > fog_sea.x + 120.0) {
+	if (fog_sea.z < 0.5) {
 		return vec4(0.0);
 	}
 	vec2 p = vec2(world.x, -world.z);
+	float base = fog_base(p);
+	if (world.y > base + 120.0) {
+		return vec4(0.0);
+	}
 	vec3 swell = fog_swell(p, 0.06 * length(world.xz - eye.xz) + 0.3);   // (as its surface's mesh lies there)
-	float top = fog_sea.x + swell.x;
+	float top = base + swell.x;
 	float over = world.y - top;
 	float a = 1.0;
 	if (over > 0.0) {

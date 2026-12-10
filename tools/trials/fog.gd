@@ -53,7 +53,7 @@ func start(a_game: Node) -> void:
 	if at >= 0 and at + 1 < args.size():
 		out = args[at + 1]
 	c = game.cockpit
-	steps = [set_up, swells, gpu_bake, as_drawn,
+	steps = [set_up, field, swells, gpu_bake, as_drawn,
 		func() -> void: put(Vector3(6000.0, -8000.0, 4200.0), TOP, false),
 		high,
 		func() -> void: put(Vector3(OVER.x, OVER.y, top_at(OVER) + 12.0), Vector3(0.0, -3000.0, 1990.0), false),
@@ -88,7 +88,7 @@ func tick(_game: Node, _delta: float) -> bool:   # (the game held: the quadcopte
 
 
 func set_up() -> void:
-	print("the sea of fog (its top %.0f m on the whole; the view in full, the quadcopter flown)" % c.FOG_TOP)
+	print("the sea of fog (its top varying, fog.json; the view in full, the quadcopter flown)")
 	game._reset(true)
 	c.set_full(true)
 	c.fog_clock = CLOCK
@@ -101,6 +101,37 @@ func top_at(at: Vector2) -> float:      # its top there, as its swells are at it
 	return c.fog_top_at(at.x, at.y)
 
 
+func field() -> void:                   # (Adrian: "1% seen at every mountain group", Piatra Craiului too)
+	print("its top, varying (fog.json: 1% of the ground within 5 km out of it):")
+	var sc: Object = game.scene
+	says("read", not sc.fog.is_empty(), "%d by %d points" % [int(sc.fog.nx), int(sc.fog.ny)] if not sc.fog.is_empty() else "none")
+	var r: Vector3 = game.ridge_top
+	var out := 0
+	var n := 0
+	var all_out := 0
+	var all_n := 0
+	var low := INF
+	var high := -INF
+	for i in range(0, sc.g_ny, 3):
+		for j in range(0, sc.g_nx, 3):
+			var x: float = sc.g_x0 + j * sc.g_cell
+			var y: float = sc.g_y1 - i * sc.g_cell
+			var b: float = c.fog_base(x, y)
+			var o := 1 if sc.ground_at(x, y) > b else 0
+			all_out += o
+			all_n += 1
+			low = minf(low, b)
+			high = maxf(high, b)
+			if Vector2(x - r.x, y - r.y).length() <= 5000.0:
+				out += o
+				n += 1
+	check("round Piatra Craiului (within 5 km of its top) out of it", 100.0 * out / n, 0.8, 1.2, "%")
+	check("over the whole scene out of it (its plains and hills under it)", 100.0 * all_out / all_n, 0.3, 1.2, "%")
+	check("its top, lowest", low, 200.0, 1500.0, "m")
+	check("its top, highest", high, 2000.0, 2800.0, "m")
+	check("over Piatra Craiului's top", c.fog_base(r.x, r.y), 1950.0, 2200.0, "m")
+
+
 func swells() -> void:
 	print("its swells (the game's own reckoning, over 8 km by 8 km):")
 	var tops: Array[float] = []
@@ -109,17 +140,17 @@ func swells() -> void:
 		for j in 21:
 			var at := OVER + Vector2(j - 10, i - 10) * 400.0
 			c.fog_clock = CLOCK
-			var h: float = top_at(at)
+			var h: float = top_at(at) - c.fog_base(at.x, at.y)
 			tops.append(h)
 			c.fog_clock = CLOCK + 10.0
-			moved += absf(top_at(at) - h) / 441.0
+			moved += absf(top_at(at) - c.fog_base(at.x, at.y) - h) / 441.0
 	c.fog_clock = CLOCK
 	var mean := 0.0
 	for h in tops:
 		mean += h / tops.size()
-	check("their top on the whole", mean, c.FOG_TOP - 6.0, c.FOG_TOP + 6.0, "m")
+	check("their top on the whole, over its field's", mean, -6.0, 6.0, "m")
 	check("high to low", tops.max() - tops.min(), 20.0, 70.0, "m")
-	check("lowest, over its lowest kept (FOG_LOW)", tops.min(), c.FOG_TOP - c.FOG_LOW, c.FOG_TOP, "m")
+	check("lowest, over its lowest kept (FOG_LOW)", tops.min(), -c.FOG_LOW, 0.0, "m")
 	check("in 10 s, a place's top rises or falls (on the whole)", moved, 1.5, 15.0, "m")
 
 
@@ -139,8 +170,10 @@ uniform vec2 first;
 uniform vec2 per;
 void fragment() {
 	vec2 p = first + per * floor(FRAGCOORD.x);
-	float v = clamp((fog_swell(p, 0.0).x + 40.0) / 80.0, 0.0, 1.0);
-	COLOR = vec4(floor(v * 255.0) / 255.0, fract(v * 255.0), 0.0, 1.0);
+	float v = clamp((fog_base(p) + fog_swell(p, 0.0).x) / 4096.0, 0.0, 1.0) * 255.0;   // (its whole top: 3 bytes)
+	float a = floor(v);
+	float b = floor(fract(v) * 255.0);
+	COLOR = vec4(a / 255.0, b / 255.0, fract(fract(v) * 255.0), 1.0);
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
@@ -157,8 +190,8 @@ func as_drawn() -> void:
 	var off := 0.0
 	for i in 64:
 		var p := img.get_pixel(i, 0)
-		var gpu := (roundf(p.r * 255.0) + p.g) / 255.0 * 80.0 - 40.0
-		var cpu: float = top_at(Vector2(-9000.0, -6000.0) + Vector2(173.3, 97.1) * i) - c.FOG_TOP
+		var gpu := (roundf(p.r * 255.0) + (roundf(p.g * 255.0) + p.b) / 255.0) / 255.0 * 4096.0
+		var cpu: float = top_at(Vector2(-9000.0, -6000.0) + Vector2(173.3, 97.1) * i)
 		off = maxf(off, absf(gpu - cpu))
 	check("the game's own reckoning off theirs, at most", off, 0.0, 0.05, "m")
 	_bake.queue_free()
@@ -228,7 +261,7 @@ func high() -> void:
 	check("seen", c.seen_far(), 10000.0, 1e9, "m")
 	check("white below", below.white, 0.6, 1.0)
 	check("the sky blue above", above.blue, 0.8, 1.0)
-	check("peaks out of it (land in the middle)", middle.land, 0.002, 0.5)
+	check("peaks out of it (land in the middle: its crest, thin, 1% of it out)", middle.land, 0.0005, 0.5)
 
 
 func over_it() -> void:

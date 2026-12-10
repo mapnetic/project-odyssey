@@ -1845,6 +1845,26 @@ Done: the cloud over the top taken out (the code as it was before it), the top a
 of Piatra Craiului's top, the highest 2% out of it (2118 m would be 2% within 3 km, 1921 m within 8 km; of the whole
 scene 3%). The cloud's code stays in the history (commits 68f05f2, 9aa7263) if it is wanted again.
 
+## The fog's top varying: 1% out at every mountain group (10 Dec 2026)
+
+Adrian: "good... now make 1% of Piatra Craiului show, not 2%... and the fog's height will vary... only 1% will be
+seen at every mountain group... is it possible?"
+
+Yes. Done: `tools/fog_field.py` works out a field of the fog's top (500 m apart) over the scene and the land beyond
+out to 60 km: at each place, the height over which 1% of the ground within 5 km stands, as it is drawn (between its
+points, smoothed: worked out place by place, then nudged till the share out round each is 1%). The game reads it
+(`fog.json`); the graphics card has it as a small texture; the game's own reckoning of the top (for the eye, the two
+worlds) is the same to the millimetre (the trial checks it). Over Piatra Craiului's top it is 2100 m: 0.97% of the
+ground within 5 km out, its crest. Over the basins it is low (750 m in the scene, 300 m on the plains beyond); over the Bucegi and the Fagaras high (up to
+2700 m).
+
+Claude's view, and two things done beyond the ask: with 1% everywhere, the plains and hills round the mountains were
+dotted with little islands, every hill's top out (a picture showed it: it looked like a disease, not a sea of fog).
+So off the mountains (where the ground round a place stands less than 400 m over its middle) the top is raised by
+up to 150 m: the hills under it, only the mountain groups out. And past the field's edge, 60 km out, the land
+beyond was not worked out and stood out at the horizon in long dark bands: there the top rises gently (5 m in 100,
+at most 1200 m) and hides it.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2792,3 +2812,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The fog's top down to 2100 m** (Adrian: "so more peaks come out"). Section "The fog's top down to 2100 m".
 - **Back to the abrupt fog** (Adrian: "2% out round Piatra Craiului", no cloud over it): its top at 2050 m.
   Section "Back to the abrupt fog, 2% of Piatra Craiului out of it".
+- **The fog's top varying** (Adrian: "1% at every mountain group"): `tools/fog_field.py`, `fog.json`; 2100 m over
+  Piatra Craiului, 300 to 2700 m elsewhere, the hills under it. Section "The fog's top varying: 1% out at every
+  mountain group".
