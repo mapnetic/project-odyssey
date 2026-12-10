@@ -1865,6 +1865,34 @@ up to 150 m: the hills under it, only the mountain groups out. And past the fiel
 beyond was not worked out and stood out at the horizon in long dark bands: there the top rises gently (5 m in 100,
 at most 1200 m) and hides it.
 
+## All of the land under the fog; only the fog drawn over it (10 Dec 2026)
+
+Adrian, liking the varying top ("the fog has waves, so it is not boring, the same everywhere"): "I think it is safe
+to cover the crests completely then, nothing seen... but the waves stay... what do you think? is such a phenomenon
+naturally plausible? and could it be more apocalyptic? (I am still thinking about the lore)". Then, why: "our
+rendering capacity is very limited... with the LiDAR view we can play, that is how the sensors see the relief and
+the objects... they need not be rendered in the finest detail... is it a compromise worth it, that the land is not
+seen? we do not give up the StarCraft-like strategic map... when the drone lands in the area, the operator's
+computer renders the terrain from archived data, so there are landmarks to guide by." Then "yes".
+
+Claude's view, given before: worth it. Over the fog the painted land was the dearest thing drawn (on the software
+renderer, a frame with it about 190 ms, with none of it about 60); the LiDAR may be rough by its nature; the Blender
+map becomes the archive in the story (DESIGN already had it as the area before the event). Natural? A sea of fog's
+top under an inversion is nearly level; cloud decks do rise over ranges (cap clouds, waves over ridges), so a
+blanket swelling over the mountains is believable; one that never lifts, never flows down the valleys and keeps
+the relief's shape like a cast is not weather, and that is the lore's hook. Real echoes: Laki's dry fog over
+Europe (1783), Lake Nyos's gas filling the valleys (1986), London's smog (1952). The risk: nothing to fly by over
+the fog; keep the swells, the hidden ridges' shade on it, the sky, and now and then something out of it (a mast,
+the summit cross).
+
+Done: `tools/fog_field.py --cover 80 --radius 1500`: at each place the highest ground within 1.5 km, smoothed, then
+raised wherever, between its points, the ground would come within 80 m of it (so its swells, 35 m at most, never
+let a crest through). 314 to 2586 m; 80 m over the ground at the least. `fog.json` says it covers, and over it the
+game draws none of the painted land (the pieces, the land beyond, the strip, the ground round the eye); in it and
+under it, as before (white, then the LiDAR). Its broad swells lit by the sun from their slopes as the small ones
+are (at first only the small ones were, and from high up the mountains under it hardly showed). Frame times on the
+software renderer, over it: 190 ms high over it, 450 over a ridge, 430 looking down, now 90 to 115.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2815,3 +2843,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The fog's top varying** (Adrian: "1% at every mountain group"): `tools/fog_field.py`, `fog.json`; 2100 m over
   Piatra Craiului, 300 to 2700 m elsewhere, the hills under it. Section "The fog's top varying: 1% out at every
   mountain group".
+- **All of the land under the fog** (Adrian: "nothing seen, but the waves stay"; rendering kept light): the top
+  80 m over the ground at least, in broad swells; over it only the fog drawn. Section "All of the land under the
+  fog; only the fog drawn over it".

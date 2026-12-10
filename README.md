@@ -161,14 +161,17 @@ camera; dropped with the two kinds.)
   Without `far.json`, the scene's edge carried on, smoothed, into the haze as before. **A sea of fog over the
   area** (10 Dec; Adrian: "the fog reaches about to the mountains' tops... over the fog the normal camera works, in
   the fog visibility is 0, it is all white, and in the fog only the LiDAR works"; `FOG` in `cockpit.gd`): its top
-  **varying** (Adrian: "1% of Piatra Craiului seen ... the fog's height varying ... only 1% seen at every mountain
-  group"; `fog.json`, `tools/fog_field.py`): at each place the height over which 1% of the ground within 5 km
-  stands, as drawn (a field at 500 m over the scene and the land beyond out to 60 km, worked out on the ground at
-  100 m; off the mountains, where the ground round a place stands under 400 m over its middle, raised by up to
-  150 m so the hills stay under it). So from 750 m over the scene's basins (300 m on the plains beyond) to 2700 m
-  over the highest ridges; 2100 m over
-  Piatra Craiului's top, its crest 1% out (within 5 km), each mountain group's highest 1% out the same; past the
-  field's edge, rising out of sight. Without `fog.json`, level at 2050 m (`FOG_TOP`). Abrupt: a cloud thinning over
+  **varying, over all of the land** (`fog.json`, `tools/fog_field.py --cover 80 --radius 1500`; Adrian, 10 Dec:
+  first "only 1% seen at every mountain group", then "cover the crests completely, nothing seen, but the waves stay
+  ... our rendering capacity is very limited"): a field at 500 m over the scene and the land beyond out to 60 km
+  (worked out on the ground at 100 m): at each place the highest ground within 1.5 km, smoothed, at least 80 m over
+  the ground everywhere (its swells lower it by 35 m at most). So it rises over the mountains in broad swells, the
+  relief's shape under it (314 to 2586 m), lit by the sun from their slopes as its small swells are (so the
+  mountains under it read from above); past the field's edge, rising out of sight. **Over it nothing of the
+  painted land is drawn** (`fog_covers`: the surface's pieces, the land beyond, the strip, the ground round the eye):
+  only the fog, the sky, the drones; the land is the LiDAR's and the map's (the archived render, in the story, on
+  the operator's computer when a drone lands: DESIGN.md). With `--out-share 0.01` instead of `--cover`, the
+  earlier field: 1% of the ground within 5 km out of it at every mountain group, the hills under it. Without `fog.json`, level at 2050 m (`FOG_TOP`). Abrupt: a cloud thinning over
   it up to 4000 m was tried and taken out again (JOURNAL). Its top (Adrian, 10 Dec: "dense and white, like in the Blender render", then "a bit
   3D ... like clouds, with waves that move a bit"): a surface round the eye out to the horizon
   (`shaders/fog_sea.gdshader`), rings finer near the eye, lifted by **soft swells that move**
@@ -666,11 +669,12 @@ own colour there. 8 MB; about two minutes the first time (the downloads), second
 python tools/export_far.py ../painted-map godot/data/craiului
 ```
 
-Then the sea of fog's top over it, varying (`fog.json`: 1% of the ground within 5 km out of it at each place, the
-hills off the mountains under it; seconds; numpy and scipy):
+Then the sea of fog's top over it, varying (`fog.json`: over all of the land, 80 m at least, in broad swells
+following it; or with `--out-share 0.01` and no `--cover`, 1% of the ground within 5 km out of it at each place;
+seconds; numpy and scipy):
 
 ```
-python tools/fog_field.py godot/data/craiului
+python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500
 ```
 
 # The first prototype (1 Dec 2026, set aside)

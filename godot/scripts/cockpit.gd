@@ -241,6 +241,8 @@ var fog_deep := -INF                # m: how deep the eye is in it (its top over
 var _fog_t := 0.0                   # s: the time its swells were last drawn at
 var _fog_field := PackedFloat32Array()   # its top before its swells, on its grid (fog.json; fog_base)
 var _fog_field_n := Vector2i.ZERO
+var fog_covers := false                 # fog.json's top over all of the land (tools/fog_field.py --cover): over it,
+                                        # none of the painted land drawn
 var _fog_field_at := Vector4.ZERO       # its first point (east, north: m), its spacing (m)
 var _under_fog: Array[MeshInstance3D] = []   # the surface's squares wholly under its lowest (FOG_LOW): not drawn over it
 var _over_fog := false              # (they are hidden)
@@ -1358,6 +1360,7 @@ func _set_fog_field() -> void:
 		field = Image.create_from_data(int(scene.fog.nx), int(scene.fog.ny), false, Image.FORMAT_RF,
 				scene.fog_tops.to_byte_array())
 		field_at = Vector4(float(scene.fog.x0), float(scene.fog.y1), float(scene.fog.cell), 0.0)
+		fog_covers = bool(scene.fog.get("covers", false))
 	_fog_field = scene.fog_tops if not scene.fog.is_empty() else PackedFloat32Array([FOG_TOP, FOG_TOP, FOG_TOP, FOG_TOP])
 	_fog_field_n = Vector2i(field.get_width(), field.get_height())
 	_fog_field_at = field_at
@@ -1464,13 +1467,20 @@ func _two_worlds(eye: Vector3) -> void:
 	var over := not lidar_on and fog_deep < 0.0
 	if over != _over_fog:
 		_over_fog = over
-		for m in _under_fog:
+		for m in (_ground if fog_covers else _under_fog):
 			m.visible = not over
+	if fog_covers:                      # (all of the land under it: over it, none of the painted land drawn; Adrian,
+		if _beyond != null:             # 10 Dec: "our rendering is very limited ... only the fog seen"; each frame:
+			_beyond.visible = not lidar_on and not over   # set_lidar shows them again)
+		if _strip != null:
+			_strip.visible = not lidar_on and not over
 	camera.cull_mask = 0 if not lidar_on and fog_deep >= FOG_DEEP else ALL_LAYERS
 	if _near == null or _near.material_override == null or lidar_on:
 		return
 	var low := false
-	if over:                            # (the ground round the eye: the square it would lie on, all under the fog?)
+	if over and fog_covers:
+		low = true
+	elif over:                          # (the ground round the eye: the square it would lie on, all under the fog?)
 		var at := _near_origin(eye) / STEP
 		var span := (_near_n - Vector2i.ONE) / STEP
 		var o := Vector2(scene.g_x0, scene.g_y1)

@@ -14,7 +14,7 @@ import json
 import os
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter
 from scipy.signal import fftconvolve
 
 CELL = 500.0        # m: the field's points this far apart
@@ -28,6 +28,9 @@ def main():
     ap.add_argument("scene")
     ap.add_argument("--out-share", type=float, default=0.01)
     ap.add_argument("--radius", type=float, default=5000.0)
+    ap.add_argument("--cover", type=float, default=None, metavar="M",
+                    help="none of the ground out: its top at least M over it everywhere (its swells lower it by up "
+                         "to 35 m), following the relief in broad swells (--radius: how far round, then smoothed)")
     a = ap.parse_args()
     s = json.load(open(os.path.join(a.scene, "scene.json")))["ground"]
     nx, ny = int(s["nx"]), int(s["ny"])
@@ -62,6 +65,41 @@ def main():
         out = fftconvolve((H > up(t)).astype(np.float64), disc, mode="same") / count
         return np.clip(out[::per, ::per], 0.0, 1.0)
 
+    if a.cover is not None:
+        t, covers = cover(H, a, n, fn, per, up), True
+    else:
+        t, covers = share_field(H, a, fn, per, r, xx, yy, share), False
+    base = up(t)
+    print("the fog's top: %.0f to %.0f m; out of it: over the scene %.2f%%, over all of it %.2f%%"
+          % (t.min(), t.max(), 100 * (H[inside] > base[inside]).mean(), 100 * (H > base).mean()))
+    print("  under it at least: %.1f m" % (base - H).min())
+    for name, (px, py) in {"Piatra Craiului's top": (-3047.0, -1517.0)}.items():
+        for rr in (3000.0, 5000.0, 8000.0):
+            m = (gx - px) ** 2 + (gy - py) ** 2 <= rr * rr
+            print("  %s, within %.0f km: %.2f%% out" % (name, rr / 1000, 100 * (H[m] > base[m]).mean()))
+    out = {"x0": X0, "y1": Y1, "cell": CELL, "nx": fn, "ny": fn, "out_share": 0.0 if covers else a.out_share,
+           "radius": a.radius, "covers": covers, "tops": [round(float(x), 1) for x in t.ravel()]}
+    json.dump(out, open(os.path.join(a.scene, "fog.json"), "w"), separators=(",", ":"))
+    print("written:", os.path.join(a.scene, "fog.json"), "(%d by %d points, %.0f m apart)" % (fn, fn, CELL))
+
+
+def cover(H, a, n, fn, per, up):
+    """All of the ground under it (Adrian, 10 Dec: "cover the crests completely, nothing seen, but the waves
+    stay"): at each point the highest ground within the radius, smoothed, then raised where, between its points,
+    the ground would come within a.cover of it."""
+    r = int(round(a.radius / STEP))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    high = maximum_filter(H, footprint=(xx * xx + yy * yy <= r * r))
+    t = gaussian_filter(high[::per, ::per], 2.0) + a.cover
+    for _ in range(30):
+        short = maximum_filter(H + a.cover - up(t), size=2 * per + 1)[::per, ::per]
+        if short.max() < 0.05:
+            break
+        t += np.maximum(short, 0.0)
+    return t
+
+
+def share_field(H, a, fn, per, r, xx, yy, share):
     relief = np.zeros((fn, fn))         # (its highest share over its middle: small on the plains and hills)
     t = np.zeros((fn, fn))              # first, at each point the height over which the share stands of the ground
     hs = H[::2, ::2]                    # in the disc round it (at 200 m)
@@ -82,17 +120,7 @@ def main():
     # off the mountains (the ground round a place within LOW_RELIEF of its middle), its top raised by up to HILLS:
     # there the hills under it (Adrian: "at every mountain group"; the plains and hills not dotted with them)
     t += gaussian_filter(HILLS * np.clip(1.0 - relief / LOW_RELIEF, 0.0, 1.0), 2.0)
-    base = up(t)
-    print("the fog's top: %.0f to %.0f m; out of it: over the scene %.2f%%, over all of it %.2f%%"
-          % (t.min(), t.max(), 100 * (H[inside] > base[inside]).mean(), 100 * (H > base).mean()))
-    for name, (px, py) in {"Piatra Craiului's top": (-3047.0, -1517.0)}.items():
-        for rr in (3000.0, 5000.0, 8000.0):
-            m = (gx - px) ** 2 + (gy - py) ** 2 <= rr * rr
-            print("  %s, within %.0f km: %.2f%% out" % (name, rr / 1000, 100 * (H[m] > base[m]).mean()))
-    out = {"x0": X0, "y1": Y1, "cell": CELL, "nx": fn, "ny": fn, "out_share": a.out_share, "radius": a.radius,
-           "tops": [round(float(x), 1) for x in t.ravel()]}
-    json.dump(out, open(os.path.join(a.scene, "fog.json"), "w"), separators=(",", ":"))
-    print("written:", os.path.join(a.scene, "fog.json"), "(%d by %d points, %.0f m apart)" % (fn, fn, CELL))
+    return t
 
 
 if __name__ == "__main__":

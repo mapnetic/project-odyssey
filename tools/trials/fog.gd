@@ -2,7 +2,8 @@ extends RefCounted
 ## A trial of the sea of fog (the cockpit's painted view; Adrian, 10 Dec: "over the fog the normal camera works, in
 ## the fog visibility is 0, it is all white, and in the fog only the LiDAR works"; then "a bit 3D, waves that move",
 ## and "two worlds drawn apart"): its swells (tens of metres, moving; the game's own reckoning of them as the graphics
-## card draws them); high over it, its top drawn round the eye, white below, the sky blue above, the peaks out of it,
+## card draws them); high over it, its top drawn round the eye, white below, the sky blue above, no land (all of it under
+## it),
 ## the land under it not drawn; just over its top, the land's haze as it was; at its top, the view closing in, all the
 ## land drawn; a swell passing over the eye; deep in it near the strip, all white, the sky too, nothing drawn; the
 ## LiDAR on there: it sees (dark, its lines), all the land; off again: white. It prints the lines, then quits (exit
@@ -101,8 +102,8 @@ func top_at(at: Vector2) -> float:      # its top there, as its swells are at it
 	return c.fog_top_at(at.x, at.y)
 
 
-func field() -> void:                   # (Adrian: "1% seen at every mountain group", Piatra Craiului too)
-	print("its top, varying (fog.json: 1% of the ground within 5 km out of it):")
+func field() -> void:                   # (Adrian: "cover the crests completely, nothing seen, but the waves stay")
+	print("its top, varying (fog.json: over all of the land, following it in broad swells):")
 	var sc: Object = game.scene
 	says("read", not sc.fog.is_empty(), "%d by %d points" % [int(sc.fog.nx), int(sc.fog.ny)] if not sc.fog.is_empty() else "none")
 	var r: Vector3 = game.ridge_top
@@ -112,6 +113,7 @@ func field() -> void:                   # (Adrian: "1% seen at every mountain gr
 	var all_n := 0
 	var low := INF
 	var high := -INF
+	var least := INF                    # (its top over the ground, at the least)
 	for i in range(0, sc.g_ny, 3):
 		for j in range(0, sc.g_nx, 3):
 			var x: float = sc.g_x0 + j * sc.g_cell
@@ -120,16 +122,17 @@ func field() -> void:                   # (Adrian: "1% seen at every mountain gr
 			var o := 1 if sc.ground_at(x, y) > b else 0
 			all_out += o
 			all_n += 1
+			least = minf(least, b - sc.ground_at(x, y))
 			low = minf(low, b)
 			high = maxf(high, b)
 			if Vector2(x - r.x, y - r.y).length() <= 5000.0:
 				out += o
 				n += 1
-	check("round Piatra Craiului (within 5 km of its top) out of it", 100.0 * out / n, 0.8, 1.2, "%")
-	check("over the whole scene out of it (its plains and hills under it)", 100.0 * all_out / all_n, 0.3, 1.2, "%")
+	says("over all of the land", c.fog_covers and all_out == 0 and out == 0, "none of %d places out" % all_n)
+	check("over the ground at the least (over its lowest swells too: FOG_LOW)", least, c.FOG_LOW + 10.0, 120.0, "m")
 	check("its top, lowest", low, 200.0, 1500.0, "m")
 	check("its top, highest", high, 2000.0, 2800.0, "m")
-	check("over Piatra Craiului's top", c.fog_base(r.x, r.y), 1950.0, 2200.0, "m")
+	check("over Piatra Craiului's top", c.fog_base(r.x, r.y) - r.z, 60.0, 250.0, "m")
 
 
 func swells() -> void:
@@ -261,7 +264,9 @@ func high() -> void:
 	check("seen", c.seen_far(), 10000.0, 1e9, "m")
 	check("white below", below.white, 0.6, 1.0)
 	check("the sky blue above", above.blue, 0.8, 1.0)
-	check("peaks out of it (land in the middle: its crest, thin, 1% of it out)", middle.land, 0.0005, 0.5)
+	check("no land seen (all of it under it)", middle.land, 0.0, 0.0005)
+	says("none of the painted land drawn", c._ground.all(func(m: MeshInstance3D) -> bool: return not m.visible)
+			and not c._beyond.visible and not c._near.visible, "%d pieces" % c._ground.size())
 
 
 func over_it() -> void:
