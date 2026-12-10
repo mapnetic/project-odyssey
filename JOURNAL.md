@@ -1521,6 +1521,20 @@ so the drone's zoom (the wheel) is what makes the sensor's moment; people in the
 houses; children (smaller, quicker, running); a run (for the trees, from the drone); people near the drone wherever
 it is, not only by the strip; and their voices (a shout, a dog) later, with sound.
 
+## The trunks as four lines (10 Dec 2026)
+
+Adrian, on the laptop, with a picture of the trees' white web: "it's ok for now with the stick figures ... for the
+trees, I'd like the trunk joined by white lines too ... but I'd like it to be four lines, you know ... so it is
+spatial, not just one line joining the points".
+
+**What was made.** Each tree's trunk (a conifer's, a broadleaf's; a bush has none) drawn as four lines up from the
+ground to where its crown begins (a quarter of a conifer's height; the cut under a broadleaf's dome), round its axis
+as wide as the trunk the quadcopter meets (`trees.gd`'s 0.25 m: what is seen is what is hit), the four turned as the
+tree is (so a forest's are not all square to the eye), all four drawn, the far ones through the near: a column, not
+a line. Its two LiDAR points lie on its axis, inside it. Shown whole where the trunk at the drone's height turns
+red (the crown's lines each where their own points do). Four lines more a tree (`lidar_hulls.gdshader`, 54 lines a
+tree at most, 256 trees).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2411,3 +2425,6 @@ communication windows (the station sees an area only while it passes over); the 
   some 3 cm, knees and arms), stopping to watch the drone (waving, pointing), drawn by the LiDAR's sensors as a red
   return, then "HUMAN" in brackets, then red stick figures. Section "People on the paths near the strip". The trial
   passes (25 checks); two animations sent (a tracking shot beside the two, the drone coming to them).
+- **The trunks as four lines** (Adrian: "ok for now with the stick figures ... the trunk joined by white lines too
+  ... four lines, so it is spatial"): each trunk a column of four lines up to its crown, as wide as the trunk the
+  quadcopter meets. Section "The trunks as four lines". The LiDAR trial passes; a picture sent.

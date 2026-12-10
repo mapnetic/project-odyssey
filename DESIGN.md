@@ -79,7 +79,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
     the warning turns from amber to red: the web lies on the shape met, so what is seen is what is hit. Not the shape
     itself drawn: drawn whole (six lines down a cone, rings round a dome), so simple a shape made the game look
     unreal (Adrian: "I don't know if the trees' outline is a good idea ... such simple shapes come out that the game
-    doesn't look real any more"). **And the bars with the distance** (Adrian: "yes, do the bars with the distance
+    doesn't look real any more"). Its trunk as four lines up to the crown, a column as wide as the trunk met, all
+    four drawn (10 Dec, Adrian: "four lines, so it is spatial, not just one line joining the points"). **And the bars
+    with the distance** (Adrian: "yes, do the bars with the distance
     too"): the quadcopter's obstacle sensors as a drone's own screen shows them, a ring round the middle as the view
     looks, a bar towards what is near (trees, the ground rising to its height), amber then red, how far written by
     the nearest; a chevron for a crown over it or under it. In both views: the painted 3D shows no trees standing,

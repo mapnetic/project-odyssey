@@ -10,7 +10,7 @@ extends Node3D
 ## vertices: the shaders read each vertex's tree or building from the textures (shaders/lidar_trees.gdshader,
 ## lidar_houses.gdshader). Far off, a chunk's trees are drawn fewer (its first ones: they are in a random order).
 ## Near the quadcopter, the trees it would hit drawn as white lines where they turn red (lidar_hulls.gdshader: each
-## tree's own points joined, on its side towards the drone). Its data is read the first time the view is asked for: a flight may never ask
+## tree's own points joined, on its side towards the drone; its trunk as four lines up to its crown). Its data is read the first time the view is asked for: a flight may never ask
 ## (the trees' records are the scene's: trees.gd reads them as the scene opens, and they are not read again).
 
 const TREE_POINTS := 22                         # points a tree, near
@@ -21,7 +21,7 @@ const HOUSE_STEP := 32
 const HOUSE_CORNERS := 42                       # vertices a building (14 triangles: its walls and roof)
 const HULLS_MOST := 256                         # trees drawn as lines at most (the nearest)
 const HULL_STEP := 32                           # (by a shared mesh for a multiple of so many)
-const HULL_VERTICES := 100                      # vertices a tree's lines (lidar_hulls.gdshader's PER)
+const HULL_VERTICES := 108                      # vertices a tree's lines (lidar_hulls.gdshader's PER)
 const HULL_EVERY := 4.0                         # m: the trees for them found again when the drone has moved so far
 const HULL_SPARE := 10.0                        # m: and so much farther out than their lines reach
 const EDGE := 100.0                             # m: a chunk's buildings and crowns reach this far past its sides

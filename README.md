@@ -212,7 +212,10 @@ wherever she is: it is a parallel view, a direction and not a place. Later: four
   collidable surface results ... but only where they start to turn red"): each tree's own points joined, each to
   its nearest round the spiral they are laid on, a web as uneven as the points, on the side of the tree towards the
   drone only (what a sensor sees of it; the shape the quadcopter meets, `trees.gd`, is not drawn: a cone or a dome
-  drawn whole made the trees look unreal), each line coming in where its points turn from amber to red and full by the time they are red (the trees within some 75 m and up
+  drawn whole made the trees look unreal); **its trunk as four lines** up from the ground to the crown, round it as
+  wide as the trunk the quadcopter meets (half a metre), all four drawn so it stands as a column (Adrian: "four
+  lines, so it is spatial, not just one line joining the points"), shown whole where the trunk at the drone's height
+  turns red; each line coming in where its points turn from amber to red and full by the time they are red (the trees within some 75 m and up
   to 12 m under it, the 256 nearest at most, found again each 4 m it flies; `shaders/lidar_hulls.gdshader`); none
   for the glider, which flies over them. **The people** (`people.gd`, near the strip) as the sensors make them out:
   a red return flickering where one is, from 600 m (none behind the ground); seen a second within 350 m, brackets

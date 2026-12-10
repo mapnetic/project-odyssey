@@ -9,6 +9,10 @@ render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled, blend_
 // trees look unreal (Adrian: "such simple shapes come out that the game doesn't look real any more"). The trees are
 // those near the drone, nearest first (lidar.gd lists them: hull_ids); each line shown where the points turn from
 // amber to red (obstacle() past 0.4), full by 0.8: they come in as the drone nears, ahead of it when it is fast.
+// Its trunk (a conifer's, a broadleaf's; a bush has none) as four lines up from the ground to the crown, round it
+// as wide as the trunk the quadcopter meets (trees.gd's TRUNK), turned as the tree is, all four drawn (Adrian, 10
+// Dec: "I'd like the trunk joined by white lines too ... four lines, so it is spatial, not just one line joining the
+// points": its two points lie on its axis); shown whole where the trunk at the drone's height turns red.
 
 #include "res://shaders/lidar_common.gdshaderinc"
 
@@ -16,7 +20,9 @@ uniform sampler2D hull_ids : filter_nearest, repeat_disable;  // RGBA8: a tree's
 uniform int hull_count = 0;
 uniform float calm = 0.0;
 
-const int PER = 100;            // vertices a tree (lidar.gd's HULL_VERTICES): 50 lines at most
+const int PER = 108;            // vertices a tree (lidar.gd's HULL_VERTICES): 50 lines of its crown, 4 of its trunk
+const int WEB = 50;             // the crown's lines
+const float TRUNK = 0.25;       // m: the trunk's radius (trees.gd's TRUNK)
 const int CROWN = 20;           // its crown's points (lidar_trees.gdshader's per_tree 22, less its two on the trunk)
 const float GOLDEN = 2.39996323;
 
@@ -73,7 +79,16 @@ void vertex() {
 		if (line < CROWN - 3) { a = line; step = 3; }
 		else if (line < 2 * CROWN - 8) { a = line - (CROWN - 3); step = 5; }
 		else if (line < 3 * CROWN - 8 - third) { a = line - (2 * CROWN - 8); step = third; }
-		if (a >= 0) {
+		if (line >= WEB && kind != 2) {    // the trunk: four lines up from the ground to the crown's lowest
+			vec3 foot = vec3(p.x, surface_at(p), -p.y);
+			float under = kind == 1 ? 0.25 * h : h - 1.6 * min(0.38 * h, 1.2 * r);
+			float turn = hash01(id * 7 + 3) * TAU + float(line - WEB) * PI * 0.5;
+			vec3 round_it = vec3(cos(turn) * TRUNK, 0.0, sin(turn) * TRUNK);
+			vec3 at = foot + round_it + vec3(0.0, float(end) * under, 0.0);
+			VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
+			vec3 level = foot + round_it + vec3(0.0, clamp(drone_at.y - foot.y, 0.0, under), 0.0);
+			shown = smoothstep(0.4, 0.8, obstacle(level, vec2(-12.0, -2.0)));   // (the trunk at the drone's height)
+		} else if (a >= 0) {
 			vec3 foot = vec3(p.x, surface_at(p), -p.y);
 			vec3 at = tree_point(id, 2 + a + end * step, foot, h, r, kind);
 			VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
