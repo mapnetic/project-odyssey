@@ -1677,6 +1677,25 @@ Claude's view:
 
 Offered: step 1 first (the laptop back to its pixels), then step 2.
 
+## Two worlds drawn apart, one over the fog and one under it? (10 Dec 2026, a question)
+
+Adrian: "what I thought would be practical is to split everything into 2 worlds rendered separately, one above the
+fog and one below ... maybe the rendering would cost less? for now I'm only asking, what do you think?"
+
+Claude's view: yes, and it is the cleanest form of step 1 above (the land under the fog not drawn), taken further:
+what is under the fog is not even sent to the card.
+- **Over the fog:** the sky, the fog's top (one picture on one plane: step 2), and only the land that stands out of
+  it (cut some 60 m under its top, so the slopes still show through its thin edge): some 4-5% of the scene, Piatra
+  Craiului's crest, the Bucegi, the far ridges (the Fagaras). The fine 2 m ground only where it is out of the fog.
+- **Under the fog:** in the painted view nothing at all (white: Adrian's "visibility 0"), so it costs nothing; the
+  only thing seen there is the LiDAR, which is already a world of its own (its ground, trees, houses, roads, people).
+- **The change from one to the other** happens inside the fog, where all is white anyway: it is never seen.
+- **What stays whole:** the ground's heights for the flight (the glider and quadcopters meeting it, the hover over
+  it, the radio's line of sight) and the 2D map from before: data, not drawing.
+- **Gains:** far fewer triangles and textures for the painted view (the painting of the land under the fog no
+  longer needed in it at all), no depth read, and the two never drawn together, so the laptop should keep its
+  full pixels; the LiDAR's cost stays what it is.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2597,3 +2616,7 @@ communication windows (the station sees an area only while it passes over); the 
   where thick, its edge from a thickness baked once, no depth read), then its top as one picture rendered once in
   Blender from straight above; no real photographs except, perhaps, the sky. Section "The fog ultra-realistic at
   almost no cost to the graphics card?".
+- **Two worlds drawn apart?** (Adrian: "split everything into 2 worlds rendered separately, one above the fog and
+  one below ... what do you think?"): Claude's view, yes: over it only the sky, the fog's picture and the land out
+  of it; under it, in the painted view, nothing (white), the LiDAR its own world as now; the change unseen, inside
+  the fog. Section "Two worlds drawn apart".
