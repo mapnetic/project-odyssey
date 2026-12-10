@@ -153,9 +153,12 @@ func swells() -> void:
 	var mean := 0.0
 	for h in tops:
 		mean += h / tops.size()
-	check("their top on the whole, over its field's (the clouds' heads on it)", mean, 40.0, 0.9 * c.FOG_DECK_HIGH, "m")
-	check("high to low", tops.max() - tops.min(), 50.0, c.FOG_DECK_HIGH + 40.0, "m")
-	check("lowest, over its lowest kept (FOG_LOW)", tops.min(), -c.FOG_LOW, c.FOG_DECK_HIGH, "m")
+	var heads := 0.0                    # (the clouds' heads at their tallest, all sizes)
+	for l: Array in c.FOG_HEADS:
+		heads += float(l[1])
+	check("their top on the whole, over its field's (the clouds' heads on it)", mean, 40.0, 0.8 * heads, "m")
+	check("high to low", tops.max() - tops.min(), 80.0, heads + 40.0, "m")
+	check("lowest, over its lowest kept (FOG_LOW)", tops.min(), -c.FOG_LOW, 0.5 * heads, "m")
 	check("in 10 s, a place's top rises or falls (on the whole)", moved, 1.5, 15.0, "m")
 
 
@@ -245,8 +248,8 @@ func picture(name: String) -> Image:
 	return img
 
 
-## Of the view (right of the panel), between the heights given (0 the top, 1 the bottom): how much of it is white
-## as the fog is, how much bluish (the sky), how much the land's green or brown, how bright it is on the whole.
+## Of the view (right of the panel), between the heights given (0 the top, 1 the bottom): how much of it is the
+## fog's (white, or the cool grey-blue of its shadows), how much bluish (the sky), how much the land's green or brown, how bright it is on the whole.
 func share(img: Image, top: float, bottom: float) -> Dictionary:
 	var w := img.get_width()
 	var h := img.get_height()
@@ -260,8 +263,8 @@ func share(img: Image, top: float, bottom: float) -> Dictionary:
 			var p := img.get_pixel(x, y)
 			n += 1
 			light += p.get_luminance()
-			if p.r > 0.8 and p.g > 0.8 and p.b > 0.8 and maxf(p.r, maxf(p.g, p.b)) - minf(p.r, minf(p.g, p.b)) < 0.08:
-				white += 1
+			if p.r > 0.5 and p.g > 0.55 and p.b > 0.65 and p.b >= p.r - 0.02 and p.b - p.r < 0.25:   # (its white and its
+				white += 1                      # shadows' cool grey-blue)
 			elif p.b > p.r + 0.12:
 				blue += 1
 			elif p.g >= p.b + 0.04:

@@ -176,21 +176,21 @@ camera; dropped with the two kinds.)
   3D ... like clouds, with waves that move a bit"): a surface round the eye out to the horizon
   (`shaders/fog_sea.gdshader`), rings finer near the eye, lifted by **soft swells that move**
   (`fog_top.gdshaderinc`, `FOG_SWELLS`: two sizes of a simplex noise, 1.9 km and 640 m across, 7 and 11 m high,
-  drifting and slowly changing shape), and on them **a cumulus deck drawn by Blender** (10 Dec; Adrian: "a mask
-  with Blender ... something dramatic", then "does the same texture repeat forever?"): `data/fog_deck`, three
-  tiles of `tools/fog_tile.py` (a cloud deck rendered as a volume, its light and its top's height) packed by
-  `tools/fog_deck.py`, laid twice as large as drawn (2048 m a tile, heads some 700 m across and up to 150 m high:
-  `FOG_DECK_*` in `cockpit.gd`), **not one tile repeated**: on the hexagons of a lattice (1300 m), each from one
-  of the three, shifted at random, blended into its neighbours, the higher heads winning (hex tiling). The clouds
-  drift with the wind (5 m/s) and the lattice slower under them, so heads grow and melt as its hexagons pass. Its
-  colour is the tile's light (white heads, grey-blue shadows between them) and the swells' slopes, grey-blue too
-  where the mountains keep the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the
-  start); the mesh lifted by the heads' height near the eye (coarser with the distance: no bands);
+  drifting and slowly changing shape), and on them **the clouds' heads, in 3D** (10 Dec; Adrian: "a mask with Blender ... something dramatic", then,
+  of a Blender texture laid on it, "it is all 2D": `FOG_HEADS` in `cockpit.gd`, `fog_heads` in the shader): soft
+  round domes, one over each cell of a jittered grid (its middle, width, pace and phase from a hash), merged by a
+  smooth maximum (rounded heads, soft creases), at three sizes on each other (cells of 1700, 560 and 190 m, up to
+  420, 140 and 10 m high); no finer grain (a fine grain read as flour or snow). Each breathes (grows and melts over
+  some ten minutes) and they drift with the wind, the smaller a little faster. Lit from their own shape: a warm
+  white facing the sun, a cool blue-grey away from it and in the creases, softly (wrapped light), darker in the
+  larger heads' shadows (three steps toward the sun) and in the low places; grey-blue too where the mountains keep
+  the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the start); the mesh (finer than
+  before: 384 a ring, rings 4% apart) lifted by them, so their silhouettes stand on the horizon;
   dropping with the earth's curve beyond the scene, as the land there does. Opaque: the land's own shaders fade the
   ground into it at its shore (`fog_over`: over its top a thin haze, thinning by e every 12 m, thicker the slanter
   it is seen), so its edge is soft and **rises and falls on the slopes as the swells pass**. The game reckons the
-  same swells and heads itself (`fog_top_at`, `fog_deck_top`: the same numbers, hash and texels, within a
-  millimetre of what is drawn), so it knows
+  same swells and heads itself (`fog_top_at`, `fog_heads_at`: the same numbers and hash, within a millimetre of
+  what is drawn), so it knows
   when one closes over the eye. **Two worlds** (Adrian: "split everything into 2 worlds rendered separately, one
   over the fog and one under it"): over the fog, the surface's squares wholly under its lowest (`FOG_LOW`, 35 m under
   its top) are not drawn, nor the ground round the eye when all of it is under it (in their own meshes, split at the
@@ -683,16 +683,12 @@ seconds; numpy and scipy):
 python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500
 ```
 
-The fog's cumulus deck: tiles drawn by Blender as a volume (seamless, 1024 m; lit picture and height; bpy
-5.2.3; some 15 to 30 minutes each at 512 px on this machine's CPU), then the three packed for the game
-(`godot/data/fog_deck`):
+A tile of a cumulus deck drawn by Blender as a volume (seamless, 1024 m; lit picture and height; bpy 5.2.3;
+some 15 to 30 minutes at 512 px on this machine's CPU). Tried for the fog's top and set aside (it read as 2D:
+JOURNAL); kept for reference pictures:
 
 ```
 python tools/fog_tile.py /tmp/deck0 --px 512 --samples 32 --seed 0
-```
-
-```
-python tools/fog_deck.py godot/data/fog_deck /tmp/deck0 /tmp/deck1 /tmp/deck2
 ```
 
 # The first prototype (1 Dec 2026, set aside)

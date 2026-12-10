@@ -1954,6 +1954,29 @@ mip level for the coarser way); and the fog field's own slope over the relief, l
 clouds as long straight streaks (no longer lit). The top is higher on the whole by the heads (some 90 m), so the
 land is deeper under it.
 
+## The clouds' heads in 3D, worked out in the shader (10 Dec 2026)
+
+Adrian, with a screenshot from 6000 m: "it's not ok, the whole thing is 2D". And suggestions from another assistant
+(Antigravity): from above, no fine "flour" grain (it reads as snow, sand or a carpet), but big, soft, rounded
+cloud shapes, the surface of each silky; soft Voronoi domes and two or three soft octaves, no fine noise; a warm
+cream white on the tops (#fffdf8), a cool blue-grey in the hollows (#b8c7dc), the passage between them very soft.
+In the fog: a plain milky white, a few huge barely visible bands; brighter toward its top in the last hundred
+metres, until it breaks through.
+
+Claude's view: right on both counts. The Blender texture had its light painted on: from afar its heads shrank
+to a grain, and its mesh, lifted only a little and only near, gave no silhouette; nothing in it changed with the
+view. So the Blender deck is out of the game (the tool stays, for pictures) and the heads are worked out in the
+shader: domes over a jittered grid's cells, merged by a smooth maximum, at three sizes (1700, 560 and 190 m cells,
+420, 140 and 10 m high), each breathing over some ten minutes, drifting with the wind; their slope comes with
+their height, so they are lit from their own shape (wrapped light: a warm white to the sun, a cool blue-grey away
+and in the creases), with the largest heads' shadows on the others (three steps toward the sun) and the low places
+dimmer; the mesh finer (384 a ring, rings 4% apart), so their silhouettes stand on the horizon. The game reckons
+the same heads (a millimetre off the graphics card's), so a drone can fly into one. Inside, the fog's colour is
+a milky white just under the top, greyer 300 m down. The first domes were flat-topped (they read as dents, as
+hammered metal); then too soft (mush); now a sphere's cap with a soft foot. Cheaper on the graphics card than it
+could have been: one hash a dome for its middle, width and pace (a byte each), the shadows from the largest size
+only.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2914,3 +2937,6 @@ communication windows (the station sees an area only while it passes over); the 
   Blender".
 - **The cumulus deck in the game** (Adrian: "does the same texture repeat forever?" ... "ok"): three Blender tiles
   on a hex lattice, drifting, heads growing and melting. Section "The cumulus deck in the game".
+- **The clouds' heads in 3D** (Adrian: "it's all 2D"; Antigravity's suggestions): domes worked out in the
+  shader, lit from their shape, their shadows; the Blender deck out; in the fog, milky, brighter near the top.
+  Section "The clouds' heads in 3D, worked out in the shader".

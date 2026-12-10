@@ -29,8 +29,10 @@
   drifting and slowly changing shape (faster than a real one's, gently, as in a time-lapse), white where the sun is
   on them and grey-blue in their hollows; its shore rising and falling on the slopes as they pass; a swell can close
   over a drone that hovers just over it. Then (Adrian: "a mask with Blender ... something dramatic", a cumulus deck
-  as seen from an airliner): on the swells, heads of cloud hundreds of metres across, white where the sun is on
-  them, grey in their shadows, drifting with the wind, growing and melting; never one pattern repeated. Over the
+  as seen from an airliner): on the swells, heads of cloud, round and soft, from a kilometre and more across down
+  to a couple of hundred metres, in 3D (their silhouettes on the horizon), a warm white where the sun is on them,
+  a cool blue-grey in their creases and shadows, drifting with the wind, growing and melting; no fine grain. In it:
+  a plain milky white, brighter near its top (the sun through a thin veil), greyer deep down. Over the
   fog and under it are two worlds, drawn apart: over it, only what
   stands out of it; in it, nothing but white (and the LiDAR's own world).
 - **The psychological stakes:** why did Probes 1 to 44 fall? Why are the hay meadows by Zarnesti mown? And why,
