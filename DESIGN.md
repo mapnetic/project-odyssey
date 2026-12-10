@@ -136,7 +136,8 @@ probes, which hold a place.
   - Launched from the mother drone for reconnaissance low down, right down near the ground, with a **360-degree
     LiDAR** on a gimbal: they see by LiDAR only.
   - **Fixed-point flight** (10 Dec 2026): they hold a place, hovering (the main drone cannot); dropped, one stops
-    by itself 30 m over the ground and stays there until flown.
+    by itself 30 m over the ground and stays there until flown. Later, an autopilot (Adrian: "at some point ...
+    but we'll see later"): not decided.
   - **Resources and stock at stake:** each probe launched has a limited battery, and down there it can be lost
     or brought down (which explains the wrecks of Probes 1 to 44 naturally). You can recover or repair it, or
     launch the next probe from the mother drone's stock.

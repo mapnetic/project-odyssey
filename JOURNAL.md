@@ -1614,7 +1614,9 @@ The quadcopters already hold their place by themselves: dropped, one stops 30 m 
 holds its height.
 
 Open: "fixed-point flight" could also mean more than this: a probe sent to a place picked on the map (a click) that
-flies there by itself and holds it, instead of being flown by hand. Asked.
+flies there by itself and holds it, instead of being flown by hand. Asked; Adrian: "at some point I'll want an
+autopilot feature too ... but we'll see later". For now: holding its place, flown by hand ("Ideas under
+discussion").
 
 ## The fog as in the Blender render (10 Dec 2026)
 
@@ -2129,6 +2131,11 @@ the best way. In `game/game.js` (the simulation and the console) and `game/map.j
 
 ## Ideas under discussion (not decided)
 
+**An autopilot (10 Dec 2026, Adrian: "at some point I'll want an autopilot feature too ... but we'll see later"):**
+for later. What it could be: a quadcopter sent to a place picked on the map (the target, already there: a click),
+flying there by itself at a safe height over the ground and the trees and holding it; the main drone flown along
+a route or circling a place it is given. Not started.
+
 **All of Romania, and a shared world (1 Dec 2026, Adrian):** other players are coordinators too, each with a team.
 The teams leave traces where they walk (paths, other marks) that those who come later can see; they can leave
 resources for others (an asynchronous shared world, the kind of social links Death Stranding made known: taken as an
@@ -2557,3 +2564,5 @@ communication windows (the station sees an area only while it passes over); the 
   repeat ... visibility at 1 metre or none"): its top one dense white surface as painted-map's valley fog (its
   opacity the path to the ground, its edge on the contour, grey-blue in the mountains' shade, no repeating
   texture); half a metre seen in it. Section "The fog as in the Blender render". The trials pass; pictures sent.
+- **An autopilot, later** (Adrian: "at some point I'll want an autopilot feature too ... but we'll see later"):
+  noted under "Ideas under discussion"; nothing built.
