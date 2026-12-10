@@ -1835,6 +1835,16 @@ up to 4000 m. Out of it again Piatra Craiului's crest (2238 m) and the higher pe
 thickest just over the top, so the lower peaks (100 to 200 m out of it) are seen only from near, about 700 m round
 them; from high and far, as from 4200 m at Piatra Craiului, they are white. The higher ones show from far off.
 
+## Back to the abrupt fog, 2% of Piatra Craiului out of it (10 Dec 2026)
+
+Adrian: "okay... let's do it this way... because I don't much like it... round Piatra Craiului 2% of the height
+should be out of the fog; go back to the earlier version where the fog ends more abruptly, without the buffer zone
+for now."
+
+Done: the cloud over the top taken out (the code as it was before it), the top at 2050 m: of the ground within 5 km
+of Piatra Craiului's top, the highest 2% out of it (2118 m would be 2% within 3 km, 1921 m within 8 km; of the whole
+scene 3%). The cloud's code stays in the history (commits 68f05f2, 9aa7263) if it is wanted again.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2780,3 +2790,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The cloud up to 4000 m** (Adrian): the fog's top at 2300 m, over it a cloud thinning up to 4000 m (most of it
   low; 500 m seen at its top). Section "The cloud up to 4000 m, thinning".
 - **The fog's top down to 2100 m** (Adrian: "so more peaks come out"). Section "The fog's top down to 2100 m".
+- **Back to the abrupt fog** (Adrian: "2% out round Piatra Craiului", no cloud over it): its top at 2050 m.
+  Section "Back to the abrupt fog, 2% of Piatra Craiului out of it".

@@ -37,6 +37,5 @@ void fragment() {
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;   // fade where they would shimmer; not from the screen's
 	float dist = length(world - eye);   // derivatives, which change from one of its slanted triangles to the next)
 	float mpp = 2.0 * dist / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y) / sqrt(max(abs(eye.y - world.y) / dist, 0.01));
-	ALBEDO = mix(fog_colour(place, fog_swell(place, 1.5 * mpp)), FOG_CLOUD_WHITE, 1.0 - exp(-fog_cloud(world, eye)));
-	// (seen through the cloud over it)
+	ALBEDO = fog_colour(place, fog_swell(place, 1.5 * mpp));
 }
