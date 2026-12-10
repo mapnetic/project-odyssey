@@ -178,7 +178,11 @@ camera; dropped with the two kinds.)
   (`fog_top.gdshaderinc`, `FOG_SWELLS`): five sizes (a simplex noise: no square lattice to show), from 1.9 km across and 7 m high to 32 m and 0.4 m, the
   middle one billowed (rounded puffs, soft creases between), each drifting its own way at 2 to 9 m/s and the three
   largest slowly changing shape, 20 to 50 m from lowest to highest over a few kilometres; lit by the scene's sun from
-  their slopes (white crests and sides facing it, soft grey-blue hollows), grey-blue too where the mountains keep
+  their slopes, strongly near and softer far off (10 Dec, a suggestion Adrian passed on: warm cream-white crests
+  and sides facing it, cool blue-grey hollows; each size fading where a pixel, along the way it is seen, is too
+  coarse for it, so far off no grain); **a thin layer of sparse patches 55 m over it** (`fog_wisps.gdshader`: half
+  seen through, drifting very slowly, the larger patches slowly changing shape, their shadows on the top under them;
+  seen only from over it); far off, its top melting into the sky's colour at the horizon (no edge), grey-blue too where the mountains keep
   the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the start: with the scene's sun 37
   degrees up, a fringe on the ridges' far sides); each size only where the mesh, or a pixel, is fine enough for it;
   dropping with the earth's curve beyond the scene, as the land there does. Opaque: the land's own shaders fade the

@@ -228,8 +228,8 @@ func picture(name: String) -> Image:
 	return img
 
 
-## Of the view (right of the panel), between the heights given (0 the top, 1 the bottom): how much of it is white
-## as the fog is, how much bluish (the sky), how much the land's green or brown, how bright it is on the whole.
+## Of the view (right of the panel), between the heights given (0 the top, 1 the bottom): how much of it is the
+## fog's (white, or the cool blue-grey of its hollows), how much bluish (the sky), how much the land's green or brown, how bright it is on the whole.
 func share(img: Image, top: float, bottom: float) -> Dictionary:
 	var w := img.get_width()
 	var h := img.get_height()
@@ -243,10 +243,10 @@ func share(img: Image, top: float, bottom: float) -> Dictionary:
 			var p := img.get_pixel(x, y)
 			n += 1
 			light += p.get_luminance()
-			if p.r > 0.8 and p.g > 0.8 and p.b > 0.8 and maxf(p.r, maxf(p.g, p.b)) - minf(p.r, minf(p.g, p.b)) < 0.08:
-				white += 1
-			elif p.b > p.r + 0.12:
+			if p.b > p.r + 0.17:            # (the sky)
 				blue += 1
+			elif p.r > 0.55 and p.g > 0.6 and p.b > 0.7 and p.b >= p.r - 0.04:   # (its white, and the cool
+				white += 1                      # blue-grey of its hollows)
 			elif p.g >= p.b + 0.04:
 				land += 1
 	return {"white": float(white) / n, "blue": float(blue) / n, "land": float(land) / n, "light": light / n}

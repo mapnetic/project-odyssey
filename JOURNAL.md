@@ -1986,6 +1986,23 @@ was learned: a texture with its light painted on reads flat; domes worked out in
 done, as hammered metal or bubbles, not as cloud. Whatever comes next for the fog starts from the fine swells,
 in small steps, each shown to Adrian before the next.
 
+## Four touches on the fine swells (10 Dec 2026)
+
+Adrian passed on four suggestions (to look real, not a uniform blanket of snow, at no cost to the Intel card): a
+light's contrast (warm cream tops toward the sun, cold blue-grey shadows in the hollows, from a stronger
+`dot(normal, sun)`); two or three sizes of billows; the horizon's edge melted into the sky's colour; a second thin,
+half-transparent layer 40 to 60 m higher, sparser patches moving very slowly ("can you do that?").
+
+Done, on the fine swells he liked: the light stronger (3.6 against 2.3) between a cool blue-grey and a warm cream
+white, softer far off; the billowed 230 m swells a little higher (the swells already had five sizes; the Worley
+"bubbles" tried before read as bubble wrap, so not those); far off its top melts into the horizon's colour; and a
+thin layer of patches 55 m over it (two sizes of a slow noise, the larger changing shape), half seen through,
+their shadows on the top beneath, drawn only when the eye is over it. On the way: the stronger light made the far
+fog grainy. Its cause, found by drawing each part in false colours: the estimate of a pixel's size on the fog
+(from the distance and the slant) came out far too small toward the horizon, so the fine swells were never faded
+there; now taken from the screen's own derivatives (a pixel's longer way on the fog), and the grain is gone. The
+fog field's slope is lit at 60% and only near (its 500 m points read as grain far off).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2951,3 +2968,5 @@ communication windows (the station sees an area only while it passes over); the 
   Section "The clouds' heads in 3D, worked out in the shader".
 - **Back to the fine swells** (Adrian: "it's bad ... the fine texture from the start was better"): the fog as before
   Blender. Section "Back to the fine swells".
+- **Four touches on the fine swells** (Adrian's suggestions): warm/cool light, the horizon melted, a thin layer of
+  patches over the fog. Section "Four touches on the fine swells".

@@ -90,7 +90,7 @@ const FOG_PAST_MOST := 1200.0       # m: and at most so much
 const FOG_SWELLS := [               # its top's swells (Adrian, 10 Dec: "a bit 3D ... waves that move a bit"): size (m),
 	[1900.0, 7.0, Vector2(4.0, 1.5), 1.0 / 60.0, 0.0, false],    # height (m, either way), drift (east, north: m/s),
 	[640.0, 11.0, Vector2(6.0, 2.5), 1.0 / 25.0, 0.9, false],    # change of shape (1/s; 0: it only drifts), turn
-	[230.0, 5.0, Vector2(-4.0, 7.0), 1.0 / 12.0, 2.1, true],     # (radians), billowed (puffs). As fog_top.gdshaderinc's
+	[230.0, 7.0, Vector2(-4.0, 7.0), 1.0 / 12.0, 2.1, true],      # (radians), billowed (puffs). As fog_top.gdshaderinc's
 	[85.0, 1.4, Vector2(8.0, -2.5), 0.0, 3.3, false],            # fog_swell, which draws them (the same numbers, the
 	[32.0, 0.4, Vector2(2.5, 9.0), 0.0, 4.6, false],             # same hash). Faster than a real one's (a game's
 ]                                   # minutes; Adrian: "waves that move a bit"), as in a time-lapse, gently
@@ -235,6 +235,8 @@ var _beyond: MeshInstance3D
 var _far_levels: Array[Dictionary] = []   # the land beyond's levels (far.json): x0, y1, cell, nx, ny, unit, h (its bytes)
 var _far_mat: ShaderMaterial        # (none: the scene's edge carried on, smoothed, into the haze: _beyond_mesh)
 var _fog: MeshInstance3D            # the sea of fog's top, kept round the eye
+var _wisps: MeshInstance3D          # and the thin layer of patches over it (fog_wisps.gdshader)
+const FOG_WISP_UP := 55.0           # m: that layer over its top (fog_top.gdshaderinc's)
 var fog_clock := -1.0               # s: its swells as at this time (trials); below 0: as time goes
 var fog_deep := -INF                # m: how deep the eye is in it (its top over the eye, as the swells are there; below
                                     # 0: over it)
@@ -1416,9 +1418,17 @@ func _lay_fog() -> void:
 	m.shader = load("res://shaders/fog_sea.gdshader")
 	if _far_mat != null:                # (beyond the scene it drops with the earth's curve, as the land there does)
 		m.set_shader_parameter("scene_box", _far_mat.get_shader_parameter("scene_box"))   # (earth_r: the shader's own)
+	m.set_shader_parameter("horizon", Vector3(HORIZON.r, HORIZON.g, HORIZON.b))
 	_fog = _add_mesh(disc, m)
 	_fog.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fog.custom_aabb = AABB(Vector3(-4e5, -2e4, -4e5), Vector3(8e5, 4e4, 8e5))   # (its corners moved in the shader)
+	var wm := ShaderMaterial.new()      # (the thin layer over it: the same rings)
+	wm.shader = load("res://shaders/fog_wisps.gdshader")
+	wm.set_shader_parameter("scene_box", m.get_shader_parameter("scene_box"))
+	wm.set_shader_parameter("horizon", Vector3(HORIZON.r, HORIZON.g, HORIZON.b))
+	_wisps = _add_mesh(disc, wm)
+	_wisps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wisps.custom_aabb = _fog.custom_aabb
 	_block_n = Vector2i((_nx - 2) / BLOCK + 1, (_ny - 2) / BLOCK + 1)   # (the surface's highest, block by block)
 	_block_high.resize(_block_n.x * _block_n.y)
 	_block_high.fill(-INF)
@@ -1439,6 +1449,9 @@ func _fog_at(eye: Vector3) -> void:
 	var deep := fog_deep
 	_fog.visible = not lidar_on and deep < FOG_DEEP
 	_fog.position = Vector3(eye.x, fog_base(eye.x, eye.y), -eye.y)
+	_wisps.visible = _fog.visible and eye.z > _fog.position.y + FOG_WISP_UP + 20.0   # (seen from over it only: under
+	                                    # it, its patches would hide the sky over the fog)
+	_wisps.position = _fog.position
 	if lidar_on:
 		return
 	if deep > 0.0:
