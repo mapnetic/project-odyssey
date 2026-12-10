@@ -1828,6 +1828,13 @@ near the top of the fog, and straight down through all of it 86% of the ground i
 near 2300. With the top at 2300 only the highest peaks come out (the scene's highest is 2493 m): little land shows
 over the fog now. If it is too white or too clear, it is one number (`FOG_CLOUD`).
 
+## The fog's top down to 2100 m (10 Dec 2026)
+
+Adrian: "lower the threshold to 2100 so more peaks come out." Done: its top at 2100 m, the cloud over it as before
+up to 4000 m. Out of it again Piatra Craiului's crest (2238 m) and the higher peaks. Claude's view: the cloud is
+thickest just over the top, so the lower peaks (100 to 200 m out of it) are seen only from near, about 700 m round
+them; from high and far, as from 4200 m at Piatra Craiului, they are white. The higher ones show from far off.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2772,3 +2779,4 @@ communication windows (the station sees an area only while it passes over); the 
   lines; now an integer hash. Section "Lines across the view that never went away".
 - **The cloud up to 4000 m** (Adrian): the fog's top at 2300 m, over it a cloud thinning up to 4000 m (most of it
   low; 500 m seen at its top). Section "The cloud up to 4000 m, thinning".
+- **The fog's top down to 2100 m** (Adrian: "so more peaks come out"). Section "The fog's top down to 2100 m".

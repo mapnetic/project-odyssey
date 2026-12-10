@@ -2,9 +2,9 @@ extends RefCounted
 ## A trial of the sea of fog (the cockpit's painted view; Adrian, 10 Dec: "over the fog the normal camera works, in
 ## the fog visibility is 0, it is all white, and in the fog only the LiDAR works"; then "a bit 3D, waves that move",
 ## and "two worlds drawn apart"): its swells (tens of metres, moving; the game's own reckoning of them as the graphics
-## card draws them); high over it, its top drawn round the eye, white below, the sky blue above, Piatra Craiului under
-## it (its top 2300 m since), the land under it not drawn; just over its top, in the cloud over it, the sky white; at its top, the view closing in, all the
-## land drawn; a swell passing over the eye; deep in it near the strip, all white, the sky too, nothing drawn; the
+## card draws them); high over it, its top drawn round the eye, white below, the sky blue above, the crest far off
+## whitened by the cloud over it, the land under it not drawn; just over its top, in the cloud over it, the sky
+## white; at its top, the view closing in, all the land drawn; a swell passing over the eye; deep in it near the strip, all white, the sky too, nothing drawn; the
 ## LiDAR on there: it sees (dark, its lines), all the land; off again: white. It prints the lines, then quits (exit
 ## code 1 when something is off). With --out <folder>: pictures on the way.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
@@ -228,7 +228,7 @@ func high() -> void:
 	check("seen", c.seen_far(), 10000.0, 1e9, "m")
 	check("white below", below.white, 0.6, 1.0)
 	check("the sky blue above", above.blue, 0.8, 1.0)
-	check("Piatra Craiului under it now (its crest 2238 m, the top 2300: no land in the middle)", middle.land, 0.0, 0.002)
+	check("the crest far off, in the cloud over its top (white in the middle)", middle.white, 0.5, 1.0)
 
 
 func over_it() -> void:

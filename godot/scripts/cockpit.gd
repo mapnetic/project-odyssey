@@ -80,7 +80,8 @@ const HORIZON := Color(0.76, 0.83, 0.90)
 const FOG := true                   # the sea of fog (Adrian, 10 Dec: "a sea of fog in the area ... reaching about up
                                     # to the mountains' tops ... over the fog the normal camera works, in the fog the
                                     # visibility is 0, so all white, and in the fog only the LiDAR works")
-const FOG_TOP := 2300.0             # m above the sea: its top (Adrian, 10 Dec: "under 2300 nothing seen at all")
+const FOG_TOP := 2100.0             # m above the sea: its top (Adrian, 10 Dec: "under 2300 nothing seen at all", then
+                                    # "lower it to 2100 so more peaks come out")
 const FOG_CEIL := 4000.0            # m: over its top the cloud thins out gradually up to here (Adrian: "let it reach
                                     # 4000 m, but thin out gradually"): its thickness the 4th power of how far
 const FOG_CLOUD := 0.006            # under this, out of the way down to its top; so thick at its top (1/m: about

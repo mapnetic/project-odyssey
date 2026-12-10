@@ -17,8 +17,8 @@
 - **The sea of fog** (10 Dec 2026; Adrian: "the whole plot centres on there being a sea of fog in the area... and
   the fog reaches about to the mountains' tops, only a little of the tops showing"): the valleys and the villages
   lie under it; only the highest ridges and peaks come out of it. Over it the normal camera works; in it the
-  visibility is nothing, all white, and **only the LiDAR works**. (In the game: its top at 2300 m, only the highest
-  peaks out of it; over it a cloud thinning gradually up to 4000 m, so the peaks are seen hazy from above, the
+  visibility is nothing, all white, and **only the LiDAR works**. (In the game: its top at 2100 m, the highest ridges
+  and peaks out of it, Piatra Craiului's crest among them; over it a cloud thinning gradually up to 4000 m, so the peaks are seen hazy from above, the
   haze whiter the lower one flies in it.) Its look (10 Dec, Adrian: "dense and white, like in the
   Blender render ... only the upper layer must be rendered ... the lower layer no special texture, visibility at 1
   metre or none"): a dense white top, as painted-map's morning valley fog, its edge following the contour on the
