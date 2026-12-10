@@ -161,8 +161,12 @@ camera; dropped with the two kinds.)
   Without `far.json`, the scene's edge carried on, smoothed, into the haze as before. **A sea of fog over the
   area** (10 Dec; Adrian: "the fog reaches about to the mountains' tops... over the fog the normal camera works, in
   the fog visibility is 0, it is all white, and in the fog only the LiDAR works"; `FOG` in `cockpit.gd`): its top
-  at 2000 m (`FOG_TOP`), so only the highest ridges and peaks stand out of it (about 4% of the scene, Piatra
-  Craiului's crest among them). Its top (Adrian, 10 Dec: "dense and white, like in the Blender render", then "a bit
+  at 2300 m (`FOG_TOP`; was 2000), so only the highest peaks stand out of it (the scene's highest 2493 m), and over
+  it **the cloud goes on, thinning, up to 4000 m** (`FOG_CEIL`; Adrian, 10 Dec: "let it reach 4000 m, but thin out
+  gradually; under 2300 nothing seen at all"): its thickness the 4th power of how far under 4000 m (most of it
+  low), about 500 m seen just over the top, nothing at 4000; straight down through all of it, 86% of what lies under
+  hidden (`fog_cloud` in `fog_top.gdshaderinc`, the land and the fog's top seen through it; the sky white the lower
+  the eye is in it). Its top (Adrian, 10 Dec: "dense and white, like in the Blender render", then "a bit
   3D ... like clouds, with waves that move a bit"): a surface round the eye out to the horizon
   (`shaders/fog_sea.gdshader`), rings finer near the eye, lifted by **soft swells that move**
   (`fog_top.gdshaderinc`, `FOG_SWELLS`): five sizes, from 1.9 km across and 7 m high to 32 m and 0.4 m, the
@@ -408,8 +412,8 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   obstacle bars (a drone's own, with the distance).
 - **10 Dec 2026:** **people** on the tracks and paths near the strip (a probe), walking as bodies walk, stopping to
   watch the drone (some wave, some point), drawn by the LiDAR's sensors as red stick figures (`people.gd`, above);
-  the trees' trunks as four lines in the LiDAR; **a sea of fog** over the area up to 2000 m, only the peaks out of
-  it: over it the painted view, in it all white, only the LiDAR seeing (above). The Blender map, in the story, is
+  the trees' trunks as four lines in the LiDAR; **a sea of fog** over the area up to 2000 m (then 2300 m, a cloud thinning over
+  it up to 4000 m), only the peaks out of it: over it the painted view, in it all white, only the LiDAR seeing (above). The Blender map, in the story, is
   the area as it was before the event (DESIGN.md). Two kinds only: the main drone flies, the quadcopters hold
   their place; the mother's point (P) and her window as the render dropped; the game starts south of the ridge.
   Then the fog **a little 3D**: its top soft swells that drift and change, lit by the sun, its shore lapping the

@@ -269,7 +269,8 @@ func start(game: Node) -> void:
 	check("on the mean", mean / maxf(n, 1), 0.3, 6.0, "m")
 	check("on the strip it is the game's own", absf(sc.surface_at(st.x, st.y) - sc.ground_at(st.x, st.y)), 0.0, 0.3, "m")
 	check("the glider on the strip stands on it", g.z - sc.surface_at(g.x, g.y), G.GEAR_M - 0.01, G.GEAR_M + 0.01, "m")
-	g.x = look.x; g.y = look.y - 150.0; g.z = look.z + 120.0
+	g.x = look.x; g.y = look.y - 150.0   # (in the fog's top, 9 m in: both worlds drawn; the ridge, 2228 m, under it
+	g.z = c.fog_top_at(g.x, g.y) - 10.0  # now, so over it the ground round the eye is not drawn at all)
 	game.refresh()
 	var sq: Vector3 = c.fine_square()
 	says("the cockpit draws it round the eye (the painted 3D)", sq.z > 900.0 and g.x > sq.x + 300.0
@@ -294,6 +295,7 @@ func start(game: Node) -> void:
 	var west: float = g.x
 	for step in 40:
 		g.x = west + 20.0 * (step + 1)
+		g.z = c.fog_top_at(g.x, g.y) - 10.0
 		game.refresh()
 		OS.delay_msec(5)
 	sq = c.fine_square()

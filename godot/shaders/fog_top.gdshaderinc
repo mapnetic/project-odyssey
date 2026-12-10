@@ -6,13 +6,20 @@
 // (a noise over time); its shore rising and falling on the slopes as they pass. cockpit.gd works the same swells out
 // for the eye (_swell: the same numbers, the same hash), so it knows when one closes over it.
 
-global uniform vec4 fog_sea;                // its top's mean height (m), the time (s), 1 when it is drawn, 0
+global uniform vec4 fog_sea;                // its top's mean height (m), the time (s), 1 when it is drawn, the
+                                            // cloud's ceiling over it (m; 0: none)
 global uniform sampler2D fog_shade : filter_linear, repeat_disable;   // fog_shade.gdshader's: 1 where the mountains
 global uniform vec4 fog_shade_at;           // keep the sun off it; its first texel (east, north: m), its step (m)
 global uniform vec4 fog_sun;                // towards the sun (Godot's axes)
 
 const float FOG_HAZE = 12.0;                // m: over its top a thin haze, thinning by e over so much (its shore soft)
 const float FOG_HAZE_DEEP = 2.5;            // and so thick at its top (straight down: 1 - e^-2.5 of the ground hidden)
+// Over its top the cloud goes on thinning up to its ceiling (Adrian, 10 Dec: "let it reach 4000 m, but thin out
+// gradually; under 2300 nothing seen at all"): its thickness the 4th power of how far under the ceiling, out of
+// the whole way down to the top (most of it low); at the top it hides by e over 1/FOG_CLOUD (about 500 m seen),
+// at the ceiling nothing; straight down through all of it, 1 - e^-2 of what lies under hidden.
+const float FOG_CLOUD = 0.006;              // 1/m: as thick as so at its top (cockpit.gd's FOG_CLOUD)
+const vec3 FOG_CLOUD_WHITE = vec3(0.93, 0.945, 0.965);
 
 float fog_hash(int x, int y, int z) {       // 0 to 1 at a lattice point (integers only: the same in cockpit.gd)
 	uint h = (uint(x + 1048576) * 0x8da6b343u) ^ (uint(y + 1048576) * 0xd8163841u) ^ (uint(z + 1048576) * 0xcb1ab31fu);
@@ -95,11 +102,24 @@ vec3 fog_colour(vec2 p, vec3 swell) {
 	return c;
 }
 
-// The fog between the eye and a place of the land (Godot's axes; flat: before the earth's curve): how much of the
-// land it hides (a: 0 to 1) and its colour (rgb). Under its top, all (its surface hides it there in any case); over
-// it, its thin haze along the way, so its shore is soft, rising and falling as the swells pass.
-vec4 fog_over(vec3 world, vec3 eye) {
-	if (fog_sea.z < 0.5 || world.y > fog_sea.x + 120.0) {
+// How much of the cloud over the top lies between the eye and a place (its optical depth: e^-it of what lies
+// beyond seen through it). Its thickness a 4th power in height, so along a straight line the exact mean of it.
+float fog_cloud(vec3 world, vec3 eye) {
+	float span = fog_sea.w - fog_sea.x;
+	if (span <= 0.0) {
+		return 0.0;
+	}
+	float uw = (fog_sea.w - world.y) / span;   // (how far under its ceiling: 0 there, 1 at its top)
+	float ue = (fog_sea.w - eye.y) / span;
+	float cw = clamp(uw, 0.0, 1.0);
+	float ce = clamp(ue, 0.0, 1.0);
+	float du = uw - ue;
+	float mean = abs(du) > 1.0e-4 ? (pow(cw, 5.0) - pow(ce, 5.0)) / (5.0 * du) : pow(cw, 4.0);
+	return FOG_CLOUD * length(world - eye) * max(mean, 0.0);
+}
+
+vec4 fog_thin(vec3 world, vec3 eye) {       // (its top, and its thin haze just over it)
+	if (world.y > fog_sea.x + 120.0) {
 		return vec4(0.0);
 	}
 	vec2 p = vec2(world.x, -world.z);
@@ -116,4 +136,21 @@ vec4 fog_over(vec3 world, vec3 eye) {
 		return vec4(0.0);
 	}
 	return vec4(fog_colour(p, swell), a);
+}
+
+// The fog between the eye and a place of the land (Godot's axes; flat: before the earth's curve): how much of the
+// land it hides (a: 0 to 1) and its colour (rgb). Under its top, all (its surface hides it there in any case); over
+// it, its thin haze along the way, so its shore is soft, rising and falling as the swells pass;
+// and the cloud over it, up to its ceiling.
+vec4 fog_over(vec3 world, vec3 eye) {
+	if (fog_sea.z < 0.5) {
+		return vec4(0.0);
+	}
+	float cloud = 1.0 - exp(-fog_cloud(world, eye));
+	vec4 thin = fog_thin(world, eye);
+	float a = 1.0 - (1.0 - thin.a) * (1.0 - cloud);
+	if (a < 0.002) {
+		return vec4(0.0);
+	}
+	return vec4((thin.rgb * thin.a * (1.0 - cloud) + FOG_CLOUD_WHITE * cloud) / a, a);
 }

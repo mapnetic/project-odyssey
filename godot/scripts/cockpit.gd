@@ -80,7 +80,11 @@ const HORIZON := Color(0.76, 0.83, 0.90)
 const FOG := true                   # the sea of fog (Adrian, 10 Dec: "a sea of fog in the area ... reaching about up
                                     # to the mountains' tops ... over the fog the normal camera works, in the fog the
                                     # visibility is 0, so all white, and in the fog only the LiDAR works")
-const FOG_TOP := 2000.0             # m above the sea: its top (the scene's highest 4% out of it: the ridges, peaks)
+const FOG_TOP := 2300.0             # m above the sea: its top (Adrian, 10 Dec: "under 2300 nothing seen at all")
+const FOG_CEIL := 4000.0            # m: over its top the cloud thins out gradually up to here (Adrian: "let it reach
+                                    # 4000 m, but thin out gradually"): its thickness the 4th power of how far
+const FOG_CLOUD := 0.006            # under this, out of the way down to its top; so thick at its top (1/m: about
+                                    # 500 m seen), none at the ceiling. As fog_top.gdshaderinc's fog_cloud
 const FOG_SWELLS := [               # its top's swells (Adrian, 10 Dec: "a bit 3D ... waves that move a bit"): size (m),
 	[1900.0, 7.0, Vector2(4.0, 1.5), 1.0 / 60.0, 0.0, false],    # height (m, either way), drift (east, north: m/s),
 	[640.0, 11.0, Vector2(6.0, 2.5), 1.0 / 25.0, 0.9, false],    # change of shape (1/s; 0: it only drifts), turn
@@ -1404,7 +1408,7 @@ func _fog_at(eye: Vector3) -> void:
 	if _fog == null:
 		return
 	_fog_t = fog_clock if fog_clock >= 0.0 else Time.get_ticks_msec() / 1000.0
-	RenderingServer.global_shader_parameter_set("fog_sea", Vector4(FOG_TOP, _fog_t, 0.0 if lidar_on else 1.0, 0.0))
+	RenderingServer.global_shader_parameter_set("fog_sea", Vector4(FOG_TOP, _fog_t, 0.0 if lidar_on else 1.0, FOG_CEIL))
 	fog_deep = fog_top_at(eye.x, eye.y) - eye.z
 	var deep := fog_deep
 	_fog.visible = not lidar_on and deep < FOG_DEEP
@@ -1418,10 +1422,12 @@ func _fog_at(eye: Vector3) -> void:
 		_env.fog_depth_end = FOG_SEEN[0] * pow(FOG_SEEN[1] / FOG_SEEN[0], k)
 		_env.fog_depth_curve = 1.0
 		_env.fog_sky_affect = smoothstep(0.0, 8.0, deep)
-	else:
-		_env.fog_light_color = HORIZON
+	else:                               # (in the cloud over it: the sky white, the more the lower; the haze too)
+		var under := clampf((FOG_CEIL - eye.z) / (FOG_CEIL - FOG_TOP), 0.0, 1.0)
+		var up := FOG_CLOUD * (FOG_CEIL - FOG_TOP) / 5.0 * pow(under, 5.0)   # (the cloud straight up)
+		_env.fog_light_color = HORIZON.lerp(FOG_WHITE, under)
 		_env.fog_depth_curve = HAZE_CURVE if _far_mat != null else 1.0
-		_env.fog_sky_affect = 0.0
+		_env.fog_sky_affect = 1.0 - exp(-2.0 * up)
 		if _far_mat == null:
 			_env.fog_depth_begin = HAZE[0]
 			_env.fog_depth_end = HAZE[1]

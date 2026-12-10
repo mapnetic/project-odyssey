@@ -1810,6 +1810,24 @@ Done: an integer hash (the same kind as the fog's), the frame count wrapped. The
 link barely weak, a line torn now and then, never fixed ones. Claude's view: if lines still show with the quadcopter
 aboard (no static then), it is something else, and a screenshot with the HUD would tell.
 
+## The cloud up to 4000 m, thinning (10 Dec 2026)
+
+Adrian: "okay... with the fog... let's make it reach 4000 metres... but thin out gradually... under 2300 let
+nothing at all be seen... what do you think?"
+
+Done: the sea of fog's top at 2300 m (was 2000), all white under it as before; over it a cloud that goes on up to
+4000 m, thinning: its thickness the 4th power of how far under 4000 m, so most of it lies low. Just over the top
+about 500 m seen; at 3200 m several kilometres; at 4000 m none. The land, and the fog's top, are seen through it
+(`fog_cloud`, worked out exactly along each line of sight, in the same shader code that fades the land into the
+fog), and the sky goes white the lower the eye is in it.
+
+A first try was a square law, 250 m seen at the top: from above it was a white deck, the peaks gone. Claude's view:
+1700 m of cloud is a lot; any real one that thick hides everything from above. So most of its thickness is kept
+near the top of the fog, and straight down through all of it 86% of the ground is hidden (more on a slant): from
+6000 m the peaks show as pale shapes in the white, clearer as one comes down towards 3000 m, then whiter again
+near 2300. With the top at 2300 only the highest peaks come out (the scene's highest is 2493 m): little land shows
+over the fog now. If it is too white or too clear, it is one number (`FOG_CLOUD`).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2752,3 +2770,5 @@ communication windows (the station sees an area only while it passes over); the 
   climbed; now the engine eases off and the airbrakes come out near it, so it goes down (16 m/s at 30 degrees).
 - **Lines across the view** (Adrian): the radio static's hash froze on Intel (sin of large numbers) into fixed torn
   lines; now an integer hash. Section "Lines across the view that never went away".
+- **The cloud up to 4000 m** (Adrian): the fog's top at 2300 m, over it a cloud thinning up to 4000 m (most of it
+  low; 500 m seen at its top). Section "The cloud up to 4000 m, thinning".
