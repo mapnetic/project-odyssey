@@ -82,6 +82,16 @@ const THERMALS_NEAR := 6000.0       # m: the thermals shown are those this near
 const HOOP := 300.0                 # m: a thermal's hoops this far apart
 const SKY_TOP := Color(0.27, 0.47, 0.80)
 const HORIZON := Color(0.76, 0.83, 0.90)
+const FOG := true                   # the sea of fog (Adrian, 10 Dec: "a sea of fog in the area ... reaching about up
+                                    # to the mountains' tops ... over the fog the normal camera works, in the fog the
+                                    # visibility is 0, so all white, and in the fog only the LiDAR works")
+const FOG_TOP := 2000.0             # m above the sea: its top (the scene's highest 4% out of it: the ridges, peaks)
+const FOG_LAYERS := [[-60.0, 1.0], [-42.0, 0.7], [-26.0, 0.55], [-12.0, 0.4], [0.0, 0.25]]   # its top drawn as
+                                    # layers: m under FOG_TOP, how thick (the lowest opaque, the veils over it thinning
+                                    # where the ground comes up to them: the peaks come out of it softly)
+const FOG_DEEP := 60.0              # m: going down into it, the view goes white over so much
+const FOG_SEEN := [400.0, 3.0]      # m: how far is seen at its top, and deep in it (white)
+const FOG_WHITE := Color(0.9, 0.91, 0.92)
 const FAR_LAND := Color(0.44, 0.52, 0.36)
 const SEEN_WELL := Vector2(12.0, 26.0)  # m: the map's picture rows climbing over the ground behind, per 40 m:
                                         # from not seen well (the painting not laid; a graze smears it) to well
@@ -219,6 +229,7 @@ var people := People.new()          # people on the paths near the strip (set wa
 var _beyond: MeshInstance3D
 var _far_levels: Array[Dictionary] = []   # the land beyond's levels (far.json): x0, y1, cell, nx, ny, unit, h (its bytes)
 var _far_mat: ShaderMaterial        # (none: the scene's edge carried on, smoothed, into the haze: _beyond_mesh)
+var _fog: Array[MeshInstance3D] = []    # the sea of fog's top, its layers (FOG_LAYERS), kept round the eye
 var _strip: MeshInstance3D
 var _strip_lines: MeshInstance3D    # the strip's outline, in the LiDAR view
 var target: Variant = null          # the place picked on the map (the scene's x, y, z), or null
@@ -336,6 +347,8 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 		_env.fog_depth_curve = HAZE_CURVE
 	else:
 		_beyond = _add_mesh(_beyond_mesh(), plain)
+	if FOG:
+		_lay_fog()
 	if not scene.strip.is_empty():
 		_strip = _add_mesh(_strip_mesh(), plain)
 		_strip_lines = _add_mesh(_strip_outline(), _bright_lines(plain))
@@ -1392,6 +1405,7 @@ func refresh(show_thermals: bool) -> void:
 		var t := smoothstep(1500.0, 7000.0, eye.z)
 		_env.fog_depth_begin = lerpf(HAZE_LOW[0], HAZE_HIGH[0], t)
 		_env.fog_depth_end = lerpf(HAZE_LOW[1], HAZE_HIGH[1], t)
+	_fog_at(eye)
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, maxf(near_most, 0.3))
 	_move_near(eye)
 	_move_fine(eye)
@@ -1425,6 +1439,86 @@ func refresh(show_thermals: bool) -> void:
 		thermals_3d[k].visible = (show_thermals
 				and Vector2(t.x - glider.x, t.y - glider.y).length_squared() < THERMALS_NEAR * THERMALS_NEAR)
 	_overlay.queue_redraw()
+
+
+## The sea of fog (FOG; the painted view's: the LiDAR sees through it): its top a disc round the eye out to the
+## horizon, in layers (fog_sea.gdshader opaque, fog_veil.gdshader over it), billowed, lit by the scene's sun.
+func _lay_fog() -> void:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.012
+	noise.fractal_octaves = 4
+	noise.seed = 14
+	var img := noise.get_seamless_image(256, 256)
+	img.generate_mipmaps()
+	var billows := ImageTexture.create_from_image(img)
+	var verts := PackedVector3Array()   # (rings out from the eye, each wider than the last, to past the horizon)
+	var rings := PackedFloat32Array([0.0, 80.0])
+	while rings[rings.size() - 1] < FAR_VIEW * 1.05:
+		rings.append(rings[rings.size() - 1] * 1.25)
+	var n := 64
+	for k in rings.size() - 1:
+		for j in n:
+			var a0 := TAU * j / n
+			var a1 := TAU * (j + 1) / n
+			var p00 := Vector3(cos(a0) * rings[k], 0.0, sin(a0) * rings[k])
+			var p01 := Vector3(cos(a1) * rings[k], 0.0, sin(a1) * rings[k])
+			var p10 := Vector3(cos(a0) * rings[k + 1], 0.0, sin(a0) * rings[k + 1])
+			var p11 := Vector3(cos(a1) * rings[k + 1], 0.0, sin(a1) * rings[k + 1])
+			verts.append_array([p00, p10, p11, p00, p11, p01])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var disc := ArrayMesh.new()
+	disc.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	for k in FOG_LAYERS.size():
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/fog_sea.gdshader" if k == 0 else "res://shaders/fog_veil.gdshader")
+		m.set_shader_parameter("billows", billows)
+		m.set_shader_parameter("to_sun", _g(scene.sun).normalized())
+		m.set_shader_parameter("seed", 0.37 * k)
+		m.set_shader_parameter("heights", lidar._heights)
+		m.set_shader_parameter("surface", lidar._surface)
+		m.set_shader_parameter("surface_n", lidar._surface_n)
+		if k > 0:
+			m.set_shader_parameter("thick", float(FOG_LAYERS[k][1]))
+			m.render_priority = k       # (the veils drawn from the lowest up)
+		var layer := _add_mesh(disc, m)
+		layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		layer.extra_cull_margin = 1000.0
+		_fog.append(layer)
+
+
+## The sea of fog as the eye is: over it, its top round the eye (the land's haze as it was); in it, white, the more
+## the deeper (FOG_SEEN over FOG_DEEP), the sky too. None in the LiDAR view.
+func _fog_at(eye: Vector3) -> void:
+	if _fog.is_empty():
+		return
+	var deep := FOG_TOP - eye.z
+	for k in _fog.size():
+		_fog[k].visible = not lidar_on and deep < -float(FOG_LAYERS[0][0])
+		_fog[k].position = Vector3(eye.x, FOG_TOP + float(FOG_LAYERS[k][0]), -eye.y)
+	if lidar_on:
+		return
+	if deep > 0.0:
+		var k := smoothstep(0.0, FOG_DEEP, deep)
+		_env.fog_light_color = HORIZON.lerp(FOG_WHITE, smoothstep(0.0, 8.0, deep))
+		_env.fog_depth_begin = 0.0
+		_env.fog_depth_end = FOG_SEEN[0] * pow(FOG_SEEN[1] / FOG_SEEN[0], k)
+		_env.fog_depth_curve = 1.0
+		_env.fog_sky_affect = smoothstep(0.0, 15.0, deep)
+	else:
+		_env.fog_light_color = HORIZON
+		_env.fog_depth_curve = HAZE_CURVE if _far_mat != null else 1.0
+		_env.fog_sky_affect = 0.0
+		if _far_mat == null:
+			_env.fog_depth_begin = HAZE[0]
+			_env.fog_depth_end = HAZE[1]
+
+
+## How far the eye sees in the painted view: past FOG_SEEN's first, over the fog (or with none), the haze's.
+func seen_far() -> float:
+	return _env.fog_depth_end
 
 
 func _eye() -> Vector3:                 # where the eye is: the glider, a little over the surface at least

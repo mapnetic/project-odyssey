@@ -1535,6 +1535,55 @@ a line. Its two LiDAR points lie on its axis, inside it. Shown whole where the t
 red (the crown's lines each where their own points do). Four lines more a tree (`lidar_hulls.gdshader`, 54 lines a
 tree at most, 256 trees).
 
+## The sea of fog, and the map from before (10 Dec 2026)
+
+Adrian, on the laptop: "one more thing ... I found how to render the land with normal vision too ... or rather not
+to render it ... the whole plot centres on there being a sea of fog in the area ... and the fog reaches about to the
+mountains' tops, only a little of the tops showing. Over the fog the normal camera will work; in the fog visibility
+will be 0, so it will be all white, and in the fog only the LiDAR will work ... the Blender render will exist ... as
+lore there will be 4 renders of the area, from the 4 cardinal points, but it will only be a virtually rendered map
+(as it is), part of the story: the map rendered from spatial data from before the game's event".
+
+**Decided.**
+- A sea of fog over the whole area, its top just under the peaks: only a little of the highest tops out of it.
+- Over it, the normal (painted) camera; in it, nothing seen, all white; in it, only the LiDAR.
+- The Blender render stays, as part of the story: a virtual map rendered from the spatial data gathered before the
+  event; four of them, from the four cardinal points (the south and the north rendered so far).
+- The whole plot centres on the fog.
+
+**What was made.** In the cockpit's painted view (`FOG` in `cockpit.gd`):
+- Its top at 2000 m above the sea (`FOG_TOP`). Of the scene's ground, 4.3% stands over it: the crest of Piatra
+  Craiului (its top 2227 m), the Bucegi's high plateau (2507 m); beyond the scene, the Fagaras' ridge.
+  Everything under it (the strip, Zarnesti, the valleys, the forests) lies in the white.
+- Its top is a disc round the eye, out to the horizon, in five layers: an opaque one 60 m down
+  (`fog_sea.gdshader`), four translucent veils over it (`fog_veil.gdshader`). Each is billowed by a seamless noise at
+  three sizes (3 km, 800 m, 200 m) and embossed on the scene's sun side, so it reads as cloud tops in the
+  morning light, not as a white floor.
+- The veils thin out within 18 m of the ground under them (read from the 20 m heights), so a slope goes into the
+  fog softly. A first try cut the slopes with hard level lines; this took them away.
+- Going down into it, the view closes in: 400 m seen at its top, 3 m once 60 m down (the depth fog, white, the
+  sky whitened too). Deep in it, the painted view is a white page with the instruments on it.
+- The LiDAR view has none of it: L in the white and the land is there, as before.
+- The map (the main view) is unchanged: in the story it is now the map from before.
+- A trial, `fog.gd` (22 checks: over it, at its top, deep in it, the LiDAR on and off there).
+
+**Claude's view.** It is a strong idea, and it solves more than the story.
+- The painted 3D close to the ground was always the weak part (the picture stretched on the slopes, the trees
+  painted flat). Under the fog it is never seen, and the LiDAR, the part the work goes to, is the only way to see
+  down there. The fog gives the reason.
+- Over it, the view is at its best: the peaks as islands in a sea of cloud, a well-known sight in the Carpathians
+  on winter mornings (an inversion).
+- The map as the area before the event is a good twist: the player navigates by a picture of a world that may no
+  longer be like that, and the LiDAR shows what is there now (a mown meadow that the old map shows as overgrown, a
+  house that is gone). A probe of such differences could come later.
+
+Open:
+- The mother's window on her point. On 9 Dec it was "her camera" showing the Blender render. In the new lore the
+  render is the old map, so her live camera should see the fog sea with the peaks out of it, and the render could
+  be shown as the map called up. Left as it is until Adrian decides.
+- 2000 m is a first guess at "a little of the tops showing". Lower (1800 m) shows more of the crest; higher (2100
+  m) only the very tops.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2428,3 +2477,10 @@ communication windows (the station sees an area only while it passes over); the 
 - **The trunks as four lines** (Adrian: "ok for now with the stick figures ... the trunk joined by white lines too
   ... four lines, so it is spatial"): each trunk a column of four lines up to its crown, as wide as the trunk the
   quadcopter meets. Section "The trunks as four lines". The LiDAR trial passes; a picture sent.
+- **The sea of fog, and the map from before** (Adrian: "the whole plot centres on there being a sea of fog in the
+  area ... over the fog the normal camera works, in the fog ... all white, and in the fog only the LiDAR works ... the
+  map rendered from spatial data from before the game's event"): the fog's top at 2000 m in the painted view, only
+  the peaks out of it, billowed and lit, the slopes going into it softly; in it all white, 3 m seen; the LiDAR sees
+  through. The Blender map, in DESIGN, is the area as it was before the event, four renders from the cardinal
+  points. Section "The sea of fog, and the map from before". The trials pass (`fog.gd` new, 22 checks); pictures
+  sent.

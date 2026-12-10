@@ -14,6 +14,11 @@
 - **What you are told:** the planet was evacuated completely (nothing destroyed, an organised departure). Your
   mission is to scan the villages and the valleys, to confirm that the area is empty, and to mark any anomaly or
   "sensor echo".
+- **The sea of fog** (10 Dec 2026; Adrian: "the whole plot centres on there being a sea of fog in the area... and
+  the fog reaches about to the mountains' tops, only a little of the tops showing"): the valleys and the villages
+  lie under it; only the highest ridges and peaks come out of it. Over it the normal camera works; in it the
+  visibility is nothing, all white, and **only the LiDAR works**. (In the game: its top at 2000 m, about 4% of the
+  scene out of it, Piatra Craiului's crest among them.)
 - **The psychological stakes:** why did Probes 1 to 44 fall? Why are the hay meadows by Zarnesti mown? And why,
   when your drone shows up on the LiDAR, do the things down there hide from **you**?
 
@@ -45,6 +50,14 @@ The design plays to the engine's strengths without forcing the integrated graphi
     work on the 3D goes to the LiDAR. **Later: four mothers, one at each cardinal point**, the land seen from the
     south, the north, the east or the west, switched between them (as the land turned in quarter turns); what one
     does not see behind a crest another does.
+    **The render in the story: the map from before** (10 Dec 2026, with the sea of fog; Adrian: "the Blender
+    render stays... as lore there will be 4 renders of the area, from the 4 cardinal points, but it will only be
+    a virtually rendered map (as it is), part of the story: the map rendered from spatial data from before the
+    game's event"). The painted map is not what a camera sees now: it is the area as it was, drawn from the data
+    gathered before the event; four of them, from the south, the north, the east and the west (the south and the
+    north rendered so far). What the cameras see now is the sea of fog with the peaks out of it, and under it
+    only the LiDAR. (Still to settle with Adrian: the mother's window on her point, 9 Dec "her camera", becomes
+    the old map shown there.)
   - **Below: the micro-drones, the LiDAR probes (LiDAR only, monochrome).** Launched from the mother drone to go
     down into the valleys, the local fog and under the forest's thick canopy. Dropped from it, a probe falls with
     its rotors folded and stops by itself in a hover near the ground (30 m over it), or wherever the operator starts
@@ -135,7 +148,8 @@ The design plays to the engine's strengths without forcing the integrated graphi
 1. **Act I, the routine:** you fly over the empty villages of Piatra Craiului and mark sectors `VACANT`. You
    notice the first suspicious details (mown hay meadows, a faint electrical signal). The station tells you to
    ignore them.
-2. **Act II, paranoia on the LiDAR:** night or fog falls. You are left with the LiDAR alone. **Orange**
+2. **Act II, paranoia on the LiDAR:** night or fog falls (10 Dec: the fog is there all along, the sea of fog over
+   the area; under it, always, the LiDAR alone). You are left with the LiDAR alone. **Orange**
    silhouettes appear (animals), then the first **red vector** silhouettes, hiding from the drone. You find the
    wrecks of **Probes 1 to 44**: brought down on purpose, or switched off by the station when they saw too much.
 3. **Act III, the truth and the choice:** the people were not evacuated; they are hiding from the station's
