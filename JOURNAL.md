@@ -1455,6 +1455,29 @@ are kept once found (they do not move), so a reading takes little. Checked: each
 (5.50 m for a broadleaf's side, 6.22 for a cone's slanting side), a crown 1.5 m over it read 1.50, 2 m over a 10
 degree slope the ground in its way 9.2 m uphill (a plane slope: 8.5) and nothing downhill; none for the glider.
 
+## People as red stick figures? (10 Dec 2026, a question)
+
+Adrian, on the laptop: "it's great for now". Then: "if we implement people as stick figures... how realistic would
+the movement be? I'd like to include this too... but I don't know if it would come out cinematic... the idea is
+that the sensor would identify the people and draw them on the screen as red stick figures".
+
+**Claude's view.** It can come out very real, and the stick figure is the strong form of it, not the weak one: a
+person is known by how they move far more than by their shape. The point-light walkers of the 1970s (Johansson: a
+dozen lights on the joints of someone walking in the dark) are seen at once as a person, and even as heavy or
+light, tired or in a hurry; a red stick figure on the LiDAR is the same thing. What makes it real or not is a few
+things: the feet planted on the ground while they bear the weight, never sliding (the steps fitted to the 2 m
+ground, shorter and leaning uphill); the body rising and falling a little twice a stride, the arms swinging against
+the legs, the head steadier than the body; each person a little different (height, pace, gait) and never at a
+constant speed (stopping, looking round, turning back). Done by hand from the walk's phase (a procedural walk: some
+15 joints, nothing to the graphics card), with motion capture later for what is harder (kneeling, lying hurt,
+climbing, waving at the drone). What breaks it: sliding feet, all alike, walking through trees and walls or up
+cliffs. The cinematic part is the sensor's: far off a red flicker among the points, then a bracket and "HUMAN" as
+it is recognised, then the figure itself drawn as the drone comes near; under the trees glimpsed through the gaps
+in the canopy; turning its head to the drone, waving, or running for the trees. Where they go: along the paths and
+tracks the LiDAR already has, round the trees (trees.gd), in small groups, the houses as places to come out of.
+A first step offered: a few people on the paths near the strip, walking, in the LiDAR, recognised as the drone
+nears, and a short animation of it sent, to judge the movement on it before going further.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2332,3 +2355,11 @@ communication windows (the station sees an area only while it passes over); the 
   suggestions?"): now the trees' own points joined, on their side towards the drone, the shapes met not drawn.
   Then "do the bars with the distance too": the quadcopter's obstacle sensors, a ring of amber and red bars round the
   middle of the view with how far, in both views.
+
+### 10 Dec 2026
+
+- **People as red stick figures?** (Adrian: "how realistic would the movement be? ... the sensor would identify the
+  people and draw them as red stick figures"): Claude's view, it can look very real, a person being known by how they
+  move (the point-light walkers); feet planted, the body's rise and fall, each one different, never at a constant
+  speed; the sensor's recognition the cinematic part. A probe offered (a few people on the paths, an animation of
+  it). Section "People as red stick figures?".
