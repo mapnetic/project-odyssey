@@ -329,7 +329,11 @@ func _fly_aim(dt: float, pw: float, aim_hdg: float, aim_path: float) -> void:
 	bank = clampf(bank, -AIM_BANK_MAX, AIM_BANK_MAX)
 	var n := 1.0 / cos(bank)
 	var vmin := V_STALL * sqrt(n) * 1.04
-	var energy := -sink_at(v, n, brake) + pw * ENG_CLIMB + air.x + air.y + air.z   # m/s of height, were the speed held
+	var brakes := brake
+	if aim_path < 0.0:                  # (aimed down: near its never-exceed the engine eases off and the airbrakes
+		pw *= clampf((V_NE - AIM_SPARE - v) / 12.0, 0.0, 1.0)   # come out by themselves, so it goes down however
+		brakes = brakes or v > V_NE - 2.0 * AIM_SPARE           # strong its engine: Adrian, "it won't let me down")
+	var energy := -sink_at(v, n, brakes) + pw * ENG_CLIMB + air.x + air.y + air.z   # m/s of height, were the speed held
 	var hold := asin(clampf(energy / v, -1.0, 1.0))
 	var most := minf(AIM_PATH_MAX, hold + AIM_SPEED_K * (v - (vmin + AIM_SPARE)))
 	var least := maxf(-AIM_PATH_MAX, hold + AIM_SPEED_K * (v - (V_NE - AIM_SPARE)))

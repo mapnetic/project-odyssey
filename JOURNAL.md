@@ -1784,6 +1784,16 @@ pushes harder (`ENG_ACC` 4.5, was 3): off the ground after 6 s and 60 m (was 9.5
 hour of full throttle as before; with the engine off it glides as before (1:38). Claude's view: strong enough to
 feel free; if it is too much, or still too little, it is one number.
 
+## It would not go down except with PgDn (10 Dec 2026)
+
+Adrian: "it won't let me descend except with page down...?"
+
+Why: flown by the mouse, the drone never dives past its never-exceed speed (220 km/h); aimed down with the new strong
+engine at full throttle, it reached that speed at once, and the angle that holds it there was a climb (the engine's
+14 m/s), so it went up. Now, aimed down, near its never-exceed the engine eases off and the airbrakes come out by
+themselves (a speed limiter, as a drone's): aimed 30 degrees down with the engine full it goes down some 16 m/s,
+never past 220 km/h. By the keys, as before, S takes the throttle down (X: the engine off) to go down.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2722,3 +2732,5 @@ communication windows (the station sees an area only while it passes over); the 
   "The drone flown free".
 - **A stronger engine** (Adrian: "yes, make the engine stronger"): a powered drone's, about 14 m/s of climb at full
   throttle (was 4); off the strip after 6 s. Section "A stronger engine".
+- **It would not go down except with PgDn** (Adrian): aimed down with the strong engine it hit its never-exceed and
+  climbed; now the engine eases off and the airbrakes come out near it, so it goes down (16 m/s at 30 degrees).

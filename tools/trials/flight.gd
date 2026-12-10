@@ -178,6 +178,11 @@ func start(game: Node) -> void:
 	z0 = g.z
 	run(g, 60.0, 1)
 	check("the engine full a minute: it climbs", g.z - z0, 700.0, 950.0, "m")
+	z0 = g.z
+	for i in 50 * 30:
+		g.step_aim(0.02, 0, g.hdg, deg_to_rad(-30.0), false)   # (aimed down, the engine still full)
+	check("aimed 30 degrees down, the engine full: it goes down (30 s)", z0 - g.z, 300.0, 2000.0, "m")
+	check("never past its never-exceed", g.v, 0.0, G.V_NE, "m/s")
 	g.throttle = 0.0                    # (X: the engine off)
 	var to: float = snappedf(g.z, 500.0) + 500.0
 	game._lift_by(1)
@@ -190,7 +195,7 @@ func start(game: Node) -> void:
 	check("at", g.z, to - 1.0, to + 1.0, "m")
 	says("then flown free again", not g.lifting())
 	run(g, 30.0)
-	check("then gliding down from there, as a glider (30 s)", to - g.z, 10.0, 60.0, "m")
+	check("then gliding down from there, as a glider (30 s; fast after the dive)", to - g.z, 10.0, 150.0, "m")
 	to = snappedf(g.z, 500.0) - 2000.0
 	for n in 4:
 		game._lift_by(-1)

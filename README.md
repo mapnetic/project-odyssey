@@ -417,7 +417,9 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   as an airplane: no height held at the start nor by H; PgUp, PgDn only a debug hand (500 m, then free). Its
   engine **stronger**, a powered drone's (Adrian: "make the engine stronger"; `ENG_CLIMB` 15 m/s, was 5): it climbs
   about 14 m/s at full throttle (850 m a minute; by the mouse, up to some 30 degrees and holding its speed), and
-  leaves the strip after 6 s and 60 m (`ENG_ACC` 4.5). Gliding with the engine off is as before.
+  leaves the strip after 6 s and 60 m (`ENG_ACC` 4.5). Gliding with the engine off is as before. Aimed down by the
+  mouse, near its never-exceed the engine eases off and the airbrakes come out by themselves, so it goes down
+  however strong the engine (Adrian: "it won't let me descend except with PgDn"): 30 degrees down, some 16 m/s.
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies
