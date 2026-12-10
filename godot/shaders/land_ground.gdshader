@@ -4,8 +4,10 @@ render_mode unshaded, cull_disabled;
 // the painting over it (land_paint.gdshaderinc). Inside near_cut the ground round the eye is drawn finer instead
 // (land_near.gdshader): its corners sunk out of sight under it there (not cut out: a shader that cuts, discard, loses
 // the graphics card's depth test before it, and the painting is then worked out for every hill behind another).
+// Where the sea of fog's top meets it, the ground fades into it (fog_top.gdshaderinc: its shore).
 
 #include "res://shaders/land_paint.gdshaderinc"
+#include "res://shaders/fog_top.gdshaderinc"
 
 uniform sampler2D land : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 near_cut = vec4(0.0);          // x0, y0 (south-west), x1, y1 (m): drawn finer there (none: empty;
@@ -38,5 +40,6 @@ void fragment() {
 	if (paint.a < 0.999) {              // (the picture from above, where the painting leaves some of it)
 		col += textureGrad(land, UV, uv_dx, uv_dy).rgb * fixed(world) * (1.0 - paint.a);
 	}
-	ALBEDO = col;
+	vec4 fog = fog_over(world, CAMERA_POSITION_WORLD);   // (the sea of fog: its shore, soft)
+	ALBEDO = mix(col, fog.rgb, fog.a);
 }

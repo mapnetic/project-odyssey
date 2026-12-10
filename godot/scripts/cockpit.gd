@@ -81,8 +81,17 @@ const FOG := true                   # the sea of fog (Adrian, 10 Dec: "a sea of 
                                     # to the mountains' tops ... over the fog the normal camera works, in the fog the
                                     # visibility is 0, so all white, and in the fog only the LiDAR works")
 const FOG_TOP := 2000.0             # m above the sea: its top (the scene's highest 4% out of it: the ridges, peaks)
-const FOG_PER_M := 0.03             # its top's opacity a metre (as painted-map's valley fog): the path through it to the
-                                    # ground, so its edge follows the contour on the slopes, the ground seen where thin
+const FOG_SWELLS := [               # its top's swells (Adrian, 10 Dec: "a bit 3D ... waves that move a bit"): size (m),
+	[1900.0, 7.0, Vector2(4.0, 1.5), 1.0 / 60.0, 0.0, false],    # height (m, either way), drift (east, north: m/s),
+	[640.0, 11.0, Vector2(6.0, 2.5), 1.0 / 25.0, 0.9, false],    # change of shape (1/s; 0: it only drifts), turn
+	[230.0, 5.0, Vector2(-4.0, 7.0), 1.0 / 12.0, 2.1, true],     # (radians), billowed (puffs). As fog_top.gdshaderinc's
+	[85.0, 1.4, Vector2(8.0, -2.5), 0.0, 3.3, false],            # fog_swell, which draws them (the same numbers, the
+	[32.0, 0.4, Vector2(2.5, 9.0), 0.0, 4.6, false],             # same hash). Faster than a real one's (a game's
+]                                   # minutes; Adrian: "waves that move a bit"), as in a time-lapse, gently
+const FOG_LOW := 35.0               # m under its mean top: its swells never lower (over it, the land wholly under this
+                                    # is not drawn: its top hides it; Adrian: "two worlds drawn apart")
+const FOG_NEAR_LOW := 60.0          # m: so, for the ground round the eye (its 20 m and 2 m crests over the 40 m one's)
+const ALL_LAYERS := 1048575         # (the camera's: all it draws)
 const FOG_DEEP := 20.0              # m: going down into it, the view goes white over so much
 const FOG_SEEN := [300.0, 0.5]      # m: how far is seen at its top, and deep in it (Adrian: "visibility 1 m, or none")
 const FOG_WHITE := Color(0.9, 0.91, 0.92)
@@ -220,6 +229,15 @@ var _beyond: MeshInstance3D
 var _far_levels: Array[Dictionary] = []   # the land beyond's levels (far.json): x0, y1, cell, nx, ny, unit, h (its bytes)
 var _far_mat: ShaderMaterial        # (none: the scene's edge carried on, smoothed, into the haze: _beyond_mesh)
 var _fog: MeshInstance3D            # the sea of fog's top, kept round the eye
+var fog_clock := -1.0               # s: its swells as at this time (trials); below 0: as time goes
+var fog_deep := -INF                # m: how deep the eye is in it (its top over the eye, as the swells are there; below
+                                    # 0: over it)
+var _fog_t := 0.0                   # s: the time its swells were last drawn at
+var _under_fog: Array[MeshInstance3D] = []   # the surface's squares wholly under its lowest (FOG_LOW): not drawn over it
+var _over_fog := false              # (they are hidden)
+var _block_high := PackedFloat32Array()   # the surface's highest in each block of BLOCK x BLOCK of its squares
+var _block_n := Vector2i.ZERO
+const BLOCK := 16
 var _strip: MeshInstance3D
 var _strip_lines: MeshInstance3D    # the strip's outline, in the LiDAR view
 var target: Variant = null          # the place picked on the map (the scene's x, y, z), or null
@@ -573,9 +591,7 @@ func _move_near(eye: Vector3) -> void:
 	if _near == null or not _near.visible:
 		return
 	var span := _near_n - Vector2i.ONE
-	var at := Vector2i(
-			clampi(2 * roundi(((eye.x - scene.g_x0) / scene.g_cell - span.x / 2.0) / 2.0), 0, 2 * (_nx - 1) - span.x),
-			clampi(2 * roundi(((scene.g_y1 - eye.y) / scene.g_cell - span.y / 2.0) / 2.0), 0, 2 * (_ny - 1) - span.y))
+	var at := _near_origin(eye)
 	if at == _near_at:
 		return
 	_near_at = at
@@ -585,6 +601,13 @@ func _move_near(eye: Vector3) -> void:
 	for m in _painted:
 		if m is ShaderMaterial:
 			(m as ShaderMaterial).set_shader_parameter("near_cut", cut)
+
+
+func _near_origin(eye: Vector3) -> Vector2i:   # (its first corner on the ground's grid, for the eye there)
+	var span := _near_n - Vector2i.ONE
+	return Vector2i(
+			clampi(2 * roundi(((eye.x - scene.g_x0) / scene.g_cell - span.x / 2.0) / 2.0), 0, 2 * (_nx - 1) - span.x),
+			clampi(2 * roundi(((scene.g_y1 - eye.y) / scene.g_cell - span.y / 2.0) / 2.0), 0, 2 * (_ny - 1) - span.y))
 
 
 ## Its mesh (n: its corners, columns and rows): a vertex at each corner (x, z: its column and row; y 0) and two for
@@ -1273,8 +1296,9 @@ func refresh(show_thermals: bool) -> void:
 		_env.fog_depth_end = lerpf(HAZE_LOW[1], HAZE_HIGH[1], t)
 	_fog_at(eye)
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, maxf(near_most, 0.3))
-	if _fog != null and _fog.visible and eye.z > FOG_TOP:   # (just over the fog: its top not cut away under the eye)
-		camera.near = minf(camera.near, maxf(0.3, (eye.z - FOG_TOP) * 0.4))
+	if _fog != null and _fog.visible and fog_deep < 0.0:   # (just over the fog: its top not cut away under the eye)
+		camera.near = minf(camera.near, maxf(0.3, -fog_deep * 0.4))
+	_two_worlds(eye)
 	_move_near(eye)
 	_move_fine(eye)
 	if lidar_on:
@@ -1309,27 +1333,31 @@ func refresh(show_thermals: bool) -> void:
 	_overlay.queue_redraw()
 
 
-## The sea of fog (FOG; the painted view's: the LiDAR sees through it): its top a disc round the eye out to the
-## horizon (fog_sea.gdshader: white, dense, its edge the path through it), grey-blue where the mountains keep the sun
-## off it (fog_shade.gdshader, baked once over the scene's surface).
+## The sea of fog (FOG; the painted view's: the LiDAR sees through it): its top a surface round the eye out to the
+## horizon (fog_sea.gdshader), rings finer near the eye, lifted by its swells as they drift (fog_top.gdshaderinc),
+## lit by the sun from their slopes, grey-blue where the mountains keep the sun off it (fog_shade.gdshader, baked once
+## over the scene's surface); opaque. The land's shaders fade the ground into it at its shore (fog_over).
 func _lay_fog() -> void:
-	var verts := PackedVector3Array()   # (rings out from the eye, each wider than the last, to past the horizon)
-	var rings := PackedFloat32Array([0.0, 80.0])
+	var rings := PackedFloat32Array([0.0, 4.0])
 	while rings[rings.size() - 1] < FAR_VIEW * 1.05:
-		rings.append(rings[rings.size() - 1] * 1.25)
-	var n := 96
-	for k in rings.size() - 1:
+		rings.append(rings[rings.size() - 1] * 1.06)
+	var n := 160
+	var verts := PackedVector3Array([Vector3.ZERO])   # (its middle, then each ring)
+	for k in range(1, rings.size()):
 		for j in n:
-			var a0 := TAU * j / n
-			var a1 := TAU * (j + 1) / n
-			var p00 := Vector3(cos(a0) * rings[k], 0.0, sin(a0) * rings[k])
-			var p01 := Vector3(cos(a1) * rings[k], 0.0, sin(a1) * rings[k])
-			var p10 := Vector3(cos(a0) * rings[k + 1], 0.0, sin(a0) * rings[k + 1])
-			var p11 := Vector3(cos(a1) * rings[k + 1], 0.0, sin(a1) * rings[k + 1])
-			verts.append_array([p00, p10, p11, p00, p11, p01])
+			verts.append(Vector3(cos(TAU * j / n) * rings[k], 0.0, sin(TAU * j / n) * rings[k]))
+	var index := PackedInt32Array()
+	for j in n:
+		index.append_array([0, 1 + j, 1 + (j + 1) % n])
+	for k in range(1, rings.size() - 1):
+		var r0 := 1 + (k - 1) * n
+		for j in n:
+			var j1 := (j + 1) % n
+			index.append_array([r0 + j, r0 + n + j, r0 + n + j1, r0 + j, r0 + n + j1, r0 + j1])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_INDEX] = index
 	var disc := ArrayMesh.new()
 	disc.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var bake := SubViewport.new()       # (the shade, once: a texel for each corner of the scene's surface)
@@ -1349,25 +1377,36 @@ func _lay_fog() -> void:
 	rect.material = sm
 	bake.add_child(rect)
 	add_child(bake)
+	RenderingServer.global_shader_parameter_set("fog_shade", bake.get_texture())
+	RenderingServer.global_shader_parameter_set("fog_shade_at", Vector4(lidar._surface.x, lidar._surface.y,
+			lidar._surface.z, 0.0))
+	var to_sun := _g(scene.sun).normalized()
+	RenderingServer.global_shader_parameter_set("fog_sun", Vector4(to_sun.x, to_sun.y, to_sun.z, 0.0))
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/fog_sea.gdshader")
-	m.set_shader_parameter("shade", bake.get_texture())
-	m.set_shader_parameter("surface", lidar._surface)
-	m.set_shader_parameter("surface_n", lidar._surface_n)
-	m.set_shader_parameter("per_m", FOG_PER_M)
 	if _far_mat != null:                # (beyond the scene it drops with the earth's curve, as the land there does)
 		m.set_shader_parameter("scene_box", _far_mat.get_shader_parameter("scene_box"))   # (earth_r: the shader's own)
 	_fog = _add_mesh(disc, m)
 	_fog.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fog.extra_cull_margin = 1000.0
+	_fog.custom_aabb = AABB(Vector3(-4e5, -2e4, -4e5), Vector3(8e5, 4e4, 8e5))   # (its corners moved in the shader)
+	_block_n = Vector2i((_nx - 2) / BLOCK + 1, (_ny - 2) / BLOCK + 1)   # (the surface's highest, block by block)
+	_block_high.resize(_block_n.x * _block_n.y)
+	_block_high.fill(-INF)
+	for i in _ny:
+		for j in _nx:
+			var b := mini(i / BLOCK, _block_n.y - 1) * _block_n.x + mini(j / BLOCK, _block_n.x - 1)
+			_block_high[b] = maxf(_block_high[b], _h[i * _nx + j])
 
 
-## The sea of fog as the eye is: over it, its top round the eye (the land's haze as it was); in it, white, the more
-## the deeper (FOG_SEEN over FOG_DEEP), the sky too. None in the LiDAR view.
+## The sea of fog as the eye is: over it, its top round the eye (the land's haze as it was); in it (a swell over the
+## eye too), white, the more the deeper (FOG_SEEN over FOG_DEEP), the sky too. None in the LiDAR view.
 func _fog_at(eye: Vector3) -> void:
 	if _fog == null:
 		return
-	var deep := FOG_TOP - eye.z
+	_fog_t = fog_clock if fog_clock >= 0.0 else Time.get_ticks_msec() / 1000.0
+	RenderingServer.global_shader_parameter_set("fog_sea", Vector4(FOG_TOP, _fog_t, 0.0 if lidar_on else 1.0, 0.0))
+	fog_deep = fog_top_at(eye.x, eye.y) - eye.z
+	var deep := fog_deep
 	_fog.visible = not lidar_on and deep < FOG_DEEP
 	_fog.position = Vector3(eye.x, FOG_TOP, -eye.y)
 	if lidar_on:
@@ -1386,6 +1425,96 @@ func _fog_at(eye: Vector3) -> void:
 		if _far_mat == null:
 			_env.fog_depth_begin = HAZE[0]
 			_env.fog_depth_end = HAZE[1]
+
+
+## Two worlds (Adrian, 10 Dec: "split everything into 2 worlds rendered separately, one over the fog and one under
+## it"): over the fog, the land wholly under its lowest is not drawn (its top hides it): the surface's squares there
+## (_under_fog), and the ground round the eye when all of it is; deep in it, nothing of the painted world (it is all
+## white); between the two, and in the LiDAR's view (it sees through the fog), all of it.
+func _two_worlds(eye: Vector3) -> void:
+	if _fog == null:
+		return
+	var over := not lidar_on and fog_deep < 0.0
+	if over != _over_fog:
+		_over_fog = over
+		for m in _under_fog:
+			m.visible = not over
+	camera.cull_mask = 0 if not lidar_on and fog_deep >= FOG_DEEP else ALL_LAYERS
+	if _near == null or _near.material_override == null or lidar_on:
+		return
+	var low := false
+	if over:                            # (the ground round the eye: the square it would lie on, all under the fog?)
+		var at := _near_origin(eye) / STEP
+		var span := (_near_n - Vector2i.ONE) / STEP
+		low = _high_in(at.x, at.y, at.x + span.x, at.y + span.y) < FOG_TOP - FOG_NEAR_LOW
+	if _near.visible == low:
+		_near.visible = not low
+		_near_at = Vector2i(-1, -1)
+		if low:                         # (the whole surface no longer sunk under it)
+			for m in _painted:
+				if m is ShaderMaterial:
+					(m as ShaderMaterial).set_shader_parameter("near_cut", Vector4.ZERO)
+
+
+func _high_in(j0: int, i0: int, j1: int, i1: int) -> float:   # the surface's highest over its corners so (by blocks)
+	var high := -INF
+	for bi in range(clampi(i0 / BLOCK, 0, _block_n.y - 1), clampi(i1 / BLOCK, 0, _block_n.y - 1) + 1):
+		for bj in range(clampi(j0 / BLOCK, 0, _block_n.x - 1), clampi(j1 / BLOCK, 0, _block_n.x - 1) + 1):
+			high = maxf(high, _block_high[bi * _block_n.x + bj])
+	return high
+
+
+## The fog's top at a place (east, north: m), as its swells are now (FOG_SWELLS; fog_top.gdshaderinc's fog_swell,
+## the same numbers, the same hash: where it is drawn).
+func fog_top_at(x: float, north: float) -> float:
+	var h := FOG_TOP
+	for s: Array in FOG_SWELLS:
+		var size: float = s[0]
+		var drift: Vector2 = s[2]
+		var change: float = s[3]
+		var turn: float = s[4]
+		var q := (Vector2(x, north) - drift * _fog_t) / size
+		var p := Vector2(cos(turn) * q.x - sin(turn) * q.y, sin(turn) * q.x + cos(turn) * q.y)
+		var n := _fog_noise(p.x, p.y, _fog_t * change, change > 0.0)
+		if s[5]:                        # (billowed, its creases soft)
+			n = sqrt((2.0 * n - 1.0) * (2.0 * n - 1.0) + 0.03)
+		h += (n - 0.5) * 2.0 * float(s[1])
+	return h
+
+
+static func _fog_noise(x: float, y: float, z: float, changes: bool) -> float:
+	var cx := floorf(x)
+	var cy := floorf(y)
+	var cz := floorf(z)
+	var fx := x - cx
+	var fy := y - cy
+	var fz := z - cz
+	var ux := fx * fx * fx * (fx * (fx * 6.0 - 15.0) + 10.0)
+	var uy := fy * fy * fy * (fy * (fy * 6.0 - 15.0) + 10.0)
+	var uz := fz * fz * fz * (fz * (fz * 6.0 - 15.0) + 10.0)
+	var iz := int(cz) if changes else -1
+	var v := _fog_square(int(cx), int(cy), iz, ux, uy)
+	if changes:
+		v = lerpf(v, _fog_square(int(cx), int(cy), iz + 1, ux, uy), uz)
+	return v
+
+
+static func _fog_square(x: int, y: int, z: int, ux: float, uy: float) -> float:
+	var a := _fog_hash(x, y, z)
+	var b := _fog_hash(x + 1, y, z)
+	var c := _fog_hash(x, y + 1, z)
+	var d := _fog_hash(x + 1, y + 1, z)
+	return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy
+
+
+static func _fog_hash(x: int, y: int, z: int) -> float:   # (fog_top.gdshaderinc's: 32 bits, as the graphics card's)
+	var h := (((x + 1048576) * 0x8da6b343) ^ ((y + 1048576) * 0xd8163841) ^ ((z + 1048576) * 0xcb1ab31f)) & 0xFFFFFFFF
+	h ^= h >> 15
+	h = (h * 0x2c1b3c6d) & 0xFFFFFFFF
+	h ^= h >> 12
+	h = (h * 0x297a2d39) & 0xFFFFFFFF
+	h ^= h >> 15
+	return float(h >> 8) / 16777216.0
 
 
 ## How far the eye sees in the painted view: past FOG_SEEN's first, over the fog (or with none), the haze's.
@@ -1572,12 +1701,20 @@ func _add_ground(textures: Array, painted: StandardMaterial3D) -> void:
 				continue
 			var material: StandardMaterial3D = painted.duplicate()
 			material.albedo_texture = textures[r][c]
-			_ground.append(_add_mesh(_ground_piece(rows[r], rows[r + 1], cols[c], cols[c + 1], land.pieces[r][c]), material))
-			_painted.append(material)
+			var parts := _ground_piece(rows[r], rows[r + 1], cols[c], cols[c + 1], land.pieces[r][c])
+			for k in parts.size():      # (with the sea of fog: its squares out of the fog or near it, then those under)
+				if parts[k] == null:
+					continue
+				_ground.append(_add_mesh(parts[k], material))
+				_painted.append(material)
+				if k == 1:
+					_under_fog.append(_ground[_ground.size() - 1])
 
 
 ## The surface's squares from row ia to ib and column ja to jb (the last ones not in it), under one piece of the land.
-func _ground_piece(ia: int, ib: int, ja: int, jb: int, piece: Dictionary) -> ArrayMesh:
+## With the sea of fog (FOG), in two: those that reach its lowest (FOG_LOW; their own corners only), and those wholly
+## under it (not drawn over the fog: _two_worlds); either null when it has none.
+func _ground_piece(ia: int, ib: int, ja: int, jb: int, piece: Dictionary) -> Array[ArrayMesh]:
 	var land := scene.land
 	var l_x0: float = land.x0
 	var l_y1: float = land.y1
@@ -1602,6 +1739,8 @@ func _ground_piece(ia: int, ib: int, ja: int, jb: int, piece: Dictionary) -> Arr
 			uvs[i * w + j] = Vector2(((x - l_x0) / l_px - p_i + 0.5) / p_nx, v)
 	var index := PackedInt32Array()
 	index.resize((w - 1) * (h - 1) * 6)
+	var out := PackedInt32Array()       # (out of the fog, or near its top: put first, from the end of index)
+	var low := FOG_TOP - FOG_LOW if FOG else INF   # (with no fog: all of them as one, the second)
 	var n := 0
 	for i in h - 1:
 		for j in w - 1:
@@ -1610,13 +1749,42 @@ func _ground_piece(ia: int, ib: int, ja: int, jb: int, piece: Dictionary) -> Arr
 			var c := a + w
 			var d := c + 1
 			var k := (ia + i) * _nx + ja + j
-			if absf(_h[k] - _h[k + _nx + 1]) <= absf(_h[k + 1] - _h[k + _nx]):   # cut along the diagonal that climbs
-				index[n] = a; index[n + 1] = c; index[n + 2] = d                  # less: crests stay whole
-				index[n + 3] = a; index[n + 4] = d; index[n + 5] = b
+			var cut := absf(_h[k] - _h[k + _nx + 1]) <= absf(_h[k + 1] - _h[k + _nx])   # cut along the diagonal that
+			var t2 := d if cut else b                                                   # climbs less: crests stay
+			var t3 := a if cut else b                                                   # whole; (a c d) (a d b),
+			var t4 := d if cut else c                                                   # or (a c b) (b c d)
+			var t5 := b if cut else d
+			if maxf(maxf(_h[k], _h[k + 1]), maxf(_h[k + _nx], _h[k + _nx + 1])) >= low:
+				out.append_array(PackedInt32Array([a, c, t2, t3, t4, t5]))
 			else:
-				index[n] = a; index[n + 1] = c; index[n + 2] = b
-				index[n + 3] = b; index[n + 4] = c; index[n + 5] = d
-			n += 6
+				index[n] = a; index[n + 1] = c; index[n + 2] = t2
+				index[n + 3] = t3; index[n + 4] = t4; index[n + 5] = t5
+				n += 6
+	index.resize(n)
+	var meshes: Array[ArrayMesh] = [null, null]
+	if not out.is_empty():              # (only their own corners)
+		var remap := PackedInt32Array()
+		remap.resize(verts.size())
+		remap.fill(-1)
+		var v2 := PackedVector3Array()
+		var u2 := PackedVector2Array()
+		for e in out.size():
+			var v := out[e]
+			if remap[v] < 0:
+				remap[v] = v2.size()
+				v2.append(verts[v])
+				u2.append(uvs[v])
+			out[e] = remap[v]
+		meshes[0] = _piece_mesh(v2, u2, out)
+	if n > 0:
+		meshes[1] = _piece_mesh(verts, uvs, index)
+	if not FOG:
+		meshes[0] = meshes[1]
+		meshes[1] = null
+	return meshes
+
+
+func _piece_mesh(verts: PackedVector3Array, uvs: PackedVector2Array, index: PackedInt32Array) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

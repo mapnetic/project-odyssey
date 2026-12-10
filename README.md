@@ -160,18 +160,28 @@ camera; dropped with the two kinds.)
   area** (10 Dec; Adrian: "the fog reaches about to the mountains' tops... over the fog the normal camera works, in
   the fog visibility is 0, it is all white, and in the fog only the LiDAR works"; `FOG` in `cockpit.gd`): its top
   at 2000 m (`FOG_TOP`), so only the highest ridges and peaks stand out of it (about 4% of the scene, Piatra
-  Craiului's crest among them). Its top looks as painted-map's morning valley fog does (Adrian, 10 Dec: "dense and
-  white, like in the Blender render"; the first try, five billowed layers, looked like a repeated texture): a level
-  surface round the eye out to the horizon (`shaders/fog_sea.gdshader`), white, opaque at 0.03 a metre
-  (`FOG_PER_M`), its opacity the path through it to whatever is under it (read from the depth already drawn), so its
-  edge follows the contour on the slopes and the ground shows through where it is thin; grey-blue where the
-  mountains keep the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the start: with the
-  scene's sun 37 degrees up, a fringe on the ridges' far sides); its swells barely shading it (a noise from a hash,
-  at three sizes: nothing repeats); opaque from 15 to 40 km on (the depth too coarse there for its edge); dropping
-  with the earth's curve beyond the scene, as the land there does (its depth written, so its far part is not
-  drawn over its near); the camera's near plane kept under it just over it. Going down into it the view closes
-  in: 300 m seen at its top, half a metre 20 m down (Adrian: "visibility 1 m, or none"), the sky whitened too;
-  deep in it the painted view is all white. The LiDAR view has none of it (L: it sees through). In it: the airstrip, the thermals within 6 km as
+  Craiului's crest among them). Its top (Adrian, 10 Dec: "dense and white, like in the Blender render", then "a bit
+  3D ... like clouds, with waves that move a bit"): a surface round the eye out to the horizon
+  (`shaders/fog_sea.gdshader`), rings finer near the eye, lifted by **soft swells that move**
+  (`fog_top.gdshaderinc`, `FOG_SWELLS`): five sizes, from 1.9 km across and 7 m high to 32 m and 0.4 m, the
+  middle one billowed (rounded puffs, soft creases between), each drifting its own way at 2 to 9 m/s and the three
+  largest slowly changing shape, 20 to 50 m from lowest to highest over a few kilometres; lit by the scene's sun from
+  their slopes (white crests and sides facing it, soft grey-blue hollows), grey-blue too where the mountains keep
+  the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the start: with the scene's sun 37
+  degrees up, a fringe on the ridges' far sides); each size only where the mesh, or a pixel, is fine enough for it;
+  dropping with the earth's curve beyond the scene, as the land there does. Opaque: the land's own shaders fade the
+  ground into it at its shore (`fog_over`: over its top a thin haze, thinning by e every 12 m, thicker the slanter
+  it is seen), so its edge is soft and **rises and falls on the slopes as the swells pass**. The game reckons the
+  same swells itself (`fog_top_at`: the same numbers and hash, within a millimetre of what is drawn), so it knows
+  when one closes over the eye. **Two worlds** (Adrian: "split everything into 2 worlds rendered separately, one
+  over the fog and one under it"): over the fog, the surface's squares wholly under its lowest (`FOG_LOW`, 35 m under
+  its top) are not drawn, nor the ground round the eye when all of it is under it (in their own meshes, split at the
+  start), and the graphics card does not work out what lies under its top; deep in it nothing of the painted world
+  is drawn (it is all white); between the two, and in the LiDAR, all of it (on this machine's software renderer the
+  frames over the fog took a third of the time, deep in it a twelfth). The camera's near plane is kept under its top
+  just over it. Going down into it the view closes in: 300 m seen at its top, half a metre 20 m down (Adrian:
+  "visibility 1 m, or none"), the sky whitened too; deep in it the painted view is all white. The LiDAR view has
+  none of it (L: it sees through). In it: the airstrip, the thermals within 6 km as
   columns of yellow hoops (with T) (the clouds over them, tried on 8 Dec, dropped: too artificial), and over it the
   heading, the speed, the height and the climb. The big picture
   stays the map; this is the eye. **It looks round:** drag the view and the eye turns (all the way round, up to 60
@@ -286,8 +296,9 @@ it opens).
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
   the LiDAR view's ground, trees and buildings; `lidar_hulls.gdshader`: the trees the quadcopter would hit, as lines.
-- `shaders/fog_sea.gdshader`: the sea of fog's top in the painted view (its opacity the path to the ground under
-  it, from the depth drawn); `fog_shade.gdshader`: where the mountains keep the sun off it (baked once).
+- `shaders/fog_sea.gdshader`: the sea of fog's top in the painted view (lifted by its swells, lit by the sun);
+  `fog_top.gdshaderinc`: its swells, its colour, and its shore on the land (shared with the land's shaders);
+  `fog_shade.gdshader`: where the mountains keep the sun off it (baked once).
 - `data/<name>/`: `scene.json`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by `tools/export_flight.py`,
   with `scene.jpg` and `depth.u16`, the first picture and its distances, which the game no longer reads),
   `maps/<col>_<row>/` with `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (a block of the map, by
@@ -353,10 +364,12 @@ hips rising and falling 1.5 to 6 cm, a step 0.35 to 0.46 of the height, stops an
 under half a millisecond a frame); the drone set down 30 m off (not heard), flying there (heard: stopped, turned to
 it, watching, waving or pointing, the head back), gone (walking on); the sensors (a return from 450 m not yet known,
 known after a second from 250 m, none behind a hill, covered under a crown), and the two drawn red on the view 9 m
-off. `fog.gd` checks the sea of fog in the painted view: high over it (its top drawn, white below, the sky blue
-above, the peaks out of it), just over its top (seeing far), at its top (closing in, the sky fogged), deep in it by
-the strip (half a metre seen, all white, no land, its top not drawn), the LiDAR on there (no white, its dark view) and off
-again (white). `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`, `people.gd`,
+off. `fog.gd` checks the sea of fog in the painted view: its swells (20 to 70 m from lowest to highest, a place's
+top rising or falling in 10 s, the game's own reckoning of them within 5 cm of the graphics card's), high over it
+(its top drawn, white below, the sky blue above, the peaks out of it, the land under it not drawn), just over its
+top (seeing far), at its top (closing in, the sky fogged, all the land drawn), a swell passing over the eye held
+3 m over it, deep in it by the strip (half a metre seen, all white, no land, nothing drawn), the LiDAR on there (no
+white, its dark view, all the land) and off again (white). `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`, `people.gd`,
 `fog.gd`). A trial starts in
 the flight, not on the console. The last eight need a screen (on a machine without one: under `xvfb-run`, as the
 second line with `xvfb-run -a` before it).
@@ -395,6 +408,8 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   it: over it the painted view, in it all white, only the LiDAR seeing (above). The Blender map, in the story, is
   the area as it was before the event (DESIGN.md). Two kinds only: the main drone flies, the quadcopters hold
   their place; the mother's point (P) and her window as the render dropped; the game starts south of the ridge.
+  Then the fog **a little 3D**: its top soft swells that drift and change, lit by the sun, its shore lapping the
+  slopes; and **two worlds**: over it the land under it not drawn, in it nothing (above).
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies

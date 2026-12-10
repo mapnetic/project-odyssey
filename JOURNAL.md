@@ -1720,6 +1720,40 @@ morning):
 
 Offered: a probe of the moving swells.
 
+## The fog a little 3D, and two worlds: the probe (10 Dec 2026)
+
+Adrian: "yes, do the probe" (the two worlds first, then the fog's moving swells).
+
+What was made:
+- **Its top a surface of soft swells that move** (`fog_top.gdshaderinc`, `FOG_SWELLS` in `cockpit.gd`): five
+  sizes, from 1.9 km across and 7 m high down to 32 m and 0.4 m; the middle one (230 m) billowed, rounded puffs with
+  soft creases between; each turned its own way (the noise's lattice not seen) and drifting its own way at 2 to
+  9 m/s, the three largest also slowly changing shape. The surface (rings round the eye, finer near it) is lifted
+  by them where its mesh is fine enough; it is lit by the scene's sun from their slopes, each size where a pixel is
+  fine enough for it: white crests and sides facing the sun, soft grey-blue hollows.
+- **Its shore** is the land's own: the land's shaders fade the ground into the fog where its top meets the slopes
+  (a thin haze over its top, thicker the slanter it is seen), so the edge is soft, and it rises and falls on the
+  slopes as the swells pass.
+- **The game knows where its top is** (`fog_top_at`: the same numbers and an integer hash, so the graphics card
+  and the game reckon the same swells; the trial finds them within a millimetre). So a swell can close over a
+  quadcopter hovering just over the fog: the view goes white as it does inside.
+- **Two worlds:** the fog's top is now opaque, so the graphics card skips what lies under it. Over the fog, the
+  surface's squares wholly under its lowest (35 m under its top) are not drawn at all (split into their own meshes
+  at the start), nor the ground round the eye when all of it is under it. Deep in it nothing of the painted world
+  is drawn. Between the two (the first 20 m going down), and in the LiDAR, all of it. The depth read the old fog
+  needed is gone.
+
+What it costs, on this machine's software renderer (no graphics card here, so only the proportions count), a frame
+before and after: high over the fog looking at Piatra Craiului 660 to 190 ms; just over its top 670 to 189 ms;
+over the ridge looking down at it 675 to 431 ms and along its shore 616 to 453 ms (the land out of the fog is still
+drawn whole there); deep in the fog by the strip 717 to 59 ms. Not yet tried on the laptop.
+
+Claude's view: it reads now as a sea of clouds, not a flat sheet; the first try of the swells looked like snow
+dunes (creases too sharp, small puffs too crisp), softened. Real fog moves more slowly; this one moves as in a
+gentle time-lapse, so the movement is seen within seconds (Adrian: "waves that move a bit"). All of it can be tuned
+in one table (sizes, heights, speeds). Still to see on the laptop: whether "drawn at 50%" goes up a step or two.
+Pictures: four views; the ridge's shore over 12 s.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2647,3 +2681,8 @@ communication windows (the station sees an area only while it passes over); the 
 - **The fog a little 3D, its waves moving?** (Adrian: "clouds with waves that move a bit ... I'd like it"): Claude's
   view, yes, cheaply: its top a surface of soft swells drifting slowly, lit by the sun from its own slopes, its edge
   lapping the slopes; no volume worked out per pixel. A probe offered. Section "The fog a little 3D".
+- **The fog a little 3D, and two worlds: the probe** (Adrian: "yes, do the probe"): the fog's top soft swells that
+  drift and change (five sizes, `FOG_SWELLS`), lit by the sun, opaque; its shore the land's own, rising and falling
+  on the slopes; the game reckons the same swells (a swell can close over a hovering quadcopter); over the fog the
+  land under its lowest not drawn, deep in it nothing drawn. On the software renderer: over the fog a third of the
+  time a frame, deep in it a twelfth. `fog.gd` 36 checks. Section "The fog a little 3D, and two worlds: the probe".

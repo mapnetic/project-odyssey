@@ -1,9 +1,11 @@
 // The land's pictures on the ground round the eye, for land_near (every 20 m) and land_fine (every 2 m): the
 // painting (land_paint.gdshaderinc) and, where it leaves some of it, the land's picture from above read by the place
-// (its pieces, land0..3: up to 2 x 2).
+// (its pieces, land0..3: up to 2 x 2). Where the sea of fog's top meets it, the ground fades into it
+// (fog_top.gdshaderinc: its shore).
 
 #include "res://shaders/land_paint.gdshaderinc"
 #include "res://shaders/fine.gdshaderinc"
+#include "res://shaders/fog_top.gdshaderinc"
 
 uniform sampler2D land0 : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D land1 : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -40,5 +42,6 @@ void fragment() {
 		}
 		col += l * fixed(world) * (1.0 - paint.a);
 	}
-	ALBEDO = col;
+	vec4 fog = fog_over(world, CAMERA_POSITION_WORLD);   // (the sea of fog: its shore, soft)
+	ALBEDO = mix(col, fog.rgb, fog.a);
 }

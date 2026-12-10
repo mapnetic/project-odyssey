@@ -69,3 +69,19 @@ fine_morph={
 "type": "vec2",
 "value": Vector2(45, 110)
 }
+fog_sea={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fog_shade={
+"type": "sampler2D",
+"value": ""
+}
+fog_shade_at={
+"type": "vec4",
+"value": Vector4(0, 0, 40, 0)
+}
+fog_sun={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
