@@ -1754,6 +1754,26 @@ gentle time-lapse, so the movement is seen within seconds (Adrian: "waves that m
 in one table (sizes, heights, speeds). Still to see on the laptop: whether "drawn at 50%" goes up a step or two.
 Pictures: four views; the ridge's shore over 12 s.
 
+## The drone flown free; PgUp and PgDn only for debugging (10 Dec 2026)
+
+Adrian (on the fog probe: "not bad"): "let's give the drone more freedom ... if I press PgDn and it reaches a height,
+it keeps that height until I press PgUp, it can't climb any more ... I want PgUp and PgDn only for debug, to set it
+at the height I want ... in future the drone will behave like an ordinary airplane".
+
+What changed:
+- **No height held any more.** The game starts at 6000 m with the drone flown free, its engine off, gliding (about
+  0.8 m/s down, 1:38); it climbs as the motor glider it is: with the engine (W, some 4 m/s for an hour of fuel), or
+  for a moment by pulling up and trading speed (the mouse aimed up). H (hold the height, or let go) is gone.
+- **PgUp, PgDn (E, Q): a debug hand.** The drone is taken 500 m higher or lower, level, in seconds (up to 150 m/s,
+  eased in and out; at most 10 000 m, never under 200 m over the ground), and there it is let go: it flies free
+  again, its speed kept. The panel shows "5240 m → 4500" on the way. While a quadcopter is flown, the drone still
+  circles over it by itself, at the height it had (or where PgUp, PgDn took it).
+
+Claude's view: the drone's performance is still the motor glider's (a climb of about 4 m/s with the engine). An
+"ordinary airplane" can climb harder; if wanted, its engine can be made stronger, as a powered drone's, in one
+number (`ENG_CLIMB`). The height hold may come back later as part of the autopilot (an idea under discussion), done
+the way an airplane's is (pitch and throttle within what it can do), not as a hand from outside.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2686,3 +2706,7 @@ communication windows (the station sees an area only while it passes over); the 
   on the slopes; the game reckons the same swells (a swell can close over a hovering quadcopter); over the fog the
   land under its lowest not drawn, deep in it nothing drawn. On the software renderer: over the fog a third of the
   time a frame, deep in it a twelfth. `fog.gd` 36 checks. Section "The fog a little 3D, and two worlds: the probe".
+- **The drone flown free; PgUp and PgDn only for debugging** (Adrian: "give the drone more freedom ... PgUp and PgDn
+  only for debug ... in future the drone will behave like an ordinary airplane"): no height held at the start nor
+  by H (gone); PgUp, PgDn take it 500 m higher or lower in seconds, then let it go. `flight.gd` 69 checks. Section
+  "The drone flown free".

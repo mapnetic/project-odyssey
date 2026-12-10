@@ -132,9 +132,10 @@ probes, which hold a place.
 - **The mother drone, the main drone (above: winged flight, high):**
   - A larger plane. It flies smoothly (cruising, or wide orbits over the valley), no vertical take-off or landing;
     for now it does not land at all.
-  - It starts at 6000 m (9 Dec 2026), its height held by itself and set by the operator (PgUp, PgDn: 500 m steps,
-    reached in seconds): the land looked at from any height. It always flies: no point of its own to circle (10
-    Dec); in the game it starts south of the ridge's top, flying towards it, over the sea of fog.
+  - It starts at 6000 m (9 Dec 2026). It always flies: no point of its own to circle (10 Dec); in the game it
+    starts south of the ridge's top, flying towards it, over the sea of fog. It flies as an ordinary airplane does,
+    its height its own (10 Dec: "give the drone more freedom"; no height held); PgUp, PgDn take it 500 m higher or
+    lower in seconds, but only as a debug hand. Later, an autopilot (an idea under discussion).
   - Where it is matters: it has to stay **within radio range** (a line of sight over the crests!) while you
     operate a probe below.
 - **The descent probes, quadcopters (below: micro-drones, LiDAR only; e.g. Probe 45 and those after it):**

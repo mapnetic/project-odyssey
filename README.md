@@ -34,7 +34,8 @@ point of its own to circle, no P. The quadcopters, dropped from it, are the ones
 themselves 30 m over the ground, and hold their height when nothing asks). The game starts with the glider 6000 m
 up, 5.4 km south of the ridge's top (the highest ground the map's finest blocks show, 2215 m), where the map's
 camera would be on its line of sight (north, 35 degrees down; `_find_start` in `main.gd`), flying north towards it
-with its height held, over the sea of fog. **The map is the map from before** (Adrian: "a virtually rendered map ...
+over the sea of fog, flown free (its engine off, gliding; no height held: Adrian, 10 Dec, "give the drone more
+freedom ... in future the drone will behave like an ordinary airplane"). **The map is the map from before** (Adrian: "a virtually rendered map ...
 the map rendered from spatial data from before the game's event"): the area as it was, not what a camera sees now;
 its corners framed, its caption "THE MAP FROM BEFORE · from the south, 35° down" and "the area as it was, rendered
 from the data gathered before the event". The cockpit view is the live eye. (9 Dec to 10 Dec the glider was "the
@@ -71,11 +72,12 @@ camera; dropped with the two kinds.)
   covered under a tree's crown, known for a person after a second seen within 350 m.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
-  unbroken, A takes it up again; **the height it holds**: the game starts in the air at 6000 m (`START_ALT` in
-  `main.gd`; A too), south of the ridge's top (above), holding it: level, the mouse only turning it; PgUp, PgDn (or E, Q) 500 m higher or lower, at
-  most 10 000 m and never under 200 m over the ground, gone to on its own in seconds, up to 150 m/s, eased in and
-  out (a hand from outside the flight, to see the land from any height); H holds it where it is, or lets it fly
-  free; the panel says "6000 m, held" or "5240 m → 4500"), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
+  unbroken, A takes it up again; the game starts in the air at 6000 m (`START_ALT` in `main.gd`; A too), south of
+  the ridge's top (above), **flown free**, its height its own as an airplane's (10 Dec: no height held any more,
+  nor H); **PgUp, PgDn (or E, Q) only for debugging** (Adrian: "PgUp and PgDn only for debug, to set it at the
+  height I want"): it is taken 500 m higher or lower, at most 10 000 m and never under 200 m over the ground,
+  level, in seconds, up to 150 m/s, eased in and out (a hand from outside the flight), and there it flies free again,
+  its speed kept; the panel says "5240 m → 4500" on the way), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
   towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed; its
   roll and its climb eased in and out, never a jolt).
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
@@ -319,10 +321,12 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 ```
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
-airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the ground unbroken; started at 6000 m, the height held circling and flown by the mouse,
-PgUp, PgDn, H, never under 200 m over the ground; two kinds only: the start (6000 m up, south of the ridge's top,
-on the map's line of sight, flying north, holding it), no point of her own and no P, the map the map from before
-following her, her window the live view, two minutes flown on by herself, a quadcopter out and gone, R; the ground
+airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the ground unbroken; started at 6000 m, flown
+free (no height held: gliding down circling, climbing by the mouse with its speed traded, climbing with the engine),
+PgUp and PgDn as a debug hand (taken there in seconds, level, then flown free again, never under 200 m over the
+ground); two kinds only: the start (6000 m up, south of the ridge's top, on the map's line of sight, flying north,
+flown free), no point of her own and no P, the map the map from before following her, her window the live view, two
+minutes flown on by herself (gliding down), a quadcopter out and gone, R; the ground
 at 2 m: all round the ridge's top, its summit, how far off the 20 m ground it is, the
 game's own on the strip, the glider standing on it, the cockpit drawing it round the eye in the painted 3D (2 m
 nearest, 4 m beyond) and the LiDAR, its tiles read ahead, coming along 800 m on); it ends with exit code 1 when one is
@@ -409,7 +413,8 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   the area as it was before the event (DESIGN.md). Two kinds only: the main drone flies, the quadcopters hold
   their place; the mother's point (P) and her window as the render dropped; the game starts south of the ridge.
   Then the fog **a little 3D**: its top soft swells that drift and change, lit by the sun, its shore lapping the
-  slopes; and **two worlds**: over it the land under it not drawn, in it nothing (above).
+  slopes; and **two worlds**: over it the land under it not drawn, in it nothing (above). The drone **flown free**,
+  as an airplane: no height held at the start nor by H; PgUp, PgDn only a debug hand (500 m, then free).
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies

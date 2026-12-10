@@ -161,56 +161,63 @@ func start(game: Node) -> void:
 		t += 0.02
 	says("a wing down on the plain: unbroken, stopped", g.state == G.GROUND and g.v == 0.0 and "a wing" in last[0], last[0])
 
-	print("high: started at 6000 m, holding it; PgUp, PgDn, H")
+	print("high: started at 6000 m, flown free (as an airplane); PgUp, PgDn only a debug hand")
 	g.start_alt = 6000.0
 	game._reset(true)
 	check("in the air at", g.z, 5999.0, 6001.0, "m")
-	says("holding it", g.holding() and g.hold_alt == 6000.0)
+	says("flown free: no height held", not g.lifting() and not ("hold_alt" in g) and not game.has_method("_hold_toggle"))
 	run(g, 60.0, 0, 1, 0)
-	check("a minute circling, the engine off: its height", g.z, 5995.0, 6005.0, "m")
-	for i in 50 * 30:
-		g.step_aim(0.02, 0, g.hdg + 0.3, deg_to_rad(40.0), false)   # (the aim high and to the right)
-	check("half a minute flown by the mouse, aimed 40 degrees up: its height", g.z, 5995.0, 6005.0, "m")
-	game._hold_by(1)
-	check("PgUp: to", g.hold_alt, 6500.0, 6500.0, "m")
+	check("a minute circling, the engine off: gliding down", 6000.0 - g.z, 30.0, 150.0, "m")
+	z0 = g.z
+	var highest: float = g.z
+	for i in 50 * 10:
+		g.step_aim(0.02, 0, g.hdg, deg_to_rad(40.0), false)   # (the aim high, ahead)
+		highest = maxf(highest, g.z)
+	check("flown by the mouse, aimed 40 degrees up, the engine off: it climbs, its speed traded (10 s)", highest - z0,
+			8.0, 60.0, "m")
+	z0 = g.z
+	run(g, 60.0, 1)
+	check("the engine full a minute: it climbs", g.z - z0, 120.0, 350.0, "m")
+	g.throttle = 0.0                    # (X: the engine off)
+	var to: float = snappedf(g.z, 500.0) + 500.0
+	game._lift_by(1)
+	check("PgUp (debug): taken to", g.lift_to, to, to, "m")
+	t = 0.0
+	while g.lifting() and t < 60.0:
+		g.step(0.02, 0, 0, 0, false)
+		t += 0.02
+	check("there in", t, 3.0, 12.0, "s")
+	check("at", g.z, to - 1.0, to + 1.0, "m")
+	says("then flown free again", not g.lifting())
+	run(g, 30.0)
+	check("then gliding down from there, as a glider (30 s)", to - g.z, 10.0, 60.0, "m")
+	to = snappedf(g.z, 500.0) - 2000.0
+	for n in 4:
+		game._lift_by(-1)
+	check("PgDn four times: taken to", g.lift_to, to, to, "m")
 	t = 0.0
 	var fastest := 0.0
-	while absf(g.z - 6500.0) > 2.0 and t < 60.0:
-		g.step(0.02, 0, 0, 0, false)
-		fastest = maxf(fastest, g.vz)
-		t += 0.02
-	check("there in", t, 4.0, 10.0, "s")
-	run(g, 10.0)
-	check("and no further", g.z, 6495.0, 6505.0, "m")
-	for n in 4:
-		game._hold_by(-1)
-	check("PgDn four times: to", g.hold_alt, 4500.0, 4500.0, "m")
-	t = 0.0
-	fastest = 0.0
-	while absf(g.z - 4500.0) > 2.0 and t < 120.0:
+	var steepest := 0.0
+	while g.lifting() and t < 120.0:
 		g.step(0.02, 0, 0, 0, false)
 		fastest = minf(fastest, g.vz)
+		steepest = maxf(steepest, absf(rad_to_deg(g.path)))
 		t += 0.02
 	check("2000 m down in", t, 12.0, 40.0, "s")
 	check("at most", -fastest, 100.0, 150.5, "m/s")
-	check("its path level on the way", rad_to_deg(g.path), -0.5, 0.5, "degrees")
-	game._hold_toggle()
-	says("H: flown free", not g.holding())
-	run(g, 30.0)
-	check("then gliding down as a glider (30 s)", g.z, 4500.0 - 40.0, 4500.0 - 10.0, "m")
-	game._hold_toggle()
-	check("H again: held", g.hold_alt, 4400.0, 4500.0, "m")
+	check("its path level on the way", steepest, 0.0, 0.5, "degrees")
+	says("then flown free again", not g.lifting() and absf(g.z - to) < 1.0)
 	for n in 30:
-		game._hold_by(-1)
-	check("never lower than 200 m over the ground", g.hold_alt - sc.ground_at(g.x, g.y), 199.0, 201.0, "m")
+		game._lift_by(-1)
+	check("never taken lower than 200 m over the ground", g.lift_to - sc.ground_at(g.x, g.y), 199.0, 201.0, "m")
 
 	print("two kinds only: the main drone flies (no point of her own); the map from before; a quadcopter")
 	game._reset(true)
 	var look: Vector3 = game.ridge_top
 	var start: Vector4 = game._start
-	says("in the air at the start, 6000 m up, flying north, holding it", g.state == G.AIR and absf(g.z - 6000.0) < 1.0
+	says("in the air at the start, 6000 m up, flying north, flown free", g.state == G.AIR and absf(g.z - 6000.0) < 1.0
 			and Vector2(g.x - start.x, g.y - start.y).length() < 1.0 and absf(wrapf(g.hdg, -PI, PI)) < 0.01
-			and g.holding())
+			and not g.lifting())
 	check("the ridge's top (the highest the finest render shows)", look.z, 2150.0, 2240.0, "m")
 	check("the start south of it by", look.y - start.y, 5000.0, 7500.0, "m")
 	check("on the line the map's camera looks along (down)", rad_to_deg(atan2(6000.0 - look.z, look.y - start.y)), 34.9, 35.1, "degrees")
@@ -222,12 +229,10 @@ func start(game: Node) -> void:
 	game.refresh()
 	says("her window: the live view", c._view.visible and c.sub.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
 	var north0: float = g.y
-	var off_h := 0.0
 	for i in 50 * 120:
 		game.glider.step(0.02, 0, 0, 0, false)
-		off_h = maxf(off_h, absf(g.z - 6000.0))
 	check("two minutes by herself: flown on north", g.y - north0, 2500.0, 6000.0, "m")
-	check("her height kept within", off_h, 0.0, 3.0, "m")
+	check("gliding down meanwhile, as a glider (no height held)", 6000.0 - g.z, 50.0, 150.0, "m")
 	game._launch_quad()
 	says("a quadcopter out: flown, she circles over it", game.glider == game.quad and game.quad_out)
 	game._lose_quad("a trial")

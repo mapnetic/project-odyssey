@@ -52,12 +52,13 @@ const LAND_SLOPE := 9.0             # degrees
 const ROLL_SLOPE := 14.0            # degrees: steeper than this it cannot roll
 
 enum {GROUND, AIR, CRASHED}
-const HOLD_STEP := 500.0            # m: PgUp, PgDn (E, Q): the height it holds so much higher, lower
-const HOLD_LOW := 200.0             # m over the ground under it: never held lower,
-const HOLD_TOP := 10000.0           # m above the sea: nor higher
-const HOLD_TAU := 1.0               # s: on its way there, the gap closed no faster than this,
-const HOLD_RATE := 150.0            # m/s: up or down at most (a hand from outside the flight: to see the land from
-const HOLD_ACC := 40.0              # m/s2: any height in seconds, not a climb), its way eased in and out
+const LIFT_STEP := 500.0            # m: PgUp, PgDn (E, Q), for debugging (Adrian, 10 Dec: "PgUp and PgDn only for
+                                    # debug, to set it at the height I want"): it is taken so much higher, lower,
+const LIFT_LOW := 200.0             # never to less than this over the ground under it,
+const LIFT_TOP := 10000.0           # nor over this (m above the sea); then it flies free again, as an airplane
+const LIFT_TAU := 1.0               # s: on its way there, the gap closed no faster than this,
+const LIFT_RATE := 150.0            # m/s: up or down at most (a hand from outside the flight: any height in
+const LIFT_ACC := 40.0              # m/s2: seconds, not a climb), its way eased in and out
 const UNBREAKABLE := true           # (Adrian, 9 Dec: "make the drones indestructible for now"): what would break it
                                     # only stops it on the ground
 
@@ -84,9 +85,10 @@ var dist := 0.0                     # m flown
 var flights := 0
 var air_start := Vector4(0.0, 0.0, 700.0, 225.0)   # where "in the air" starts: x, y (m), above the ground (m),
                                                     # heading (degrees); main.gd sets it
-var start_alt := 0.0                # m above the sea: "in the air" starts so high, holding it (0: at air_start's height)
-var hold_alt := -1.0                # m above the sea: the height it holds by itself, flown level (below 0: none, free)
-var _lift := 0.0                    # m/s: its way up or down to the height held
+var start_alt := 0.0                # m above the sea: "in the air" starts so high (0: at air_start's height)
+var lift_to := -1.0                 # m above the sea: where the debug hand (PgUp, PgDn) is taking it, level (below 0:
+                                    # none: it flies free, its height its own, as an airplane's)
+var _lift := 0.0                    # m/s: its way up or down there
 var _roll_key := 0                  # the arrow held, and whether the bank has stopped level under it
 var _roll_stop := false
 var _lifted := 0.0                  # s since it left the ground
@@ -137,7 +139,7 @@ func agl() -> float:
 func reset(in_air := false) -> void:
 	bank = 0.0; pitch = 0.0; path = 0.0; vz = 0.0; throttle = 0.0; fuel = FUEL_L; brake = false; why = ""
 	time_air = 0.0; dist = 0.0; flights = 0; _roll_key = 0; _roll_stop = false; _lifted = 99.0
-	_roll_rate = 0.0; _path_rate = 0.0; hold_alt = -1.0; _lift = 0.0
+	_roll_rate = 0.0; _path_rate = 0.0; lift_to = -1.0; _lift = 0.0
 	if not scene.strip.is_empty() and not in_air:
 		var h := deg_to_rad(scene.strip.heading)
 		var k: float = scene.strip.length / 2.0 - 60.0
@@ -155,33 +157,33 @@ func reset(in_air := false) -> void:
 		state = AIR
 		flights = 1
 		if start_alt > 0.0:
-			z = maxf(start_alt, scene.surface_at(x, y) + HOLD_LOW)
-			hold_alt = z
-			said.emit("In the air at %d m, holding it. PgUp PgDn (or E Q): 500 m higher, lower; H: flown free. V: fly with the mouse." % roundi(z), false)
+			z = maxf(start_alt, scene.surface_at(x, y) + LIFT_LOW)
+			said.emit("In the air at %d m, the engine off, gliding: its height yours. W: the engine; V: fly with the mouse." % roundi(z), false)
 		else:
 			said.emit("In the air before the wall, the engine off. V: fly with the mouse; or ← → bank it, ↑ ↓ the speed.", false)
 	top = z
 	air = scene.air_at(x, y, z)
 
 
-## The height it holds by itself (m above the sea; below 0: none, flown free), kept within HOLD_LOW over the ground
-## under it and HOLD_TOP. Held, it flies level and goes up or down to it on its own (a hand from outside the flight).
-func set_hold(alt: float) -> void:
-	if alt < 0.0:
-		hold_alt = -1.0
+## For debugging (PgUp, PgDn): taken to a height (m above the sea; kept within LIFT_LOW over the ground under it and
+## LIFT_TOP), level, in seconds, by a hand from outside the flight; there, it flies free again, its speed kept.
+func lift(alt: float) -> void:
+	lift_to = clampf(alt, scene.surface_at(x, y) + LIFT_LOW, LIFT_TOP)
+
+
+func lifting() -> bool:
+	return lift_to >= 0.0 and state == AIR
+
+
+func _lift_step(dt: float) -> float:   # its way up or down there (never so fast it overshoots); there: let go
+	var gap := maxf(lift_to, scene.surface_at(x, y) + LIFT_LOW) - z
+	var most := minf(LIFT_RATE, sqrt(1.6 * LIFT_ACC * absf(gap)))
+	_lift = move_toward(_lift, clampf(gap / LIFT_TAU, -most, most), LIFT_ACC * dt)
+	if absf(gap) < 0.5 and absf(_lift) < 0.5:
+		lift_to = -1.0
 		_lift = 0.0
-		return
-	hold_alt = clampf(alt, scene.surface_at(x, y) + HOLD_LOW, HOLD_TOP)
-
-
-func holding() -> bool:
-	return hold_alt >= 0.0 and state == AIR
-
-
-func _lift_step(dt: float) -> float:   # its way up or down to the height held (never so fast it overshoots)
-	var gap := maxf(hold_alt, scene.surface_at(x, y) + HOLD_LOW) - z
-	var most := minf(HOLD_RATE, sqrt(1.6 * HOLD_ACC * absf(gap)))
-	_lift = move_toward(_lift, clampf(gap / HOLD_TAU, -most, most), HOLD_ACC * dt)
+		_path_rate = 0.0
+		return 0.0
 	return _lift
 
 
@@ -304,7 +306,7 @@ func _fly(dt: float, pw: float, c_turn: int, c_nose: int) -> void:
 	hdg = fposmod(hdg + GRAV * tan(bank) / v * dt, TAU)
 	var vh := sqrt(maxf(v * v - vz * vz, 0.25 * v * v))
 	path = atan2(vz, vh)
-	if hold_alt >= 0.0:                 # (its height held: level, up or down to it on its own, its speed as set)
+	if lift_to >= 0.0:                  # (the debug hand taking it up or down: level, its speed as set)
 		vz = _lift_step(dt)
 		vh = v
 		path = 0.0
@@ -333,11 +335,11 @@ func _fly_aim(dt: float, pw: float, aim_hdg: float, aim_path: float) -> void:
 	var want := clampf(aim_path, least, maxf(most, least))
 	if _lifted < 3.0 or (_lifted < 20.0 and agl() < 30.0):
 		want = maxf(want, deg_to_rad(6.0))          # (just off the ground: up to 30 m over it, not back onto it)
-	if hold_alt >= 0.0:
-		want = 0.0                      # (its height held: level, the aim only turns it)
+	if lift_to >= 0.0:
+		want = 0.0                      # (the debug hand taking it up or down: level, the aim only turns it)
 	path = _ease(path, want, "_path_rate", AIM_PATH_TAU, AIM_PATH_RATE, AIM_PATH_ACC, dt)
 	vz = v * sin(path)
-	if hold_alt >= 0.0:                 # (up or down to it on its own, its speed kept)
+	if lift_to >= 0.0:                  # (up or down there, its speed kept)
 		vz = _lift_step(dt)
 	else:
 		v = clampf(v + GRAV * (energy - vz) / v * dt, V_STALL, V_NE)
