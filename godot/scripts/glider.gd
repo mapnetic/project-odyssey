@@ -19,10 +19,11 @@ const V_STALL := 18.0               # m/s: it stalls under 65 km/h,
 const V_NE := 61.0                  # never over 220,
 const V_LIFT := 21.5                # leaves the ground at 77
 const BRAKE_A := 6.5                # the airbrakes out: this many times the form drag (1:12 at 95 km/h)
-const ENG_CLIMB := 5.0              # m/s: the engine at full throttle, as a climb (about 4.3 net)
+const ENG_CLIMB := 15.0             # m/s: the engine at full throttle, as a climb (about 14 net: a powered drone's,
+                                    # Adrian, 10 Dec: "make the engine stronger"; a motor glider's was 5)
 const FUEL_L := 20.0                # litres in the tank
 const FUEL_FULL_MIN := 60.0         # minutes of full throttle they last
-const ENG_ACC := 3.0                # m/s2 on the ground: the engine's push,
+const ENG_ACC := 4.5                # m/s2 on the ground: the engine's push,
 const ROLL_DRAG := 0.35             # the wheel's drag,
 const WHEEL_BRAKE := 2.8            # the brake,
 const ROUGH_DRAG := 0.7             # the rough ground off the strip

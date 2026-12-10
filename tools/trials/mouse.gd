@@ -145,14 +145,14 @@ func start(a: Node) -> void:
 	while g.state == G.GROUND and t < 60.0:
 		g.step_aim(0.02, 1, h + PI, 0.0, false)
 		t += 0.02
-	check("lifts off after", t, 7.0, 11.0, "s")
+	check("lifts off after", t, 5.0, 8.0, "s")
 	var z0: float = g.z
 	fly(5.0, rad_to_deg(h + PI), 0.0, 1)
 	says("aimed level just after it, it still climbs away", g.state == G.AIR and g.z > z0 + 8.0, "%d m up in 5 s" % roundi(g.z - z0))
 	fly(10.0, rad_to_deg(h + PI), 15.0, 1)
 	z0 = g.z
 	var s := fly(20.0, rad_to_deg(h + PI), 15.0, 1)
-	check("aimed 15 degrees up, full throttle: the climb", (g.z - z0) / 20.0, 3.0, 9.0, "m/s")
+	check("aimed 15 degrees up, full throttle: the climb", (g.z - z0) / 20.0, 6.0, 15.0, "m/s")
 	check("and the speed kept over the stall's", s.least_margin, 2.0, 99.0, "m/s")
 
 	print("in the air")

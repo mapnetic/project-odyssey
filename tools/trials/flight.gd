@@ -42,11 +42,11 @@ func start(game: Node) -> void:
 	while g.state == G.GROUND and t < 100.0:
 		g.step(0.02, 1, 0, 0, false)
 		t += 0.02
-	check("lifts off after", t, 8.5, 10.5, "s")
-	check("its roll", Vector2(g.x - x0, g.y - y0).length(), 85.0, 115.0, "m")
+	check("lifts off after", t, 5.5, 7.0, "s")
+	check("its roll", Vector2(g.x - x0, g.y - y0).length(), 50.0, 75.0, "m")
 	var z0: float = g.z
 	run(g, 60.0, 1)
-	check("climb over the next minute", (g.z - z0) / 60.0, 4.0, 4.6, "m/s")
+	check("climb over the next minute", (g.z - z0) / 60.0, 13.5, 14.8, "m/s")
 	check("fuel left", g.fuel, 19.5, 19.7, "L")
 
 	print("still air: the polar")
@@ -177,7 +177,7 @@ func start(game: Node) -> void:
 			8.0, 60.0, "m")
 	z0 = g.z
 	run(g, 60.0, 1)
-	check("the engine full a minute: it climbs", g.z - z0, 120.0, 350.0, "m")
+	check("the engine full a minute: it climbs", g.z - z0, 700.0, 950.0, "m")
 	g.throttle = 0.0                    # (X: the engine off)
 	var to: float = snappedf(g.z, 500.0) + 500.0
 	game._lift_by(1)

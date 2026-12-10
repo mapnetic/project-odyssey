@@ -1774,6 +1774,16 @@ Claude's view: the drone's performance is still the motor glider's (a climb of a
 number (`ENG_CLIMB`). The height hold may come back later as part of the autopilot (an idea under discussion), done
 the way an airplane's is (pitch and throttle within what it can do), not as a hand from outside.
 
+## A stronger engine (10 Dec 2026)
+
+Adrian: "yes, make the engine stronger" (Claude had offered it: the drone climbed as a motor glider, about 4 m/s).
+
+Its engine is now a powered drone's: `ENG_CLIMB` 15 m/s (was 5), so at full throttle it climbs about 14 m/s, some
+850 m a minute; flown by the mouse it can hold a climb of some 30 degrees without losing speed. On the strip it
+pushes harder (`ENG_ACC` 4.5, was 3): off the ground after 6 s and 60 m (was 9.5 s and 100 m). The fuel lasts an
+hour of full throttle as before; with the engine off it glides as before (1:38). Claude's view: strong enough to
+feel free; if it is too much, or still too little, it is one number.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2710,3 +2720,5 @@ communication windows (the station sees an area only while it passes over); the 
   only for debug ... in future the drone will behave like an ordinary airplane"): no height held at the start nor
   by H (gone); PgUp, PgDn take it 500 m higher or lower in seconds, then let it go. `flight.gd` 69 checks. Section
   "The drone flown free".
+- **A stronger engine** (Adrian: "yes, make the engine stronger"): a powered drone's, about 14 m/s of climb at full
+  throttle (was 4); off the strip after 6 s. Section "A stronger engine".

@@ -414,7 +414,10 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   their place; the mother's point (P) and her window as the render dropped; the game starts south of the ridge.
   Then the fog **a little 3D**: its top soft swells that drift and change, lit by the sun, its shore lapping the
   slopes; and **two worlds**: over it the land under it not drawn, in it nothing (above). The drone **flown free**,
-  as an airplane: no height held at the start nor by H; PgUp, PgDn only a debug hand (500 m, then free).
+  as an airplane: no height held at the start nor by H; PgUp, PgDn only a debug hand (500 m, then free). Its
+  engine **stronger**, a powered drone's (Adrian: "make the engine stronger"; `ENG_CLIMB` 15 m/s, was 5): it climbs
+  about 14 m/s at full throttle (850 m a minute; by the mouse, up to some 30 degrees and holding its speed), and
+  leaves the strip after 6 s and 60 m (`ENG_ACC` 4.5). Gliding with the engine off is as before.
 - **Step 5 (8 Dec 2026):** **the glider and its quadcopter** (`quad.gd`, above). Adrian wanted the probe as in the
   documentary (a balloon and propellers); a mother airship with fast drones was tried, then left (Adrian: "it was
   better with a kind of airplane, and if I want to investigate something I send a quadcopter"). The glider flies
