@@ -21,7 +21,7 @@ void vertex() {
 	place = vec2(VERTEX.x, -VERTEX.z);
 	vec2 d = place - eye;
 	float dist = length(d);
-	VERTEX.y = fog_base(place) + fog_swell(place, 0.04 * dist + 0.3).x;
+	VERTEX.y = fog_base(place) + fog_swell(place, 0.06 * dist + 0.3).x;
 	vec2 u = d / max(dist, 1.0);
 	float flat_to = 0.0;                // (as land_far.gdshader: from where the scene's flat land ends this way)
 	if (eye.x > scene_box.x && eye.x < scene_box.z && eye.y > scene_box.y && eye.y < scene_box.w) {
@@ -38,5 +38,6 @@ void fragment() {
 	float dist = length(world - eye);   // derivatives, which change from one of its slanted triangles to the next)
 	float mpp = 2.0 * dist / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y) / sqrt(max(abs(eye.y - world.y) / dist, 0.01));
 	vec3 swell = fog_swell(place, 1.5 * mpp);
-	ALBEDO = fog_colour(place, swell, fog_sun_shadow(place, swell.x, 1.5 * mpp));
+	swell.yz += fog_base_slope(place).yz;   // (its broad swells over the relief lit too: the field's slope)
+	ALBEDO = fog_colour(place, swell);
 }

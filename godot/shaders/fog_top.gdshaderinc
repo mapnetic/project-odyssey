@@ -1,10 +1,10 @@
-// The sea of fog's top (cockpit.gd's FOG), shared by its own surface (fog_sea.gdshader: lifted by its swells and
-// its clouds' heads, lit by the sun from their shape) and the land's shaders (land_ground, land_pictures, land_far: where its
-// top meets the slopes, its shore, the ground fading into it). Adrian, 10 Dec: "the fog a bit 3D ... like clouds,
-// with waves that move a bit", then "a mask with Blender ... something dramatic": broad soft swells, drifting and
-// slowly changing shape (a noise over time), and on them the clouds' soft round heads (fog_heads), drifting
-// with the wind, its heads growing and melting; its shore rising and falling on the slopes as they pass. cockpit.gd
-// works the same out for the eye (fog_top_at: the same numbers, the same hash), so it knows when one closes over it.
+// The sea of fog's top (cockpit.gd's FOG), shared by its own surface (fog_sea.gdshader: lifted by its swells, lit
+// by the sun from their slopes) and the land's shaders (land_ground, land_pictures, land_far: where its top meets
+// the slopes, its shore, the ground fading into it). Adrian, 10 Dec: "the fog a bit 3D ... like clouds, with waves
+// that move a bit". As a sea of fog under an inversion: its top soft rounded swells, tens of metres high and a few
+// hundred across, at five sizes, each drifting its own way (a wind), the three largest slowly changing shape too
+// (a noise over time); its shore rising and falling on the slopes as they pass. cockpit.gd works the same swells out
+// for the eye (_swell: the same numbers, the same hash), so it knows when one closes over it.
 
 global uniform vec4 fog_sea;                // its top's mean height (m), the time (s), 1 when it is drawn, 0
 global uniform sampler2D fog_field : filter_nearest, repeat_disable;   // its top, varying (RF, m; tools/fog_field.py:
@@ -63,18 +63,14 @@ float fog_base(vec2 p) {
 	return fog_base_slope(p).x;
 }
 
-uint fog_hash_u(int x, int y, int z) {      // 32 bits at a lattice point (integers only: the same in cockpit.gd)
+float fog_hash(int x, int y, int z) {       // 0 to 1 at a lattice point (integers only: the same in cockpit.gd)
 	uint h = (uint(x + 1048576) * 0x8da6b343u) ^ (uint(y + 1048576) * 0xd8163841u) ^ (uint(z + 1048576) * 0xcb1ab31fu);
 	h ^= h >> 15u;
 	h *= 0x2c1b3c6du;
 	h ^= h >> 12u;
 	h *= 0x297a2d39u;
 	h ^= h >> 15u;
-	return h;
-}
-
-float fog_hash(int x, int y, int z) {       // 0 to 1 at a lattice point
-	return float(fog_hash_u(x, y, z) >> 8u) / 16777216.0;
+	return float(h >> 8u) / 16777216.0;
 }
 
 // A corner of a simplex noise's triangle: its share at x (from the corner) and that share's slope; its gradient a
@@ -140,98 +136,20 @@ vec3 fog_size(vec2 p, float size, float high, vec2 drift, float change, float tu
 
 // The swells at a place: the height of its top over its mean (m), and its slope (east, north). As cockpit.gd's
 // FOG_SWELLS: size (m), height (either way, m), drift (east, north: m/s), change (1/s), turn (radians), billowed.
-// Broad and smooth: the clouds' heads on them are fog_heads'.
-vec3 fog_waves(vec2 p, float spacing) {
-	return fog_size(p, 1900.0, 7.0, vec2(4.0, 1.5), 1.0 / 60.0, 0.0, false, spacing)
-			+ fog_size(p, 640.0, 11.0, vec2(6.0, 2.5), 1.0 / 25.0, 0.9, false, spacing);
-}
-
-// The clouds' heads on them (Adrian, 10 Dec: "a mask with Blender ... something dramatic", a cumulus deck seen from
-// an airliner; then, of a texture drawn by Blender laid on it, "it is all 2D": its light painted on, from afar a
-// fine grain, as flour or snow). So worked out here, in 3D: soft round domes, each over a cell of a jittered grid
-// (its middle, its width and its height from a hash), merged by a smooth maximum (rounded heads, soft creases where
-// they meet, never sharp), at three sizes, the smaller on the larger; no finer grain. Each grows and melts slowly
-// (its height breathing, its own phase) and they drift with the wind, the smaller a little faster, sliding over the
-// larger. Their slope comes with their height (the smooth maximum's weights), so their light is the shape's own: lit
-// where they face the sun, cool in their creases, their shadows on each other (fog_sun_shadow). cockpit.gd works the
-// same out (fog_top_at: the same numbers, the same hash) for the eye.
-const float FOG_HEAD_SOFT = 0.12;           // the smooth maximum's softness (of a head's height)
-const float FOG_HEAD_GROW = 0.0105;         // radians a second: a head's breathing (about 10 minutes)
-
-// One size of heads at a place (east, north: m): their height (m, over the swells) and its slope east and north;
-// size (m: a cell), high (m: a head at its tallest), drift (east, north: m/s), layer (its hash's); faded out where
-// spacing (m: the mesh's, or a pixel's) is too coarse to show them.
-vec3 fog_head_layer(vec2 p, float size, float high, vec2 drift, int layer, float spacing) {
-	float w = 1.0 - smoothstep(size * 0.08, size * 0.3, spacing);
-	if (w <= 0.0) {
-		return vec3(0.0);
-	}
-	vec2 q = (p - drift * fog_sea.y) / size;
-	ivec2 c0 = ivec2(floor(q));
-	float sum = 1.0;                    // (the smooth maximum's floor: 0, between the heads)
-	vec2 g = vec2(0.0);
-	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			ivec2 c = c0 + ivec2(i, j);
-			uint k = fog_hash_u(c.x, c.y, layer);   // (its middle, width, pace: a byte each; its phase)
-			vec2 m = vec2(c) + 0.25 + 0.5 * vec2(float(k & 255u), float((k >> 8u) & 255u)) / 255.0;
-			float r = 0.7 + 0.35 * float((k >> 16u) & 255u) / 255.0;
-			float a = 0.6 + 0.4 * sin(fog_sea.y * FOG_HEAD_GROW * (0.7 + 0.6 * float(k >> 24u) / 255.0)
-					+ 6.2831853 * float(fog_hash_u(c.x, c.y, layer + 1) & 65535u) / 65535.0);
-			vec2 d = q - m;
-			float u = 1.0 - dot(d, d) / (r * r);
-			if (u > 0.0) {
-				float v = sqrt(u + 0.1);            // (a dome: a sphere's cap, its foot steep but not sheer)
-				float h = a * (v - 0.3162);
-				float e = exp(h / FOG_HEAD_SOFT);
-				sum += e;
-				g += e * a * (0.5 / v) * (-2.0 / (r * r)) * d;
-			}
-		}
-	}
-	return vec3(FOG_HEAD_SOFT * log(sum), g / (sum * size)) * (high * w);
-}
-
-// The heads at a place, all three sizes (as cockpit.gd's FOG_HEADS).
-vec3 fog_heads(vec2 p, float spacing) {
-	return fog_head_layer(p, 1700.0, 420.0, vec2(5.0, 2.0), 7001, spacing)
-			+ fog_head_layer(p, 560.0, 140.0, vec2(5.6, 1.6), 7011, spacing)
-			+ fog_head_layer(p, 190.0, 10.0, vec2(6.2, 2.5), 7021, spacing);
-}
-
-// Its top over its field's at a place (m; the swells and the heads), and its slope (east, north).
 vec3 fog_swell(vec2 p, float spacing) {
-	return fog_waves(p, spacing) + fog_heads(p, spacing);
+	return fog_size(p, 1900.0, 7.0, vec2(4.0, 1.5), 1.0 / 60.0, 0.0, false, spacing)
+			+ fog_size(p, 640.0, 11.0, vec2(6.0, 2.5), 1.0 / 25.0, 0.9, false, spacing)
+			+ fog_size(p, 230.0, 5.0, vec2(-4.0, 7.0), 1.0 / 12.0, 2.1, true, spacing)
+			+ fog_size(p, 85.0, 1.4, vec2(8.0, -2.5), 0.0, 3.3, false, spacing)
+			+ fog_size(p, 32.0, 0.4, vec2(2.5, 9.0), 0.0, 4.6, false, spacing);
 }
 
-// How much of the sun the heads keep off a place of its top (0 to 1; top: its height there over its field's): its
-// way toward the sun, a few steps along it, as high as the ray from it?
-float fog_sun_shadow(vec2 p, float top, float spacing) {
-	vec2 way = normalize(vec2(fog_sun.x, -fog_sun.z) + vec2(1.0e-5));
-	float rise = fog_sun.y / max(length(fog_sun.xz), 1.0e-4);
-	float dark = 0.0;
-	float t = 120.0;
-	for (int i = 0; i < 3; i++) {       // (the largest heads only: the shadows that show; cheap)
-		vec2 q = p + way * t;
-		float over = fog_head_layer(q, 1700.0, 420.0, vec2(5.0, 2.0), 7001, max(spacing, t * 0.05)).x
-				+ fog_waves(q, 1.0e4).x - (top + t * rise);
-		dark = max(dark, smoothstep(-10.0, 60.0, over));
-		t *= 3.0;
-	}
-	return dark;
-}
-
-// Its colour at a place, from its slope there (swell: height over its field's, slope east and north) and the heads'
-// shadows (shadow): a warm white where it faces the sun, a cool blue-grey in the creases and away from it, softly
-// (a cloud scatters the light: no hard edge), darker still in the heads' shadows, the low places a little dimmer;
-// grey-blue too where the mountains keep the sun off it.
-vec3 fog_colour(vec2 p, vec3 swell, float shadow) {
+// Its colour at a place, from its swells there: white where they face the sun and on their crests, a soft grey-blue
+// in their hollows and on their sides away from it (the sky's light), and where the mountains keep the sun off it.
+vec3 fog_colour(vec2 p, vec3 swell) {
 	vec3 n = normalize(vec3(-swell.y, 1.0, swell.z));
-	float lit = clamp((dot(n, fog_sun.xyz) + 0.15) / 1.15, 0.0, 1.0);          // (wrapped: soft)
-	lit *= 1.0 - 0.75 * shadow;
-	lit *= 0.62 + 0.38 * smoothstep(0.0, 350.0, swell.x);                       // (the creases, the low places)
-	vec3 c = mix(vec3(0.55, 0.62, 0.75), vec3(0.722, 0.78, 0.863), smoothstep(0.0, 0.45, lit));
-	c = mix(c, vec3(1.0, 0.992, 0.973), smoothstep(0.4, 0.95, lit));
+	float k = 0.64 + (dot(n, fog_sun.xyz) - fog_sun.y) * 2.3 + 0.2 * clamp(swell.x / 14.0, -1.0, 1.0);
+	vec3 c = mix(vec3(0.74, 0.79, 0.88), vec3(0.985, 0.98, 0.965), clamp(k, 0.0, 1.0));
 	vec2 uv = (vec2(p.x - fog_shade_at.x, fog_shade_at.y - p.y) / fog_shade_at.z + 0.5) / vec2(textureSize(fog_shade, 0));
 	if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
 		c = mix(c, vec3(0.66, 0.72, 0.84), 0.9 * texture(fog_shade, uv).r);
@@ -248,10 +166,10 @@ vec4 fog_over(vec3 world, vec3 eye) {
 	}
 	vec2 p = vec2(world.x, -world.z);
 	float base = fog_base(p);
-	if (world.y > base + 500.0) {
+	if (world.y > base + 120.0) {
 		return vec4(0.0);
 	}
-	vec3 swell = fog_swell(p, 0.04 * length(world.xz - eye.xz) + 0.3);   // (as its surface's mesh lies there)
+	vec3 swell = fog_swell(p, 0.06 * length(world.xz - eye.xz) + 0.3);   // (as its surface's mesh lies there)
 	float top = base + swell.x;
 	float over = world.y - top;
 	float a = 1.0;
@@ -263,5 +181,5 @@ vec4 fog_over(vec3 world, vec3 eye) {
 	if (a < 0.002) {
 		return vec4(0.0);
 	}
-	return vec4(fog_colour(p, swell, 0.0), a);
+	return vec4(fog_colour(p, swell), a);
 }

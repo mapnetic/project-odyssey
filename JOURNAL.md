@@ -1977,6 +1977,15 @@ hammered metal); then too soft (mush); now a sphere's cap with a soft foot. Chea
 could have been: one hash a dome for its middle, width and pace (a byte each), the shadows from the largest size
 only.
 
+## Back to the fine swells (10 Dec 2026)
+
+Adrian, of the 3D heads: "it's bad ... even the fine texture from the start was better :(". So the fog is back as
+it was before Blender (the simplex swells of "The fog's squares gone"): the cockpit, the fog's shaders and its
+trial as they were then. Kept from the detour: `tools/fog_tile.py` (Blender's cloud deck, for pictures) and what
+was learned: a texture with its light painted on reads flat; domes worked out in the shader read as 3D but, as
+done, as hammered metal or bubbles, not as cloud. Whatever comes next for the fog starts from the fine swells,
+in small steps, each shown to Adrian before the next.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2940,3 +2949,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The clouds' heads in 3D** (Adrian: "it's all 2D"; Antigravity's suggestions): domes worked out in the
   shader, lit from their shape, their shadows; the Blender deck out; in the fog, milky, brighter near the top.
   Section "The clouds' heads in 3D, worked out in the shader".
+- **Back to the fine swells** (Adrian: "it's bad ... the fine texture from the start was better"): the fog as before
+  Blender. Section "Back to the fine swells".

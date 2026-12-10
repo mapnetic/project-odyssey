@@ -175,22 +175,16 @@ camera; dropped with the two kinds.)
   it up to 4000 m was tried and taken out again (JOURNAL). Its top (Adrian, 10 Dec: "dense and white, like in the Blender render", then "a bit
   3D ... like clouds, with waves that move a bit"): a surface round the eye out to the horizon
   (`shaders/fog_sea.gdshader`), rings finer near the eye, lifted by **soft swells that move**
-  (`fog_top.gdshaderinc`, `FOG_SWELLS`: two sizes of a simplex noise, 1.9 km and 640 m across, 7 and 11 m high,
-  drifting and slowly changing shape), and on them **the clouds' heads, in 3D** (10 Dec; Adrian: "a mask with Blender ... something dramatic", then,
-  of a Blender texture laid on it, "it is all 2D": `FOG_HEADS` in `cockpit.gd`, `fog_heads` in the shader): soft
-  round domes, one over each cell of a jittered grid (its middle, width, pace and phase from a hash), merged by a
-  smooth maximum (rounded heads, soft creases), at three sizes on each other (cells of 1700, 560 and 190 m, up to
-  420, 140 and 10 m high); no finer grain (a fine grain read as flour or snow). Each breathes (grows and melts over
-  some ten minutes) and they drift with the wind, the smaller a little faster. Lit from their own shape: a warm
-  white facing the sun, a cool blue-grey away from it and in the creases, softly (wrapped light), darker in the
-  larger heads' shadows (three steps toward the sun) and in the low places; grey-blue too where the mountains keep
-  the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the start); the mesh (finer than
-  before: 384 a ring, rings 4% apart) lifted by them, so their silhouettes stand on the horizon;
+  (`fog_top.gdshaderinc`, `FOG_SWELLS`): five sizes (a simplex noise: no square lattice to show), from 1.9 km across and 7 m high to 32 m and 0.4 m, the
+  middle one billowed (rounded puffs, soft creases between), each drifting its own way at 2 to 9 m/s and the three
+  largest slowly changing shape, 20 to 50 m from lowest to highest over a few kilometres; lit by the scene's sun from
+  their slopes (white crests and sides facing it, soft grey-blue hollows), grey-blue too where the mountains keep
+  the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the start: with the scene's sun 37
+  degrees up, a fringe on the ridges' far sides); each size only where the mesh, or a pixel, is fine enough for it;
   dropping with the earth's curve beyond the scene, as the land there does. Opaque: the land's own shaders fade the
   ground into it at its shore (`fog_over`: over its top a thin haze, thinning by e every 12 m, thicker the slanter
   it is seen), so its edge is soft and **rises and falls on the slopes as the swells pass**. The game reckons the
-  same swells and heads itself (`fog_top_at`, `fog_heads_at`: the same numbers and hash, within a millimetre of
-  what is drawn), so it knows
+  same swells itself (`fog_top_at`: the same numbers and hash, within a millimetre of what is drawn), so it knows
   when one closes over the eye. **Two worlds** (Adrian: "split everything into 2 worlds rendered separately, one
   over the fog and one under it"): over the fog, the surface's squares wholly under its lowest (`FOG_LOW`, 35 m under
   its top) are not drawn, nor the ground round the eye when all of it is under it (in their own meshes, split at the
@@ -684,8 +678,8 @@ python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500
 ```
 
 A tile of a cumulus deck drawn by Blender as a volume (seamless, 1024 m; lit picture and height; bpy 5.2.3;
-some 15 to 30 minutes at 512 px on this machine's CPU). Tried for the fog's top and set aside (it read as 2D:
-JOURNAL); kept for reference pictures:
+some 15 to 30 minutes at 512 px on this machine's CPU). Tried for the fog's top and set aside (JOURNAL: the
+simplex swells kept); kept for reference pictures:
 
 ```
 python tools/fog_tile.py /tmp/deck0 --px 512 --samples 32 --seed 0
