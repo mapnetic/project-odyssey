@@ -1651,6 +1651,32 @@ and it works from any height and angle out to the horizon. A layer rendered in B
 straight above, laid on the plane: right only inside the scene, its edge fixed for one view, and every change of its
 height a new render. Kept as a fallback if this one still looks wrong on the laptop.
 
+## The fog ultra-realistic at almost no cost to the graphics card? (10 Dec 2026, a question)
+
+Adrian, on the laptop, with a picture of the fog from 6000 m (the cockpit view "drawn at 50%", its lowest step: the
+card too slow even so; the fog's edges in steps): "not bad with the fog ... but what can we do to make it look
+ultra-realistic with minimal to no GPU use? photographs? or how would you think?"
+
+Claude's view:
+- **What costs now.** Under the fog the whole land is still drawn (the 20 m surface, the 2 m and 4 m ground near the
+  eye, the painting laid on it, the land beyond), then covered: at 2000 m some 96% of it is never seen. On top of
+  that the fog reads the depth (a copy of it each frame, in this renderer) and is drawn over half the picture as a
+  transparent layer with its noise. Its stepped edges are that depth at half the pixels.
+- **Step 1, the cost.** The fog opaque where it is thick and drawn before the land, so the card skips all the land
+  under it; its edge no longer from the depth but from a picture of its thickness over the ground, baked once at
+  the start from the heights (smooth at any resolution); no noise worked out each frame. It should cost less than
+  the view did before the fog, and the laptop should come back to its full pixels.
+- **Step 2, the look: "photographs" of our own fog.** Its top rendered once in Blender (painted-map), from straight
+  above, as a real volume of fog lit by the scene's sun: the light through its thin edges, the peaks' shadows on it,
+  its soft swells; about 10 m a pixel over the scene (some 3000 x 3000 pixels), as the land's own pictures are. In the
+  game a single picture on a single plane: as cheap as the sky. The fog's top is level, so a picture from above
+  holds from any angle (as the land's picture from above does). Beyond the scene, its white carries on.
+- **Real photographs: no, for the fog.** A photograph is one place seen from one point: it fits neither these
+  mountains nor a drone that moves, and the licences. The one place a real photograph would help for nothing is the
+  sky: a sky panorama free to use (CC0) as its dome, costing nothing.
+
+Offered: step 1 first (the laptop back to its pixels), then step 2.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2566,3 +2592,8 @@ communication windows (the station sees an area only while it passes over); the 
   texture); half a metre seen in it. Section "The fog as in the Blender render". The trials pass; pictures sent.
 - **An autopilot, later** (Adrian: "at some point I'll want an autopilot feature too ... but we'll see later"):
   noted under "Ideas under discussion"; nothing built.
+- **The fog ultra-realistic at almost no cost?** (Adrian: "minimal to no GPU use? photographs? or how would you
+  think?"; on the laptop the view drawn at 50%): Claude's view, first stop drawing the land under the fog (opaque
+  where thick, its edge from a thickness baked once, no depth read), then its top as one picture rendered once in
+  Blender from straight above; no real photographs except, perhaps, the sky. Section "The fog ultra-realistic at
+  almost no cost to the graphics card?".
