@@ -160,12 +160,18 @@ camera; dropped with the two kinds.)
   area** (10 Dec; Adrian: "the fog reaches about to the mountains' tops... over the fog the normal camera works, in
   the fog visibility is 0, it is all white, and in the fog only the LiDAR works"; `FOG` in `cockpit.gd`): its top
   at 2000 m (`FOG_TOP`), so only the highest ridges and peaks stand out of it (about 4% of the scene, Piatra
-  Craiului's crest among them). Its top is a disc round the eye out to the horizon, drawn as five layers: an opaque
-  one 60 m under it (`shaders/fog_sea.gdshader`), four translucent veils over it (`fog_veil.gdshader`), billowed
-  (a seamless noise at three sizes) and lit on the scene's sun side; the veils thin out near the ground, so the
-  slopes go into it softly, with no line where they cut it. Going down into it the view closes in: 400 m seen at
-  its top, 3 m 60 m down, the sky whitened too; deep in it the painted view is all white. The LiDAR view has none
-  of it (L: it sees through). In it: the airstrip, the thermals within 6 km as
+  Craiului's crest among them). Its top looks as painted-map's morning valley fog does (Adrian, 10 Dec: "dense and
+  white, like in the Blender render"; the first try, five billowed layers, looked like a repeated texture): a level
+  surface round the eye out to the horizon (`shaders/fog_sea.gdshader`), white, opaque at 0.03 a metre
+  (`FOG_PER_M`), its opacity the path through it to whatever is under it (read from the depth already drawn), so its
+  edge follows the contour on the slopes and the ground shows through where it is thin; grey-blue where the
+  mountains keep the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the start: with the
+  scene's sun 37 degrees up, a fringe on the ridges' far sides); its swells barely shading it (a noise from a hash,
+  at three sizes: nothing repeats); opaque from 15 to 40 km on (the depth too coarse there for its edge); dropping
+  with the earth's curve beyond the scene, as the land there does (its depth written, so its far part is not
+  drawn over its near); the camera's near plane kept under it just over it. Going down into it the view closes
+  in: 300 m seen at its top, half a metre 20 m down (Adrian: "visibility 1 m, or none"), the sky whitened too;
+  deep in it the painted view is all white. The LiDAR view has none of it (L: it sees through). In it: the airstrip, the thermals within 6 km as
   columns of yellow hoops (with T) (the clouds over them, tried on 8 Dec, dropped: too artificial), and over it the
   heading, the speed, the height and the climb. The big picture
   stays the map; this is the eye. **It looks round:** drag the view and the eye turns (all the way round, up to 60
@@ -280,8 +286,8 @@ it opens).
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
   the LiDAR view's ground, trees and buildings; `lidar_hulls.gdshader`: the trees the quadcopter would hit, as lines.
-- `shaders/fog_sea.gdshader`, `fog_veil.gdshader` (and `fog_sea.gdshaderinc`): the sea of fog's top in the painted
-  view, its opaque layer and its veils (the billows, the sun, the ground under it read from the 20 m heights).
+- `shaders/fog_sea.gdshader`: the sea of fog's top in the painted view (its opacity the path to the ground under
+  it, from the depth drawn); `fog_shade.gdshader`: where the mountains keep the sun off it (baked once).
 - `data/<name>/`: `scene.json`, `ground.u16`, `ridge.u16`, `land_<row>_<col>.jpg` (written by `tools/export_flight.py`,
   with `scene.jpg` and `depth.u16`, the first picture and its distances, which the game no longer reads),
   `maps/<col>_<row>/` with `map_<row>_<col>.jpg`, `map_small.jpg`, `map.json` (a block of the map, by
@@ -349,7 +355,7 @@ it, watching, waving or pointing, the head back), gone (walking on); the sensors
 known after a second from 250 m, none behind a hill, covered under a crown), and the two drawn red on the view 9 m
 off. `fog.gd` checks the sea of fog in the painted view: high over it (its top drawn, white below, the sky blue
 above, the peaks out of it), just over its top (seeing far), at its top (closing in, the sky fogged), deep in it by
-the strip (3 m seen, all white, no land, its top not drawn), the LiDAR on there (no white, its dark view) and off
+the strip (half a metre seen, all white, no land, its top not drawn), the LiDAR on there (no white, its dark view) and off
 again (white). `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`, `people.gd`,
 `fog.gd`). A trial starts in
 the flight, not on the console. The last eight need a screen (on a machine without one: under `xvfb-run`, as the

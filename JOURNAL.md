@@ -1616,6 +1616,39 @@ holds its height.
 Open: "fixed-point flight" could also mean more than this: a probe sent to a place picked on the map (a click) that
 flies there by itself and holds it, instead of being flown by hand. Asked.
 
+## The fog as in the Blender render (10 Dec 2026)
+
+Adrian, with a picture of painted-map's morning valley fog over Piatra Craiului: "for the fog I'd choose something
+like the first one ... like in the Blender render ... dense and white; in what you made there are textures that
+repeat ... it doesn't look very natural ... or another idea ... can we make the fog layer with Blender? the idea is
+that only the upper layer must be rendered ... the lower layer will have no special texture, visibility at 1 metre
+or none would be super".
+
+**What was made.** The fog's top made the way painted-map's live weather makes its morning valley fog (its ROADMAP:
+"a surface, not a cloud ... opaque (0.03/m), its opacity the path through it to the ground, so its edge follows the
+contour on the slopes and the ground shows through where it is thin ... grey-blue where the ridges keep the sun off
+it"):
+- One level surface round the eye (`fog_sea.gdshader`) in place of the five billowed layers. Its opacity is the
+  path through it along the eye's ray down to whatever was drawn under it, read from the depth texture (it works
+  in the GL Compatibility renderer: tried first in a small project).
+- White; grey-blue where the mountains keep the sun off it (`fog_shade.gdshader`, baked once at the start into a
+  texture over the scene's surface: from each place, a ray toward the sun over the 40 m heights). With this scene's
+  sun 37 degrees up, that is only a fringe on the ridges' far sides; a low morning sun would give long shadows.
+- Its swells barely shade it, from a noise made from a hash at three sizes (1.6 km, 530 m, 180 m): nothing
+  repeats, and the finer ones fade where they would shimmer.
+- Beyond the scene it drops with the earth's curve, as the land beyond does. Its depth is written, or its far part
+  was drawn over its near (a pale band under the horizon, found by colouring it by distance). From 15 to 40 km on it
+  is opaque, the depth being too coarse there for its edge.
+- Just over it, the camera's near plane is kept under it (12 m over it, looking down, the plane had cut a hole in
+  it).
+- In it: half a metre seen 20 m down, 300 m at its top (`FOG_SEEN`, `FOG_DEEP`).
+
+**Blender for its top?** Claude's view: the look Adrian liked is painted-map's own fog, which is not baked in
+Blender but drawn live in its web viewer, from the ray and the depth. That is what the game now does, the same way,
+and it works from any height and angle out to the horizon. A layer rendered in Blender would be a picture from
+straight above, laid on the plane: right only inside the scene, its edge fixed for one view, and every change of its
+height a new render. Kept as a fallback if this one still looks wrong on the laptop.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2520,3 +2553,7 @@ communication windows (the station sees an area only while it passes over); the 
   fixed-point flight ... nothing else"): the mother's point (P), her circling it and her window as the render are
   gone; she starts south of the ridge flying towards it; the map is "the map from before". Section "Two kinds
   only". The trials pass.
+- **The fog as in the Blender render** (Adrian: "dense and white, like in the Blender render ... textures that
+  repeat ... visibility at 1 metre or none"): its top one dense white surface as painted-map's valley fog (its
+  opacity the path to the ground, its edge on the contour, grey-blue in the mountains' shade, no repeating
+  texture); half a metre seen in it. Section "The fog as in the Blender render". The trials pass; pictures sent.

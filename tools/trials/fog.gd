@@ -146,7 +146,7 @@ func high() -> void:
 	var below := share(img, 0.62, 0.95)
 	var above := share(img, 0.08, 0.3)
 	var middle := share(img, 0.4, 0.62)
-	says("its top drawn", c._fog[0].visible)
+	says("its top drawn", c._fog.visible)
 	check("seen", c.seen_far(), 10000.0, 1e9, "m")
 	check("white below", below.white, 0.6, 1.0)
 	check("the sky blue above", above.blue, 0.8, 1.0)
@@ -156,7 +156,7 @@ func high() -> void:
 func over_it() -> void:
 	print("just over its top (2012 m):")
 	var img := picture("fog_2_over")
-	says("its top drawn", c._fog[0].visible)
+	says("its top drawn", c._fog.visible)
 	check("seen", c.seen_far(), 10000.0, 1e9, "m")
 	check("white below", share(img, 0.62, 0.95).white, 0.5, 1.0)
 	check("the sky blue above", share(img, 0.08, 0.3).blue, 0.8, 1.0)
@@ -165,7 +165,7 @@ func over_it() -> void:
 func at_its_top() -> void:
 	print("at its top (1990 m, 10 m in):")
 	picture("fog_3_its_top")
-	says("its top drawn", c._fog[0].visible)
+	says("its top drawn", c._fog.visible)
 	check("seen", c.seen_far(), 3.0, 300.0, "m")
 	check("the sky fogged", c._env.fog_sky_affect, 0.3, 1.0)
 
@@ -173,7 +173,7 @@ func at_its_top() -> void:
 func deep() -> void:
 	print("deep in it, near the strip (760 m):")
 	var img := picture("fog_4_deep")
-	says("its top not drawn", not c._fog[0].visible)
+	says("its top not drawn", not c._fog.visible)
 	check("seen", c.seen_far(), 0.0, 5.0, "m")
 	check("the sky fogged", c._env.fog_sky_affect, 0.99, 1.0)
 	var all := share(img, 0.05, 0.95)
@@ -184,7 +184,7 @@ func deep() -> void:
 func deep_lidar() -> void:
 	print("there, the LiDAR on:")
 	var img := picture("fog_5_lidar")
-	says("its top not drawn", not c._fog[0].visible)
+	says("its top not drawn", not c._fog.visible)
 	var all := share(img, 0.05, 0.95)
 	check("white", all.white, 0.0, 0.1)
 	check("dark (the LiDAR's)", all.light, 0.0, 0.5)

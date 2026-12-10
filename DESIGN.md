@@ -18,7 +18,10 @@
   the fog reaches about to the mountains' tops, only a little of the tops showing"): the valleys and the villages
   lie under it; only the highest ridges and peaks come out of it. Over it the normal camera works; in it the
   visibility is nothing, all white, and **only the LiDAR works**. (In the game: its top at 2000 m, about 4% of the
-  scene out of it, Piatra Craiului's crest among them.)
+  scene out of it, Piatra Craiului's crest among them.) Its look (10 Dec, Adrian: "dense and white, like in the
+  Blender render ... only the upper layer must be rendered ... the lower layer no special texture, visibility at 1
+  metre or none"): a dense white top, as painted-map's morning valley fog, its edge following the contour on the
+  slopes, the ground showing through only where it is thin; inside, half a metre seen.
 - **The psychological stakes:** why did Probes 1 to 44 fall? Why are the hay meadows by Zarnesti mown? And why,
   when your drone shows up on the LiDAR, do the things down there hide from **you**?
 
