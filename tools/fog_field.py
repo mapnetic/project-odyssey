@@ -57,9 +57,10 @@ def main():
     disc = (xx * xx + yy * yy <= r * r).astype(np.float64)
     count = fftconvolve(np.ones_like(H), disc, mode="same")
 
-    def up(t):                          # the field at the ground's points, between its points (as drawn)
+    def up(t):                          # the field at the ground's points, between its points as drawn (a cubic
+                                        # B-spline, not through its points: fog_top.gdshaderinc's fog_base)
         k = np.arange(n) / per
-        return map_coordinates(t, np.meshgrid(k, k, indexing="ij"), order=1, mode="nearest")
+        return map_coordinates(t, np.meshgrid(k, k, indexing="ij"), order=3, mode="nearest", prefilter=False)
 
     def share(t):                       # round each of the field's points, the share of the ground over it
         out = fftconvolve((H > up(t)).astype(np.float64), disc, mode="same") / count

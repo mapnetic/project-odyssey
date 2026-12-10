@@ -1516,34 +1516,40 @@ func fog_top_at(x: float, north: float) -> float:
 		var p := Vector2(cos(turn) * q.x - sin(turn) * q.y, sin(turn) * q.x + cos(turn) * q.y)
 		var n := _fog_noise(p.x, p.y, _fog_t * change, change > 0.0)
 		if s[5]:                        # (billowed, its creases soft)
-			n = sqrt((2.0 * n - 1.0) * (2.0 * n - 1.0) + 0.03)
+			n = sqrt((2.0 * n - 1.0) * (2.0 * n - 1.0) + 0.25)
 		h += (n - 0.5) * 2.0 * float(s[1])
 	return h
 
 
-static func _fog_noise(x: float, y: float, z: float, changes: bool) -> float:
-	var cx := floorf(x)
-	var cy := floorf(y)
+static func _fog_noise(x: float, y: float, z: float, changes: bool) -> float:   # (fog_top.gdshaderinc's fog_noise)
+	if not changes:
+		return _fog_simplex(x, y, -1)
 	var cz := floorf(z)
-	var fx := x - cx
-	var fy := y - cy
-	var fz := z - cz
-	var ux := fx * fx * fx * (fx * (fx * 6.0 - 15.0) + 10.0)
-	var uy := fy * fy * fy * (fy * (fy * 6.0 - 15.0) + 10.0)
-	var uz := fz * fz * fz * (fz * (fz * 6.0 - 15.0) + 10.0)
-	var iz := int(cz) if changes else -1
-	var v := _fog_square(int(cx), int(cy), iz, ux, uy)
-	if changes:
-		v = lerpf(v, _fog_square(int(cx), int(cy), iz + 1, ux, uy), uz)
-	return v
+	var f := z - cz
+	var u := f * f * f * (f * (f * 6.0 - 15.0) + 10.0)
+	return lerpf(_fog_simplex(x, y, int(cz)), _fog_simplex(x, y, int(cz) + 1), u)
 
 
-static func _fog_square(x: int, y: int, z: int, ux: float, uy: float) -> float:
-	var a := _fog_hash(x, y, z)
-	var b := _fog_hash(x + 1, y, z)
-	var c := _fog_hash(x, y + 1, z)
-	var d := _fog_hash(x + 1, y + 1, z)
-	return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy
+static func _fog_simplex(x: float, y: float, z: int) -> float:   # (fog_top.gdshaderinc's: a simplex noise, 0 to 1)
+	const F2 := 0.3660254038
+	const G2 := 0.2113248654
+	var cx := floorf(x + (x + y) * F2)
+	var cy := floorf(y + (x + y) * F2)
+	var x0 := x - cx + (cx + cy) * G2
+	var y0 := y - cy + (cx + cy) * G2
+	var ox := 1 if x0 > y0 else 0
+	var i := int(cx)
+	var j := int(cy)
+	return 0.5 + 37.5 * (_fog_corner(x0, y0, i, j, z) + _fog_corner(x0 - ox + G2, y0 - (1 - ox) + G2, i + ox,
+			j + 1 - ox, z) + _fog_corner(x0 - 1.0 + 2.0 * G2, y0 - 1.0 + 2.0 * G2, i + 1, j + 1, z))
+
+
+static func _fog_corner(x: float, y: float, i: int, j: int, z: int) -> float:
+	var t := 0.5 - x * x - y * y
+	if t <= 0.0:
+		return 0.0
+	var a := _fog_hash(i, j, z) * 6.2831853
+	return t * t * t * t * (cos(a) * x + sin(a) * y)
 
 
 static func _fog_hash(x: int, y: int, z: int) -> float:   # (fog_top.gdshaderinc's: 32 bits, as the graphics card's)
@@ -1557,7 +1563,8 @@ static func _fog_hash(x: int, y: int, z: int) -> float:   # (fog_top.gdshaderinc
 
 
 ## Its top's height at a place before its swells (m): its field between its points (fog.json; level without it).
-## As fog_top.gdshaderinc's fog_base, to the millimetre (past its edge, its edge's, rising: FOG_PAST).
+## As fog_top.gdshaderinc's fog_base, to the millimetre: a cubic B-spline (past its edge, its edge's, rising:
+## FOG_PAST).
 func fog_base(x: float, north: float) -> float:
 	var n := _fog_field_n
 	if n.x < 2:
@@ -1568,22 +1575,35 @@ func fog_base(x: float, north: float) -> float:
 	var gy := clampf(uy, 0.0, n.y - 1.0)
 	var cx := mini(int(floor(gx)), n.x - 2)
 	var cy := mini(int(floor(gy)), n.y - 2)
-	var fx := gx - cx
-	var fy := gy - cy
-	var k := cy * n.x + cx
-	return lerpf(lerpf(_fog_field[k], _fog_field[k + 1], fx), lerpf(_fog_field[k + n.x], _fog_field[k + n.x + 1], fx), fy) \
+	var wx := _bspline(gx - cx)
+	var wy := _bspline(gy - cy)
+	var h := 0.0
+	for r in 4:
+		var row := clampi(cy - 1 + r, 0, n.y - 1) * n.x
+		var v := 0.0
+		for q in 4:
+			v += _fog_field[row + clampi(cx - 1 + q, 0, n.x - 1)] * wx[q]
+		h += v * wy[r]
+	return h \
 			+ minf(FOG_PAST * _fog_field_at.z * Vector2(ux - gx, uy - gy).length(), FOG_PAST_MOST)
 
 
-## Its top's lowest (before its swells) over a rectangle (west, south, east, north: m): its field's points round it.
+static func _bspline(f: float) -> Array[float]:   # (a cubic B-spline's weights: fog_top.gdshaderinc's fog_bspline)
+	var g := 1.0 - f
+	return [g * g * g / 6.0, (3.0 * f * f * f - 6.0 * f * f + 4.0) / 6.0,
+			(-3.0 * f * f * f + 3.0 * f * f + 3.0 * f + 1.0) / 6.0, f * f * f / 6.0]
+
+
+## Its top's lowest (before its swells) over a rectangle (west, south, east, north: m): its field's points round it
+## (the B-spline's reach: one more each way).
 func _fog_low_in(w: float, s: float, e: float, n: float) -> float:
 	var nn := _fog_field_n
 	if nn.x < 2:
 		return FOG_TOP
-	var j0 := clampi(int(floor((w - _fog_field_at.x) / _fog_field_at.z)), 0, nn.x - 1)
-	var j1 := clampi(int(ceil((e - _fog_field_at.x) / _fog_field_at.z)), 0, nn.x - 1)
-	var i0 := clampi(int(floor((_fog_field_at.y - n) / _fog_field_at.z)), 0, nn.y - 1)
-	var i1 := clampi(int(ceil((_fog_field_at.y - s) / _fog_field_at.z)), 0, nn.y - 1)
+	var j0 := clampi(int(floor((w - _fog_field_at.x) / _fog_field_at.z)) - 1, 0, nn.x - 1)
+	var j1 := clampi(int(ceil((e - _fog_field_at.x) / _fog_field_at.z)) + 1, 0, nn.x - 1)
+	var i0 := clampi(int(floor((_fog_field_at.y - n) / _fog_field_at.z)) - 1, 0, nn.y - 1)
+	var i1 := clampi(int(ceil((_fog_field_at.y - s) / _fog_field_at.z)) + 1, 0, nn.y - 1)
 	var low := INF
 	for i in range(i0, i1 + 1):
 		for j in range(j0, j1 + 1):

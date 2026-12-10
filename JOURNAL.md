@@ -1893,6 +1893,24 @@ under it, as before (white, then the LiDAR). Its broad swells lit by the sun fro
 are (at first only the small ones were, and from high up the mountains under it hardly showed). Frame times on the
 software renderer, over it: 190 ms high over it, 450 over a ridge, 430 looking down, now 90 to 115.
 
+## The fog's squares gone; a texture from Blender? (10 Dec 2026)
+
+Adrian, with a screenshot from 5449 m: "now the sea of clouds, or the fog, and the 2.5D Blender render have become
+the main actors of the atmosphere ... we will have to take care of them ... let's work on the fog. Do you see those
+grooves in straight lines that form almost open squares? it does not seem very natural ... could we find a texture
+that works?" And questions: an abrupt edge to the sky or a softer few metres; darker lower down (less sunlight); can
+it move, realistically and cheaply; an animation coming out of it (the rotors' vortices).
+
+Two causes, both fixed: the swells' noise was a value noise on a square lattice, whose slope goes flat along every
+lattice line, so its light drew a grid of straight bands (the "bricks"); and the broad swells over the relief were
+drawn between the field's points (500 m) by straight lines, their light breaking along them. Now the swells are a
+simplex noise (on triangles: no square lattice, no preferred direction), the billowed ones softer, the finer sizes
+fading out sooner with distance; and the field is a cubic B-spline (its slope smooth; `tools/fog_field.py` covers
+the land by the same curve). The game's own reckoning still matches the graphics card's to the millimetre.
+
+Then Adrian: "it looks more natural, but ... can we make a mask with Blender? a static one, and then maybe add some
+cheaper effects so that it moves?" (below, next).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2846,3 +2864,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **All of the land under the fog** (Adrian: "nothing seen, but the waves stay"; rendering kept light): the top
   80 m over the ground at least, in broad swells; over it only the fog drawn. Section "All of the land under the
   fog; only the fog drawn over it".
+- **The fog's squares gone** (Adrian's screenshot): simplex noise for its swells, a cubic B-spline for its field.
+  Section "The fog's squares gone; a texture from Blender?".

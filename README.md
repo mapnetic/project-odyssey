@@ -164,7 +164,7 @@ camera; dropped with the two kinds.)
   **varying, over all of the land** (`fog.json`, `tools/fog_field.py --cover 80 --radius 1500`; Adrian, 10 Dec:
   first "only 1% seen at every mountain group", then "cover the crests completely, nothing seen, but the waves stay
   ... our rendering capacity is very limited"): a field at 500 m over the scene and the land beyond out to 60 km
-  (worked out on the ground at 100 m): at each place the highest ground within 1.5 km, smoothed, at least 80 m over
+  (worked out on the ground at 100 m; drawn between its points by a cubic B-spline, its slope smooth): at each place the highest ground within 1.5 km, smoothed, at least 80 m over
   the ground everywhere (its swells lower it by 35 m at most). So it rises over the mountains in broad swells, the
   relief's shape under it (314 to 2586 m), lit by the sun from their slopes as its small swells are (so the
   mountains under it read from above); past the field's edge, rising out of sight. **Over it nothing of the
@@ -175,7 +175,7 @@ camera; dropped with the two kinds.)
   it up to 4000 m was tried and taken out again (JOURNAL). Its top (Adrian, 10 Dec: "dense and white, like in the Blender render", then "a bit
   3D ... like clouds, with waves that move a bit"): a surface round the eye out to the horizon
   (`shaders/fog_sea.gdshader`), rings finer near the eye, lifted by **soft swells that move**
-  (`fog_top.gdshaderinc`, `FOG_SWELLS`): five sizes, from 1.9 km across and 7 m high to 32 m and 0.4 m, the
+  (`fog_top.gdshaderinc`, `FOG_SWELLS`): five sizes (a simplex noise: no square lattice to show), from 1.9 km across and 7 m high to 32 m and 0.4 m, the
   middle one billowed (rounded puffs, soft creases between), each drifting its own way at 2 to 9 m/s and the three
   largest slowly changing shape, 20 to 50 m from lowest to highest over a few kilometres; lit by the scene's sun from
   their slopes (white crests and sides facing it, soft grey-blue hollows), grey-blue too where the mountains keep

@@ -17,21 +17,50 @@ global uniform vec4 fog_sun;                // towards the sun (Godot's axes)
 const float FOG_HAZE = 12.0;                // m: over its top a thin haze, thinning by e over so much (its shore soft)
 const float FOG_HAZE_DEEP = 2.5;            // and so thick at its top (straight down: 1 - e^-2.5 of the ground hidden)
 
-// Its top's height at a place before its swells (m): its field between its points (texelFetch, so to the
-// millimetre what cockpit.gd's fog_base works out; past its edge, its edge's, rising by FOG_PAST a metre out: the
+// Its top's height at a place before its swells (m): its field between its points (texelFetch, a cubic B-spline,
+// so to the millimetre what cockpit.gd's fog_base works out; past its edge, its edge's, rising by FOG_PAST a metre out: the
 // land beyond it, not worked out, under it).
 const float FOG_PAST = 0.05;
 const float FOG_PAST_MOST = 1200.0;         // m: and at most so much
 
-float fog_base(vec2 p) {
+float fog_field_px(ivec2 c, ivec2 n) {
+	return texelFetch(fog_field, clamp(c, ivec2(0), n - ivec2(1)), 0).r;
+}
+
+vec4 fog_bspline(float f) {             // a cubic B-spline's weights for the points before, at, after, and after that
+	float g = 1.0 - f;
+	return vec4(g * g * g, 3.0 * f * f * f - 6.0 * f * f + 4.0, -3.0 * f * f * f + 3.0 * f * f + 3.0 * f + 1.0,
+			f * f * f) / 6.0;
+}
+
+vec4 fog_bspline_d(float f) {           // and their slopes
+	return vec4(-(1.0 - f) * (1.0 - f), 3.0 * f * f - 4.0 * f, -3.0 * f * f + 2.0 * f + 1.0, f * f) / 2.0;
+}
+
+// Its top before its swells at a place, and its slope east and north: a cubic B-spline over its field's points (its
+// light smooth: between its points the straight lines its slope broke along before are gone).
+vec3 fog_base_slope(vec2 p) {
 	ivec2 n = textureSize(fog_field, 0);
 	vec2 g0 = vec2(p.x - fog_field_at.x, fog_field_at.y - p.y) / fog_field_at.z;
 	vec2 g = clamp(g0, vec2(0.0), vec2(n - ivec2(1)));
 	ivec2 c = min(ivec2(floor(g)), n - ivec2(2));
 	vec2 f = g - vec2(c);
-	return mix(mix(texelFetch(fog_field, c, 0).r, texelFetch(fog_field, c + ivec2(1, 0), 0).r, f.x),
-			mix(texelFetch(fog_field, c + ivec2(0, 1), 0).r, texelFetch(fog_field, c + ivec2(1, 1), 0).r, f.x), f.y)
-			+ min(FOG_PAST * fog_field_at.z * length(g0 - g), FOG_PAST_MOST);
+	vec4 wx = fog_bspline(f.x);
+	vec4 wy = fog_bspline(f.y);
+	vec4 dx = fog_bspline_d(f.x);
+	vec4 dy = fog_bspline_d(f.y);
+	vec3 h = vec3(0.0);
+	for (int j = 0; j < 4; j++) {
+		vec4 row = vec4(fog_field_px(c + ivec2(-1, j - 1), n), fog_field_px(c + ivec2(0, j - 1), n),
+				fog_field_px(c + ivec2(1, j - 1), n), fog_field_px(c + ivec2(2, j - 1), n));
+		h += vec3(dot(row, wx) * wy[j], dot(row, dx) * wy[j], dot(row, wx) * dy[j]);
+	}
+	float past = FOG_PAST * fog_field_at.z * length(g0 - g);
+	return vec3(h.x + min(past, FOG_PAST_MOST), h.y / fog_field_at.z, -h.z / fog_field_at.z);
+}
+
+float fog_base(vec2 p) {
+	return fog_base_slope(p).x;
 }
 
 float fog_hash(int x, int y, int z) {       // 0 to 1 at a lattice point (integers only: the same in cockpit.gd)
@@ -44,37 +73,50 @@ float fog_hash(int x, int y, int z) {       // 0 to 1 at a lattice point (intege
 	return float(h >> 8u) / 16777216.0;
 }
 
-vec3 fog_square(float a, float b, float c, float d, vec2 u, vec2 du) {   // a lattice square's value, its slope
-	float k1 = b - a;
-	float k2 = c - a;
-	float k3 = a - b - c + d;
-	return vec3(a + k1 * u.x + k2 * u.y + k3 * u.x * u.y, du * vec2(k1 + k3 * u.y, k2 + k3 * u.x));
+// A corner of a simplex noise's triangle: its share at x (from the corner) and that share's slope; its gradient a
+// direction from the hash.
+vec3 fog_corner(vec2 x, ivec2 i, int z) {
+	float t = 0.5 - dot(x, x);
+	if (t <= 0.0) {
+		return vec3(0.0);
+	}
+	float a = fog_hash(i.x, i.y, z) * 6.2831853;
+	vec2 g = vec2(cos(a), sin(a));
+	float gx = dot(g, x);
+	float t2 = t * t;
+	return vec3(t2 * t2 * gx, t2 * t2 * g - 8.0 * t2 * t * gx * x);
 }
 
-// A smooth noise (0 to 1) at p (lattice units: east, north, and time when it changes: layer z), and its slope east
-// and north; layer: -1 for one that only drifts.
+// A smooth noise (0 to 1, 0.5 on the whole) at p (lattice units: east, north, and time when it changes: layer z),
+// and its slope east and north; layer: -1 for one that only drifts. A simplex noise (on triangles: no square
+// lattice, so no straight creases and no grid of flat bands in its light, as the square value noise before had:
+// Adrian, 10 Dec, "those grooves in straight lines forming almost squares"); between its time layers, eased.
+vec3 fog_simplex(vec2 p, int z) {
+	const float F2 = 0.3660254038;
+	const float G2 = 0.2113248654;
+	vec2 c = floor(p + (p.x + p.y) * F2);
+	vec2 x0 = p - c + (c.x + c.y) * G2;
+	vec2 o = x0.x > x0.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+	ivec2 i = ivec2(c);
+	vec3 r = fog_corner(x0, i, z) + fog_corner(x0 - o + G2, i + ivec2(o), z) + fog_corner(x0 - 1.0 + 2.0 * G2, i + 1, z);
+	return vec3(0.5, 0.0, 0.0) + 37.5 * r;
+}
+
 vec3 fog_noise(vec3 p, bool changes) {
-	vec3 c = floor(p);
-	vec3 f = p - c;
-	vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-	vec2 du = 30.0 * f.xy * f.xy * (f.xy * (f.xy - 2.0) + 1.0);
-	ivec3 i = ivec3(c);
-	int z = changes ? i.z : -1;
-	vec3 v = fog_square(fog_hash(i.x, i.y, z), fog_hash(i.x + 1, i.y, z), fog_hash(i.x, i.y + 1, z),
-			fog_hash(i.x + 1, i.y + 1, z), u.xy, du);
-	if (changes) {
-		vec3 w = fog_square(fog_hash(i.x, i.y, z + 1), fog_hash(i.x + 1, i.y, z + 1), fog_hash(i.x, i.y + 1, z + 1),
-				fog_hash(i.x + 1, i.y + 1, z + 1), u.xy, du);
-		v = mix(v, w, u.z);
+	if (!changes) {
+		return fog_simplex(p.xy, -1);
 	}
-	return v;
+	float cz = floor(p.z);
+	float f = p.z - cz;
+	float u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	return mix(fog_simplex(p.xy, int(cz)), fog_simplex(p.xy, int(cz) + 1), u);
 }
 
 // One size of swell at a place (east, north: m): its height (m, over its mean) and its slope east and north; turned
 // by its own angle (the noise's lattice not seen), billowed (rounded crests, creases between them: puffs) or smooth;
 // faded out where spacing (m: the mesh's, or a pixel's) is too coarse to show it.
 vec3 fog_size(vec2 p, float size, float high, vec2 drift, float change, float turn, bool billow, float spacing) {
-	float w = 1.0 - smoothstep(size * 0.12, size * 0.35, spacing);
+	float w = 1.0 - smoothstep(size * 0.05, size * 0.2, spacing);
 	if (w <= 0.0) {
 		return vec3(0.0);
 	}
@@ -85,7 +127,7 @@ vec3 fog_size(vec2 p, float size, float high, vec2 drift, float change, float tu
 	vec3 n = fog_noise(vec3(c * q.x - s * q.y, s * q.x + c * q.y, t * change), change > 0.0);
 	if (billow) {                       // (its creases soft: a fog's, not a snowdrift's)
 		float u = 2.0 * n.x - 1.0;
-		float b = sqrt(u * u + 0.03);
+		float b = sqrt(u * u + 0.25);
 		n = vec3(b, 2.0 * u / b * n.yz);
 	}
 	vec2 g = vec2(c * n.y + s * n.z, -s * n.y + c * n.z) / size;   // (the slope turned back, per metre)

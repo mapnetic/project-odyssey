@@ -293,12 +293,12 @@ func passing() -> void:                 # (the eye held 3 m over its top; later 
 	print("a swell passing over the eye (held where it is):")
 	var z := top_at(OVER) + 3.0
 	var later := -1.0
-	for k in range(1, 240):
+	for k in range(1, 720):
 		c.fog_clock = CLOCK + k * 0.5
 		if top_at(OVER) > z + 6.0:
 			later = c.fog_clock
 			break
-	says("one rises over it within 2 minutes", later > 0.0, "%.1f s on" % (later - CLOCK))
+	says("one rises over it within 6 minutes", later > 0.0, "%.1f s on" % (later - CLOCK))
 	c.fog_clock = CLOCK
 	put(Vector3(OVER.x, OVER.y, z), Vector3(0.0, -3000.0, z - 20.0), false)
 	wait = 0

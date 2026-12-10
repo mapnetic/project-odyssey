@@ -38,7 +38,6 @@ void fragment() {
 	float dist = length(world - eye);   // derivatives, which change from one of its slanted triangles to the next)
 	float mpp = 2.0 * dist / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y) / sqrt(max(abs(eye.y - world.y) / dist, 0.01));
 	vec3 swell = fog_swell(place, 1.5 * mpp);
-	vec2 e = vec2(40.0, 0.0);           // (its broad swells over the relief lit too: the field's slope)
-	swell.yz += vec2(fog_base(place + e) - fog_base(place - e), fog_base(place + e.yx) - fog_base(place - e.yx)) / 80.0;
+	swell.yz += fog_base_slope(place).yz;   // (its broad swells over the relief lit too: the field's slope)
 	ALBEDO = fog_colour(place, swell);
 }
