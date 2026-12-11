@@ -2104,6 +2104,17 @@ Blender".
 - In the game (`fog_sky`, mipmapped): where it sees less of the sky, towards a cool grey-blue. Its mounds now read
   as shapes, their hollows shaded, at any hour.
 
+## Its valleys filled, and it should move (11 Dec 2026)
+
+Adrian, on the Blender bake: "it looks much better! can we raise the fog a little... I want the valleys to have more
+of it, even if the peaks aren't as prominent... I think it would be more natural, what do you think? and I'd like
+the fog to move too." Claude agreed: a sea of fog in an inversion fills its valleys and lies flatter.
+
+- `fog_field.py --fill F`: raised by F times how much its top lies under its mean 6 km round (a gaussian), then
+  `--raise M` all of it. With F = 1, M = 80 (over the scene): its lowest 5% from 795 to 1051 m, its middle from
+  1516 to 1703 m, its highest from 3164 to 3244 m; at least 162 m over the ground everywhere. The bake of its hollows
+  done again over it. The trial's bound for its least height over the ground widened.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3082,3 +3093,4 @@ communication windows (the station sees an area only while it passes over); the 
   higher".
 - **Its hollows baked in Blender**: `fog_sky_bake.py`, the sky's light on its field, one picture over all of it.
   Section "Its hollows baked in Blender".
+- **Its valleys filled**: `fog_field.py --fill 1.0 --raise 80`. Section "Its valleys filled, and it should move".

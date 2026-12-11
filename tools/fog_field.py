@@ -22,6 +22,7 @@ CELL = 500.0        # m: the field's points this far apart
 STEP = 100.0        # m: the ground it is worked out on
 HILLS = 150.0       # m: off the mountains its top raised by up to so much (none of the hills out)
 HEAP_ROUND = 4000.0 # m: --heap: its mean round a place, so far round (a gaussian's)
+FILL_ROUND = 6000.0 # m: --fill: its mean round a place, so far round (a gaussian's)
 LOW_RELIEF = 400.0  # m: the mountains: round a place, its ground's highest (all but the share) over its middle
 
 
@@ -37,6 +38,11 @@ def main():
                     help="its mounds over the ridges heaped higher (Adrian, 11 Dec: 'the crests of cloud matching the "
                          "peaks don't show'): raised by K times how much its top stands over its mean round it "
                          "(HEAP_ROUND); only raised, so still none of the ground out")
+    ap.add_argument("--fill", type=float, default=0.0, metavar="F",
+                    help="its valleys filled (Adrian, 11 Dec: 'raise the fog a bit, I want the valleys to have more "
+                         "of it, even if the peaks are less prominent'): raised by F times how much its top lies "
+                         "under its mean FILL_ROUND round (after --heap)")
+    ap.add_argument("--raise", dest="lift", type=float, default=0.0, metavar="M", help="and all of it raised by M")
     a = ap.parse_args()
     s = json.load(open(os.path.join(a.scene, "scene.json")))["ground"]
     nx, ny = int(s["nx"]), int(s["ny"])
@@ -76,6 +82,9 @@ def main():
         t, covers = cover(H, a, n, fn, per, up), True
         if a.heap > 0.0:
             t = t + a.heap * np.maximum(t - gaussian_filter(t, HEAP_ROUND / CELL), 0.0)
+        if a.fill > 0.0:
+            t = t + a.fill * np.maximum(gaussian_filter(t, FILL_ROUND / CELL) - t, 0.0)
+        t = t + a.lift
     else:
         t, covers = share_field(H, a, fn, per, r, xx, yy, share), False
     base = up(t)

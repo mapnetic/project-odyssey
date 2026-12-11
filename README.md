@@ -192,6 +192,9 @@ camera; dropped with the two kinds.)
   ridges (`fog_field.py --heap 1.0`: raised by how much its top stands over its mean 4 km round; only raised, so
   every crest still under it; its highest 3164 m, some 650 m over Piatra Craiului): at 8:00 about 5% of it in their
   shade, at 7:00 about a third. No peaks out of it (Adrian: "we can't render them realistically").
+  **Its valleys filled** (Adrian: "raise the fog a bit, I want the valleys to have more of it, even if the peaks are
+  less prominent"; `fog_field.py --fill 1.0 --raise 80`: raised by how much it lies under its mean 6 km round, then
+  all of it by 80 m): its valleys some 250 m higher, its middle some 190 m, its mounds about as they were.
   **Its hollows, Blender's** (`tools/fog_sky_bake.py`: its field as a white surface under an even sky, no sun, so
   it goes with any time of day; its heights lifted 12 times for the bake; one 2048 px picture over all of its
   120 km field, 59 m a pixel, nothing repeating; `fog_sky.png`): where it sees less of the sky, cooler and darker
@@ -698,7 +701,7 @@ following it; or with `--out-share 0.01` and no `--cover`, 1% of the ground with
 seconds; numpy and scipy):
 
 ```
-python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0
+python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0 --fill 1.0 --raise 80
 python tools/fog_sky_bake.py godot/data/craiului --px 2048 --samples 64 --lift 12
 ```
 

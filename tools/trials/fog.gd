@@ -133,7 +133,7 @@ func field() -> void:                   # (Adrian: "cover the crests completely,
 				out += o
 				n += 1
 	says("over all of the land", c.fog_covers and all_out == 0 and out == 0, "none of %d places out" % all_n)
-	check("over the ground at the least (over its lowest swells too: FOG_LOW)", least, c.FOG_LOW + 10.0, 120.0, "m")
+	check("over the ground at the least (over its lowest swells too: FOG_LOW)", least, c.FOG_LOW + 10.0, 300.0, "m")
 	check("its top, lowest", low, 200.0, 1500.0, "m")
 	check("its top, highest", high, 2000.0, 3400.0, "m")
 	check("over Piatra Craiului's top", c.fog_base(r.x, r.y) - r.z, 60.0, 900.0, "m")
