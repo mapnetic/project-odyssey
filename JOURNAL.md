@@ -2171,6 +2171,15 @@ light, not its colours (a cool grey), at 45% rather than 70%: the ridges under t
 and forests in patches. Claude's view: from so high a real sea of fog shows the land under it only as a shading,
 so this is nearer the truth too.
 
+## Four more touches suggested (11 Dec 2026, under discussion)
+
+Adrian passed on Antigravity's advice on the view from 10 km: (1) the round mounds flatter on top, as fog under an
+inversion is, with wind-made bands; (2) the pale band at the horizon narrower, the fog's texture carried further
+out; (3) the sky much darker overhead from so high; (4) thin cirrus streaks for scale. Claude's view: (3) and (2)
+are right and cheap (the zenith darkened by the eye's height; the fog's melt into the horizon begun later); (1) is
+right too (a sea of fog is flat-topped; the mounds over the ridges softened into plateaus, the swells drawn out
+along the wind); (4) the riskiest, a drawn sky texture can look painted, so last. Not yet decided.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3157,3 +3166,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **"We're on the right track"**: Adrian's picture from 10 km up. Section "We're on the right track".
 - **The two finishing touches**: the sky from the true horizon, the land through the fog a soft grey shadow. Section
   "The two finishing touches".
+- **Four more touches suggested**: darker sky up high, narrower horizon band, flatter tops, cirrus. Section "Four
+  more touches suggested".
