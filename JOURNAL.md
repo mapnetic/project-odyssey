@@ -2226,6 +2226,13 @@ crosses 20 km in some 18 minutes at 65 km/h, about one battery (25 min), the gli
 and see per square km; the data now some 100 MB a region. Bigger: more regions of this size (Bucegi, Fagaras, ...),
 each its own map, rather than one huge one. Not decided.
 
+Adrian: "yes... I'd do some mountain regions and then an urban region like Brasov". Claude's view: a good order.
+Brasov sits in the Barsa depression, famous for its winter inversions (a sea of fog over the city, the mountains
+round it out of it): the game's fog at its most real. A 20 km square round it holds the city and Tampa, Postavarul,
+Poiana Brasov: urban and mountain both. What a city asks for: far more buildings (blocks, their heights from OSM),
+the LiDAR's houses drawn by the tens of thousands (to be measured on the laptop's graphics), streets and people.
+Before more regions: one region whole, as a game (its missions), first.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3222,3 +3229,4 @@ communication windows (the station sees an area only while it passes over); the 
   the LiDAR view".
 - **No forests on the ground in the vivid style either**. Section "The forests in the LiDAR view".
 - **How much land for a Steam game?**: about 20 by 20 km a region. Section "How much land for a Steam game?".
+- **Regions**: mountain ones first, then Brasov. Section "How much land for a Steam game?".
