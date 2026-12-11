@@ -1375,20 +1375,27 @@ func _set_fog_field() -> void:
 	_fog_field_at = field_at
 	RenderingServer.global_shader_parameter_set("fog_field", ImageTexture.create_from_image(field))
 	RenderingServer.global_shader_parameter_set("fog_field_at", field_at)
-	var sky := Image.create(1, 1, false, Image.FORMAT_L8)   # (its top lit by the sky alone, Blender's:
-	sky.fill(Color.WHITE)                                   # tools/fog_sky_bake.py; without it, all open to it)
-	var sky_at := Vector4(0.0, 0.0, 1.0e6, 0.0)
-	var sky_text := FileAccess.get_file_as_string(scene.dir.path_join("fog_sky.json"))
-	if sky_text != "":
-		var info: Dictionary = JSON.parse_string(sky_text)
-		var img := Image.load_from_file(ProjectSettings.globalize_path(scene.dir.path_join("fog_sky.png")))
-		if img != null and not img.is_empty():
-			img.convert(Image.FORMAT_L8)
-			img.generate_mipmaps()      # (far off, a pixel over many of its: no shimmer)
-			sky = img
-			sky_at = Vector4(float(info.x0), float(info.y1), float(info.side), 1.0)
-	RenderingServer.global_shader_parameter_set("fog_sky", ImageTexture.create_from_image(sky))
-	RenderingServer.global_shader_parameter_set("fog_sky_at", sky_at)
+	_fog_picture("fog_sky", 1.0)        # its top lit by the sky alone (Blender's: tools/fog_sky_bake.py)
+	_fog_picture("fog_depth", 0.0)      # how thick it is (tools/fog_field.py)
+
+
+## A picture over all of its field, as a global for its shaders (name + "_at": its west, north edges, its side (m),
+## 1 when there is one); without it, one texel of the value given.
+func _fog_picture(name: String, none: float) -> void:
+	var img := Image.create(1, 1, false, Image.FORMAT_L8)
+	img.fill(Color(none, none, none))
+	var at := Vector4(0.0, 0.0, 1.0e6, 0.0)
+	var text := FileAccess.get_file_as_string(scene.dir.path_join(name + ".json"))
+	if text != "":
+		var info: Dictionary = JSON.parse_string(text)
+		var pic := Image.load_from_file(ProjectSettings.globalize_path(scene.dir.path_join(name + ".png")))
+		if pic != null and not pic.is_empty():
+			pic.convert(Image.FORMAT_L8)
+			pic.generate_mipmaps()      # (far off, a pixel over many of its: no shimmer)
+			img = pic
+			at = Vector4(float(info.x0), float(info.y1), float(info.side), 1.0)
+	RenderingServer.global_shader_parameter_set(name, ImageTexture.create_from_image(img))
+	RenderingServer.global_shader_parameter_set(name + "_at", at)
 
 
 ## The time of day (Adrian, 11 Dec: "the mountains have no shadows any more... under the fog we only have the LiDAR

@@ -22,6 +22,7 @@ CELL = 500.0        # m: the field's points this far apart
 STEP = 100.0        # m: the ground it is worked out on
 HILLS = 150.0       # m: off the mountains its top raised by up to so much (none of the hills out)
 HEAP_ROUND = 4000.0 # m: --heap: its mean round a place, so far round (a gaussian's)
+DEPTH_MOST = 1600.0 # m: fog_depth.png's deepest
 FILL_ROUND = 6000.0 # m: --fill: its mean round a place, so far round (a gaussian's)
 LOW_RELIEF = 400.0  # m: the mountains: round a place, its ground's highest (all but the share) over its middle
 
@@ -98,7 +99,21 @@ def main():
     out = {"x0": X0, "y1": Y1, "cell": CELL, "nx": fn, "ny": fn, "out_share": 0.0 if covers else a.out_share,
            "radius": a.radius, "covers": covers, "tops": [round(float(x), 1) for x in t.ravel()]}
     json.dump(out, open(os.path.join(a.scene, "fog.json"), "w"), separators=(",", ":"))
+    depth(a.scene, base - H, X0, Y1, (n - 1) * STEP)
     print("written:", os.path.join(a.scene, "fog.json"), "(%d by %d points, %.0f m apart)" % (fn, fn, CELL))
+
+
+def depth(scene, d, x0, y1, side):
+    """How thick it is at each place (its top before its swells over the ground, at STEP; Adrian, 11 Dec: "the fog
+    not as thick everywhere"): over the ridges thin, greyer; in the deep valleys thick, whiter (fog_top.gdshaderinc's
+    fog_colour). fog_depth.png: 8 bits, the square root of its depth over DEPTH_MOST (finer where it is thin)."""
+    from PIL import Image
+    v = np.sqrt(np.clip(gaussian_filter(d, 1.0) / DEPTH_MOST, 0.0, 1.0))
+    Image.fromarray((v * 255.0 + 0.5).astype(np.uint8)).save(os.path.join(scene, "fog_depth.png"))
+    json.dump({"x0": x0, "y1": y1, "side": side, "most": DEPTH_MOST},
+              open(os.path.join(scene, "fog_depth.json"), "w"))
+    print("its depth: %.0f to %.0f m (half under %.0f m); written: fog_depth.png (%d px, %.0f m a pixel)"
+          % (d.min(), d.max(), np.median(d), d.shape[0], side / (d.shape[0] - 1)))
 
 
 def cover(H, a, n, fn, per, up):

@@ -198,6 +198,9 @@ camera; dropped with the two kinds.)
   **Moving** (Adrian: "I'd like the fog to move"): its two broadest swells (1.9 km, 640 m) lit, gently, and faster
   (14 to 18 m/s, changing shape over 10 to 25 s: a slow time-lapse), so it is seen drifting and churning; the
   finer ones still unlit.
+  **Not as thick everywhere** (Adrian: "the fog not as thick everywhere"; `fog_field.py` also writes
+  `fog_depth.png`, its depth over the ground at 100 m over all of its field): over the ridges, where it is thin
+  (some 100 to 400 m), greyer and a little darker; in the deep valleys, where it is a kilometre or more, whiter.
   **Its hollows, Blender's** (`tools/fog_sky_bake.py`: its field as a white surface under an even sky, no sun, so
   it goes with any time of day; its heights lifted 12 times for the bake; one 2048 px picture over all of its
   120 km field, 59 m a pixel, nothing repeating; `fog_sky.png`): where it sees less of the sky, cooler and darker

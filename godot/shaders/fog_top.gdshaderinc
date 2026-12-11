@@ -16,6 +16,9 @@ global uniform vec4 fog_sun;                // towards the sun (Godot's axes)
 global uniform sampler2D fog_sky : filter_linear_mipmap, repeat_disable;   // its top lit by the sky alone (1: open
 global uniform vec4 fog_sky_at;             // to it; less in its hollows: tools/fog_sky_bake.py, Blender's), over all
                                             // of its field: its west, north edges (m), its side (m), 1 when there is one
+global uniform sampler2D fog_depth : filter_linear_mipmap, repeat_disable;   // how thick it is (tools/fog_field.py:
+global uniform vec4 fog_depth_at;           // the square root of its depth over FOG_DEPTH_MOST); as fog_sky_at
+const float FOG_DEPTH_MOST = 1600.0;
 global uniform vec4 day_light;              // the sun's light by the time of day (cockpit.gd's set_hour): its colour
                                             // (rgb: warmer when it is low), how bright the land is (a)
 
@@ -170,6 +173,13 @@ vec3 fog_colour(vec2 p, vec3 swell, float gain) {   // (gain: how strongly its s
 	vec2 suv = vec2(p.x - fog_sky_at.x, fog_sky_at.y - p.y) / fog_sky_at.z;   // (its hollows, where it sees less of
 	float open = fog_sky_at.w > 0.5 ? texture(fog_sky, suv).r : 1.0;        // the sky: cooler, darker; Blender's)
 	c = mix(c, vec3(0.6, 0.66, 0.78), 1.6 * (1.0 - open));
+	vec2 duv = vec2(p.x - fog_depth_at.x, fog_depth_at.y - p.y) / fog_depth_at.z;   // (Adrian, 11 Dec: "not as thick
+	if (fog_depth_at.w > 0.5) {         // everywhere": over the ridges, thin, greyer and a little darker, the land
+		float d = texture(fog_depth, duv).r;   // under it near; in the deep valleys, thick, whiter)
+		float deep = d * d * FOG_DEPTH_MOST;
+		c = mix(c, c * vec3(0.8, 0.83, 0.87), 0.55 * (1.0 - smoothstep(120.0, 500.0, deep)));
+		c *= 1.0 + 0.04 * smoothstep(500.0, 1200.0, deep);
+	}
 	vec2 uv = (vec2(p.x - fog_shade_at.x, fog_shade_at.y - p.y) / fog_shade_at.z + 0.5) / vec2(textureSize(fog_shade, 0));
 	if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
 		c = mix(c, vec3(0.7, 0.75, 0.85), 0.85 * texture(fog_shade, uv).r);

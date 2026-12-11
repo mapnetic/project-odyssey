@@ -2120,6 +2120,21 @@ the fog to move too." Claude agreed: a sea of fog in an inversion fills its vall
   so the 230 m ones stay unlit), and both broad ones faster: 14 and 18 m/s, changing shape over 25 and 10 s (the
   CPU's `FOG_SWELLS` the same: the trial's check, 0.002 m). Shown to Adrian as a GIF (24 frames, 4 s apart).
 
+## Not as thick everywhere (11 Dec 2026)
+
+Adrian: "should we make the fog not as thick everywhere? and a bake with Blender Cycles? would it look like
+something?" Claude's view: its thickness is already known (its top over the ground): thin over the ridges (80 to
+200 m), a kilometre and more in the deep valleys; a real one looks greyer and a little see-through where thin,
+white where thick. Two ways: (1) a map of its depth, the shader greying it where thin (cheap); (2) a volume baked in
+Cycles over the painted land, the land showing through where it is thin (more realistic from above; slantwise the
+see-through would not be quite right; tens of minutes to render, once). Adrian: "ok, start with 1".
+
+- `fog_field.py` writes `fog_depth.png` (1201 px over its 120 km, 100 m a pixel; the square root of its depth over
+  1600 m): 162 to 1512 m, half of it under 384 m; the valleys' and ridges' branching reads in it.
+- `fog_colour`: where it is under some 120 to 500 m deep, towards a grey a little darker (at most 55% of the way);
+  over 500 to 1200 m, a touch brighter. Mipmapped. The branching of the ridges under it now shows as soft greyer
+  bands, at any hour.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3100,3 +3115,4 @@ communication windows (the station sees an area only while it passes over); the 
   Section "Its hollows baked in Blender".
 - **Its valleys filled**: `fog_field.py --fill 1.0 --raise 80`. Section "Its valleys filled, and it should move".
 - **Moving**: the fog's broad swells lit and faster.
+- **Not as thick everywhere**: `fog_depth.png`, greyer where it is thin. Section "Not as thick everywhere".

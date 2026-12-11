@@ -89,6 +89,14 @@ fog_sky={
 "type": "sampler2D",
 "value": ""
 }
+fog_depth={
+"type": "sampler2D",
+"value": ""
+}
+fog_depth_at={
+"type": "vec4",
+"value": Vector4(0, 0, 1e+06, 0)
+}
 fog_sky_at={
 "type": "vec4",
 "value": Vector4(0, 0, 1e+06, 0)
