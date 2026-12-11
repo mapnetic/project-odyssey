@@ -2022,6 +2022,25 @@ single texture repeats (that is what he saw, and the Blender tile read 2D); the 
 painted land, so lowering it for the fog only would not match; the camera feed is cheap and right for the story
 (the player watches a drone's video). Next, one step at a time, each shown to him.
 
+## The time of day, and the drone's camera (11 Dec 2026)
+
+Adrian, on Claude's view that a lower sun would not match the land's painted light: "don't forget the mountains
+have no shadows any more... we only have the LiDAR view under the fog... so we can play with the sun... even better,
+we can make a light day-night cycle. And yes, add the camera effect." He is right: from over the fog almost nothing
+of the painted land shows, and under it only the LiDAR sees.
+
+- `Cockpit.set_hour`: the sun's path on a mid-October day at the scene's latitude (45.5°), from 7:00 to 17:00;
+  8:00 to begin with (14° up, east-south-east); N an hour later, Shift+N earlier. It moves the sky's sun, the
+  glider's light, the fog's light (`fog_sun`), bakes the mountains' shade on the fog again, warms the sky's
+  horizon and the light (`day_light`), and warms and darkens the land's painted colours a little (`day_land`).
+- On the fog, a low sun grazes: its flat top less lit and cooler, its broad swells facing the sun brighter, a sheen
+  on it towards the sun. The first try warmed all of it to beige: the warm light now only on the lit side.
+- `camera_feed.gdshader` on the cockpit view: a fine vignette, a camera's contrast, colours a hair less full, a
+  lens's fringe at the edges, a faint grain changing every frame (three reads of the view a pixel: cheap).
+- The fog trial now also looks towards the sun at 8, 12 and 16 o'clock (pictures `fog_7_hour_*`).
+
+Not yet: the night (a dark sky, the fog under the moon, the land's painting dark; the LiDAR the same).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2991,3 +3010,5 @@ communication windows (the station sees an area only while it passes over); the 
   patches over the fog. Section "Four touches on the fine swells".
 - **Milky fog, with no texture**: the patch layer removed, only the broadest swells gently lit. Section "Milky
   fog, with no texture".
+- **The time of day, and the drone's camera**: the sun on its path (N, Shift+N), its light on the fog; the view as a
+  drone's camera gives it. Section "The time of day, and the drone's camera".

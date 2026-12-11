@@ -41,5 +41,5 @@ void fragment() {
 		col += textureGrad(land, UV, uv_dx, uv_dy).rgb * fixed(world) * (1.0 - paint.a);
 	}
 	vec4 fog = fog_over(world, CAMERA_POSITION_WORLD);   // (the sea of fog: its shore, soft)
-	ALBEDO = mix(col, fog.rgb, fog.a);
+	ALBEDO = mix(day_land(col), fog.rgb, fog.a);
 }

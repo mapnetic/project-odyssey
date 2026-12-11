@@ -42,6 +42,9 @@ void fragment() {
 	vec3 swell = fog_swell(place, max(1.5 * along, 130.0));   // (milky, no texture: only its broadest swells, 1.9 km,
 	                                    // light it, gently; the finer ones still shape it, but unlit they don't show)
 	vec3 c = fog_colour(place, swell, 3.0);
+	vec3 mirror = normalize(world - eye) * vec3(1.0, -1.0, 1.0);   // (towards the sun, the sheen of its top: brighter,
+	float sheen = pow(max(dot(mirror, fog_sun.xyz), 0.0), 10.0);    // more the lower the sun, as on a sea of fog)
+	c = mix(c, vec3(1.0) * mix(vec3(1.0), day_light.rgb, 0.5), 0.45 * sheen * (1.0 - 0.6 * smoothstep(0.2, 0.6, fog_sun.y)));
 	float edge = sqrt(2.0 * earth_r * max(eye.y - world.y, 10.0));   // (its horizon: far off it melts into the sky's
 	ALBEDO = mix(c, horizon, smoothstep(0.3, 1.0, dist / edge));      // colour there, so no edge shows)
 }

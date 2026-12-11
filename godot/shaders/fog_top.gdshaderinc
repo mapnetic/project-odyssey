@@ -13,6 +13,14 @@ global uniform vec4 fog_field_at;           // 1% of the ground round each place
 global uniform sampler2D fog_shade : filter_linear, repeat_disable;   // fog_shade.gdshader's: 1 where the mountains
 global uniform vec4 fog_shade_at;           // keep the sun off it; its first texel (east, north: m), its step (m)
 global uniform vec4 fog_sun;                // towards the sun (Godot's axes)
+global uniform vec4 day_light;              // the sun's light by the time of day (cockpit.gd's set_hour): its colour
+                                            // (rgb: warmer when it is low), how bright the land is (a)
+
+// The land's painted colours under the time of day's light: its light is painted in it (the scene's own sun), so
+// only half warmed by a low sun, and a little darker.
+vec3 day_land(vec3 c) {
+	return c * mix(vec3(1.0), day_light.rgb, 0.45) * day_light.a;
+}
 
 const float FOG_HAZE = 12.0;                // m: over its top a thin haze, thinning by e over so much (its shore soft)
 const float FOG_HAZE_DEEP = 2.5;            // and so thick at its top (straight down: 1 - e^-2.5 of the ground hidden)
@@ -150,9 +158,12 @@ vec3 fog_swell(vec2 p, float spacing) {
 // its broadest swells reach it (fog_sea.gdshader passes no finer ones), so it reads smooth, not grained.
 vec3 fog_colour(vec2 p, vec3 swell, float gain) {   // (gain: how strongly its slopes light it)
 	vec3 n = normalize(vec3(-swell.y, 1.0, swell.z));
-	float k = 0.65 + (dot(n, fog_sun.xyz) - fog_sun.y) * gain + 0.2 * clamp(swell.x / 14.0, -1.0, 1.0);
+	float high = smoothstep(0.1, 0.5, fog_sun.y);   // (a low sun grazes it: its flat top less lit, more of the sky's
+	                                    // cool light; its slopes facing the sun brighter against the rest: its volume)
+	float k = mix(0.45, 0.65, high) + (dot(n, fog_sun.xyz) - fog_sun.y) * gain * mix(2.2, 1.0, high)
+			+ 0.2 * clamp(swell.x / 14.0, -1.0, 1.0);
 	k = clamp(k, 0.0, 1.0);
-	vec3 c = mix(vec3(0.82, 0.855, 0.91), vec3(0.985, 0.98, 0.97), k);
+	vec3 c = mix(vec3(0.82, 0.855, 0.91), vec3(0.985, 0.98, 0.97) * mix(vec3(1.0), day_light.rgb, 0.6), k);   // (warmer when the sun is low)
 	vec2 uv = (vec2(p.x - fog_shade_at.x, fog_shade_at.y - p.y) / fog_shade_at.z + 0.5) / vec2(textureSize(fog_shade, 0));
 	if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
 		c = mix(c, vec3(0.7, 0.75, 0.85), 0.85 * texture(fog_shade, uv).r);

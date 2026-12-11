@@ -181,9 +181,16 @@ camera; dropped with the two kinds.)
   (11 Dec, Adrian: "whatever we do, the textures repeat... let's make the fog milky, with no texture"): only the
   broadest swells, 1.9 km, light it, gently (a touch warmer where they face the sun, a touch cooler in their
   hollows); the finer ones shape its top but are not lit, so they don't show; far off, its top melting into the sky's colour at the horizon (no edge), grey-blue too where the mountains keep
-  the sun off it (`fog_shade.gdshader`, baked once over the scene's surface at the start: with the scene's sun 37
-  degrees up, a fringe on the ridges' far sides); each size only where the mesh, or a pixel, is fine enough for it;
-  dropping with the earth's curve beyond the scene, as the land there does. Opaque: the land's own shaders fade the
+  the sun off it (`fog_shade.gdshader`, baked again whenever the sun moves: long shade on the ridges' far sides when
+  it is low); each size only where the mesh, or a pixel, is fine enough for it;
+  dropping with the earth's curve beyond the scene, as the land there does. **The time of day** (11 Dec, Adrian:
+  "under the fog we only have the LiDAR view, so we can play with the sun... even a light day-night cycle"):
+  `Cockpit.set_hour`, the sun on its path that day (mid October, latitude 45.5°), 7:00 to 17:00, 8:00 to begin with
+  (the sun 14° up, from the east-south-east); **N** an hour later, Shift+N earlier. A low sun lights the fog warmer
+  and grazing (its flat top cooler, its broad swells facing the sun brighter, a sheen on it towards the sun), warms
+  the sky at the horizon, the glider's light, and, a little, the land's painted colours (`day_land`; night: later).
+  **The view as a drone's camera gives it** (`shaders/camera_feed.gdshader`, on the cockpit view: a fine vignette, a
+  camera's contrast, the colours a hair less full, a lens's fringe at the edges, a faint grain). Opaque: the land's own shaders fade the
   ground into it at its shore (`fog_over`: over its top a thin haze, thinning by e every 12 m, thicker the slanter
   it is seen), so its edge is soft and **rises and falls on the slopes as the swells pass**. The game reckons the
   same swells itself (`fog_top_at`: the same numbers and hash, within a millimetre of what is drawn), so it knows

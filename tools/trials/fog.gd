@@ -57,6 +57,10 @@ func start(a_game: Node) -> void:
 	steps = [set_up, field, swells, gpu_bake, as_drawn,
 		func() -> void: put(Vector3(6000.0, -8000.0, 4200.0), TOP, false),
 		high,
+		func() -> void: toward_sun(8.0), func() -> void: at_hour(8.0),
+		func() -> void: toward_sun(12.0), func() -> void: at_hour(12.0),
+		func() -> void: toward_sun(16.0), func() -> void: at_hour(16.0),
+		func() -> void: c.set_hour(8.0),
 		func() -> void: put(Vector3(OVER.x, OVER.y, top_at(OVER) + 12.0), Vector3(0.0, -3000.0, 1990.0), false),
 		over_it,
 		func() -> void: put(Vector3(OVER.x, OVER.y, top_at(OVER) - 10.0), Vector3(0.0, -3000.0, 1980.0), false),
@@ -263,10 +267,25 @@ func high() -> void:
 			and c._under_fog.all(func(m: MeshInstance3D) -> bool: return not m.visible), "%d pieces" % c._under_fog.size())
 	check("seen", c.seen_far(), 10000.0, 1e9, "m")
 	check("white below", below.white, 0.6, 1.0)
-	check("the sky blue above", above.blue, 0.8, 1.0)
+	check("the sky blue above", above.blue, 0.6, 1.0)   # (a low morning sun: its horizon warmer, paler)
 	check("no land seen (all of it under it)", middle.land, 0.0, 0.0005)
 	says("none of the painted land drawn", c._ground.all(func(m: MeshInstance3D) -> bool: return not m.visible)
 			and not c._beyond.visible and not c._near.visible, "%d pieces" % c._ground.size())
+
+
+func toward_sun(h: float) -> void:     # (high over it, the eye towards the sun, a little down, at that hour)
+	c.set_hour(h)
+	var at := Vector3(6000.0, -8000.0, 4200.0)
+	var way := Vector2(c.to_sun.x, c.to_sun.y).normalized()
+	put(at, at + Vector3(way.x * 20000.0, way.y * 20000.0, -2400.0), false)
+
+
+func at_hour(h: float) -> void:        # (the time of day: the sun's path, its light on the fog)
+	print("at %02d:00, high over it, towards the sun:" % roundi(h))
+	var img := picture("fog_7_hour_%02d" % roundi(h))
+	var up := rad_to_deg(asin(c.to_sun.z))
+	check("the sun up", up, 10.0 if h != 12.0 else 34.0, 16.0 if h != 12.0 else 40.0, "degrees")
+	check("towards the sun: the fog bright", share(img, 0.62, 0.95).light, 0.6, 1.0)
 
 
 func over_it() -> void:

@@ -294,6 +294,14 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				_set_lidar(true, false)
 			else:
 				_set_lidar(false)
+		KEY_N:                          # the time of day: an hour later (Shift: earlier), round from evening to morning
+			var h := cockpit.day_hour + (-1.0 if e.shift_pressed else 1.0)
+			if h > cockpit.HOUR_LAST:
+				h = cockpit.HOUR_FIRST
+			elif h < cockpit.HOUR_FIRST:
+				h = cockpit.HOUR_LAST
+			cockpit.set_hour(h)
+			_say("The time: %02d:00, the sun %d° up." % [roundi(h), roundi(rad_to_deg(asin(cockpit.to_sun.z)))], false)
 		KEY_B:                          # the LiDAR's scan: a sweep out from the drone now
 			if cockpit.lidar_on:
 				cockpit.scan()
@@ -694,6 +702,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],
+			["N", "the time of day: an hour later (Shift+N: earlier); from 7:00 to 17:00"],
 			["View", "drag it: look round; double click it: ahead; the wheel over it: zoom (x8 at most)"],
 			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
 		help_grid.add_child(_label(item[0], INK, 12))

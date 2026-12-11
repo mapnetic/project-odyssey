@@ -77,6 +77,10 @@ const THERMALS_NEAR := 6000.0       # m: the thermals shown are those this near
 const HOOP := 300.0                 # m: a thermal's hoops this far apart
 const SKY_TOP := Color(0.27, 0.47, 0.80)
 const HORIZON := Color(0.76, 0.83, 0.90)
+const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
+const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog)
+const HOUR_FIRST := 7.0             # the time of day (set_hour): from the morning's low sun
+const HOUR_LAST := 17.0             # to the evening's (night: later)
 const FOG := true                   # the sea of fog (Adrian, 10 Dec: "a sea of fog in the area ... reaching about up
                                     # to the mountains' tops ... over the fog the normal camera works, in the fog the
                                     # visibility is 0, so all white, and in the fog only the LiDAR works")
@@ -208,6 +212,15 @@ var _look_back := false             # turning ahead again
 var _env: Environment
 var _sky: Sky                       # the painted view's sky
 var _sky_sun: DirectionalLight3D    # its sun
+var _sky_look: ProceduralSkyMaterial
+var _glider_sun: DirectionalLight3D # the light on the glider alone
+var _horizon := HORIZON             # the sky's colour at the horizon, by the time of day
+var _shade_bake: SubViewport        # the fog's shade from the mountains (fog_shade.gdshader), baked again when the
+var _shade_mat: ShaderMaterial      # sun moves
+var _fog_mat: ShaderMaterial
+var day_hour := 8.0                 # the time of day (h, the sun's: set_hour): a low morning sun (Adrian, 11 Dec:
+                                    # "we can play with the sun... even a light day-night cycle")
+var to_sun := Vector3(0, 0, 1)      # towards the sun then (the scene's east, north, up)
 var _calm_sky: Sky                  # the calm LiDAR view's (muted, paling to its haze)
 var _ground: Array[MeshInstance3D] = []   # the surface's pieces, and the land's picture on each
 var _painted: Array[Material] = []
@@ -276,12 +289,13 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_slow_at.resize(QUALITY.size())
 	_slow_at.fill(INF)
 	var sky_look := ProceduralSkyMaterial.new()
+	_sky_look = sky_look
 	sky_look.sky_top_color = SKY_TOP
 	sky_look.sky_horizon_color = HORIZON
 	sky_look.sky_curve = 0.2
 	sky_look.ground_horizon_color = HORIZON
 	sky_look.ground_bottom_color = HORIZON
-	sky_look.sun_angle_max = 25.0       # degrees: the sun's glow round it
+	sky_look.sun_angle_max = 10.0       # degrees: the sun's glow round it
 	sky_look.sun_curve = 0.12
 	var sky := Sky.new()
 	sky.sky_material = sky_look
@@ -308,9 +322,9 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR   # (lights the glider alone: the rest is unshaded)
 	env.ambient_light_color = Color(0.78, 0.84, 0.92)
 	env.ambient_light_energy = 0.55
-	var sun := DirectionalLight3D.new()         # from the north-west, high, as maps are lit
-	sun.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(-135.0), 0.0)
+	var sun := DirectionalLight3D.new()         # the time of day's sun (set_hour)
 	sun.light_energy = 1.1
+	_glider_sun = sun
 	sun.light_cull_mask = SEEN
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	sub.add_child(sun)
@@ -319,8 +333,6 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_sky_sun.light_cull_mask = 0
 	_sky_sun.light_angular_distance = 0.6
 	_sky_sun.light_color = Color(1.0, 0.97, 0.9)
-	var to_sun := _g(scene.sun).normalized()
-	_sky_sun.transform = Transform3D(Basis.looking_at(-to_sun, Vector3.UP), Vector3.ZERO)
 	sub.add_child(_sky_sun)
 	var shell := StandardMaterial3D.new()
 	shell.vertex_color_use_as_albedo = true
@@ -375,6 +387,8 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_view.offset_top = TITLE
+	_view.material = ShaderMaterial.new()   # (as a drone's camera sees: camera_feed.gdshader)
+	(_view.material as ShaderMaterial).shader = load("res://shaders/camera_feed.gdshader")
 	add_child(_view)
 	_static = ColorRect.new()
 	_static.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -395,6 +409,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_frame.draw.connect(_draw_frame)
 	add_child(_frame)
+	set_hour(day_hour)
 	_recall()
 
 
@@ -1368,6 +1383,47 @@ func _set_fog_field() -> void:
 	RenderingServer.global_shader_parameter_set("fog_field_at", field_at)
 
 
+## The time of day (Adrian, 11 Dec: "the mountains have no shadows any more... under the fog we only have the LiDAR
+## view... so we can play with the sun... even a light day-night cycle"): the sun on its path that day (mid October,
+## the scene's latitude), from HOUR_FIRST to HOUR_LAST; low, warm light on the fog (its broad swells, the long shade
+## of the mountains on it, fog_shade.gdshader baked again), a warmer sky at the horizon, the land's painted colours
+## a little warmed and darkened (fog_top.gdshaderinc's day_land), the glider lit by it.
+func set_hour(h: float) -> void:
+	day_hour = clampf(h, HOUR_FIRST, HOUR_LAST)
+	var t := deg_to_rad(15.0 * (day_hour - 12.0))
+	var lat := deg_to_rad(LATITUDE)
+	var dec := deg_to_rad(SUN_DECL)
+	to_sun = Vector3(-cos(dec) * sin(t), sin(dec) * cos(lat) - cos(dec) * cos(t) * sin(lat),
+			sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(t)).normalized()
+	var up := rad_to_deg(asin(to_sun.z))
+	var low := 1.0 - smoothstep(3.0, 30.0, up)     # (1: at the horizon; 0: 30 degrees up and higher)
+	var light := Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.84, 0.66), low)
+	var g := _g(to_sun)
+	var turn := Transform3D(Basis.looking_at(-g, Vector3.UP if absf(g.y) < 0.99 else Vector3.BACK), Vector3.ZERO)
+	if _sky_sun != null:
+		_sky_sun.transform = turn
+		_sky_sun.light_color = light
+		_glider_sun.transform = turn
+		_glider_sun.light_color = light
+		_glider_sun.light_energy = lerpf(1.1, 0.8, low)
+	_horizon = HORIZON.lerp(Color(0.95, 0.9, 0.85), 0.5 * low)
+	if _sky_look != null:
+		_sky_look.sky_top_color = SKY_TOP.lerp(Color(0.22, 0.38, 0.68), 0.5 * low)
+		_sky_look.sky_horizon_color = _horizon
+		_sky_look.ground_horizon_color = _horizon
+		_sky_look.ground_bottom_color = _horizon
+	if _env != null:
+		_env.fog_light_color = _horizon
+		_env.ambient_light_color = Color(0.78, 0.84, 0.92).lerp(Color(0.85, 0.8, 0.78), 0.5 * low)
+	RenderingServer.global_shader_parameter_set("fog_sun", Vector4(g.x, g.y, g.z, 0.0))
+	RenderingServer.global_shader_parameter_set("day_light", Vector4(light.r, light.g, light.b, lerpf(1.0, 0.88, low)))
+	if _shade_mat != null:
+		_shade_mat.set_shader_parameter("to_sun", g)
+		_shade_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _fog_mat != null:
+		_fog_mat.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))
+
+
 func _lay_fog() -> void:
 	var rings := PackedFloat32Array([0.0, 4.0])
 	while rings[rings.size() - 1] < FAR_VIEW * 1.05:
@@ -1403,20 +1459,19 @@ func _lay_fog() -> void:
 	sm.set_shader_parameter("heights", lidar._heights)
 	sm.set_shader_parameter("surface_n", lidar._surface_n)
 	sm.set_shader_parameter("step_m", lidar._surface.z)
-	sm.set_shader_parameter("to_sun", _g(scene.sun).normalized())
 	rect.material = sm
+	_shade_bake = bake
+	_shade_mat = sm
 	bake.add_child(rect)
 	add_child(bake)
 	RenderingServer.global_shader_parameter_set("fog_shade", bake.get_texture())
 	RenderingServer.global_shader_parameter_set("fog_shade_at", Vector4(lidar._surface.x, lidar._surface.y,
 			lidar._surface.z, 0.0))
-	var to_sun := _g(scene.sun).normalized()
-	RenderingServer.global_shader_parameter_set("fog_sun", Vector4(to_sun.x, to_sun.y, to_sun.z, 0.0))
 	var m := ShaderMaterial.new()
+	_fog_mat = m
 	m.shader = load("res://shaders/fog_sea.gdshader")
 	if _far_mat != null:                # (beyond the scene it drops with the earth's curve, as the land there does)
 		m.set_shader_parameter("scene_box", _far_mat.get_shader_parameter("scene_box"))   # (earth_r: the shader's own)
-	m.set_shader_parameter("horizon", Vector3(HORIZON.r, HORIZON.g, HORIZON.b))
 	_fog = _add_mesh(disc, m)
 	_fog.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fog.custom_aabb = AABB(Vector3(-4e5, -2e4, -4e5), Vector3(8e5, 4e4, 8e5))   # (its corners moved in the shader)
@@ -1444,13 +1499,13 @@ func _fog_at(eye: Vector3) -> void:
 		return
 	if deep > 0.0:
 		var k := smoothstep(0.0, FOG_DEEP, deep)
-		_env.fog_light_color = HORIZON.lerp(FOG_WHITE, smoothstep(0.0, 4.0, deep))
+		_env.fog_light_color = _horizon.lerp(FOG_WHITE, smoothstep(0.0, 4.0, deep))
 		_env.fog_depth_begin = 0.0
 		_env.fog_depth_end = FOG_SEEN[0] * pow(FOG_SEEN[1] / FOG_SEEN[0], k)
 		_env.fog_depth_curve = 1.0
 		_env.fog_sky_affect = smoothstep(0.0, 8.0, deep)
 	else:
-		_env.fog_light_color = HORIZON
+		_env.fog_light_color = _horizon
 		_env.fog_depth_curve = HAZE_CURVE if _far_mat != null else 1.0
 		_env.fog_sky_affect = 0.0
 		if _far_mat == null:
