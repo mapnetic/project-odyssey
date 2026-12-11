@@ -2115,6 +2115,11 @@ the fog to move too." Claude agreed: a sea of fog in an inversion fills its vall
   1516 to 1703 m, its highest from 3164 to 3244 m; at least 162 m over the ground everywhere. The bake of its hollows
   done again over it. The trial's bound for its least height over the ground widened.
 
+- Moving: its swells did move, but unlit, and the one lit (1.9 km) drifted at 4 m/s, a few minutes to move its own
+  size: none of it seen. Now the 640 m ones are lit too (gently: their slopes' light at 0.6, a pixel's floor of 50 m,
+  so the 230 m ones stay unlit), and both broad ones faster: 14 and 18 m/s, changing shape over 25 and 10 s (the
+  CPU's `FOG_SWELLS` the same: the trial's check, 0.002 m). Shown to Adrian as a GIF (24 frames, 4 s apart).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3094,3 +3099,4 @@ communication windows (the station sees an area only while it passes over); the 
 - **Its hollows baked in Blender**: `fog_sky_bake.py`, the sky's light on its field, one picture over all of it.
   Section "Its hollows baked in Blender".
 - **Its valleys filled**: `fog_field.py --fill 1.0 --raise 80`. Section "Its valleys filled, and it should move".
+- **Moving**: the fog's broad swells lit and faster.

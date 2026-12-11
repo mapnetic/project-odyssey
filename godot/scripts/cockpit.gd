@@ -92,8 +92,8 @@ const FOG_PAST := 0.05              # past fog.json's edge (60 km round), its to
                                     # beyond, not worked out, under it (fog_top.gdshaderinc's FOG_PAST)
 const FOG_PAST_MOST := 1200.0       # m: and at most so much
 const FOG_SWELLS := [               # its top's swells (Adrian, 10 Dec: "a bit 3D ... waves that move a bit"): size (m),
-	[1900.0, 7.0, Vector2(4.0, 1.5), 1.0 / 60.0, 0.0, false],    # height (m, either way), drift (east, north: m/s),
-	[640.0, 11.0, Vector2(6.0, 2.5), 1.0 / 25.0, 0.9, false],    # change of shape (1/s; 0: it only drifts), turn
+	[1900.0, 7.0, Vector2(14.0, 5.0), 1.0 / 25.0, 0.0, false],   # height (m, either way), drift (east, north: m/s),
+	[640.0, 11.0, Vector2(18.0, 7.5), 1.0 / 10.0, 0.9, false],   # change of shape (1/s; 0: it only drifts), turn
 	[230.0, 7.0, Vector2(-4.0, 7.0), 1.0 / 12.0, 2.1, true],      # (radians), billowed (puffs). As fog_top.gdshaderinc's
 	[85.0, 1.4, Vector2(8.0, -2.5), 0.0, 3.3, false],            # fog_swell, which draws them (the same numbers, the
 	[32.0, 0.4, Vector2(2.5, 9.0), 0.0, 4.6, false],             # same hash). Faster than a real one's (a game's

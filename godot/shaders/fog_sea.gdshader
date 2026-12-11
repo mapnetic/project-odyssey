@@ -39,7 +39,8 @@ void fragment() {
 	float dist = length(world - eye);   // derivatives, which change from one of its slanted triangles to the next)
 	float mpp = 2.0 * dist / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y) / sqrt(max(abs(eye.y - world.y) / dist, 0.01));
 	float along = max(max(length(dFdx(place)), length(dFdy(place))), mpp);   // (a pixel's longer way on it, metres)
-	vec3 swell = fog_swell(place, max(1.5 * along, 130.0));   // (milky, no texture: only its broadest swells, 1.9 km,
+	vec3 swell = fog_swell(place, max(1.5 * along, 50.0));   // (Adrian, 11 Dec: "I'd like the fog to move": its
+	swell.yz *= 0.6;                    // 640 m swells lit too, gently, and both broad ones faster: seen moving)   // (milky, no texture: only its broadest swells, 1.9 km,
 	                                    // light it, gently; the finer ones still shape it, but unlit they don't show)
 	float shape = 1.0 - smoothstep(300.0, 900.0, along);   // (its real shape lit: its field, which follows the land,
 	if (shape > 0.0) {                  // rising in mounds over the ridges; its slope over 700 m, so its narrow

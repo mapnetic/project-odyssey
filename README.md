@@ -176,7 +176,7 @@ camera; dropped with the two kinds.)
   3D ... like clouds, with waves that move a bit"): a surface round the eye out to the horizon
   (`shaders/fog_sea.gdshader`), rings finer near the eye, lifted by **soft swells that move**
   (`fog_top.gdshaderinc`, `FOG_SWELLS`): five sizes (a simplex noise: no square lattice to show), from 1.9 km across and 7 m high to 32 m and 0.4 m, the
-  middle one billowed (rounded puffs, soft creases between), each drifting its own way at 2 to 9 m/s and the three
+  middle one billowed (rounded puffs, soft creases between), each drifting its own way at 2 to 18 m/s and the three
   largest slowly changing shape, 20 to 50 m from lowest to highest over a few kilometres; **milky, with no texture**
   (11 Dec, Adrian: "whatever we do, the textures repeat... let's make the fog milky, with no texture"): only the
   broadest swells, 1.9 km, light it, gently (a touch warmer where they face the sun, a touch cooler in their
@@ -195,6 +195,9 @@ camera; dropped with the two kinds.)
   **Its valleys filled** (Adrian: "raise the fog a bit, I want the valleys to have more of it, even if the peaks are
   less prominent"; `fog_field.py --fill 1.0 --raise 80`: raised by how much it lies under its mean 6 km round, then
   all of it by 80 m): its valleys some 250 m higher, its middle some 190 m, its mounds about as they were.
+  **Moving** (Adrian: "I'd like the fog to move"): its two broadest swells (1.9 km, 640 m) lit, gently, and faster
+  (14 to 18 m/s, changing shape over 10 to 25 s: a slow time-lapse), so it is seen drifting and churning; the
+  finer ones still unlit.
   **Its hollows, Blender's** (`tools/fog_sky_bake.py`: its field as a white surface under an even sky, no sun, so
   it goes with any time of day; its heights lifted 12 times for the bake; one 2048 px picture over all of its
   120 km field, 59 m a pixel, nothing repeating; `fog_sky.png`): where it sees less of the sky, cooler and darker

@@ -148,8 +148,8 @@ vec3 fog_size(vec2 p, float size, float high, vec2 drift, float change, float tu
 // The swells at a place: the height of its top over its mean (m), and its slope (east, north). As cockpit.gd's
 // FOG_SWELLS: size (m), height (either way, m), drift (east, north: m/s), change (1/s), turn (radians), billowed.
 vec3 fog_swell(vec2 p, float spacing) {
-	return fog_size(p, 1900.0, 7.0, vec2(4.0, 1.5), 1.0 / 60.0, 0.0, false, spacing)
-			+ fog_size(p, 640.0, 11.0, vec2(6.0, 2.5), 1.0 / 25.0, 0.9, false, spacing)
+	return fog_size(p, 1900.0, 7.0, vec2(14.0, 5.0), 1.0 / 25.0, 0.0, false, spacing)   // (the two broadest, lit,
+			+ fog_size(p, 640.0, 11.0, vec2(18.0, 7.5), 1.0 / 10.0, 0.9, false, spacing)   // faster: its motion seen)
 			+ fog_size(p, 230.0, 7.0, vec2(-4.0, 7.0), 1.0 / 12.0, 2.1, true, spacing)
 			+ fog_size(p, 85.0, 1.4, vec2(8.0, -2.5), 0.0, 3.3, false, spacing)
 			+ fog_size(p, 32.0, 0.4, vec2(2.5, 9.0), 0.0, 4.6, false, spacing);
