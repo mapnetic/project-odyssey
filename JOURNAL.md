@@ -2151,6 +2151,14 @@ Adrian: "ok, do option 2 too".
   slantwise, the southern slopes' north-south valleys squeezed into vertical stripes at the horizon: the bake
   faded where a pixel spans 120 to 500 m. With it, the depth map's greying is not used (the volume has it).
 
+## "We're on the right track" (11 Dec 2026)
+
+Adrian, with a picture from some 10 km over the ground (the volume bake, its mounds lit, the land showing through
+it where thin, the sun low on the right): "we're on the right track, you know". What Claude sees in it to do next,
+when he wants: at the horizon, a band paler than both the fog and the sky, its top edge a straight line (the fog's
+melt into the horizon colour ends where the sky's own haze begins); where the land shows through, its painted
+picture blotchy, as camouflage, seen from so high. Then the night, or the storm.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3134,3 +3142,4 @@ communication windows (the station sees an area only while it passes over); the 
 - **Not as thick everywhere**: `fog_depth.png`, greyer where it is thin. Section "Not as thick everywhere".
 - **The fog as a volume, baked in Cycles**: `fog_volume_bake.py`; the land seen through it where thin. Section "The
   fog as a volume, baked in Cycles".
+- **"We're on the right track"**: Adrian's picture from 10 km up. Section "We're on the right track".
