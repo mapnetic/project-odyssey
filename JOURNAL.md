@@ -2215,6 +2215,17 @@ green on the ground both gone from the calm style; the ground grey everywhere, t
 Adrian: "ok, take them out of the vivid style too". **Done**: its ground's points no longer green where crowns are;
 coloured by their height alone, as everywhere else (the crowns' cover no longer read by the ground's shader).
 
+## How much land for a Steam game? (12 Dec 2026, a question)
+
+Adrian: "one more thing... for a game on Steam... how much land do you think would be ok to use? neither too big nor
+too small?". Claude's view: about what we have, some 20 by 20 km of detailed land (400 km2: the Piatra Craiului
+massif, Zarnesti, the valleys round it), the 120 km round it as a backdrop. The game's own measure: the quadcopter
+crosses 20 km in some 18 minutes at 65 km/h, about one battery (25 min), the glider in some 12; from the mother at
+6000 m it is all in sight. Other games for scale: GTA V some 80 km2, Arma 3's Altis 270, Ghost Recon Wildlands some
+440; flight simulators far larger, but sparse up close. What matters more than its size is how much there is to do
+and see per square km; the data now some 100 MB a region. Bigger: more regions of this size (Bucegi, Fagaras, ...),
+each its own map, rather than one huge one. Not decided.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3210,3 +3221,4 @@ communication windows (the station sees an area only while it passes over); the 
 - **The forests only as the trees' points**: crowns' relief and green ground taken out. Section "The forests in
   the LiDAR view".
 - **No forests on the ground in the vivid style either**. Section "The forests in the LiDAR view".
+- **How much land for a Steam game?**: about 20 by 20 km a region. Section "How much land for a Steam game?".
