@@ -1,7 +1,9 @@
 shader_type canvas_item;
 // Where the mountains keep the sun off the sea of fog's top (fog_sea.gdshader; baked once, cockpit.gd): for each
 // corner of the scene's surface, the fog's top there looked at toward the sun over the ground (lidar.gd's heights),
-// a ray out to 12 km; 1 where the ground stands over it (softened over a few tens of metres), 0 in the sun.
+// a ray out to 12 km; 1 where the ground stands over it (softened over a few tens of metres), 0.7 where its own top
+// does (its mounds over the ridges: Adrian, 11 Dec, "no shadows, the crests of cloud over the peaks don't show"),
+// 0 in the sun. Baked again whenever the sun moves (cockpit.gd's set_hour).
 
 #include "res://shaders/fog_top.gdshaderinc"
 
@@ -29,9 +31,15 @@ void fragment() {
 	float top = fog_base(vec2(fog_shade_at.x + g0.x * step_m, fog_shade_at.y - g0.y * step_m));   // (its top here)
 	float dark = 0.0;
 	float t = 20.0;
+	vec2 here = vec2(fog_shade_at.x + g0.x * step_m, fog_shade_at.y - g0.y * step_m);
 	for (int i = 0; i < 48; i++) {
-		float over = ground(g0 + way * t / step_m) - (top + t * rise);
-		dark = max(dark, smoothstep(-15.0, 25.0, over));
+		float ray = top + t * rise;
+		float land = ground(g0 + way * t / step_m);
+		float fog = fog_base(here + flat_dir * t);   // (its top there: land under it, in it, keeps no sun off)
+		dark = max(dark, smoothstep(-15.0, 25.0, min(land - ray, land - fog)));
+		if (t > 150.0) {                // (its own mounds too: their shade on it beyond them, lighter, softer)
+			dark = max(dark, 0.7 * smoothstep(-20.0, 60.0, fog - ray));
+		}
 		t *= 1.11;
 		if (t > 12000.0) {
 			break;

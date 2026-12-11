@@ -183,7 +183,12 @@ camera; dropped with the two kinds.)
   hollows); the finer ones shape its top but are not lit, so they don't show; far off, its top melting into the sky's colour at the horizon (no edge), grey-blue too where the mountains keep
   the sun off it (`fog_shade.gdshader`, baked again whenever the sun moves: long shade on the ridges' far sides when
   it is low); each size only where the mesh, or a pixel, is fine enough for it;
-  dropping with the earth's curve beyond the scene, as the land there does. **The time of day** (11 Dec, Adrian:
+  dropping with the earth's curve beyond the scene, as the land there does.
+  **Its real shape lit** (11 Dec, Adrian: "all milky, no shadows, the crests of cloud over the peaks don't show"):
+  its field's slope, over 700 m (`fog_base` either side), lights it by the sun, its steepest flanks held not much
+  darker than the rest; and the shade baked by `fog_shade.gdshader` now has the fog's own mounds in it (lighter,
+  softer), while land under its top no longer shades it (only land standing out of it can). With its field's
+  gentle slopes (most under 0.1) its mounds shade it only when the sun is very low. **The time of day** (11 Dec, Adrian:
   "under the fog we only have the LiDAR view, so we can play with the sun... even a light day-night cycle"):
   `Cockpit.set_hour`, the sun on its path that day (mid October, latitude 45.5°), 7:00 to 17:00, 8:00 to begin with
   (the sun 14° up, from the east-south-east); **N** an hour later, Shift+N earlier. A low sun lights the fog warmer

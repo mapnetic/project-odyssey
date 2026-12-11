@@ -249,8 +249,9 @@ func share(img: Image, top: float, bottom: float) -> Dictionary:
 			light += p.get_luminance()
 			if p.b > p.r + 0.17:            # (the sky)
 				blue += 1
-			elif p.r > 0.55 and p.g > 0.6 and p.b > 0.7 and p.b >= p.r - 0.04:   # (its white, and the cool
-				white += 1                      # blue-grey of its hollows)
+			elif minf(p.r, minf(p.g, p.b)) > 0.55 and maxf(p.r, maxf(p.g, p.b)) - minf(p.r, minf(p.g, p.b)) < 0.2:
+				white += 1                      # (its white: the warm of its sides lit by a low sun, the cool
+			                                    # blue-grey of its hollows)
 			elif p.g >= p.b + 0.04:
 				land += 1
 	return {"white": float(white) / n, "blue": float(blue) / n, "land": float(land) / n, "light": light / n}
@@ -286,6 +287,15 @@ func at_hour(h: float) -> void:        # (the time of day: the sun's path, its l
 	var up := rad_to_deg(asin(c.to_sun.z))
 	check("the sun up", up, 10.0 if h != 12.0 else 34.0, 16.0 if h != 12.0 else 40.0, "degrees")
 	check("towards the sun: the fog bright", share(img, 0.62, 0.95).light, 0.6, 1.0)
+	var shade: Image = c._shade_bake.get_texture().get_image()
+	var dark := 0
+	var n := 0
+	for y in range(0, shade.get_height(), 8):
+		for x in range(0, shade.get_width(), 8):
+			n += 1
+			if shade.get_pixel(x, y).r > 0.5:
+				dark += 1
+	print("    (its shade: %d by %d, %.3f of it dark)" % [shade.get_width(), shade.get_height(), float(dark) / n])
 
 
 func over_it() -> void:

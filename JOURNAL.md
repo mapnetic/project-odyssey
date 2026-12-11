@@ -2053,6 +2053,26 @@ its disc, the horizon warm on the sun's side when it is low, the sky a little di
 He also asked about storms: "lightning, more layers of cloud... would it look realistic, or not worth it on our
 graphics card?" (answered in chat; see the log).
 
+## The fog's real shape lit (11 Dec 2026)
+
+Adrian: "before that, let's improve what we have: everything is very milky, there are no shadows, the crests of
+cloud matching the peaks don't show... come with ideas, then we decide." Claude's six ideas: (1) light its real
+shape (its field, following the land, rising over the ridges); (2) its mounds' shade on it; (3) its hollows darker;
+(4) taller mounds over the peaks, some peaks out of it; (5) a silver rim against the light; (6) depth by distance.
+Adrian: "ok, start with 1 and 2".
+
+- (1) Its field's slope, worked out over 700 m (its narrow valleys, seen slantwise, read as cracks at first), lights
+  it; its steepest flanks held not much darker than the rest (seen edge on they are thin lines).
+- (2) `fog_shade.gdshader` now has its own mounds (lighter, softer than the land's shade), and no longer lets land
+  under its top shade it. But its field covers every crest (Adrian's wish), so no land stands out of it to shade it,
+  and its slopes are gentle (median 0.04, few over 0.2): its mounds shade it only when the sun is very low (a check
+  over the field alone: 0.05% of it in shade at 8:00). Shadows need taller mounds: idea (4).
+- Found on the way: the shade had been empty since the fog covered every crest; the trial now prints how much of
+  it is dark. Its colour classifier counts the warm white of the lit sides as the fog's, not as land.
+
+Adrian also asked: "we now have the fog's DEM, so to speak... if we make it in Blender, wouldn't it look more
+realistic?" (answered in chat).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3025,3 +3045,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The time of day, and the drone's camera**: the sun on its path (N, Shift+N), its light on the fog; the view as a
   drone's camera gives it. Section "The time of day, and the drone's camera".
 - **The sky by the sun**: our own sky shader, following the time of day. Section "The sky by the sun".
+- **The fog's real shape lit**: its field's slope lights it; its own mounds in its baked shade. Section "The fog's
+  real shape lit".

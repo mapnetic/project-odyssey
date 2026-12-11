@@ -41,6 +41,13 @@ void fragment() {
 	float along = max(max(length(dFdx(place)), length(dFdy(place))), mpp);   // (a pixel's longer way on it, metres)
 	vec3 swell = fog_swell(place, max(1.5 * along, 130.0));   // (milky, no texture: only its broadest swells, 1.9 km,
 	                                    // light it, gently; the finer ones still shape it, but unlit they don't show)
+	float shape = 1.0 - smoothstep(300.0, 900.0, along);   // (its real shape lit: its field, which follows the land,
+	if (shape > 0.0) {                  // rising in mounds over the ridges; its slope over 700 m, so its narrow
+		const float SPAN = 350.0;        // valleys don't read as cracks when seen slantwise; faded where a pixel is
+		vec2 slope = vec2(fog_base(place + vec2(SPAN, 0.0)) - fog_base(place - vec2(SPAN, 0.0)),   // too coarse)
+				fog_base(place + vec2(0.0, SPAN)) - fog_base(place - vec2(0.0, SPAN))) / (2.0 * SPAN);
+		swell.yz += 0.6 * shape * slope / (1.0 + 6.0 * length(slope));   // (its steepest flanks, seen edge on,
+	}                                   // thin: held not much darker than the rest, or they read as cracks)
 	vec3 c = fog_colour(place, swell, 3.0);
 	vec3 mirror = normalize(world - eye) * vec3(1.0, -1.0, 1.0);   // (towards the sun, the sheen of its top: brighter,
 	float sheen = pow(max(dot(mirror, fog_sun.xyz), 0.0), 10.0);    // more the lower the sun, as on a sea of fog)
