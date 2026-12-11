@@ -2233,6 +2233,17 @@ Poiana Brasov: urban and mountain both. What a city asks for: far more buildings
 the LiDAR's houses drawn by the tens of thousands (to be measured on the laptop's graphics), streets and people.
 Before more regions: one region whole, as a game (its missions), first.
 
+## A more dramatic sea of fog? (12 Dec 2026, under discussion)
+
+Adrian: "what else can we do with the sea of clouds to look more dramatic? can we raise it by another 500 m? and come
+up with more ideas". Tried: `--raise 580` (its top 979 to 3308 m, at least 660 m over the ground), its hollows and
+its volume baked again (also at a thinner density, 0.0015). Claude's view: less dramatic, not more. Thick
+everywhere, the land under it no longer shades it anywhere, so it goes milkier and more even (the volume's light
+from 0.64 to 0.79 where darkest); what reads as drama is contrast, light and something for scale. Kept as it was
+(not committed); pictures sent. Ideas put to Adrian: a glory (the drone's shadow on the fog in a rainbow ring, the
+sun behind the eye); a higher cloud layer whose shadows drift over the sea; sunrise and sunset (the fog pink and
+gold, long shadows); the moon over it at night; descending through its top (the light going, droplets on the lens).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3230,3 +3241,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **No forests on the ground in the vivid style either**. Section "The forests in the LiDAR view".
 - **How much land for a Steam game?**: about 20 by 20 km a region. Section "How much land for a Steam game?".
 - **Regions**: mountain ones first, then Brasov. Section "How much land for a Steam game?".
+- **A more dramatic sea of fog?**: 500 m higher tried, milkier, kept as it was; ideas. Section "A more dramatic
+  sea of fog?".
