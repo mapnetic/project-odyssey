@@ -2180,6 +2180,11 @@ are right and cheap (the zenith darkened by the eye's height; the fog's melt int
 right too (a sea of fog is flat-topped; the mounds over the ridges softened into plateaus, the swells drawn out
 along the wind); (4) the riskiest, a drawn sky texture can look painted, so last. Not yet decided.
 
+Adrian: "ok, start with 3 and 2". **Done**: the sky darkens overhead with the eye's height (`sky.gdshader`'s `thin`:
+nothing by 2.5 km, all of it at 12 km, a deep cobalt overhead), its pale band at the horizon narrower then; the
+fog's melt into the horizon begins at 55% of the way to it (was 30%), and the land's shading through it fades out
+only past a 2.5 km footprint (was 500 m), so its texture runs much nearer the horizon. No stripes came back.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3168,3 +3173,4 @@ communication windows (the station sees an area only while it passes over); the 
   "The two finishing touches".
 - **Four more touches suggested**: darker sky up high, narrower horizon band, flatter tops, cirrus. Section "Four
   more touches suggested".
+- **Darker sky up high, narrower horizon band**: touches 3 and 2 done. Section "Four more touches suggested".

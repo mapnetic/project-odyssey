@@ -185,7 +185,7 @@ vec3 fog_colour(vec2 p, vec3 swell, float gain, float along) {   // (gain: how s
 		v = mix(v / 12.92, pow((v + 0.055) / 1.055, vec3(2.4)), step(0.04045, v));   // (its sRGB undone)
 		float g = dot(v, vec3(0.3, 0.55, 0.15));   // (only how much light, the land's colours left out: a cool grey)
 		v = mix(vec3(g), vec3(g) * vec3(0.94, 0.97, 1.03), 1.0 - g);
-		c *= mix(vec3(1.0), v, 0.45 * (1.0 - smoothstep(120.0, 500.0, along)));   // (far off, seen slantwise,
+		c *= mix(vec3(1.0), v, 0.45 * (1.0 - smoothstep(300.0, 2500.0, along)));   // (far off, seen slantwise,
 		                                // its valleys squeezed into stripes: faded)
 	} else if (fog_depth_at.w > 0.5) {  // everywhere": over the ridges, thin, greyer and a little darker, the land
 		float d = texture(fog_depth, duv).r;   // under it near; in the deep valleys, thick, whiter)

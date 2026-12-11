@@ -206,7 +206,7 @@ camera; dropped with the two kinds.)
   seen from straight above, 2048 px over its 120 km; about 5 minutes on 4 cores; `fog_volume.png`): over the ridges,
   where it is thin, the land shows through it as a soft grey shadow (the land blurred over 150 m in the bake,
   `--blur`; in the shader a coarser level of it, only its light, a cool grey); in the valleys, white. Its light
-  tinted by it (45%), faded far off, where seen slantwise its valleys squeeze into stripes. With it, `fog_depth.png` is not used.
+  tinted by it (45%), faded far off (from a 300 m to a 2.5 km footprint), where seen slantwise its valleys squeeze into stripes. With it, `fog_depth.png` is not used.
   **Its hollows, Blender's** (`tools/fog_sky_bake.py`: its field as a white surface under an even sky, no sun, so
   it goes with any time of day; its heights lifted 12 times for the bake; one 2048 px picture over all of its
   120 km field, 59 m a pixel, nothing repeating; `fog_sky.png`): where it sees less of the sky, cooler and darker
@@ -218,7 +218,8 @@ camera; dropped with the two kinds.)
   the sky at the horizon, the glider's light, and, a little, the land's painted colours (`day_land`; night: later).
   **The sky** (`shaders/sky.gdshader`, worked out by where the sun is: Godot's own physical sky came out grey in
   this renderer): deep blue overhead, paling smoothly to the horizon's colour (the same the fog melts into) from the true horizon,
-  under level from high up (`dip`, from the eye's height over the fog: no pale band, no straight edge), a halo round the
+  under level from high up (`dip`, from the eye's height over the fog: no pale band, no straight edge),
+  darker overhead the higher the eye (`thin`: from 2.5 km, deep cobalt at 12 km, the band at the horizon narrower), a halo round the
   sun and its disc; when it is low, the horizon warm on its side.
   **The view as a drone's camera gives it** (`shaders/camera_feed.gdshader`, on the cockpit view: a fine vignette, a
   camera's contrast, the colours a hair less full, a lens's fringe at the edges, a faint grain). Opaque: the land's own shaders fade the

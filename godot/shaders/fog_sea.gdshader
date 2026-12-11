@@ -54,5 +54,6 @@ void fragment() {
 	float sheen = pow(max(dot(mirror, fog_sun.xyz), 0.0), 10.0);    // more the lower the sun, as on a sea of fog)
 	c = mix(c, vec3(1.0) * mix(vec3(1.0), day_light.rgb, 0.5), 0.45 * sheen * (1.0 - 0.6 * smoothstep(0.2, 0.6, fog_sun.y)));
 	float edge = sqrt(2.0 * earth_r * max(eye.y - world.y, 10.0));   // (its horizon: far off it melts into the sky's
-	ALBEDO = mix(c, horizon, smoothstep(0.3, 1.0, dist / edge));      // colour there, so no edge shows)
+	ALBEDO = mix(c, horizon, smoothstep(0.55, 1.0, dist / edge));     // colour there, so no edge shows;
+	                                    // late, its texture carried far out: 11 Dec)
 }

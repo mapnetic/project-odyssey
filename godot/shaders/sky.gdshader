@@ -10,6 +10,8 @@ uniform vec3 zenith = vec3(0.16, 0.33, 0.68);
 uniform vec3 horizon = vec3(0.76, 0.83, 0.9);
 uniform vec3 sun_light = vec3(1.0, 0.97, 0.92);   // the sun's light (warmer when it is low)
 uniform float low = 0.0;                // 1: the sun at the horizon; 0: 30 degrees up and higher
+uniform float thin = 0.0;               // how thin the air over the eye is (cockpit.gd, by its height: 0 by 2.5 km,
+                                        // 1 at 12 km; Adrian, 11 Dec: "the sky much darker overhead from so high")
 uniform float dip = 0.0;                // the sine of how far under level the horizon lies, seen from so high (the
                                         // earth's curve: cockpit.gd, by the eye's height over the fog)
 
@@ -17,7 +19,8 @@ void sky() {
 	vec3 d = EYEDIR;
 	vec3 s = normalize(fog_sun.xyz);
 	float up = max(d.y + dip, 0.0) / (1.0 + dip);   // (from the true horizon: no pale band between it and level)
-	vec3 c = mix(horizon, zenith, (1.0 - exp(-4.0 * up)) / (1.0 - exp(-4.0)));   // (smooth from the horizon up:
+	float k = mix(4.0, 9.0, thin);      // (from high up its pale band at the horizon narrower, overhead deep cobalt)
+	vec3 c = mix(horizon, mix(zenith, vec3(0.07, 0.18, 0.48), thin), (1.0 - exp(-k * up)) / (1.0 - exp(-k)));   // (smooth from the horizon up:
 	                                    // no straight edge where it begins)
 	float toward = dot(d, s);
 	vec2 dh = normalize(d.xz + vec2(1.0e-5));

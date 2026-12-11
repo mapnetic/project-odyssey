@@ -1511,6 +1511,7 @@ func _fog_at(eye: Vector3) -> void:
 		if absf(dip - _sky_dip) > 0.0005:
 			_sky_dip = dip
 			_sky_look.set_shader_parameter("dip", sin(dip))
+		_sky_look.set_shader_parameter("thin", smoothstep(2500.0, 12000.0, eye.z))
 	if _fog == null:
 		return
 	_fog_t = fog_clock if fog_clock >= 0.0 else Time.get_ticks_msec() / 1000.0
