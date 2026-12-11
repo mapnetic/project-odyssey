@@ -258,9 +258,8 @@ camera; dropped with the two kinds.)
   airbrakes. V again (or Esc, the console) gives the mouse back and the map.
   **L: the LiDAR view** (`scripts/lidar.gd`), the world as the probe's sensors see it, no sun, no shadows, in two
   styles: L once, **calm** (easy on the eyes for long: the ground a solid surface in muted slate greys, paler up
-  high, shaded by its slopes as a relief map is; the forests not painted green on it (under them the LiDAR
-  sees the ground all the same) but their crowns' relief over it, crown by crown, each a dome lit as the relief,
-  their edge sharp, a little darker, their gaps darker still; their mean where a crown is under a pixel; into a grey haze far off under a
+  high, shaded by its slopes as a relief map is; no forests painted on it (under them the LiDAR sees the
+  ground all the same: the trees are only their own points, in 3D); into a grey haze far off under a
   grey sky; the trees soft sage, the buildings a soft white; no pulse); L again, **vivid** (on the dark: the
   ground as points coloured by their height, low blue, teal, green, yellow, the summits pale; a pulse); L a third
   time, the land's picture again. **Nearest the eye the ground at 2 m** as in the painted 3D (`lidar_fine.gdshader`:

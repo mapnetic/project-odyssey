@@ -100,29 +100,6 @@ void roads(vec2 g, float foot, out float band, out int kind, out float edge, out
 	rim = s_kind >= 0 && (s_kind & 7) != 6 ? stripe(abs(s_in - 0.35), 0.35, foot) * step(0.0, s_in) : 0.0;
 }
 
-// The crowns of a forest as a LiDAR's relief of them shows them (Adrian, 12 Dec: green patches on the ground, "are
-// they realistic for a LiDAR view?"): one crown in each cell of so many metres, at a place, a size and a height of
-// its own; its dome (h: 0 at its rim, 1 at its top) and its slope (east, north; per metre) where the most stands.
-vec3 crowns(vec2 p, float size) {
-	vec2 cell = floor(p / size);
-	vec3 best = vec3(0.0);
-	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			vec2 c = cell + vec2(float(i), float(j));
-			vec3 r = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9))))
-					* 43758.5453);
-			vec2 at = (c + 0.15 + 0.7 * r.xy) * size;
-			float rad = size * mix(0.55, 0.9, r.z);
-			vec2 off = p - at;
-			float h = (1.0 - dot(off, off) / (rad * rad)) * mix(0.7, 1.0, r.z);
-			if (h > best.x) {
-				best = vec3(h, -2.0 * off / (rad * rad) * mix(0.7, 1.0, r.z));
-			}
-		}
-	}
-	return best;
-}
-
 void fragment() {
 	vec2 g = vec2(world.x, -world.z);            // east, north
 	vec3 cam = CAMERA_POSITION_WORLD;
@@ -163,20 +140,9 @@ void fragment() {
 		vec3 n = normalize(world_n);
 		vec3 from_nw = normalize(vec3(-0.55, 0.75, -0.55));   // the light of a relief map: from the north-west, high
 		float faces = abs(dot(n, normalize(cam - world)));
-		// The forests not painted green on the ground (under them the LiDAR sees the ground, grey, all the same):
-		// their crowns' relief over it, each crown a dome lit as the relief is, their edge sharp, crown by crown;
-		// a pixel wider than a crown, their mean (a little darker, rougher). Its size by the crowns' height.
-		float size = mix(5.0, 9.0, cv.g);
-		vec3 cr = crowns(g, size);
-		float seen = 1.0 - smoothstep(0.25 * size, 0.7 * size, foot);   // (each crown a few pixels at least)
-		float wood = smoothstep(0.42, 0.5, cv.r + 0.35 * (mix(0.45, cr.x, seen) - 0.45)) * (1.0 - road_band);
-		float on = wood * mix(0.85, step(0.0, cr.x), seen);   // (between the crowns, the ground's points)
-		float rise = 2.2 * mix(0.6, 1.0, cv.g);    // (taller trees, steeper domes)
-		vec3 cn = normalize(vec3(-cr.y * rise * size, 1.0, cr.z * rise * size));   // (east, up, south)
-		vec3 rn = normalize(mix(n, cn, on * seen));
-		float shade = 0.42 + 0.30 * max(dot(rn, from_nw), 0.0) + 0.16 * rn.y + 0.12 * faces;
-		shade *= 1.0 - 0.13 * wood - 0.12 * wood * (1.0 - step(0.0, cr.x)) * seen;   // (a forest a little darker;
-		                                // its gaps, deep between its crowns, darker still)
+		// No forests on the ground (Adrian, 12 Dec: "the scanner renders the trees in 3D, by their points"): under
+		// them the LiDAR sees the ground all the same; the trees themselves are their points (lidar_trees.gdshader).
+		float shade = 0.42 + 0.30 * max(dot(n, from_nw), 0.0) + 0.16 * n.y + 0.12 * faces;
 		vec3 base = mix(vec3(0.33, 0.38, 0.43), vec3(0.58, 0.59, 0.60), t);
 		vec3 c = base * shade;
 		if (road_kind >= 0) {                     // the roads as a map draws them, shaded a little by the slopes

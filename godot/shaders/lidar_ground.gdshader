@@ -7,9 +7,9 @@ render_mode unshaded, cull_disabled, fog_disabled;
 // about dots_px pixels apart however far: no shimmer; near, larger. Where crowns cover the ground (canopy) the
 // points are the forest's green (paler near, where the trees themselves are drawn as points). Faint lines every
 // 50 m of height. A pulse (the sensor's sweep) runs out from the eye now and then.
-// Calm (calm 1): easier on the eyes for long: the ground a solid surface in muted slate greys, paler up high, the
-// forests their crowns' relief over it (crowns(): no green on the ground), shaded by its slopes as a relief map is (from the north-west and from above, no cast
-// shadows), going into a grey haze far off; the points only a faint grain on it, the lines of height faint; no pulse.
+// Calm (calm 1): easier on the eyes for long: the ground a solid surface in muted slate greys, paler up high, no
+// forests on it (the trees are their own points), shaded by its slopes as a relief map is (from the north-west and
+// from above, no cast shadows), going into a grey haze far off; the points only a faint grain on it, the lines of height faint; no pulse.
 // In both, near the ground (rings: 1), the rings a scanning sensor draws round itself, a ring every 1.5 degrees
 // under the eye: on a slope they bend with it.
 // The roads (tools/export_lidar.py's pieces of them, listed per 40 m square: each fragment measures its distance to

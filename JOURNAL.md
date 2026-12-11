@@ -2207,6 +2207,12 @@ dome lit from the north-west as the relief is), their edge broken crown by crown
 the crowns darker still; where a crown is under a pixel, their mean. The trees near the eye still drawn as points.
 The vivid style unchanged (its points green where crowns are: those are the crowns' returns).
 
+Adrian, seeing it: "it looks odd... take it out... and take out the green patches too... let's say the scanner
+renders the trees in 3D by the points the trees are drawn as... what do you think?". Claude agreed: it is the more
+honest picture (a scanner shows what it hit, where it hit it), and simpler. **Done**: the crowns' relief and the
+green on the ground both gone from the calm style; the ground grey everywhere, the trees only their own 3D points
+(out to some 1.1 km, as before; beyond, the slopes bare grey).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3199,3 +3205,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **Flat tops, wind bands**: `--flat`, swells stretched along the wind. Section "Four more touches suggested".
 - **The forests in the LiDAR view**: crowns' relief, no green stains on the ground. Section "The forests in the
   LiDAR view".
+- **The forests only as the trees' points**: crowns' relief and green ground taken out. Section "The forests in
+  the LiDAR view".
