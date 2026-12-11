@@ -2159,6 +2159,18 @@ when he wants: at the horizon, a band paler than both the fog and the sky, its t
 melt into the horizon colour ends where the sky's own haze begins); where the land shows through, its painted
 picture blotchy, as camouflage, seen from so high. Then the night, or the storm.
 
+## The two finishing touches (11 Dec 2026)
+
+Adrian: "ok, do the two finishing touches". **The horizon**: from high up the true horizon lies under level (some
+3° from 10 km: the earth's curve), and the sky's gradient began at level, so between the two lay a band of the
+horizon's colour with a straight top edge. Now the sky begins at the true horizon (`sky.gdshader`'s `dip`, set by
+`Cockpit._fog_at` from the eye's height over the fog) and pales into it smoothly (an exponential, not the square
+root that bent sharply at its foot): the fog's haze runs into the sky's with no line. **The land through it**: the
+volume bake now blurs the land under it over 150 m (`--blur`), and the shader takes a coarser level of it, only its
+light, not its colours (a cool grey), at 45% rather than 70%: the ridges under thin fog a soft shadow, not fields
+and forests in patches. Claude's view: from so high a real sea of fog shows the land under it only as a shading,
+so this is nearer the truth too.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3143,3 +3155,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The fog as a volume, baked in Cycles**: `fog_volume_bake.py`; the land seen through it where thin. Section "The
   fog as a volume, baked in Cycles".
 - **"We're on the right track"**: Adrian's picture from 10 km up. Section "We're on the right track".
+- **The two finishing touches**: the sky from the true horizon, the land through the fog a soft grey shadow. Section
+  "The two finishing touches".

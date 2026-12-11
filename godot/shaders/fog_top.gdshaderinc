@@ -180,10 +180,13 @@ vec3 fog_colour(vec2 p, vec3 swell, float gain, float along) {   // (gain: how s
 	vec2 duv = vec2(p.x - fog_depth_at.x, fog_depth_at.y - p.y) / fog_depth_at.z;   // (Adrian, 11 Dec: "not as thick
 	vec2 vuv = vec2(p.x - fog_volume_at.x, fog_volume_at.y - p.y) / fog_volume_at.z;   // (thin over the ridges: the
 	if (fog_volume_at.w > 0.5) {        // land seen through it, greyed; thick in the valleys: white; Cycles')
-		vec3 v = texture(fog_volume, vuv).rgb;
+		vec3 v = texture(fog_volume, vuv, 1.5).rgb;   // (a coarser level of it: the land under it a soft shadow, not
+		                                // its fields and forests in patches; Adrian, 11 Dec: "as camouflage")
 		v = mix(v / 12.92, pow((v + 0.055) / 1.055, vec3(2.4)), step(0.04045, v));   // (its sRGB undone)
-		c *= mix(vec3(1.0), v, 0.7 * (1.0 - smoothstep(120.0, 500.0, along)));   // (far off, seen slantwise, its
-		                                // valleys squeezed into stripes: faded)
+		float g = dot(v, vec3(0.3, 0.55, 0.15));   // (only how much light, the land's colours left out: a cool grey)
+		v = mix(vec3(g), vec3(g) * vec3(0.94, 0.97, 1.03), 1.0 - g);
+		c *= mix(vec3(1.0), v, 0.45 * (1.0 - smoothstep(120.0, 500.0, along)));   // (far off, seen slantwise,
+		                                // its valleys squeezed into stripes: faded)
 	} else if (fog_depth_at.w > 0.5) {  // everywhere": over the ridges, thin, greyer and a little darker, the land
 		float d = texture(fog_depth, duv).r;   // under it near; in the deep valleys, thick, whiter)
 		float deep = d * d * FOG_DEPTH_MOST;

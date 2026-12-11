@@ -36,6 +36,7 @@ const Glider := preload("res://scripts/glider.gd")
 const Lidar := preload("res://scripts/lidar.gd")
 const People := preload("res://scripts/people.gd")
 
+const EARTH_R := 6.371e6           # m: the earth's radius (the horizon's dip from high up)
 const WIDE := 480.0                 # px: the window's width at first (at most 0.6 of the picture's), 16:10
 const TITLE := 22.0                 # px: its title bar
 const GRIP := 7.0                   # px: this near an edge, a drag resizes
@@ -213,6 +214,7 @@ var _env: Environment
 var _sky: Sky                       # the painted view's sky
 var _sky_sun: DirectionalLight3D    # its sun
 var _sky_look: ShaderMaterial      # its look (sky.gdshader)
+var _sky_dip := -1.0                # the horizon's dip it was last given (radians)
 var _glider_sun: DirectionalLight3D # the light on the glider alone
 var _horizon := HORIZON             # the sky's colour at the horizon, by the time of day
 var _shade_bake: SubViewport        # the fog's shade from the mountains (fog_shade.gdshader), baked again when the
@@ -1504,6 +1506,11 @@ func _lay_fog() -> void:
 ## The sea of fog as the eye is: over it, its top round the eye (the land's haze as it was); in it (a swell over the
 ## eye too), white, the more the deeper (FOG_SEEN over FOG_DEEP), the sky too. None in the LiDAR view.
 func _fog_at(eye: Vector3) -> void:
+	if _sky_look != null:               # (the horizon's dip, seen from so high over the fog: the sky's gradient from it)
+		var dip := sqrt(2.0 * maxf(eye.z - fog_base(eye.x, eye.y), 0.0) / EARTH_R)
+		if absf(dip - _sky_dip) > 0.0005:
+			_sky_dip = dip
+			_sky_look.set_shader_parameter("dip", sin(dip))
 	if _fog == null:
 		return
 	_fog_t = fog_clock if fog_clock >= 0.0 else Time.get_ticks_msec() / 1000.0

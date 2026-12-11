@@ -10,12 +10,15 @@ uniform vec3 zenith = vec3(0.16, 0.33, 0.68);
 uniform vec3 horizon = vec3(0.76, 0.83, 0.9);
 uniform vec3 sun_light = vec3(1.0, 0.97, 0.92);   // the sun's light (warmer when it is low)
 uniform float low = 0.0;                // 1: the sun at the horizon; 0: 30 degrees up and higher
+uniform float dip = 0.0;                // the sine of how far under level the horizon lies, seen from so high (the
+                                        // earth's curve: cockpit.gd, by the eye's height over the fog)
 
 void sky() {
 	vec3 d = EYEDIR;
 	vec3 s = normalize(fog_sun.xyz);
-	float up = max(d.y, 0.0);
-	vec3 c = mix(horizon, zenith, pow(up, 0.5));
+	float up = max(d.y + dip, 0.0) / (1.0 + dip);   // (from the true horizon: no pale band between it and level)
+	vec3 c = mix(horizon, zenith, (1.0 - exp(-4.0 * up)) / (1.0 - exp(-4.0)));   // (smooth from the horizon up:
+	                                    // no straight edge where it begins)
 	float toward = dot(d, s);
 	vec2 dh = normalize(d.xz + vec2(1.0e-5));
 	vec2 sh = normalize(s.xz + vec2(1.0e-5));
@@ -24,8 +27,8 @@ void sky() {
 	c *= mix(1.0, 0.85, low * smoothstep(0.1, 0.8, up));
 	c += sun_light * (0.08 * pow(max(toward, 0.0), 6.0) + 0.35 * pow(max(toward, 0.0), 120.0));
 	c = mix(c, sun_light * 1.6, smoothstep(0.99985, 0.99993, toward));   // (its disc, about half a degree across)
-	if (d.y < 0.0) {
-		c = mix(c, horizon, smoothstep(0.0, 0.05, -d.y));
+	if (d.y + dip < 0.0) {
+		c = mix(c, horizon, smoothstep(0.0, 0.05, -(d.y + dip)));
 	}
 	COLOR = c;
 }

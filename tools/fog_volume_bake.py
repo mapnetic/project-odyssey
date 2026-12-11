@@ -139,6 +139,9 @@ def main():
     ap.add_argument("--px", type=int, default=2048)
     ap.add_argument("--samples", type=int, default=64)
     ap.add_argument("--density", type=float, default=0.004, help="1/m: its fog's (some 3/density of sight)")
+    ap.add_argument("--blur", type=float, default=150.0, metavar="M",
+                    help="the land seen through it blurred over so much (a fog blurs what lies in it; Adrian, 11 Dec: "
+                         "from 10 km up the painted land showed through blotchy, as camouflage)")
     a = ap.parse_args()
     f = json.load(open(os.path.join(a.scene, "fog.json")))
     far = json.load(open(os.path.join(a.scene, "far.json")))
@@ -162,7 +165,7 @@ def main():
     bpy.ops.render.render(write_still=True)
     v = np.asarray(Image.open(out).convert("RGB"), dtype=np.float64) / 255.0
     v = np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)   # (its light itself)
-    v = gaussian_filter(v, (0.7, 0.7, 0)) # (what noise is left)
+    v = gaussian_filter(v, (max(a.blur * a.px / side, 0.7),) * 2 + (0,))   # (what noise is left; the land blurred)
     lum = v @ np.array([0.2126, 0.7152, 0.0722])
     white = np.percentile(lum, 99.0)    # (open, thick fog: 1)
     v = np.clip(v / white, 0.0, 1.0)
