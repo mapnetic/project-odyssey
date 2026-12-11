@@ -13,6 +13,9 @@ global uniform vec4 fog_field_at;           // 1% of the ground round each place
 global uniform sampler2D fog_shade : filter_linear, repeat_disable;   // fog_shade.gdshader's: 1 where the mountains
 global uniform vec4 fog_shade_at;           // keep the sun off it; its first texel (east, north: m), its step (m)
 global uniform vec4 fog_sun;                // towards the sun (Godot's axes)
+global uniform sampler2D fog_sky : filter_linear_mipmap, repeat_disable;   // its top lit by the sky alone (1: open
+global uniform vec4 fog_sky_at;             // to it; less in its hollows: tools/fog_sky_bake.py, Blender's), over all
+                                            // of its field: its west, north edges (m), its side (m), 1 when there is one
 global uniform vec4 day_light;              // the sun's light by the time of day (cockpit.gd's set_hour): its colour
                                             // (rgb: warmer when it is low), how bright the land is (a)
 
@@ -164,6 +167,9 @@ vec3 fog_colour(vec2 p, vec3 swell, float gain) {   // (gain: how strongly its s
 			+ 0.2 * clamp(swell.x / 14.0, -1.0, 1.0);
 	k = clamp(k, 0.0, 1.0);
 	vec3 c = mix(vec3(0.82, 0.855, 0.91), vec3(0.985, 0.98, 0.97) * mix(vec3(1.0), day_light.rgb, 0.6), k);   // (warmer when the sun is low)
+	vec2 suv = vec2(p.x - fog_sky_at.x, fog_sky_at.y - p.y) / fog_sky_at.z;   // (its hollows, where it sees less of
+	float open = fog_sky_at.w > 0.5 ? texture(fog_sky, suv).r : 1.0;        // the sky: cooler, darker; Blender's)
+	c = mix(c, vec3(0.6, 0.66, 0.78), 1.6 * (1.0 - open));
 	vec2 uv = (vec2(p.x - fog_shade_at.x, fog_shade_at.y - p.y) / fog_shade_at.z + 0.5) / vec2(textureSize(fog_shade, 0));
 	if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
 		c = mix(c, vec3(0.7, 0.75, 0.85), 0.85 * texture(fog_shade, uv).r);

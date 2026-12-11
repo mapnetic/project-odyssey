@@ -2089,6 +2089,21 @@ it (at least 80 m). Tried on the field alone (the share of it in its own mounds'
 K = 1 taken (some 650 m over Piatra Craiului's top). The fog trial's bounds for its highest and for its height over
 Piatra Craiului widened to match.
 
+## Its hollows baked in Blender (11 Dec 2026)
+
+Adrian had asked: "we now have the fog's DEM, so to speak... if we make it in Blender, wouldn't it look more
+realistic?" Claude's view: yes, as long as only what does not depend on the sun is baked (the time of day moves
+it), and as one picture over the whole field (nothing repeating, unlike the tile). Adrian: "ok, try the bake in
+Blender".
+
+- `tools/fog_sky_bake.py`: its field (the B-spline as drawn, at 200 m) as a white surface in Cycles, under an even
+  white sky, one bounce, seen from straight above: 2048 px over its 120 km (59 m a pixel), 64 samples, denoised;
+  about a minute on 4 cores. At its true heights the sky's light on it was 0.94 to 1 (its mounds too gentle to
+  hide much sky); with its heights lifted 12 times for the bake, 0.58 to 1 (half of it over 0.96): the Carpathians'
+  arc reads in it.
+- In the game (`fog_sky`, mipmapped): where it sees less of the sky, towards a cool grey-blue. Its mounds now read
+  as shapes, their hollows shaded, at any hour.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3065,3 +3080,5 @@ communication windows (the station sees an area only while it passes over); the 
   real shape lit".
 - **Its mounds heaped higher**: `fog_field.py --heap 1.0`, every crest still under it. Section "Its mounds heaped
   higher".
+- **Its hollows baked in Blender**: `fog_sky_bake.py`, the sky's light on its field, one picture over all of it.
+  Section "Its hollows baked in Blender".

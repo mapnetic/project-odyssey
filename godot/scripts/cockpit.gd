@@ -1375,6 +1375,20 @@ func _set_fog_field() -> void:
 	_fog_field_at = field_at
 	RenderingServer.global_shader_parameter_set("fog_field", ImageTexture.create_from_image(field))
 	RenderingServer.global_shader_parameter_set("fog_field_at", field_at)
+	var sky := Image.create(1, 1, false, Image.FORMAT_L8)   # (its top lit by the sky alone, Blender's:
+	sky.fill(Color.WHITE)                                   # tools/fog_sky_bake.py; without it, all open to it)
+	var sky_at := Vector4(0.0, 0.0, 1.0e6, 0.0)
+	var sky_text := FileAccess.get_file_as_string(scene.dir.path_join("fog_sky.json"))
+	if sky_text != "":
+		var info: Dictionary = JSON.parse_string(sky_text)
+		var img := Image.load_from_file(ProjectSettings.globalize_path(scene.dir.path_join("fog_sky.png")))
+		if img != null and not img.is_empty():
+			img.convert(Image.FORMAT_L8)
+			img.generate_mipmaps()      # (far off, a pixel over many of its: no shimmer)
+			sky = img
+			sky_at = Vector4(float(info.x0), float(info.y1), float(info.side), 1.0)
+	RenderingServer.global_shader_parameter_set("fog_sky", ImageTexture.create_from_image(sky))
+	RenderingServer.global_shader_parameter_set("fog_sky_at", sky_at)
 
 
 ## The time of day (Adrian, 11 Dec: "the mountains have no shadows any more... under the fog we only have the LiDAR
