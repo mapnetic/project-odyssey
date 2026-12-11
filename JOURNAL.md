@@ -2041,6 +2041,18 @@ of the painted land shows, and under it only the LiDAR sees.
 
 Not yet: the night (a dark sky, the fog under the moon, the land's painting dark; the LiDAR the same).
 
+## The sky by the sun (11 Dec 2026)
+
+Adrian: "can we add a skybox? would it look more realistic?" Claude's view: a photographed sky (an HDRI) has its sun
+painted in, which the time of day would contradict, and its horizon seen from the ground; better a sky worked out
+from where the sun is. Adrian: "sounds like a good idea". Godot's PhysicalSkyMaterial came out black, then grey (no
+blue at all) in the Compatibility renderer, so a small sky shader of our own (`sky.gdshader`): deep blue overhead,
+paling to the horizon's colour (`set_hour`'s, the same the fog melts into, so they meet), a halo round the sun and
+its disc, the horizon warm on the sun's side when it is low, the sky a little dimmer then.
+
+He also asked about storms: "lightning, more layers of cloud... would it look realistic, or not worth it on our
+graphics card?" (answered in chat; see the log).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3012,3 +3024,4 @@ communication windows (the station sees an area only while it passes over); the 
   fog, with no texture".
 - **The time of day, and the drone's camera**: the sun on its path (N, Shift+N), its light on the fog; the view as a
   drone's camera gives it. Section "The time of day, and the drone's camera".
+- **The sky by the sun**: our own sky shader, following the time of day. Section "The sky by the sun".

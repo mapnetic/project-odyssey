@@ -75,7 +75,7 @@ const EYE := 2.0                    # m: the eye at least this much over the sur
 const STRIP_UP := 0.8               # m: the strip laid this much over the surface
 const THERMALS_NEAR := 6000.0       # m: the thermals shown are those this near
 const HOOP := 300.0                 # m: a thermal's hoops this far apart
-const SKY_TOP := Color(0.27, 0.47, 0.80)
+const SKY_TOP := Color(0.16, 0.33, 0.68)   # (overhead, high up: a deep blue)
 const HORIZON := Color(0.76, 0.83, 0.90)
 const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
 const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog)
@@ -212,7 +212,7 @@ var _look_back := false             # turning ahead again
 var _env: Environment
 var _sky: Sky                       # the painted view's sky
 var _sky_sun: DirectionalLight3D    # its sun
-var _sky_look: ProceduralSkyMaterial
+var _sky_look: ShaderMaterial      # its look (sky.gdshader)
 var _glider_sun: DirectionalLight3D # the light on the glider alone
 var _horizon := HORIZON             # the sky's colour at the horizon, by the time of day
 var _shade_bake: SubViewport        # the fog's shade from the mountains (fog_shade.gdshader), baked again when the
@@ -288,15 +288,9 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	add_child(sub)
 	_slow_at.resize(QUALITY.size())
 	_slow_at.fill(INF)
-	var sky_look := ProceduralSkyMaterial.new()
+	var sky_look := ShaderMaterial.new()   # (worked out by where the sun is: sky.gdshader; set_hour)
+	sky_look.shader = load("res://shaders/sky.gdshader")
 	_sky_look = sky_look
-	sky_look.sky_top_color = SKY_TOP
-	sky_look.sky_horizon_color = HORIZON
-	sky_look.sky_curve = 0.2
-	sky_look.ground_horizon_color = HORIZON
-	sky_look.ground_bottom_color = HORIZON
-	sky_look.sun_angle_max = 10.0       # degrees: the sun's glow round it
-	sky_look.sun_curve = 0.12
 	var sky := Sky.new()
 	sky.sky_material = sky_look
 	var env := Environment.new()
@@ -1408,10 +1402,10 @@ func set_hour(h: float) -> void:
 		_glider_sun.light_energy = lerpf(1.1, 0.8, low)
 	_horizon = HORIZON.lerp(Color(0.95, 0.9, 0.85), 0.5 * low)
 	if _sky_look != null:
-		_sky_look.sky_top_color = SKY_TOP.lerp(Color(0.22, 0.38, 0.68), 0.5 * low)
-		_sky_look.sky_horizon_color = _horizon
-		_sky_look.ground_horizon_color = _horizon
-		_sky_look.ground_bottom_color = _horizon
+		_sky_look.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))
+		_sky_look.set_shader_parameter("zenith", Vector3(SKY_TOP.r, SKY_TOP.g, SKY_TOP.b))
+		_sky_look.set_shader_parameter("sun_light", Vector3(light.r, light.g, light.b))
+		_sky_look.set_shader_parameter("low", low)
 	if _env != null:
 		_env.fog_light_color = _horizon
 		_env.ambient_light_color = Color(0.78, 0.84, 0.92).lerp(Color(0.85, 0.8, 0.78), 0.5 * low)

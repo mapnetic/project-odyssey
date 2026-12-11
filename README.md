@@ -189,6 +189,9 @@ camera; dropped with the two kinds.)
   (the sun 14° up, from the east-south-east); **N** an hour later, Shift+N earlier. A low sun lights the fog warmer
   and grazing (its flat top cooler, its broad swells facing the sun brighter, a sheen on it towards the sun), warms
   the sky at the horizon, the glider's light, and, a little, the land's painted colours (`day_land`; night: later).
+  **The sky** (`shaders/sky.gdshader`, worked out by where the sun is: Godot's own physical sky came out grey in
+  this renderer): deep blue overhead, paling to the horizon's colour (the same the fog melts into), a halo round the
+  sun and its disc; when it is low, the horizon warm on its side.
   **The view as a drone's camera gives it** (`shaders/camera_feed.gdshader`, on the cockpit view: a fine vignette, a
   camera's contrast, the colours a hair less full, a lens's fringe at the edges, a faint grain). Opaque: the land's own shaders fade the
   ground into it at its shore (`fog_over`: over its top a thin haze, thinning by e every 12 m, thicker the slanter
