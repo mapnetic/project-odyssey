@@ -188,7 +188,10 @@ camera; dropped with the two kinds.)
   its field's slope, over 700 m (`fog_base` either side), lights it by the sun, its steepest flanks held not much
   darker than the rest; and the shade baked by `fog_shade.gdshader` now has the fog's own mounds in it (lighter,
   softer), while land under its top no longer shades it (only land standing out of it can). With its field's
-  gentle slopes (most under 0.1) its mounds shade it only when the sun is very low. **The time of day** (11 Dec, Adrian:
+  gentle slopes its mounds shaded it only when the sun was very low, so they are now heaped higher over the
+  ridges (`fog_field.py --heap 1.0`: raised by how much its top stands over its mean 4 km round; only raised, so
+  every crest still under it; its highest 3164 m, some 650 m over Piatra Craiului): at 8:00 about 5% of it in their
+  shade, at 7:00 about a third. No peaks out of it (Adrian: "we can't render them realistically"). **The time of day** (11 Dec, Adrian:
   "under the fog we only have the LiDAR view, so we can play with the sun... even a light day-night cycle"):
   `Cockpit.set_hour`, the sun on its path that day (mid October, latitude 45.5°), 7:00 to 17:00, 8:00 to begin with
   (the sun 14° up, from the east-south-east); **N** an hour later, Shift+N earlier. A low sun lights the fog warmer
@@ -691,7 +694,7 @@ following it; or with `--out-share 0.01` and no `--cover`, 1% of the ground with
 seconds; numpy and scipy):
 
 ```
-python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500
+python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0
 ```
 
 A tile of a cumulus deck drawn by Blender as a volume (seamless, 1024 m; lit picture and height; bpy 5.2.3;

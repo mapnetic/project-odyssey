@@ -135,8 +135,8 @@ func field() -> void:                   # (Adrian: "cover the crests completely,
 	says("over all of the land", c.fog_covers and all_out == 0 and out == 0, "none of %d places out" % all_n)
 	check("over the ground at the least (over its lowest swells too: FOG_LOW)", least, c.FOG_LOW + 10.0, 120.0, "m")
 	check("its top, lowest", low, 200.0, 1500.0, "m")
-	check("its top, highest", high, 2000.0, 2800.0, "m")
-	check("over Piatra Craiului's top", c.fog_base(r.x, r.y) - r.z, 60.0, 250.0, "m")
+	check("its top, highest", high, 2000.0, 3400.0, "m")
+	check("over Piatra Craiului's top", c.fog_base(r.x, r.y) - r.z, 60.0, 900.0, "m")
 
 
 func swells() -> void:
@@ -305,7 +305,7 @@ func over_it() -> void:
 	says("its top drawn", c._fog.visible)
 	check("seen", c.seen_far(), 10000.0, 1e9, "m")
 	check("white below", share(img, 0.62, 0.95).white, 0.5, 1.0)
-	check("the sky blue above", share(img, 0.08, 0.3).blue, 0.8, 1.0)
+	check("the sky blue above", share(img, 0.08, 0.3).blue, 0.6, 1.0)   # (its mounds round it higher now)
 
 
 func at_its_top() -> void:

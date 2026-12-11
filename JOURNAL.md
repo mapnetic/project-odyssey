@@ -2073,6 +2073,22 @@ Adrian: "ok, start with 1 and 2".
 Adrian also asked: "we now have the fog's DEM, so to speak... if we make it in Blender, wouldn't it look more
 realistic?" (answered in chat).
 
+## Its mounds heaped higher (11 Dec 2026)
+
+Claude proposed idea (4): taller mounds over the peaks, and some peaks out of the fog. Adrian: "no peaks out of the
+fog, we can't render them realistically." So only the mounds: `tools/fog_field.py --heap K` raises its top by K
+times how much it stands over its mean 4 km round (a gaussian), and only raises it, so every crest is still under
+it (at least 80 m). Tried on the field alone (the share of it in its own mounds' shade, sun from the east-south-east):
+
+| K | highest | slopes p50 / p90 / p99 | shade at 8:00 | at 7:00 |
+|---|---|---|---|---|
+| 0 | 2593 m | 0.08 / 0.17 / 0.29 | 0% | 19% |
+| 1 | 3164 m | 0.10 / 0.26 / 0.50 | 4.7% | 32% |
+| 2 | 3748 m | 0.11 / 0.37 / 0.72 | 8.9% | 41% |
+
+K = 1 taken (some 650 m over Piatra Craiului's top). The fog trial's bounds for its highest and for its height over
+Piatra Craiului widened to match.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3047,3 +3063,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The sky by the sun**: our own sky shader, following the time of day. Section "The sky by the sun".
 - **The fog's real shape lit**: its field's slope lights it; its own mounds in its baked shade. Section "The fog's
   real shape lit".
+- **Its mounds heaped higher**: `fog_field.py --heap 1.0`, every crest still under it. Section "Its mounds heaped
+  higher".

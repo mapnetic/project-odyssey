@@ -8,6 +8,7 @@ Written as fog.json beside the scene's scene.json; cockpit.gd reads it (without 
 past its edge, its edge's).
 
     python tools/fog_field.py godot/data/craiului [--out-share 0.01] [--radius 5000]
+    python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0
 """
 import argparse
 import json
@@ -20,6 +21,7 @@ from scipy.signal import fftconvolve
 CELL = 500.0        # m: the field's points this far apart
 STEP = 100.0        # m: the ground it is worked out on
 HILLS = 150.0       # m: off the mountains its top raised by up to so much (none of the hills out)
+HEAP_ROUND = 4000.0 # m: --heap: its mean round a place, so far round (a gaussian's)
 LOW_RELIEF = 400.0  # m: the mountains: round a place, its ground's highest (all but the share) over its middle
 
 
@@ -31,6 +33,10 @@ def main():
     ap.add_argument("--cover", type=float, default=None, metavar="M",
                     help="none of the ground out: its top at least M over it everywhere (its swells lower it by up "
                          "to 35 m), following the relief in broad swells (--radius: how far round, then smoothed)")
+    ap.add_argument("--heap", type=float, default=0.0, metavar="K",
+                    help="its mounds over the ridges heaped higher (Adrian, 11 Dec: 'the crests of cloud matching the "
+                         "peaks don't show'): raised by K times how much its top stands over its mean round it "
+                         "(HEAP_ROUND); only raised, so still none of the ground out")
     a = ap.parse_args()
     s = json.load(open(os.path.join(a.scene, "scene.json")))["ground"]
     nx, ny = int(s["nx"]), int(s["ny"])
@@ -68,6 +74,8 @@ def main():
 
     if a.cover is not None:
         t, covers = cover(H, a, n, fn, per, up), True
+        if a.heap > 0.0:
+            t = t + a.heap * np.maximum(t - gaussian_filter(t, HEAP_ROUND / CELL), 0.0)
     else:
         t, covers = share_field(H, a, fn, per, r, xx, yy, share), False
     base = up(t)
