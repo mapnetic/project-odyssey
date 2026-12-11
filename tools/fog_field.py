@@ -8,7 +8,7 @@ Written as fog.json beside the scene's scene.json; cockpit.gd reads it (without 
 past its edge, its edge's).
 
     python tools/fog_field.py godot/data/craiului [--out-share 0.01] [--radius 5000]
-    python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0
+    python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0 --flat 1.0 --fill 1.0 --raise 80
 """
 import argparse
 import json
@@ -24,6 +24,8 @@ HILLS = 150.0       # m: off the mountains its top raised by up to so much (none
 HEAP_ROUND = 4000.0 # m: --heap: its mean round a place, so far round (a gaussian's)
 DEPTH_MOST = 1600.0 # m: fog_depth.png's deepest
 FILL_ROUND = 6000.0 # m: --fill: its mean round a place, so far round (a gaussian's)
+FLAT_HIGH = 350.0   # m: --flat: its mounds over their surroundings (HEAP_ROUND) at most some so high, their tops
+                    # rounded off into plateaus
 LOW_RELIEF = 400.0  # m: the mountains: round a place, its ground's highest (all but the share) over its middle
 
 
@@ -43,6 +45,10 @@ def main():
                     help="its valleys filled (Adrian, 11 Dec: 'raise the fog a bit, I want the valleys to have more "
                          "of it, even if the peaks are less prominent'): raised by F times how much its top lies "
                          "under its mean FILL_ROUND round (after --heap)")
+    ap.add_argument("--flat", type=float, default=0.0, metavar="F",
+                    help="its tops flattened (Adrian, 11 Dec: 'the tops flattened'; a sea of fog under an inversion is "
+                         "flat-topped, soft plateaus, not domes): what its mounds rise over their surroundings "
+                         "(HEAP_ROUND) eased off (a tanh) to at most FLAT_HIGH/F; never under the cover asked (after --heap)")
     ap.add_argument("--raise", dest="lift", type=float, default=0.0, metavar="M", help="and all of it raised by M")
     a = ap.parse_args()
     s = json.load(open(os.path.join(a.scene, "scene.json")))["ground"]
@@ -81,8 +87,14 @@ def main():
 
     if a.cover is not None:
         t, covers = cover(H, a, n, fn, per, up), True
+        least = t.copy()                # (the cover asked: none of the ground out)
         if a.heap > 0.0:
             t = t + a.heap * np.maximum(t - gaussian_filter(t, HEAP_ROUND / CELL), 0.0)
+        if a.flat > 0.0:                # (its mounds eased off at the top: plateaus, not domes)
+            mean = gaussian_filter(t, HEAP_ROUND / CELL)
+            most = FLAT_HIGH / a.flat
+            t = np.where(t > mean, mean + most * np.tanh(np.maximum(t - mean, 0.0) / most), t)
+            t = np.maximum(gaussian_filter(t, 0.7), least)
         if a.fill > 0.0:
             t = t + a.fill * np.maximum(gaussian_filter(t, FILL_ROUND / CELL) - t, 0.0)
         t = t + a.lift

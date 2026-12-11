@@ -93,12 +93,13 @@ const FOG_PAST := 0.05              # past fog.json's edge (60 km round), its to
                                     # beyond, not worked out, under it (fog_top.gdshaderinc's FOG_PAST)
 const FOG_PAST_MOST := 1200.0       # m: and at most so much
 const FOG_SWELLS := [               # its top's swells (Adrian, 10 Dec: "a bit 3D ... waves that move a bit"): size (m),
-	[1900.0, 7.0, Vector2(14.0, 5.0), 1.0 / 25.0, 0.0, false],   # height (m, either way), drift (east, north: m/s),
-	[640.0, 11.0, Vector2(18.0, 7.5), 1.0 / 10.0, 0.9, false],   # change of shape (1/s; 0: it only drifts), turn
-	[230.0, 7.0, Vector2(-4.0, 7.0), 1.0 / 12.0, 2.1, true],      # (radians), billowed (puffs). As fog_top.gdshaderinc's
-	[85.0, 1.4, Vector2(8.0, -2.5), 0.0, 3.3, false],            # fog_swell, which draws them (the same numbers, the
-	[32.0, 0.4, Vector2(2.5, 9.0), 0.0, 4.6, false],             # same hash). Faster than a real one's (a game's
-]                                   # minutes; Adrian: "waves that move a bit"), as in a time-lapse, gently
+	[1900.0, 7.0, Vector2(14.0, 5.0), 1.0 / 25.0, 0.0, false, 2.5],   # height (m, either way), drift (east, north: m/s),
+	[640.0, 11.0, Vector2(18.0, 7.5), 1.0 / 10.0, 0.9, false, 2.0],   # change of shape (1/s; 0: it only drifts), turn
+	[230.0, 7.0, Vector2(-4.0, 7.0), 1.0 / 12.0, 2.1, true, 1.0],     # (radians), billowed (puffs), stretched along the
+	[85.0, 1.4, Vector2(8.0, -2.5), 0.0, 3.3, false, 1.0],            # wind so many times (bands). As fog_top.gdshaderinc's
+	[32.0, 0.4, Vector2(2.5, 9.0), 0.0, 4.6, false, 1.0],             # fog_swell, which draws them (the same numbers, the
+]                                   # same hash). Faster than a real one's (a game's minutes; Adrian: "waves that move
+                                    # a bit"), as in a time-lapse, gently
 const FOG_LOW := 35.0               # m under its mean top: its swells never lower (over it, the land wholly under this
                                     # is not drawn: its top hides it; Adrian: "two worlds drawn apart")
 const FOG_NEAR_LOW := 60.0          # m: so, for the ground round the eye (its 20 m and 2 m crests over the 40 m one's)
@@ -1593,8 +1594,15 @@ func fog_top_at(x: float, north: float) -> float:
 		var drift: Vector2 = s[2]
 		var change: float = s[3]
 		var turn: float = s[4]
+		var stretch: float = s[6]       # (stretched along the wind: bands)
+		var along := Vector2(cos(turn), -sin(turn))
+		var across := Vector2(sin(turn), cos(turn))
+		if stretch > 1.0:
+			var d := drift.normalized()
+			along = d / stretch
+			across = Vector2(-d.y, d.x)
 		var q := (Vector2(x, north) - drift * _fog_t) / size
-		var p := Vector2(cos(turn) * q.x - sin(turn) * q.y, sin(turn) * q.x + cos(turn) * q.y)
+		var p := Vector2(along.dot(q), across.dot(q))
 		var n := _fog_noise(p.x, p.y, _fog_t * change, change > 0.0)
 		if s[5]:                        # (billowed, its creases soft)
 			n = sqrt((2.0 * n - 1.0) * (2.0 * n - 1.0) + 0.25)

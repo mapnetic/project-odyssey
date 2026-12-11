@@ -197,7 +197,11 @@ camera; dropped with the two kinds.)
   all of it by 80 m): its valleys some 250 m higher, its middle some 190 m, its mounds about as they were.
   **Moving** (Adrian: "I'd like the fog to move"): its two broadest swells (1.9 km, 640 m) lit, gently, and faster
   (14 to 18 m/s, changing shape over 10 to 25 s: a slow time-lapse), so it is seen drifting and churning; the
-  finer ones still unlit.
+  finer ones still unlit. **Flat-topped, drawn out by the wind** (Adrian, 11 Dec: "the tops flattened";
+  `fog_field.py --flat 1.0`: what its mounds rise over their mean 4 km round eased off, a tanh, to at most 350 m,
+  never under the cover asked; over Piatra Craiului a plateau some 4 km across, 150 m over its top, not a dome 700
+  m over it; its highest 2808 m): a sea of fog under an inversion is flat-topped. Its two broadest swells stretched
+  along the wind (their drift), 2.5 and 2 times: long soft bands, as the wind draws a sea of fog out.
   **Not as thick everywhere** (Adrian: "the fog not as thick everywhere"; `fog_field.py` also writes
   `fog_depth.png`, its depth over the ground at 100 m over all of its field): over the ridges, where it is thin
   (some 100 to 400 m), greyer and a little darker; in the deep valleys, where it is a kilometre or more, whiter.
@@ -715,7 +719,7 @@ following it; or with `--out-share 0.01` and no `--cover`, 1% of the ground with
 seconds; numpy and scipy):
 
 ```
-python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0 --fill 1.0 --raise 80
+python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0 --flat 1.0 --fill 1.0 --raise 80
 python tools/fog_sky_bake.py godot/data/craiului --px 2048 --samples 64 --lift 12
 python tools/fog_volume_bake.py godot/data/craiului --px 2048 --samples 64 --density 0.004 --blur 150
 ```

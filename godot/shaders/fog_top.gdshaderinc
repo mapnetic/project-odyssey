@@ -132,33 +132,40 @@ vec3 fog_noise(vec3 p, bool changes) {
 // One size of swell at a place (east, north: m): its height (m, over its mean) and its slope east and north; turned
 // by its own angle (the noise's lattice not seen), billowed (rounded crests, creases between them: puffs) or smooth;
 // faded out where spacing (m: the mesh's, or a pixel's) is too coarse to show it.
-vec3 fog_size(vec2 p, float size, float high, vec2 drift, float change, float turn, bool billow, float spacing) {
+vec3 fog_size(vec2 p, float size, float high, vec2 drift, float change, float turn, bool billow, float stretch,
+		float spacing) {
 	float w = 1.0 - smoothstep(size * 0.05, size * 0.2, spacing);
 	if (w <= 0.0) {
 		return vec3(0.0);
 	}
 	float t = fog_sea.y;
-	float c = cos(turn);
-	float s = sin(turn);
+	vec2 along = vec2(cos(turn), -sin(turn));   // (its noise's two ways: turned; or, stretched, along the wind (its
+	vec2 across = vec2(sin(turn), cos(turn));   // drift) and across it: bands, as the wind draws a sea of fog out;
+	if (stretch > 1.0) {                        // Adrian, 11 Dec: "the tops flattened")
+		vec2 d = normalize(drift);
+		along = d / stretch;
+		across = vec2(-d.y, d.x);
+	}
 	vec2 q = (p - drift * t) / size;
-	vec3 n = fog_noise(vec3(c * q.x - s * q.y, s * q.x + c * q.y, t * change), change > 0.0);
+	vec3 n = fog_noise(vec3(dot(along, q), dot(across, q), t * change), change > 0.0);
 	if (billow) {                       // (its creases soft: a fog's, not a snowdrift's)
 		float u = 2.0 * n.x - 1.0;
 		float b = sqrt(u * u + 0.25);
 		n = vec3(b, 2.0 * u / b * n.yz);
 	}
-	vec2 g = vec2(c * n.y + s * n.z, -s * n.y + c * n.z) / size;   // (the slope turned back, per metre)
+	vec2 g = (along * n.y + across * n.z) / size;   // (the slope turned back, per metre)
 	return vec3(n.x - 0.5, g) * (2.0 * high * w);
 }
 
 // The swells at a place: the height of its top over its mean (m), and its slope (east, north). As cockpit.gd's
-// FOG_SWELLS: size (m), height (either way, m), drift (east, north: m/s), change (1/s), turn (radians), billowed.
+// FOG_SWELLS: size (m), height (either way, m), drift (east, north: m/s), change (1/s), turn (radians), billowed,
+// stretched along the wind (its drift) so many times.
 vec3 fog_swell(vec2 p, float spacing) {
-	return fog_size(p, 1900.0, 7.0, vec2(14.0, 5.0), 1.0 / 25.0, 0.0, false, spacing)   // (the two broadest, lit,
-			+ fog_size(p, 640.0, 11.0, vec2(18.0, 7.5), 1.0 / 10.0, 0.9, false, spacing)   // faster: its motion seen)
-			+ fog_size(p, 230.0, 7.0, vec2(-4.0, 7.0), 1.0 / 12.0, 2.1, true, spacing)
-			+ fog_size(p, 85.0, 1.4, vec2(8.0, -2.5), 0.0, 3.3, false, spacing)
-			+ fog_size(p, 32.0, 0.4, vec2(2.5, 9.0), 0.0, 4.6, false, spacing);
+	return fog_size(p, 1900.0, 7.0, vec2(14.0, 5.0), 1.0 / 25.0, 0.0, false, 2.5, spacing)   // (the two broadest, lit,
+			+ fog_size(p, 640.0, 11.0, vec2(18.0, 7.5), 1.0 / 10.0, 0.9, false, 2.0, spacing)   // faster: its motion seen)
+			+ fog_size(p, 230.0, 7.0, vec2(-4.0, 7.0), 1.0 / 12.0, 2.1, true, 1.0, spacing)
+			+ fog_size(p, 85.0, 1.4, vec2(8.0, -2.5), 0.0, 3.3, false, 1.0, spacing)
+			+ fog_size(p, 32.0, 0.4, vec2(2.5, 9.0), 0.0, 4.6, false, 1.0, spacing);
 }
 
 // Its colour at a place, from its swells there (Adrian, 11 Dec: "whatever we do, the textures repeat... let's try

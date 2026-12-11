@@ -2185,6 +2185,13 @@ nothing by 2.5 km, all of it at 12 km, a deep cobalt overhead), its pale band at
 fog's melt into the horizon begins at 55% of the way to it (was 30%), and the land's shading through it fades out
 only past a 2.5 km footprint (was 500 m), so its texture runs much nearer the horizon. No stripes came back.
 
+Adrian: "ok, do 1 too, the flattened tops". **Done**: `fog_field.py --flat 1.0` eases off what its mounds rise over
+their surroundings (4 km round) with a tanh, to at most 350 m, never lower than the cover that keeps every crest
+under it. Over Piatra Craiului the dome that stood 700 m over the top is now a plateau some 4 km across, 150 m over
+it (first tried: raising the shoulders round each top to it; too little change, the mounds' flanks too steep). Its
+two broadest swells stretched along the wind, 2.5 and 2 times (the game's own reckoning of them too): long soft
+bands. Its hollows and its volume baked again on the new field.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3174,3 +3181,4 @@ communication windows (the station sees an area only while it passes over); the 
 - **Four more touches suggested**: darker sky up high, narrower horizon band, flatter tops, cirrus. Section "Four
   more touches suggested".
 - **Darker sky up high, narrower horizon band**: touches 3 and 2 done. Section "Four more touches suggested".
+- **Flat tops, wind bands**: `--flat`, swells stretched along the wind. Section "Four more touches suggested".
