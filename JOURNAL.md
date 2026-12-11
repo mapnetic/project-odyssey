@@ -2192,6 +2192,21 @@ it (first tried: raising the shoulders round each top to it; too little change, 
 two broadest swells stretched along the wind, 2.5 and 2 times (the game's own reckoning of them too): long soft
 bands. Its hollows and its volume baked again on the new field.
 
+## The forests in the LiDAR view (12 Dec 2026)
+
+Adrian, with a picture of the calm LiDAR view near a village: "the green patches? are they realistic for a LiDAR
+view? if they're clusters of vegetation I don't really think so... no?". Claude's view: half right. Green for
+vegetation is what LiDAR software shows (a classified point cloud: ground grey, vegetation green), so the colour
+itself is a fair convention; but we painted it on the ground (under a forest the LiDAR sees the ground all the
+same, grey), and soft, as watercolour stains (the crowns' cover per cell, smoothed), where a real one is grainy,
+crown by crown, its edge sharp. Also: the patches are painted-map's trees, not a map of the real forests; the
+slopes round Piatra Craiului are wooded nearly all over up to some 1700 m (not checked against the data).
+Adrian: "ok, do it that way". **Done** (calm style): the ground grey everywhere; the forests as a LiDAR relief of
+their crowns (`crowns()` in `lidar_ground.gdshaderinc`: one crown a cell of 5 to 9 m, by the trees' height, each a
+dome lit from the north-west as the relief is), their edge broken crown by crown, a little darker, the gaps between
+the crowns darker still; where a crown is under a pixel, their mean. The trees near the eye still drawn as points.
+The vivid style unchanged (its points green where crowns are: those are the crowns' returns).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3182,3 +3197,5 @@ communication windows (the station sees an area only while it passes over); the 
   more touches suggested".
 - **Darker sky up high, narrower horizon band**: touches 3 and 2 done. Section "Four more touches suggested".
 - **Flat tops, wind bands**: `--flat`, swells stretched along the wind. Section "Four more touches suggested".
+- **The forests in the LiDAR view**: crowns' relief, no green stains on the ground. Section "The forests in the
+  LiDAR view".
