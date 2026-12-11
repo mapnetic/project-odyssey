@@ -144,32 +144,20 @@ vec3 fog_swell(vec2 p, float spacing) {
 			+ fog_size(p, 32.0, 0.4, vec2(2.5, 9.0), 0.0, 4.6, false, spacing);
 }
 
-// Its colour at a place, from its swells there (Adrian, 10 Dec, a suggestion passed on: "warm tops toward the sun,
-// cold blue-grey shadows in the hollows between the billows"): a warm cream white where they face the sun and on
-// their crests, a cool blue-grey in their hollows and on their sides away from it (the sky's light), and where the
-// mountains keep the sun off it.
+// Its colour at a place, from its swells there (Adrian, 11 Dec: "whatever we do, the textures repeat... let's try
+// making the fog milky, with no texture"): a soft milk white, a touch warmer where its broad swells face the sun and
+// on their crests, a touch cooler in their hollows; a cool grey-blue where the mountains keep the sun off it. Only
+// its broadest swells reach it (fog_sea.gdshader passes no finer ones), so it reads smooth, not grained.
 vec3 fog_colour(vec2 p, vec3 swell, float gain) {   // (gain: how strongly its slopes light it)
 	vec3 n = normalize(vec3(-swell.y, 1.0, swell.z));
-	float k = 0.6 + (dot(n, fog_sun.xyz) - fog_sun.y) * gain + 0.3 * clamp(swell.x / 14.0, -1.0, 1.0);
+	float k = 0.65 + (dot(n, fog_sun.xyz) - fog_sun.y) * gain + 0.2 * clamp(swell.x / 14.0, -1.0, 1.0);
 	k = clamp(k, 0.0, 1.0);
-	vec3 c = mix(vec3(0.65, 0.71, 0.81), vec3(1.0, 0.99, 0.968), k * k * (3.0 - 2.0 * k));
+	vec3 c = mix(vec3(0.82, 0.855, 0.91), vec3(0.985, 0.98, 0.97), k);
 	vec2 uv = (vec2(p.x - fog_shade_at.x, fog_shade_at.y - p.y) / fog_shade_at.z + 0.5) / vec2(textureSize(fog_shade, 0));
 	if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
-		c = mix(c, vec3(0.66, 0.72, 0.84), 0.9 * texture(fog_shade, uv).r);
+		c = mix(c, vec3(0.7, 0.75, 0.85), 0.85 * texture(fog_shade, uv).r);
 	}
 	return c;
-}
-
-// A second, thin layer over it (the same suggestion: "a thin, half-transparent layer 40 to 60 m higher, sparser
-// patches of cloud moving very slowly: at once the feel of a real volume"): FOG_WISP_UP over its field's top, its
-// patches where a slow noise (two sizes, the larger slowly changing shape) is high; how much of a place it covers
-// (0 to 1). fog_wisps.gdshader draws it; fog_sea.gdshader darkens its own top where its patches keep the sun off.
-const float FOG_WISP_UP = 55.0;
-float fog_wisps(vec2 p, float spacing) {   // (spacing, m: a pixel's; each size faded to its mean where too fine)
-	vec2 q = p - vec2(2.2, 0.9) * fog_sea.y;
-	float big = mix(fog_noise(vec3(q / 1500.0, fog_sea.y / 120.0), true).x, 0.5, smoothstep(150.0, 450.0, spacing));
-	float small = mix(fog_simplex(q / 430.0 + vec2(17.3, -5.1), -1).x, 0.5, smoothstep(40.0, 130.0, spacing));
-	return smoothstep(0.55, 0.72, 0.65 * big + 0.35 * small);
 }
 
 // The fog between the eye and a place of the land (Godot's axes; flat: before the earth's curve): how much of the

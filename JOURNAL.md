@@ -2003,6 +2003,25 @@ fog grainy. Its cause, found by drawing each part in false colours: the estimate
 there; now taken from the screen's own derivatives (a pixel's longer way on the fog), and the grain is gone. The
 fog field's slope is lit at 60% and only near (its 500 m points read as grain far off).
 
+## Milky fog, with no texture (11 Dec 2026)
+
+Adrian, with a picture from about 6000 m: "I see that whatever we do, the textures repeat... let's try making the
+fog milky, with no texture. What do you think?" Claude agreed: what read as repeating was the thin layer's patches
+and the small swells lit strongly; a sea of fog seen from high up is mostly an even milk white anyway.
+
+- The thin layer of patches is gone (`fog_wisps.gdshader`, its shadows on the top).
+- Only the broadest swells (1.9 km) light the top, and gently: a soft milk white, a touch warmer facing the sun,
+  a touch cooler in their hollows; the finer swells still shape it (the shore, the CPU's `fog_top_at`) but unlit.
+- The mountains' shade and the melt into the sky at the horizon stay.
+
+Then Adrian, discouraged ("whatever I do it looks artificial... I don't think I'll manage to make it look natural
+with my rendering power"), passed on three more suggestions: a real texture rendered in Blender or a real aerial
+photograph; a lower sun; the look of a drone's video feed (a fine vignette, a camera's contrast). Claude's view:
+it is not the graphics card; the small hard ripples were the main artificial thing, and they are gone now. A
+single texture repeats (that is what he saw, and the Blender tile read 2D); the scene's sun is baked into the
+painted land, so lowering it for the fog only would not match; the camera feed is cheap and right for the story
+(the player watches a drone's video). Next, one step at a time, each shown to him.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -2970,3 +2989,5 @@ communication windows (the station sees an area only while it passes over); the 
   Blender. Section "Back to the fine swells".
 - **Four touches on the fine swells** (Adrian's suggestions): warm/cool light, the horizon melted, a thin layer of
   patches over the fog. Section "Four touches on the fine swells".
+- **Milky fog, with no texture**: the patch layer removed, only the broadest swells gently lit. Section "Milky
+  fog, with no texture".
