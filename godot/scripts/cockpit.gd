@@ -1377,12 +1377,14 @@ func _set_fog_field() -> void:
 	RenderingServer.global_shader_parameter_set("fog_field_at", field_at)
 	_fog_picture("fog_sky", 1.0)        # its top lit by the sky alone (Blender's: tools/fog_sky_bake.py)
 	_fog_picture("fog_depth", 0.0)      # how thick it is (tools/fog_field.py)
+	_fog_picture("fog_volume", 1.0, true)   # it as a volume over the land, seen from above (Cycles'):
+	                                    # tools/fog_volume_bake.py; colour)
 
 
 ## A picture over all of its field, as a global for its shaders (name + "_at": its west, north edges, its side (m),
 ## 1 when there is one); without it, one texel of the value given.
-func _fog_picture(name: String, none: float) -> void:
-	var img := Image.create(1, 1, false, Image.FORMAT_L8)
+func _fog_picture(name: String, none: float, colour := false) -> void:
+	var img := Image.create(1, 1, false, Image.FORMAT_RGB8 if colour else Image.FORMAT_L8)
 	img.fill(Color(none, none, none))
 	var at := Vector4(0.0, 0.0, 1.0e6, 0.0)
 	var text := FileAccess.get_file_as_string(scene.dir.path_join(name + ".json"))
@@ -1390,7 +1392,7 @@ func _fog_picture(name: String, none: float) -> void:
 		var info: Dictionary = JSON.parse_string(text)
 		var pic := Image.load_from_file(ProjectSettings.globalize_path(scene.dir.path_join(name + ".png")))
 		if pic != null and not pic.is_empty():
-			pic.convert(Image.FORMAT_L8)
+			pic.convert(Image.FORMAT_RGB8 if colour else Image.FORMAT_L8)
 			pic.generate_mipmaps()      # (far off, a pixel over many of its: no shimmer)
 			img = pic
 			at = Vector4(float(info.x0), float(info.y1), float(info.side), 1.0)

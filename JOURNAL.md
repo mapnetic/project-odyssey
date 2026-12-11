@@ -2135,6 +2135,22 @@ see-through would not be quite right; tens of minutes to render, once). Adrian: 
   over 500 to 1200 m, a touch brighter. Mipmapped. The branching of the ridges under it now shows as soft greyer
   bands, at any hour.
 
+## The fog as a volume, baked in Cycles (11 Dec 2026)
+
+Adrian: "ok, do option 2 too".
+
+- `tools/fog_volume_bake.py`: the land round the scene (far.json's near level: its heights and its painted
+  picture, on the same 120 km square as the fog's field) under a closed body of fog (its top the field at 200 m,
+  its bottom under the land, its sides), an even fog inside it (Cycles works an even volume out without stepping
+  through it), white, its light scattered up to 16 times; lit by an even sky alone; seen from straight above.
+- Its density: at 0.012 a metre (some 250 m of sight, a real thick fog), all of it white: even 167 m over the
+  ridges hid the land (as a real one would). At 0.004 (some 750 m of sight) the land shows through over the ridges,
+  greyed, and the valleys stay white, branching as the land does; at 0.0025 more of it. 0.004 taken. 2048 px, 64
+  samples: about 5 minutes on 4 cores.
+- In the game (`fog_volume`, sRGB undone in the shader): its light multiplied by it, 70% of the way. Far off, seen
+  slantwise, the southern slopes' north-south valleys squeezed into vertical stripes at the horizon: the bake
+  faded where a pixel spans 120 to 500 m. With it, the depth map's greying is not used (the volume has it).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3116,3 +3132,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **Its valleys filled**: `fog_field.py --fill 1.0 --raise 80`. Section "Its valleys filled, and it should move".
 - **Moving**: the fog's broad swells lit and faster.
 - **Not as thick everywhere**: `fog_depth.png`, greyer where it is thin. Section "Not as thick everywhere".
+- **The fog as a volume, baked in Cycles**: `fog_volume_bake.py`; the land seen through it where thin. Section "The
+  fog as a volume, baked in Cycles".

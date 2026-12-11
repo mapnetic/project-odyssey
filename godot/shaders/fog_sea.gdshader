@@ -49,7 +49,7 @@ void fragment() {
 				fog_base(place + vec2(0.0, SPAN)) - fog_base(place - vec2(0.0, SPAN))) / (2.0 * SPAN);
 		swell.yz += 0.6 * shape * slope / (1.0 + 6.0 * length(slope));   // (its steepest flanks, seen edge on,
 	}                                   // thin: held not much darker than the rest, or they read as cracks)
-	vec3 c = fog_colour(place, swell, 3.0);
+	vec3 c = fog_colour(place, swell, 3.0, along);
 	vec3 mirror = normalize(world - eye) * vec3(1.0, -1.0, 1.0);   // (towards the sun, the sheen of its top: brighter,
 	float sheen = pow(max(dot(mirror, fog_sun.xyz), 0.0), 10.0);    // more the lower the sun, as on a sea of fog)
 	c = mix(c, vec3(1.0) * mix(vec3(1.0), day_light.rgb, 0.5), 0.45 * sheen * (1.0 - 0.6 * smoothstep(0.2, 0.6, fog_sun.y)));

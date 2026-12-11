@@ -19,6 +19,9 @@ global uniform vec4 fog_sky_at;             // to it; less in its hollows: tools
 global uniform sampler2D fog_depth : filter_linear_mipmap, repeat_disable;   // how thick it is (tools/fog_field.py:
 global uniform vec4 fog_depth_at;           // the square root of its depth over FOG_DEPTH_MOST); as fog_sky_at
 const float FOG_DEPTH_MOST = 1600.0;
+global uniform sampler2D fog_volume : filter_linear_mipmap, repeat_disable;   // it as a volume over the land,
+global uniform vec4 fog_volume_at;          // from above under the sky (Cycles': tools/fog_volume_bake.py; sRGB; 1
+                                            // where it is open, thick fog); as fog_sky_at
 global uniform vec4 day_light;              // the sun's light by the time of day (cockpit.gd's set_hour): its colour
                                             // (rgb: warmer when it is low), how bright the land is (a)
 
@@ -162,7 +165,8 @@ vec3 fog_swell(vec2 p, float spacing) {
 // making the fog milky, with no texture"): a soft milk white, a touch warmer where its broad swells face the sun and
 // on their crests, a touch cooler in their hollows; a cool grey-blue where the mountains keep the sun off it. Only
 // its broadest swells reach it (fog_sea.gdshader passes no finer ones), so it reads smooth, not grained.
-vec3 fog_colour(vec2 p, vec3 swell, float gain) {   // (gain: how strongly its slopes light it)
+vec3 fog_colour(vec2 p, vec3 swell, float gain, float along) {   // (gain: how strongly its slopes light it; along:
+                                    // a pixel's longer way on it, m)
 	vec3 n = normalize(vec3(-swell.y, 1.0, swell.z));
 	float high = smoothstep(0.1, 0.5, fog_sun.y);   // (a low sun grazes it: its flat top less lit, more of the sky's
 	                                    // cool light; its slopes facing the sun brighter against the rest: its volume)
@@ -174,7 +178,13 @@ vec3 fog_colour(vec2 p, vec3 swell, float gain) {   // (gain: how strongly its s
 	float open = fog_sky_at.w > 0.5 ? texture(fog_sky, suv).r : 1.0;        // the sky: cooler, darker; Blender's)
 	c = mix(c, vec3(0.6, 0.66, 0.78), 1.6 * (1.0 - open));
 	vec2 duv = vec2(p.x - fog_depth_at.x, fog_depth_at.y - p.y) / fog_depth_at.z;   // (Adrian, 11 Dec: "not as thick
-	if (fog_depth_at.w > 0.5) {         // everywhere": over the ridges, thin, greyer and a little darker, the land
+	vec2 vuv = vec2(p.x - fog_volume_at.x, fog_volume_at.y - p.y) / fog_volume_at.z;   // (thin over the ridges: the
+	if (fog_volume_at.w > 0.5) {        // land seen through it, greyed; thick in the valleys: white; Cycles')
+		vec3 v = texture(fog_volume, vuv).rgb;
+		v = mix(v / 12.92, pow((v + 0.055) / 1.055, vec3(2.4)), step(0.04045, v));   // (its sRGB undone)
+		c *= mix(vec3(1.0), v, 0.7 * (1.0 - smoothstep(120.0, 500.0, along)));   // (far off, seen slantwise, its
+		                                // valleys squeezed into stripes: faded)
+	} else if (fog_depth_at.w > 0.5) {  // everywhere": over the ridges, thin, greyer and a little darker, the land
 		float d = texture(fog_depth, duv).r;   // under it near; in the deep valleys, thick, whiter)
 		float deep = d * d * FOG_DEPTH_MOST;
 		c = mix(c, c * vec3(0.8, 0.83, 0.87), 0.55 * (1.0 - smoothstep(120.0, 500.0, deep)));
@@ -211,5 +221,5 @@ vec4 fog_over(vec3 world, vec3 eye) {
 	if (a < 0.002) {
 		return vec4(0.0);
 	}
-	return vec4(fog_colour(p, swell, 2.0), a);
+	return vec4(fog_colour(p, swell, 2.0, 0.0), a);
 }

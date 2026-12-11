@@ -201,6 +201,11 @@ camera; dropped with the two kinds.)
   **Not as thick everywhere** (Adrian: "the fog not as thick everywhere"; `fog_field.py` also writes
   `fog_depth.png`, its depth over the ground at 100 m over all of its field): over the ridges, where it is thin
   (some 100 to 400 m), greyer and a little darker; in the deep valleys, where it is a kilometre or more, whiter.
+  **As a volume, Cycles'** (`tools/fog_volume_bake.py`: the land's painted picture and heights under a closed body of
+  fog, its top the field, an even fog inside it, 0.004 a metre, some 750 m of sight; lit by an even sky, no sun;
+  seen from straight above, 2048 px over its 120 km; about 5 minutes on 4 cores; `fog_volume.png`): over the ridges,
+  where it is thin, the land shows through it, darkened and greyed; in the valleys, white. Its light tinted by it
+  (70%), faded far off, where seen slantwise its valleys squeeze into stripes. With it, `fog_depth.png` is not used.
   **Its hollows, Blender's** (`tools/fog_sky_bake.py`: its field as a white surface under an even sky, no sun, so
   it goes with any time of day; its heights lifted 12 times for the bake; one 2048 px picture over all of its
   120 km field, 59 m a pixel, nothing repeating; `fog_sky.png`): where it sees less of the sky, cooler and darker
@@ -709,6 +714,7 @@ seconds; numpy and scipy):
 ```
 python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0 --fill 1.0 --raise 80
 python tools/fog_sky_bake.py godot/data/craiului --px 2048 --samples 64 --lift 12
+python tools/fog_volume_bake.py godot/data/craiului --px 2048 --samples 64 --density 0.004
 ```
 
 A tile of a cumulus deck drawn by Blender as a volume (seamless, 1024 m; lit picture and height; bpy 5.2.3;
