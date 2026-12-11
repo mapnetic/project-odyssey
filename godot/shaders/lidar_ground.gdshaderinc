@@ -113,9 +113,6 @@ void fragment() {
 	float l0 = floor(lv);
 	float pts = mix(dots(g, exp2(l0), to_px, foot), dots(g, exp2(l0 + 1.0), to_px, foot), lv - l0);
 
-	vec2 cuv = vec2(((g.x - canopy_at.x) / canopy_at.z + 0.5) / canopy_n.x, ((canopy_at.y - g.y) / canopy_at.z + 0.5) / canopy_n.y);
-	vec2 cv = texture(canopy, cuv).rg;
-	float cover = smoothstep(0.15, 0.6, cv.r);
 	float t = clamp((world.y - elevation.x) / (elevation.y - elevation.x), 0.0, 1.0);
 
 	float e = world.y;                           // the lines of height, every 50 m (every 250 m a little stronger)
@@ -127,7 +124,6 @@ void fragment() {
 	int road_kind = -1;
 	if (d < 30000.0 && foot < 25.0) {
 		roads(g, foot, road_band, road_kind, road_edge, road_rim, road_mark, road_rails);
-		cover *= 1.0 - road_band;                 // (under the crowns the LiDAR sees the road all the same)
 	}
 
 	float hr = cam.y - world.y;                  // the sensor's rings round the eye, near the ground
@@ -164,8 +160,7 @@ void fragment() {
 		vec3 n = normalize(cross(dFdx(world), dFdy(world)));
 		float faces = abs(dot(n, normalize(cam - world)));   // the ground facing the eye returns more
 		vec3 col = ramp(t);
-		float forest = cover * mix(0.45, 1.0, smoothstep(0.3 * trees_reach.x, trees_reach.y, d));
-		col = mix(col, vec3(0.30, 0.90, 0.42) * mix(0.75, 1.1, cv.g), forest);
+		// (no forests on the ground here either, Adrian, 12 Dec: the trees only their own points)
 		float near_road = 0.0;                    // a road wide on the screen: its surface; a pixel or two: a pale line
 		vec3 road_line = vec3(0.0);
 		if (road_kind >= 0) {

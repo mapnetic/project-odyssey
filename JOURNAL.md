@@ -2212,6 +2212,8 @@ renders the trees in 3D by the points the trees are drawn as... what do you thin
 honest picture (a scanner shows what it hit, where it hit it), and simpler. **Done**: the crowns' relief and the
 green on the ground both gone from the calm style; the ground grey everywhere, the trees only their own 3D points
 (out to some 1.1 km, as before; beyond, the slopes bare grey).
+Adrian: "ok, take them out of the vivid style too". **Done**: its ground's points no longer green where crowns are;
+coloured by their height alone, as everywhere else (the crowns' cover no longer read by the ground's shader).
 
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
@@ -3207,3 +3209,4 @@ communication windows (the station sees an area only while it passes over); the 
   LiDAR view".
 - **The forests only as the trees' points**: crowns' relief and green ground taken out. Section "The forests in
   the LiDAR view".
+- **No forests on the ground in the vivid style either**. Section "The forests in the LiDAR view".

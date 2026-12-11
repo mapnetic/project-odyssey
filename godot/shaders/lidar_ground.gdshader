@@ -4,9 +4,8 @@ render_mode unshaded, cull_disabled, fog_disabled;
 // Vivid (calm 0): points on a dark ground, coloured by their height (low blue, then teal, green, yellow, the summits
 // pale), brighter where the ground faces the eye; no sun, no shadows. The points lie on a grid on the ground whose
 // step doubles with the distance (each step's points are among the finer step's: they fade in as the eye nears),
-// about dots_px pixels apart however far: no shimmer; near, larger. Where crowns cover the ground (canopy) the
-// points are the forest's green (paler near, where the trees themselves are drawn as points). Faint lines every
-// 50 m of height. A pulse (the sensor's sweep) runs out from the eye now and then.
+// about dots_px pixels apart however far: no shimmer; near, larger. No forests on it (the trees are their own
+// points, lidar_trees.gdshader; Adrian, 12 Dec). Faint lines every 50 m of height. A pulse (the sensor's sweep) runs out from the eye now and then.
 // Calm (calm 1): easier on the eyes for long: the ground a solid surface in muted slate greys, paler up high, no
 // forests on it (the trees are their own points), shaded by its slopes as a relief map is (from the north-west and
 // from above, no cast shadows), going into a grey haze far off; the points only a faint grain on it, the lines of height faint; no pulse.
