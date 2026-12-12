@@ -2652,6 +2652,25 @@ too confusing... everything the drones render appears on the Blender render... b
   of the reconstruction, the `[CLASSIFIED]` patches, `ARCHIVE v1.0`.
 - Added to DESIGN.md (section 2) as his.
 
+## The map tiles: the studio makes them, as the StarCraft view, from the south only (12 Dec 2026)
+
+Adrian wants the map tool in painted-map's studio ("all in one place... maybe I'll use the map for something else
+too"), to render tile by tile on his laptop, pausing and coming back. Decided along the way:
+
+- 1 m a pixel ("1 stays"); 0.5 m only, perhaps, for the 3 to 5 key story patches.
+- The view as the game's map was from the start, the StarCraft one, not a top-down orthophoto: a parallel camera
+  looking north, 35 degrees down (painted-map's DIORAMA_TILE, on my branch there; the studio's chat is to bring it
+  to main).
+- From the south only. Measured on Sector 01's relief (20 m grid): hidden from the south 2.2% of the ground (5.0%
+  over 1200 m), squashed north faces 4.5%; a second view from the north would leave 0.1%, all four 0.00%. Each view
+  doubles everything; a map that does not turn keeps the north "up". A north view later, only for a few mountain
+  tiles, if ever.
+- Three layers on one grid: the schematic (the radar's cold map, no buildings, minutes), `terrain_only` and `full`
+  (a tile without buildings rendered once for both); and the preparation's trees and buildings exported with them,
+  so the game's LiDAR is the same world, 1:1.
+- Adrian has given the studio's chat the prompt (my last version, in the conversation). Next here: the game reading
+  the tiles and revealing them (the mother's radar, the aeroplane, the quadcopter).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3694,3 +3713,5 @@ communication windows (the station sees an area only while it passes over); the 
   metres); the fine detail is the small drones' LiDAR under the fog.
 - **The map is 1:1**: what the drones scan appears on the Blender render as it is; the render and the LiDAR the
   same world, tree for tree. Section "The map is 1:1".
+- **The map tiles**: made by painted-map's studio, 1 m a pixel, the StarCraft view from the south only (2.2% of the
+  ground hidden), three layers on one grid, the world exported with them for a 1:1 LiDAR. Section "The map tiles".
