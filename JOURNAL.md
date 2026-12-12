@@ -2268,6 +2268,28 @@ mean writing the game again). Adrian: "ok, try Forward+ with an HDRI sky from Po
 - **Only on Forward+**: the game stays on GL Compatibility (Adrian's laptop); Forward+ is started by hand
   (README, "Start it"). All 11 trials pass on GL.
 
+## A low sunrise sun in the photographed sky (12 Dec 2026)
+
+Adrian: "ok, try an HDRI sky with a low sunrise sun". Twelve of Poly Haven's "pure skies" with a sunrise or sunset
+sun were looked at side by side; two tried in the game:
+
+- **Rocky Ridge** (sun 5.8° up, cirrus fanning out from it): the view towards the sun is the most dramatic so far,
+  a warm orange glow over the fog; **chosen**.
+- **Mpumalanga Veld** (sun 8.6° up, clear, deep blue, a star of a sun): clean and natural, quieter
+  (`ODYSSEY_SKY=mpumalanga_veld`).
+
+What went wrong on the way: such a sun is up to half a million times as bright as its sky, and the game draws the sky
+without tone mapping: the first try had a quarter of the sky burnt white, and the calming of the low band (a mean
+of each row) spread the sun into a white stripe right round the horizon. Now `tools/photo_sky.py` makes each sky
+ready once: the brightest light rolled off softly under white, the low band of grey haze replaced by the sky just
+above it (the sun and its glow kept), written as an 8-bit PNG (3-4 MB instead of 15-18). Rustig Koppie (28° sun)
+was dropped.
+
+Claude: the sunrise photo suits the sea of fog much better than the high sun; on the side away from the sun the
+photo's sky is paler and greyer than our own deep blue, and at 10 km it does not darken overhead as ours does
+(a photograph from the ground); the band carried down shows faint vertical streaks there. Only on Forward+;
+all 11 trials pass on GL.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3269,3 +3291,5 @@ communication windows (the station sees an area only while it passes over); the 
   sea of fog?".
 - **Forward+ and a photographed sky**: Poly Haven sky (CC0), `SHOWN` so colours match GL; only with
   `--rendering-method forward_plus`. Section "Forward+ and a photographed sky".
+- **A low sunrise sun**: Rocky Ridge (Poly Haven, CC0), made ready by `tools/photo_sky.py`. Section "A low
+  sunrise sun in the photographed sky".

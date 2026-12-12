@@ -78,11 +78,12 @@ const THERMALS_NEAR := 6000.0       # m: the thermals shown are those this near
 const HOOP := 300.0                 # m: a thermal's hoops this far apart
 const SKY_TOP := Color(0.16, 0.33, 0.68)   # (overhead, high up: a deep blue)
 const HORIZON := Color(0.76, 0.83, 0.90)
-const PHOTO_SKY := "res://data/skies/rustig_koppie_puresky_4k.hdr"   # (Forward+ only: a photographed sky, Poly
-const PHOTO_SUN := Vector2(0.5973, 28.26)   # Haven's, CC0; Adrian, 12 Dec): its sun's place in the picture (across,
-const PHOTO_LIGHT := 1.0                    # 0 to 1) and how high (degrees); how bright it is drawn
+const PHOTO_SKIES := {                     # (Forward+ only: photographed skies, Poly Haven's, CC0; Adrian, 12 Dec:
+	"rocky_ridge": Vector2(0.6393, 5.76),   # "try an HDRI sky with a low sunrise sun"; made ready by
+	"mpumalanga_veld": Vector2(0.6000, 8.57),   # tools/photo_sky.py): where each one's sun is in it (across, 0 to 1;
+}                                          # how high, degrees)
+const PHOTO_SKY := "rocky_ridge"            # the one drawn (ODYSSEY_SKY: another)
 const PHOTO_EXPOSURE := 0.9                 # (Forward+ draws the fog's white a little brighter: as on GL)
-const PHOTO_CALM := Vector2(10.0, 3.0)      # (degrees: the photo's band of low clouds calmed below these)
 const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
 const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog)
 const HOUR_FIRST := 7.0             # the time of day (set_hour): from the morning's low sun
@@ -220,6 +221,7 @@ var _env: Environment
 var _sky: Sky                       # the painted view's sky
 var photo := false                  # its sky a photographed one (Forward+: PHOTO_SKY), the sun where it is in it
 var _photo_horizon := HORIZON       # (its colour at the horizon, as drawn)
+var _photo_sun := Vector2.ZERO      # (where its sun is in it: PHOTO_SKIES)
 var _sky_sun: DirectionalLight3D    # its sun
 var _sky_look: ShaderMaterial      # its look (sky.gdshader)
 var _sky_dip := -1.0                # the horizon's dip it was last given (radians)
@@ -1417,13 +1419,15 @@ func _fog_picture(name: String, none: float, colour := false) -> void:
 ## before, sky.gdshader). The sun is where it is in the picture: the hour set to when it stands as high, the picture
 ## turned so it stands where the sun's path has it then; the fog melts into its colour at the horizon.
 func _photo_sky() -> void:
-	var img := Image.load_from_file(ProjectSettings.globalize_path(PHOTO_SKY))
+	var pick := OS.get_environment("ODYSSEY_SKY")
+	if not PHOTO_SKIES.has(pick):
+		pick = PHOTO_SKY
+	_photo_sun = PHOTO_SKIES[pick]
+	var img := Image.load_from_file(ProjectSettings.globalize_path("res://data/skies/%s.png" % pick))
 	if img == null or img.is_empty():
 		return
-	_photo_calm(img)
 	var look := PanoramaSkyMaterial.new()
 	look.panorama = ImageTexture.create_from_image(img)
-	look.energy_multiplier = PHOTO_LIGHT
 	_sky.sky_material = look
 	_env.tonemap_exposure = PHOTO_EXPOSURE
 	photo = true
@@ -1431,36 +1435,17 @@ func _photo_sky() -> void:
 	var y := img.get_height() / 2 - 4
 	for x in range(0, img.get_width(), 16):
 		sum += img.get_pixel(x, y)
-	sum = sum * (PHOTO_LIGHT * 16.0 / img.get_width())
+	sum = sum * (16.0 / img.get_width())
 	_photo_horizon = Color(minf(sum.r, 1.0), minf(sum.g, 1.0), minf(sum.b, 1.0))
 	var best := day_hour                # (the hour its sun stands as high)
 	var off := INF
 	for k in range(int(HOUR_FIRST * 12), int(12 * 12) + 1):
 		set_hour(k / 12.0)
-		var d := absf(rad_to_deg(asin(to_sun.z)) - PHOTO_SUN.y)
+		var d := absf(rad_to_deg(asin(to_sun.z)) - _photo_sun.y)
 		if d < off:
 			off = d
 			best = k / 12.0
 	day_hour = best
-
-
-## The photo's low band calmed: taken from the ground, its clouds and haze lie along the horizon, odd over a sea of
-## fog; below PHOTO_CALM.y degrees each row becomes its own mean (the haze's gradient kept, its clouds gone), fading
-## back to the photo by PHOTO_CALM.x.
-func _photo_calm(img: Image) -> void:
-	img.convert(Image.FORMAT_RGBF)
-	var w := img.get_width()
-	var h := img.get_height()
-	var top := int(h * (0.5 - PHOTO_CALM.x / 180.0))
-	for y in range(top, h):
-		var e := (0.5 - (y + 0.5) / h) * 180.0
-		var k := 1.0 - smoothstep(PHOTO_CALM.y, PHOTO_CALM.x, e)
-		var mean := Color(0, 0, 0)
-		for x in range(0, w, 8):
-			mean += img.get_pixel(x, y)
-		mean = mean * (8.0 / w)
-		for x in w:
-			img.set_pixel(x, y, img.get_pixel(x, y).lerp(mean, k))
 
 
 ## The time of day (Adrian, 11 Dec: "the mountains have no shadows any more... under the fog we only have the LiDAR
@@ -1489,7 +1474,7 @@ func set_hour(h: float) -> void:
 	_horizon = HORIZON.lerp(Color(0.95, 0.9, 0.85), 0.5 * low)
 	if photo:                           # (the picture turned so its sun stands where the sun's path has it)
 		_horizon = _photo_horizon
-		var a := TAU * (PHOTO_SUN.x - 0.5)
+		var a := TAU * (_photo_sun.x - 0.5)
 		_env.sky_rotation = Vector3(0.0, a - atan2(-g.x, g.z), 0.0)
 	if _sky_look != null:
 		_sky_look.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))

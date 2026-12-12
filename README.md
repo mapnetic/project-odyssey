@@ -23,9 +23,13 @@ By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 Intel UHD runs; on a stronger graphics card (or to try it), start Godot by hand with Vulkan's renderer:
 `godot --path godot --rendering-method forward_plus` (on Windows, from the folder `odyssey`:
 `godot-engine\Godot_v4.7.2-stable_win64.exe --path project-odyssey\godot --rendering-method forward_plus`).
-The sky is then a photograph (Poly Haven's *Rustig Koppie Pure Sky*, CC0, `godot/data/skies/`), the sun where it
-is in it (the hour set to when the sun stands as high: 28°, the picture turned to match), its low band of clouds
-calmed (they lie along the horizon, odd over a sea of fog). Our shaders' colours are tuned on GL Compatibility,
+The sky is then a photograph of a low sunrise sun (Poly Haven's *Rocky Ridge Pure Sky*, CC0, cirrus fanning out
+from a sun 6° up; `ODYSSEY_SKY=mpumalanga_veld` for the other, a clear deep blue with the sun 9° up), the sun where
+it is in it (the hour set to when ours stands as high, the picture turned to match). The skies are made ready by
+`tools/photo_sky.py` (from the 4k .hdr into `godot/data/skies/<name>.png`, 3-4 MB): the sun's light, up to half a
+million times the sky's, rolled off softly under white (the game draws them without tone mapping), and the photo's
+low band of grey haze and clouds (taken from the ground, odd over a sea of fog) replaced by the sky just above it,
+the sun and its glow kept. Our shaders' colours are tuned on GL Compatibility,
 which shows them as they are; Forward+ takes them as linear and brightens them, so they go through `SHOWN`
 (`shaders/shown.gdshaderinc`: sRGB to linear first, nothing on GL) and look the same on both.
 
