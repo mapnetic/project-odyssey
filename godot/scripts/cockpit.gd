@@ -100,7 +100,9 @@ const PHOTO_START := 7.1                    # the hour a trial starts at (Rocky 
                                             # the real one, live_hour)
 const PHOTO_EXPOSURE := 0.9                 # (Forward+ draws the fog's white a little brighter: as on GL)
 const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
-const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog)
+const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog): the
+                                    # photos' hours (PHOTO_DAY) are by its path, and a trial's sun is on it; the
+                                    # game's sun is on the real date's (sun_decl)
 const MOON_LIGHT := Color(0.68, 0.72, 0.84)   # the moon's light (full, opposite the sun: up all night)
 const FOG := true                   # the sea of fog (Adrian, 10 Dec: "a sea of fog in the area ... reaching about up
                                     # to the mountains' tops ... over the fog the normal camera works, in the fog the
@@ -251,6 +253,8 @@ var _horizon := HORIZON             # the sky's colour at the horizon, by the ti
 var _shade_bake: SubViewport        # the fog's shade from the mountains (fog_shade.gdshader), baked again when the
 var _shade_mat: ShaderMaterial      # sun moves
 var _fog_mat: ShaderMaterial
+var sun_decl := SUN_DECL            # degrees: the sun's declination on the day (the game: the real date's, set_hour)
+var photo_hour := 8.0               # the hour mid October's sun stands as this day's does (the photos: _photo_at)
 var day_hour := 8.0                 # the time of day (h, the sun's: set_hour): a low morning sun (Adrian, 11 Dec:
                                     # "we can play with the sun... even a light day-night cycle")
 var to_sun := Vector3(0, 0, 1)      # towards the sun then (the scene's east, north, up)
@@ -1531,7 +1535,7 @@ func _exit_tree() -> void:
 func _photo_at(g: Vector3, gm: Vector3) -> Color:
 	_photo_done()
 	var n := PHOTO_DAY.size()
-	var h := day_hour if day_hour >= PHOTO_DAY[0][1] else day_hour + 24.0   # (past midnight: hours over 24)
+	var h := photo_hour if photo_hour >= PHOTO_DAY[0][1] else photo_hour + 24.0   # (past midnight: hours over 24)
 	var i := 0
 	while i < n - 1 and h >= PHOTO_DAY[i + 1][1]:
 		i += 1
@@ -1576,13 +1580,16 @@ func _photo_at(g: Vector3, gm: Vector3) -> Color:
 ## the moon") a full moon, opposite the sun: the fog, the land and the glider lit by it, dim and cool.
 func set_hour(h: float) -> void:
 	day_hour = fposmod(h, 24.0)
+	if day_flow:
+		sun_decl = decl_today()
 	var t := deg_to_rad(15.0 * (day_hour - 12.0))
 	var lat := deg_to_rad(LATITUDE)
-	var dec := deg_to_rad(SUN_DECL)
+	var dec := deg_to_rad(sun_decl)
 	to_sun = Vector3(-cos(dec) * sin(t), sin(dec) * cos(lat) - cos(dec) * cos(t) * sin(lat),
 			sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(t)).normalized()
 	to_moon = -to_sun
 	var up := rad_to_deg(asin(to_sun.z))
+	photo_hour = _october_hour(up)
 	var low := 1.0 - smoothstep(3.0, 30.0, up)     # (1: at the horizon; 0: 30 degrees up and higher)
 	var dim := smoothstep(-6.0, 2.0, up)            # (dawn, dusk: the sun under the horizon, the light dim and cool)
 	var dark := smoothstep(-6.0, -14.0, up)         # (night: the sky dark, the moon's light)
@@ -1631,6 +1638,38 @@ func set_hour(h: float) -> void:
 		var drawn := light * lerpf(1.0, 0.6, dark)   # (the drawn sky's, as _sky_look's: its far edge melts into it)
 		_fog_mat.set_shader_parameter("drawn_light", Vector3(drawn.r, drawn.g, drawn.b))
 		_fog_mat.set_shader_parameter("low", low * (1.0 - dark))
+
+
+## The sun's declination today (Adrian, 12 Dec: "do the sun by the real date too"), from the computer's date: from
+## -23.4 degrees at the winter solstice to +23.4 at the summer one (its noon 21 to 68 degrees up here).
+func decl_today() -> float:
+	var d := Time.get_datetime_dict_from_system()
+	var day := Time.get_unix_time_from_datetime_dict({"year": d.year, "month": d.month, "day": d.day}) \
+			- Time.get_unix_time_from_datetime_dict({"year": d.year, "month": 1, "day": 1})
+	return -23.44 * cos(TAU / 365.0 * (day / 86400.0 + 10.0))
+
+
+## The hour mid October's sun stands as high as the sun does now (up, degrees), on the same side of noon: the
+## photographs (PHOTO_DAY, placed by October's sun) follow the sun's height on any day. Near the horizon (from 18
+## degrees under it, a night's darkest twilight, to 10 over it) the same height; higher, this day's noon becomes
+## October's (36.5 degrees); lower, its midnight October's (52.5 under), stretched or squeezed between.
+func _october_hour(up: float) -> float:
+	var lat := LATITUDE
+	var top := 90.0 - lat + sun_decl                # (this day's noon, midnight)
+	var bottom := lat + sun_decl - 90.0
+	var o_top := 90.0 - lat + SUN_DECL              # (October's)
+	var o_bottom := lat + SUN_DECL - 90.0
+	var e := up
+	if up > 10.0:
+		e = 10.0 + (up - 10.0) * (o_top - 10.0) / maxf(top - 10.0, 0.1)
+	elif up < -18.0:
+		e = -18.0 + (up + 18.0) * (o_bottom + 18.0) / minf(bottom + 18.0, -0.1)
+	e = clampf(e, o_bottom, o_top)
+	var rl := deg_to_rad(lat)
+	var rd := deg_to_rad(SUN_DECL)
+	var c := (sin(deg_to_rad(e)) - sin(rl) * sin(rd)) / (cos(rl) * cos(rd))
+	var off := rad_to_deg(acos(clampf(c, -1.0, 1.0))) / 15.0   # (hours from noon)
+	return 12.0 - off if day_hour < 12.0 else 12.0 + off
 
 
 func _lifted(v: Vector3) -> Vector3:    # (a light at least a degree up: from under the horizon it would light the fog

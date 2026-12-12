@@ -2409,10 +2409,16 @@ Over remote desktop the game can only read the clock of the computer it runs on.
 the player's time zone on to it ("time zone redirection", a setting on the host); otherwise the host's hour is
 shown. When the game runs on the player's own computer (odyssey.bat), it is theirs.
 
-Left as it was: the sun's path is mid October's all year (the photos are placed by our October sun's height, and
-the seas of fog are an autumn thing). So in December the game's evening is lighter than the real one (the real sun
-sets about an hour earlier); following the real date's sun too is possible (the photos then placed by the sun's
-height, not by the hour), if wanted.
+Adrian, then: "do the sun by the real date too". The sun's declination now comes from the computer's date (from
+-23.4° at the winter solstice to +23.4° at the summer one: noon 21° to 68° up at 45.5° N). The photographs are
+placed by mid October's sun (PHOTO_DAY's hours), so they now follow the sun's height: the hour October's sun stands
+as high as today's, on the same side of noon (`_october_hour`). Near the horizon, from 18° under it (the night's
+darkest twilight) to 10° over it, the same height, so the dawn's and dusk's photos come at the right light; above,
+the day's noon is October's noon, stretched or squeezed between; below, its midnight is October's. Checked through
+the year: continuous, noon at noon and midnight at midnight; at midsummer the night's photos pass in a few hours,
+as the night is short. Pictures of a mid December day: sunrise about 7:40, the noon sun low, sunset about 16:20.
+Trials keep October's sun. One thing not done: the computer's clock's noon is taken as the sun's (in Romania the
+sun's noon is some 20 minutes later by the clock; the game cannot know where the player is).
 
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
@@ -3426,5 +3432,5 @@ communication windows (the station sees an area only while it passes over); the 
   the fog lit by it. Section "The night, with the moon".
 - **The jagged line at the horizon**: the sun's and the moon's halos on the fog's melted far edge too. Section
   "The jagged line at the horizon".
-- **The real hour**: the player's computer's clock; N a shift from it, Ctrl+N back.
+- **The real hour**: the player's computer's clock; N a shift from it, Ctrl+N back; the sun by the real date too.
   Section "The real hour".
