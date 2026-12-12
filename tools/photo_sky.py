@@ -106,17 +106,25 @@ def main():
     lift = np.clip(np.median(lum[y_low]) / ref_med, 1.0, a.lift)   # eased in: no step from row to row)
     below = None
     for yy in np.nonzero(k > 0)[0]:
-        if yy > y_low and below is not None:       # (under it, the row at LOW carried down: the fog's far edge
-            img[yy] = below                         # melts into the colour just above it, fog_sea.gdshader)
-            continue
         row = img[yy]
+        if yy > y_low and below is not None:       # (under it, the row at LOW carried down, eased in over 1.5
+            r = np.clip((yy - y_low) / (1.5 / 180.0 * h), 0, 1)   # degrees: the fog's far edge melts into the
+            r = r * r * (3 - 2 * r)                 # colour just above it, fog_sea.gdshader)
+            up = lift
+            keep = np.clip((lum[yy] / (ref_lum * up) - a.keep) / a.keep, 0, 1)
+            own = row * keep[:, None] + ref * up * (1 - keep[:, None])
+            img[yy] = own * (1 - r) + below * r
+            continue
         up = 1.0 + (lift - 1.0) * k[yy]
         target = ref * up
         keep = np.clip((lum[yy] / (ref_lum * up) - a.keep) / a.keep, 0, 1)  # the sun and its glow kept
         t = (k[yy] * (1 - keep))[:, None]
         img[yy] = row * (1 - t) + target * t
-        if yy >= y_low:
-            below = img[yy].copy()
+        if yy >= y_low:                             # (smoothed across, its sun held under twice the haze's
+            below = np.minimum(img[yy], target * 2.0)   # light first: a sun just over it a broad glow on the haze,
+            for _ in range(3):                      # no pillar; three box blurs, near a Gaussian's)
+                cs = np.cumsum(np.concatenate([below[-box:], below, below[:box]]), axis=0)
+                below = (cs[2 * box:] - cs[:-2 * box])[:w] / (2 * box)
 
     top = img.max(axis=2, keepdims=True)
     kn = a.knee

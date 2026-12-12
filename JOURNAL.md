@@ -2322,7 +2322,9 @@ cycle and smooth the fog's edge".
   round) lay over the far fog, a grey line under a sky of many colours: the fog's top no longer takes it (it melts
   by itself). And its melt into the sky started too late: its far crests, often at 60% of the horizon's distance,
   are its edge; now it melts from 35% to 60%, into the photographed sky's own colour just above it (the photos'
-  low band made one even colour under 2°, so the two meet). The edge is now a soft band, no steps.
+  low band made one even colour under 2°, so the two meet). The edge is now a soft band, no steps. (A sun just
+  over 2°, at sunrise, was first carried down as an orange pillar, then as an orange block: now the row is held
+  under twice the haze's light and blurred across before it is carried down, eased in over 1.5°: a soft glow.)
 
 Claude: the cycle works and reads as a day; dawn and dusk are the most beautiful. What still shows: Qwantani's
 midday skies are a grey-blue (a photograph from the ground, at 1,500 m in South Africa) and dark down to the
