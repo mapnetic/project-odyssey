@@ -2529,6 +2529,31 @@ black in caves (visibility about 0, forcing the switch to LiDAR/thermal)".
   a thin fog over a ridge still ends dark at its ground. If it reads oddly there, a mix with the metres of fog
   overhead is a one-line change.
 
+## The bible updated (12 Dec 2026, later)
+
+Adrian sent the bible again: "the updated bible is here". DESIGN.md is its translation, whole; it stays the rule.
+What changed from the morning's version:
+
+- **The map's 3 layers, by the 3 classes of drones, from only 2 Blender renders a sector:** the aeroplane develops
+  `blender_terrain_only` (the buildings hidden: relief, valleys, forests), the quadcopter `blender_full` (the houses,
+  the villages, the caves, the wrecks), the rover a live vector layer (roads, barricades, under the canopy, the
+  evidence). The DEM schematic is now contour lines and a grid (no OSM look).
+- **Each drone's limits:** the aeroplane cannot resolve structures (`[UNRESOLVED STRUCTURE]`); the quadcopter is
+  slow, short of battery, sensitive to wind, and cannot get under dense crowns; the rover is very slow and stopped by
+  steep slopes, and needs the other two to find its route.
+- **The Mother Drone "locked above the fog as a rule"** (`SAFETY LOCK · ALTITUDE FLOOR`), with a climax exception:
+  `MANUAL OVERRIDE`, the lock turned off near the end, the whole Mother taken down under the clouds by hand
+  (`SOLAR INPUT: 0%`, `ALTITUDE VIOLATION`), as a last relay or a sacrifice.
+- **A new section 10: seven types of scientific mission** (`LIDAR DEM SURVEY`, `CANOPY & FLORA INDEXING`,
+  `FAUNA BIO-CENSUS`, `STRUCTURAL INTEGRITY SCAN`, `ATMOSPHERIC / AEROSOL SAMPLING`, `THERMAL / GEOTHERMAL SURVEY`,
+  `SIGNAL & BLACK-BOX RECOVERY`), each with its drones and what appears along the way.
+
+In the game now: the floor the mother was given this afternoon is the bible's `SAFETY LOCK · ALTITUDE FLOOR`, and
+says so. My view: the 2-render plan suits what we have. The Blender render today is a single one with the houses
+in; rendering a second without the buildings' collection is a known, cheap step (the same scene, one collection
+hidden), and then the developing map has its first two layers. The `MANUAL OVERRIDE` fits naturally on the floor
+already there: it is the one switch that lifts it.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3551,3 +3576,6 @@ communication windows (the station sees an area only while it passes over); the 
   climb); PgDn not under it; R in the game back into the air. Section "The mother over the fog".
 - **The light dies out in the fog**: white at its top, cold grey halfway down, a heavy gloom at the ground, lit by
   the hour. Section "The light dies out in the fog".
+- **The bible updated**: the map's 3 layers by the 3 drone classes (2 Blender renders), each drone's limits, the
+  Mother's `SAFETY LOCK · ALTITUDE FLOOR` and `MANUAL OVERRIDE`, 7 mission types; DESIGN.md translated again. The
+  floor's message says `SAFETY LOCK · ALTITUDE FLOOR`. Section "The bible updated".

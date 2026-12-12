@@ -105,7 +105,7 @@ camera; dropped with the two kinds.)
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
   unbroken, A takes it up again; the game starts in the air at 5000 m (`START_ALT` in `main.gd`; A, and R in the game, too), south of
-  the ridge's top (above), **flown free**, but **never into the fog** (12 Dec, the bible; Adrian: "it will not go
+  the ridge's top (above), **flown free**, but **never into the fog** (12 Dec, the bible's `SAFETY LOCK · ALTITUDE FLOOR`, its `MANUAL OVERRIDE` not yet; Adrian: "it will not go
   down under the fog, that's right"): in the game `floor_at` is the cockpit's `fog_top_at`, and she is held
   `FLOOR_OVER` (150 m) over its top, level, free to climb; only the quadcopters go in (the trials fly as before), its height its own as an airplane's (10 Dec: no height held any more,
   nor H); **PgUp, PgDn (or E, Q) only for debugging** (Adrian: "PgUp and PgDn only for debug, to set it at the

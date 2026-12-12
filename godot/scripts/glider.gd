@@ -62,7 +62,8 @@ const LIFT_RATE := 150.0            # m/s: up or down at most (a hand from outsi
 const LIFT_ACC := 40.0              # m/s2: seconds, not a climb), its way eased in and out
 const FLOOR_OVER := 150.0          # m: the mother kept at least so high over the fog's top (floor_at): she never
                                     # goes into it (Adrian, 12 Dec: "it will not go down under the fog, that's right";
-                                    # the bible: the mother always above the sea of clouds)
+                                    # the bible: "locked above the fog as a rule", `SAFETY LOCK · ALTITUDE
+                                    # FLOOR`; its MANUAL OVERRIDE, near the end, not yet)
 const UNBREAKABLE := true           # (Adrian, 9 Dec: "make the drones indestructible for now"): what would break it
                                     # only stops it on the ground
 
@@ -392,7 +393,7 @@ func _advance(dt: float, vh: float) -> void:
 		pitch = maxf(pitch, 0.0)
 		_path_rate = maxf(_path_rate, 0.0)
 		if not _on_floor:
-			said.emit("The fog under it: the mother stays over the sea of clouds, %d m over its top. Only the quadcopters go in." % roundi(FLOOR_OVER), false)
+			said.emit("SAFETY LOCK · ALTITUDE FLOOR: the mother stays over the sea of clouds, %d m over its top. Only the quadcopters go in." % roundi(FLOOR_OVER), false)
 		_on_floor = true
 	elif z > f + 30.0:
 		_on_floor = false
