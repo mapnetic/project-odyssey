@@ -130,6 +130,10 @@ const ALL_LAYERS := 1048575         # (the camera's: all it draws)
 const FOG_DEEP := 20.0              # m: going down into it, the view goes white over so much
 const FOG_SEEN := [300.0, 0.5]      # m: how far is seen at its top, and deep in it (Adrian: "visibility 1 m, or none")
 const FOG_WHITE := Color(0.9, 0.91, 0.92)
+const FOG_GREY := Color(0.5, 0.54, 0.59)    # going down in it, the light falls (the bible: "bright white above, cold
+const FOG_GLOOM := Color(0.06, 0.065, 0.075)   # grey in the middle, very dark grey / heavy gloom at the ground";
+                                    # Adrian, 12 Dec: "do the light that dies out in the fog"): white at its top,
+                                    # this grey halfway down to the ground, this gloom at it
 const FAR_LAND := Color(0.44, 0.52, 0.36)
 const SEEN_WELL := Vector2(12.0, 26.0)  # m: the map's picture rows climbing over the ground behind, per 40 m:
                                         # from not seen well (the painting not laid; a graze smears it) to well
@@ -1587,6 +1591,10 @@ func _photo_at(g: Vector3, gm: Vector3) -> Color:
 ## fog_shade.gdshader baked again), a warmer sky at the horizon, the land's painted colours a little warmed and
 ## darkened (fog_top.gdshaderinc's day_land), the glider lit by it. At night (Adrian, 12 Dec: "now do the night with
 ## the moon") a full moon, opposite the sun: the fog, the land and the glider lit by it, dim and cool.
+var _fog_day := Color(1.0, 1.0, 1.0)   # the light on the fog's top, as the hour is (the day's, the dusk's, the moon's):
+                                    # inside it, what is left of it
+
+
 func set_hour(h: float) -> void:
 	day_hour = fposmod(h, 24.0)
 	if day_flow:
@@ -1614,6 +1622,8 @@ func set_hour(h: float) -> void:
 		_glider_sun.transform = turn
 		_glider_sun.light_color = light
 		_glider_sun.light_energy = lerpf(lerpf(1.1, 0.8, low), 0.3, dark)
+	_fog_day = (Color(1.0, 1.0, 1.0).lerp(Color(1.0, 0.96, 0.9), 0.5 * low) * lerpf(0.55, 1.0, dim)).lerp(
+			MOON_LIGHT * 0.12, dark)
 	_horizon = HORIZON.lerp(Color(0.95, 0.9, 0.85), 0.5 * low)
 	_horizon = _horizon * lerpf(0.6, 1.0, dim) * lerpf(1.0, 0.15, dark)
 	if photo:                           # (the pictures turned so their sun stands where the sun's path has it)
@@ -1768,7 +1778,8 @@ func _fog_at(eye: Vector3) -> void:
 		return
 	if deep > 0.0:
 		var k := smoothstep(0.0, FOG_DEEP, deep)
-		_env.fog_light_color = _horizon.lerp(FOG_WHITE, smoothstep(0.0, 4.0, deep))
+		_env.fog_light_color = _horizon.lerp(fog_inside(deep, eye.z - scene.surface_at(eye.x, eye.y)),
+				smoothstep(0.0, 4.0, deep))
 		_env.fog_depth_begin = 0.0
 		_env.fog_depth_end = FOG_SEEN[0] * pow(FOG_SEEN[1] / FOG_SEEN[0], k)
 		_env.fog_depth_curve = 1.0
@@ -1780,6 +1791,15 @@ func _fog_at(eye: Vector3) -> void:
 		if _far_mat == null:
 			_env.fog_depth_begin = HAZE[0]
 			_env.fog_depth_end = HAZE[1]
+
+
+## The fog's colour seen from inside it (deep: m under its top; over: m over the ground): white at its top, cold grey
+## halfway down to the ground, a heavy gloom at it (FOG_WHITE, FOG_GREY, FOG_GLOOM), as lit as the hour has it.
+func fog_inside(deep: float, over: float) -> Color:
+	var f := clampf(deep / maxf(deep + over, 1.0), 0.0, 1.0)   # (0: at its top; 1: at the ground)
+	var c := FOG_WHITE.lerp(FOG_GREY, smoothstep(0.0, 0.5, f)) if f < 0.5 \
+			else FOG_GREY.lerp(FOG_GLOOM, smoothstep(0.5, 1.0, f))
+	return c * _fog_day
 
 
 ## Two worlds (Adrian, 10 Dec: "split everything into 2 worlds rendered separately, one over the fog and one under

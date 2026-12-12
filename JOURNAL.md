@@ -2510,6 +2510,25 @@ fly at 5000 m, not 10 km... but it will not go down under the fog, that's right"
   bible's rule that the mother lives above the clouds and the quadcopters are the only eyes inside. The peaks that
   stand out of the fog are still ground she can touch. The 10 km and the solar glider's wide orbits wait.
 
+## The light dies out in the fog (12 Dec 2026)
+
+The bible's second difference. Adrian: "yes, do the light that dies out in the fog". The bible: "the light falls
+realistically with height: bright white above, cold grey in the middle, very dark grey / heavy gloom at the ground,
+black in caves (visibility about 0, forcing the switch to LiDAR/thermal)".
+
+- Inside the fog the painted view was all white down to the ground. Now its colour goes from white at its top
+  (0.9) to a cold grey halfway down to the ground (0.5, bluish) to a heavy gloom at the ground (0.06). It is
+  measured from the fog's top down to the ground under the eye, so it is "halfway down" whether the fog is 200 m or
+  1000 m deep there.
+- All of it as lit as the hour has it: a little warmer with a low sun, dimmer at dusk, at night only the moon's
+  faint light through it (almost black).
+- Visibility stays as it was (half a metre deep in it): the gloom is a colour, not a picture. That is what the bible
+  wants: near the ground the operator switches to the LiDAR.
+- Caves (black) wait for the caves.
+- My view: tying it to the share of the way down, not to metres, keeps the three bands the bible names everywhere;
+  a thin fog over a ridge still ends dark at its ground. If it reads oddly there, a mix with the metres of fog
+  overhead is a one-line change.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3530,3 +3549,5 @@ communication windows (the station sees an area only while it passes over); the 
   console's clock local. Section "The bible is the rule".
 - **The mother over the fog**: starts at 5000 m; never nearer the fog's top than 150 m (held level there, free to
   climb); PgDn not under it; R in the game back into the air. Section "The mother over the fog".
+- **The light dies out in the fog**: white at its top, cold grey halfway down, a heavy gloom at the ground, lit by
+  the hour. Section "The light dies out in the fog".

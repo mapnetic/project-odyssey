@@ -271,7 +271,11 @@ camera; dropped with the two kinds.)
   is drawn (it is all white); between the two, and in the LiDAR, all of it (on this machine's software renderer the
   frames over the fog took a third of the time, deep in it a twelfth). The camera's near plane is kept under its top
   just over it. Going down into it the view closes in: 300 m seen at its top, half a metre 20 m down (Adrian:
-  "visibility 1 m, or none"), the sky whitened too; deep in it the painted view is all white. The LiDAR view has
+  "visibility 1 m, or none"), the sky fogged too; deep in it nothing of the painted world is drawn. **The light dies
+  out going down** (12 Dec, the bible: "bright white above, cold grey in the middle, very dark grey / heavy gloom at
+  the ground"): its colour seen from inside (`fog_inside` in `cockpit.gd`) is white at its top, a cold grey
+  (`FOG_GREY`) halfway down to the ground, a heavy gloom (`FOG_GLOOM`) at it, all of it as lit as the hour has it
+  (dimmer at dusk, the moon's faint light at night). The LiDAR view has
   none of it (L: it sees through). In it: the airstrip, the thermals within 6 km as
   columns of yellow hoops (with T) (the clouds over them, tried on 8 Dec, dropped: too artificial), and over it the
   heading, the speed, the height and the climb. The big picture
@@ -465,8 +469,9 @@ off. `fog.gd` checks the sea of fog in the painted view: its swells (20 to 70 m 
 top rising or falling in 10 s, the game's own reckoning of them within 5 cm of the graphics card's), high over it
 (its top drawn, white below, the sky blue above, the peaks out of it, the land under it not drawn), just over its
 top (seeing far), at its top (closing in, the sky fogged, all the land drawn), a swell passing over the eye held
-3 m over it, deep in it by the strip (half a metre seen, all white, no land, nothing drawn), the LiDAR on there (no
-white, its dark view, all the land) and off again (white). `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`, `people.gd`,
+3 m over it, halfway down to the ground by the strip (a cold grey, 0.3 to 0.6 bright, bluish), deep in it by the strip
+65 m over the ground (half a metre seen, a heavy gloom under 0.1 bright, no land, nothing drawn), the LiDAR on there
+(its dark view, all the land) and off again (the gloom). `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`, `people.gd`,
 `fog.gd`). A trial starts in
 the flight, not on the console. The last eight need a screen (on a machine without one: under `xvfb-run`, as the
 second line with `xvfb-run -a` before it).

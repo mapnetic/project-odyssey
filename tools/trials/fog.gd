@@ -5,8 +5,9 @@ extends RefCounted
 ## card draws them); high over it, its top drawn round the eye, white below, the sky blue above, no land (all of it under
 ## it),
 ## the land under it not drawn; just over its top, the land's haze as it was; at its top, the view closing in, all the
-## land drawn; a swell passing over the eye; deep in it near the strip, all white, the sky too, nothing drawn; the
-## LiDAR on there: it sees (dark, its lines), all the land; off again: white. It prints the lines, then quits (exit
+## land drawn; a swell passing over the eye; going down in it, the light falling (the bible; Adrian, 12 Dec: "do the
+## light that dies out in the fog"): halfway down to the ground a cold grey, deep in it near the strip a heavy gloom,
+## the sky too, nothing drawn; the LiDAR on there: it sees (dark, its lines), all the land; off again: the gloom. It prints the lines, then quits (exit
 ## code 1 when something is off). With --out <folder>: pictures on the way.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
@@ -68,6 +69,9 @@ func start(a_game: Node) -> void:
 		at_its_top,
 		passing,
 		func() -> void: c.fog_clock = CLOCK,
+		func() -> void: var g: float = game.scene.surface_at(STRIP.x, STRIP.y); var m := Vector3(STRIP.x, STRIP.y,
+				(g + top_at(Vector2(STRIP.x, STRIP.y))) / 2.0); put(m, m + Vector3(100.0, 100.0, -60.0), false),
+		halfway,
 		func() -> void: put(STRIP, STRIP + Vector3(100.0, 100.0, -60.0), false),
 		deep,
 		func() -> void: put(STRIP, STRIP + Vector3(100.0, 100.0, -60.0), true),
@@ -342,15 +346,26 @@ func passing() -> void:                 # (the eye held 3 m over its top; later 
 
 
 func deep() -> void:
-	print("deep in it, near the strip (760 m):")
+	print("deep in it, near the strip (760 m, %d m over the ground):" % roundi(STRIP.z - game.scene.surface_at(STRIP.x, STRIP.y)))
 	var img := picture("fog_4_deep")
 	says("its top not drawn", not c._fog.visible)
 	says("nothing of the painted world drawn (two worlds)", c.camera.cull_mask == 0)
 	check("seen", c.seen_far(), 0.0, 5.0, "m")
 	check("the sky fogged", c._env.fog_sky_affect, 0.99, 1.0)
 	var all := share(img, 0.05, 0.95)
-	check("white", all.white, 0.85, 1.0)
-	check("no land", all.land, 0.0, 0.02)
+	check("a heavy gloom: how bright", all.light, 0.0, 0.1)
+	check("all of it one (no land, no sky)", all.land + all.blue, 0.0, 0.02)
+	check("the gloom's coolness (blue over red)", c._env.fog_light_color.b - c._env.fog_light_color.r, 0.005, 0.05)
+
+
+func halfway() -> void:
+	print("halfway down in it, near the strip (%d m under its top):" % roundi(c.fog_deep))
+	var img := picture("fog_3b_halfway")
+	says("nothing of the painted world drawn", c.camera.cull_mask == 0)
+	var all := share(img, 0.05, 0.95)
+	check("a cold grey: how bright", all.light, 0.3, 0.6)
+	check("all of it one (no land, no sky)", all.land + all.blue, 0.0, 0.02)
+	check("its coolness (blue over red)", c._env.fog_light_color.b - c._env.fog_light_color.r, 0.05, 0.15)
 
 
 func deep_lidar() -> void:
@@ -368,4 +383,4 @@ func deep_again() -> void:
 	print("the LiDAR off again:")
 	var img := picture("fog_6_again")
 	check("seen", c.seen_far(), 0.0, 5.0, "m")
-	check("white", share(img, 0.05, 0.95).white, 0.85, 1.0)
+	check("the gloom again: how bright", share(img, 0.05, 0.95).light, 0.0, 0.1)
