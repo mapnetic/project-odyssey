@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, world_vertex_coords;
+render_mode unshaded, cull_disabled, world_vertex_coords, fog_disabled;
 #include "res://shaders/shown.gdshaderinc"
 // The sea of fog's top (cockpit.gd: the painted view's; Adrian, 10 Dec: "dense and white, like in the Blender
 // render", then "a bit 3D ... waves that move a bit"): a surface round the eye out to the horizon (rings, finer near
@@ -10,10 +10,12 @@ render_mode unshaded, cull_disabled, world_vertex_coords;
 // lowest is not drawn at all (cockpit.gd: two worlds); the land's own shaders fade the ground into it at its shore.
 
 #include "res://shaders/fog_top.gdshaderinc"
+#include "res://shaders/photo_sky.gdshaderinc"
 
 uniform vec4 scene_box = vec4(-1.0e9, -1.0e9, 1.0e9, 1.0e9);       // the scene's flat land: west, south, east, north
 uniform float earth_r = 7322988.0;
 uniform vec3 horizon = vec3(0.76, 0.83, 0.9);   // the sky's colour at the horizon (cockpit.gd's HORIZON)
+uniform bool photo = false;             // the sky photographed (photo_sky.gdshaderinc): melt into it, as seen there
 
 varying vec2 place;                     // east, north (m)
 
@@ -55,6 +57,8 @@ void fragment() {
 	float sheen = pow(max(dot(mirror, fog_sun.xyz), 0.0), 10.0);    // more the lower the sun, as on a sea of fog)
 	c = mix(c, vec3(1.0) * mix(vec3(1.0), day_light.rgb, 0.5), 0.45 * sheen * (1.0 - 0.6 * smoothstep(0.2, 0.6, fog_sun.y)));
 	float edge = sqrt(2.0 * earth_r * max(eye.y - world.y, 10.0));   // (its horizon: far off it melts into the sky's
-	ALBEDO = SHOWN(mix(c, horizon, smoothstep(0.55, 1.0, dist / edge)));     // colour there, so no edge shows;
-	                                    // late, its texture carried far out: 11 Dec)
+	vec3 sky = photo ? photo_sky(normalize(world - eye)) : horizon;   // (the photographed sky: its own colour
+	ALBEDO = SHOWN(mix(c, sky, smoothstep(0.35, 0.6, dist / edge)));     // just past the edge; colour there, so no edge shows;
+	                                    // late, its texture carried far out: 11 Dec; from 35%, 12 Dec: its own
+	                                    // crests far off are its edge, often at 60% of the horizon's distance)
 }

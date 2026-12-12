@@ -1,17 +1,27 @@
-"""A photographed sky made ready for the game (Forward+ only; Adrian, 12 Dec 2026: "try an HDRI sky with a low
-sunrise sun"). Poly Haven's skies (CC0, the "puresky" ones: no ground) are photographs with the sun's true light in
-them, up to half a million times the sky's; the game draws them as they are (no tone mapping: its colours are tuned
-on GL Compatibility), so:
+"""A photographed sky made ready for the game (Adrian, 12 Dec 2026: "try an HDRI sky with a low sunrise sun", then
+"start with the day cycle": cockpit.gd's PHOTO_DAY). Poly Haven's skies (CC0, the "puresky" ones: no ground) are
+photographs with the sun's true light in them, up to half a million times the sky's; the game draws them as they
+are (no tone mapping: its colours are tuned on GL Compatibility), so:
 
+  - its light is first brought to the others' (--gain: Poly Haven evens out each photo's exposure, so a dawn comes
+    as bright as noon);
   - the brightest light is rolled off softly under white (--knee): the sun's glare round it a white that thins, not
     a whole quarter of the sky burnt white;
   - the photo's low band (taken from the ground, its clouds and grey haze lie along the horizon, odd over a sea of
-    fog) is calmed: below --calm LOW,HIGH degrees the sky just above it is carried down to the horizon (a little
-    brighter, --lift, as haze is), but not the sun and its glow (brighter than --keep times that).
+    fog) is calmed: below --calm LOW,HIGH degrees the sky just above it is carried down (a little brighter, --lift,
+    as haze is), but not the sun and its glow (brighter than --keep times that); under LOW, the row at LOW all the
+    way down (the fog's far edge melts into the colour seen just above it).
 
-Written as an 8-bit PNG (sRGB): after the roll-off nothing is brighter than white. It prints where its sun is (across the picture, 0 to 1, and how high, degrees): cockpit.gd's PHOTO_SUN.
+Written as an 8-bit PNG (sRGB): after the roll-off nothing is brighter than white. It prints where its sun is
+(across the picture, 0 to 1, and how high, degrees; a dawn's or a dusk's, under the horizon, is not found: Poly
+Haven puts every sun 0.6 across).
 
-    python tools/photo_sky.py rocky_ridge_puresky_4k.hdr godot/data/skies/rocky_ridge.png
+The day's skies (4k .hdr from polyhaven.com/a/<name>; --calm 2,10 --keep 1.5 for all; --gain as given):
+
+    python tools/photo_sky.py rocky_ridge_puresky_4k.hdr godot/data/skies/rocky_ridge.png --calm 2,10 --keep 1.5
+    python tools/photo_sky.py qwantani_<part>_puresky_4k.hdr godot/data/skies/qwantani_<part>.png --calm 2,10 \
+        --keep 1.5 --gain G     (dawn 0.2, sunrise 0.25, sunset 0.47, dusk_1 0.12; morning, mid_morning, noon,
+                                 afternoon, late_afternoon 1)
 """
 import argparse
 import re
@@ -70,9 +80,11 @@ def main():
     ap.add_argument('--calm', default='1,6', help='the low band calmed below LOW, back to the photo by HIGH (deg)')
     ap.add_argument('--lift', type=float, default=1.3, help='the band at most this much brighter than above it')
     ap.add_argument('--keep', type=float, default=3.0, help='brighter than this times the row median: kept')
+    ap.add_argument('--gain', type=float, default=1.0, help='its light times this first (Poly Haven evens out each '
+                    "photo's exposure: a dawn comes as bright as noon)")
     ap.add_argument('--knee', type=float, default=0.7, help='brighter than this rolls off softly under white')
     a = ap.parse_args()
-    img = read_hdr(a.src)
+    img = read_hdr(a.src) * a.gain
     h, w, _ = img.shape
     lum = img.max(axis=2)
     y, x = np.unravel_index(np.argmax(lum), lum.shape)
@@ -90,13 +102,21 @@ def main():
     ref = (cs[2 * box:] - cs[:-2 * box])[:w] / (2 * box)
     ref_lum = ref.max(axis=1)
     ref_med = np.median(ref_lum)
+    y_low = int(np.argmin(np.abs(e - low)))       # (how much brighter its haze is low down, once: one lift,
+    lift = np.clip(np.median(lum[y_low]) / ref_med, 1.0, a.lift)   # eased in: no step from row to row)
+    below = None
     for yy in np.nonzero(k > 0)[0]:
+        if yy > y_low and below is not None:       # (under it, the row at LOW carried down: the fog's far edge
+            img[yy] = below                         # melts into the colour just above it, fog_sea.gdshader)
+            continue
         row = img[yy]
-        lift = np.clip(np.median(lum[yy]) / ref_med, 1.0, a.lift)   # (the haze a little brighter low down)
-        target = ref * lift
-        keep = np.clip((lum[yy] / (ref_lum * lift) - a.keep) / a.keep, 0, 1)  # the sun and its glow kept
+        up = 1.0 + (lift - 1.0) * k[yy]
+        target = ref * up
+        keep = np.clip((lum[yy] / (ref_lum * up) - a.keep) / a.keep, 0, 1)  # the sun and its glow kept
         t = (k[yy] * (1 - keep))[:, None]
         img[yy] = row * (1 - t) + target * t
+        if yy >= y_low:
+            below = img[yy].copy()
 
     top = img.max(axis=2, keepdims=True)
     kn = a.knee

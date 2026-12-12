@@ -118,6 +118,7 @@ func _ready() -> void:
 	cockpit = Cockpit.new()
 	cockpit.remember = args.find("--trial") < 0     # (a trial leaves the window's remembered place alone)
 	cockpit.adaptive = args.find("--trial") < 0     # (and its frames, flown by script, are not the game's pace)
+	cockpit.day_flow = args.find("--trial") < 0     # (and its hours are set by it: the day goes on by itself in the game)
 	add_child(cockpit)
 	cockpit.setup(scene, glider, font)
 	cockpit.closed.connect(_set_cockpit.bind(false))
@@ -161,7 +162,14 @@ func _stop(why: String) -> void:        # nothing to fly: say why
 	set_process(false)
 
 
+func _time_said() -> String:          # ("07:06, the sun 6° up")
+	var m := roundi(cockpit.day_hour * 60.0)
+	return "%02d:%02d, the sun %d° up" % [m / 60, m % 60, roundi(rad_to_deg(asin(cockpit.to_sun.z)))]
+
+
 func _process(delta: float) -> void:
+	if cockpit.day_flow:
+		cockpit.flow_time(delta)
 	if _trial != null and _trial.has_method("tick") and _trial.tick(self, delta):
 		return                          # (the trial flies it itself)
 	if console.visible:
@@ -294,21 +302,17 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				_set_lidar(true, false)
 			else:
 				_set_lidar(false)
-		KEY_K:                          # the sky: the photographed one (its sun's hour) or ours (Adrian, 12 Dec)
+		KEY_K:                          # the sky: photographed through the day or drawn (Adrian, 12 Dec)
 			cockpit.set_photo(not cockpit.photo)
-			_say("The sky: %s; %02d:%02d, the sun %d° up." % ["a photograph (Poly Haven)" if cockpit.photo else "drawn",
-					int(cockpit.day_hour), roundi(fmod(cockpit.day_hour, 1.0) * 60.0) % 60,
-					roundi(rad_to_deg(asin(cockpit.to_sun.z)))], false)
-		KEY_N:                          # the time of day: an hour later (Shift: earlier), round from evening to morning
-			if cockpit.photo:           # (the photo's sun stays where it is: the drawn sky for other hours)
-				cockpit.set_photo(false)
+			_say("The sky: %s; %s." % ["photographed (Poly Haven)" if cockpit.photo else "drawn", _time_said()], false)
+		KEY_N:                          # the time of day: an hour later (Shift: earlier), round from dusk to dawn
 			var h := cockpit.day_hour + (-1.0 if e.shift_pressed else 1.0)
 			if h > cockpit.HOUR_LAST:
 				h = cockpit.HOUR_FIRST
 			elif h < cockpit.HOUR_FIRST:
 				h = cockpit.HOUR_LAST
 			cockpit.set_hour(h)
-			_say("The time: %02d:00, the sun %d° up." % [roundi(h), roundi(rad_to_deg(asin(cockpit.to_sun.z)))], false)
+			_say("The time: %s." % _time_said(), false)
 		KEY_B:                          # the LiDAR's scan: a sweep out from the drone now
 			if cockpit.lidar_on:
 				cockpit.scan()
@@ -709,8 +713,8 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],
-			["N", "the time of day: an hour later (Shift+N: earlier); from 7:00 to 17:00"],
-			["K", "the sky: a photograph (Poly Haven's, a sunrise sun) or the drawn one"],
+			["N", "the time of day: an hour later (Shift+N: earlier); it goes on by itself, dawn to dusk in 23 minutes"],
+			["K", "the sky: photographed through the day (Poly Haven's) or drawn"],
 			["View", "drag it: look round; double click it: ahead; the wheel over it: zoom (x8 at most)"],
 			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
 		help_grid.add_child(_label(item[0], INK, 12))

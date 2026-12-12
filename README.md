@@ -19,17 +19,24 @@ the game runs from a fresh clone.
 
 By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 
-**The sky is a photograph (12 Dec 2026)**, on the laptop too (GL Compatibility); **K** in the game switches to the
-drawn sky and back (N, the hour, switches to the drawn one: the photo's sun cannot move). Forward+ (Vulkan's
-renderer) can be tried on a stronger graphics card: `godot --path godot --rendering-method forward_plus` (on Windows,
-from the folder `odyssey`: `godot-engine\Godot_v4.7.2-stable_win64.exe --path project-odyssey\godot --rendering-method forward_plus`).
-The sky is a photograph of a low sunrise sun (Poly Haven's *Rocky Ridge Pure Sky*, CC0, cirrus fanning out
-from a sun 6° up; `ODYSSEY_SKY=mpumalanga_veld` for the other, a clear deep blue with the sun 9° up), the sun where
-it is in it (the hour set to when ours stands as high, the picture turned to match). The skies are made ready by
-`tools/photo_sky.py` (from the 4k .hdr into `godot/data/skies/<name>.png`, 3-4 MB): the sun's light, up to half a
-million times the sky's, rolled off softly under white (the game draws them without tone mapping), and the photo's
-low band of grey haze and clouds (taken from the ground, odd over a sea of fog) replaced by the sky just above it,
-the sun and its glow kept. Our shaders' colours are tuned on GL Compatibility,
+**The sky is photographed, through the day (12 Dec 2026)**, on the laptop too (GL Compatibility). **The day goes
+on by itself**: dawn (6:09, the sun 4° under the horizon) to dusk (17:51) in 23 minutes (`DAY_FLOW`: 2 minutes a
+game hour), then dawn again (night: later); **N** an hour on (Shift+N back), **K** the drawn sky instead and back.
+The sky is ten photographs (Poly Haven's, CC0: the *Qwantani* series, one place through a day, and *Rocky Ridge*'s
+cirrus at sunrise, where a flight starts, 7:06), each at the hour our sun stands as high as its (`PHOTO_DAY` in
+`cockpit.gd`; the photos' noon sun, 50° up, lowered to ours in October, 36°); between two, one fades into the other
+(`shaders/photo_sky.gdshader`), each turned so its sun stands where ours is. Only the two either side of the hour
+are kept in memory, the next one read ahead on another thread. At dawn and dusk the light is dim and cool, the fog
+greyer (`fog_sun.w`). The fog's far edge melts into the photographed sky's own colour just above it (no line, no
+steps). The skies are made ready by `tools/photo_sky.py` (from the 4k .hdr into `godot/data/skies/<name>.png`,
+2-3 MB each, 22 MB in all; the commands are in it): each one's light brought to the others' (Poly Haven evens out
+every photo's exposure: a dawn comes as bright as noon), the sun's light, up to half a million times the sky's,
+rolled off softly under white (the game draws them without tone mapping), and the photo's low band of grey haze
+and clouds (taken from the ground, odd over a sea of fog) replaced by the sky just above it, the sun and its glow
+kept. Forward+ (Vulkan's renderer) can be tried on a stronger graphics card: `godot --path godot
+--rendering-method forward_plus` (on Windows, from the folder `odyssey`:
+`godot-engine\Godot_v4.7.2-stable_win64.exe --path project-odyssey\godot --rendering-method forward_plus`).
+Our shaders' colours are tuned on GL Compatibility,
 which shows them as they are; Forward+ takes them as linear and brightens them, so they go through `SHOWN`
 (`shaders/shown.gdshaderinc`: sRGB to linear first, nothing on GL) and look the same on both.
 

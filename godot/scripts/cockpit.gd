@@ -78,16 +78,25 @@ const THERMALS_NEAR := 6000.0       # m: the thermals shown are those this near
 const HOOP := 300.0                 # m: a thermal's hoops this far apart
 const SKY_TOP := Color(0.16, 0.33, 0.68)   # (overhead, high up: a deep blue)
 const HORIZON := Color(0.76, 0.83, 0.90)
-const PHOTO_SKIES := {                     # (photographed skies, Poly Haven's, CC0; Adrian, 12 Dec:
-	"rocky_ridge": Vector2(0.6393, 5.76),   # "try an HDRI sky with a low sunrise sun"; made ready by
-	"mpumalanga_veld": Vector2(0.6000, 8.57),   # tools/photo_sky.py): where each one's sun is in it (across, 0 to 1;
-}                                          # how high, degrees)
-const PHOTO_SKY := "rocky_ridge"            # the one drawn (ODYSSEY_SKY: another)
+const PHOTO_DAY := [                       # (the sky through the day, photographed: Poly Haven's, CC0, the
+	["qwantani_dawn", 6.15, 0.6],             # "Qwantani" series, one place through a day, with Rocky Ridge's
+	["qwantani_sunrise", 6.75, 0.6002],       # cirrus at sunrise; made ready by tools/photo_sky.py; Adrian,
+	["rocky_ridge", 7.1, 0.6393],             # 12 Dec): each one's name, the hour our sun stands as high as
+	["qwantani_morning", 8.4, 0.6002],        # its (its height in the picture a little lowered at midday: the
+	["qwantani_mid_morning", 10.25, 0.6002],  # photos' noon is 50 degrees up, ours in October 36), where its sun
+	["qwantani_noon", 12.0, 0.6005],          # is across it (0 to 1). Between two, one fades into the other
+	["qwantani_afternoon", 13.7, 0.6002],
+	["qwantani_late_afternoon", 15.7, 0.6002],
+	["qwantani_sunset", 16.9, 0.6],
+	["qwantani_dusk_1", 17.85, 0.6],
+]
+const PHOTO_START := 7.1                    # the hour a flight starts at (Rocky Ridge's cirrus at sunrise)
 const PHOTO_EXPOSURE := 0.9                 # (Forward+ draws the fog's white a little brighter: as on GL)
+const DAY_FLOW := 120.0                     # s: a game hour this long (the day, dawn to dusk, in 23 minutes)
 const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
 const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog)
-const HOUR_FIRST := 7.0             # the time of day (set_hour): from the morning's low sun
-const HOUR_LAST := 17.0             # to the evening's (night: later)
+const HOUR_FIRST := 6.15            # the time of day (set_hour): from the dawn (the sun 4 degrees under the horizon)
+const HOUR_LAST := 17.85            # to the dusk (night: later)
 const FOG := true                   # the sea of fog (Adrian, 10 Dec: "a sea of fog in the area ... reaching about up
                                     # to the mountains' tops ... over the fog the normal camera works, in the fog the
                                     # visibility is 0, so all white, and in the fog only the LiDAR works")
@@ -219,11 +228,15 @@ var _looking := false               # the view being dragged: the eye turns
 var _look_back := false             # turning ahead again
 var _env: Environment
 var _sky: Sky                       # the painted view's sky
-var photo := false                  # its sky a photographed one (PHOTO_SKY; K: ours), the sun where it is in it
-var _photo_horizon := HORIZON       # (its colour at the horizon, as drawn)
-var _photo_sun := Vector2.ZERO      # (where its sun is in it: PHOTO_SKIES)
-var _photo_look: PanoramaSkyMaterial
-var _photo_hour := 7.0              # (the hour our sun stands as high as its)
+var photo := false                  # its sky photographed (PHOTO_DAY; K: the drawn one), the sun where it is in it
+var day_flow := false               # the hour going on by itself (DAY_FLOW; the game's, not a trial's)
+var _flow := 0.0                    # (s since it last moved)
+var _photo_mat: ShaderMaterial      # (photo_sky.gdshader)
+var _photo_tex := {}                # (name: its picture, those near the hour)
+var _photo_img := {}                # (name: a picture read ahead, off the main thread)
+var _photo_task := -1               # (the picture being read ahead: its task)
+var _photo_lock := Mutex.new()
+var _photo_horizon := {}            # (name: its colour at the horizon)
 var _sky_sun: DirectionalLight3D    # its sun
 var _sky_look: ShaderMaterial      # its look (sky.gdshader)
 var _sky_dip := -1.0                # the horizon's dip it was last given (radians)
@@ -1415,48 +1428,123 @@ func _fog_picture(name: String, none: float, colour := false) -> void:
 	RenderingServer.global_shader_parameter_set(name + "_at", at)
 
 
-## A photographed sky (Adrian, 12 Dec: "an upgrade on the artistic side, using outside things": a sky from Poly
-## Haven; then, on his laptop, "I don't see the clouds above": so on GL Compatibility too, by default; K: ours,
-## sky.gdshader, again). The sun is where it is in the picture: the hour set to when it stands as high, the picture
-## turned so it stands where the sun's path has it then; the fog melts into its colour at the horizon.
+## A photographed sky (Adrian, 12 Dec: "an upgrade on the artistic side, using outside things": skies from Poly
+## Haven; "I don't see the clouds above": on GL Compatibility too, by default; "start with the day cycle": a series
+## through the day, PHOTO_DAY; K: the drawn sky, sky.gdshader, again). set_hour picks the two either side of the hour
+## and fades one into the other; the fog melts into their colour at the horizon.
 func _photo_sky() -> void:
-	var pick := OS.get_environment("ODYSSEY_SKY")
-	if not PHOTO_SKIES.has(pick):
-		pick = PHOTO_SKY
-	_photo_sun = PHOTO_SKIES[pick]
-	var img := Image.load_from_file(ProjectSettings.globalize_path("res://data/skies/%s.png" % pick))
-	if img == null or img.is_empty():
+	_photo_mat = ShaderMaterial.new()
+	_photo_mat.shader = load("res://shaders/photo_sky.gdshader")
+	day_hour = PHOTO_START
+	set_photo(true)
+
+
+## The photographed sky on or off (K).
+func set_photo(on: bool) -> void:
+	photo = on and _photo_mat != null
+	_sky.sky_material = _photo_mat if photo else _sky_look
+	_env.tonemap_exposure = PHOTO_EXPOSURE if photo else 1.0
+	set_hour(day_hour)
+
+
+## The hour going on by itself (DAY_FLOW), moved once a second; from dusk back to dawn (night: later).
+func flow_time(delta: float) -> void:
+	_flow += delta
+	if _flow < 1.0:
 		return
-	_photo_look = PanoramaSkyMaterial.new()
-	_photo_look.panorama = ImageTexture.create_from_image(img)
+	var h := day_hour + _flow / DAY_FLOW
+	_flow = 0.0
+	set_hour(HOUR_FIRST if h > HOUR_LAST else h)
+
+
+func _photo_picture(name: String) -> Texture2D:
+	if _photo_tex.has(name):
+		return _photo_tex[name]
+	if _photo_task >= 0:                # (one being read: let it finish first)
+		WorkerThreadPool.wait_for_task_completion(_photo_task)
+		_photo_task = -1
+	_photo_lock.lock()
+	var img: Image = _photo_img.get(name)
+	_photo_img.erase(name)
+	_photo_lock.unlock()
+	if img == null:
+		img = Image.load_from_file(ProjectSettings.globalize_path("res://data/skies/%s.png" % name))
+	if img == null or img.is_empty():
+		return null
 	var sum := Color(0, 0, 0)
 	var y := img.get_height() / 2 - 4
 	for x in range(0, img.get_width(), 16):
 		sum += img.get_pixel(x, y)
-	sum = sum * (16.0 / img.get_width())
-	_photo_horizon = Color(minf(sum.r, 1.0), minf(sum.g, 1.0), minf(sum.b, 1.0))
-	var keep := day_hour
-	var off := INF
-	for k in range(int(HOUR_FIRST * 12), int(12 * 12) + 1):    # (the hour its sun stands as high)
-		set_hour(k / 12.0)
-		var d := absf(rad_to_deg(asin(to_sun.z)) - _photo_sun.y)
-		if d < off:
-			off = d
-			_photo_hour = k / 12.0
-	day_hour = keep
-	set_photo(true)
+	_photo_horizon[name] = sum * (16.0 / img.get_width())
+	_photo_tex[name] = ImageTexture.create_from_image(img)
+	return _photo_tex[name]
 
 
-## The photographed sky on or off (K); on, the hour its sun's (set_hour is then called by the caller or here).
-func set_photo(on: bool) -> void:
-	photo = on and _photo_look != null
-	_sky.sky_material = _photo_look if photo else _sky_look
-	_env.tonemap_exposure = PHOTO_EXPOSURE if photo else 1.0
-	if photo:
-		day_hour = _photo_hour
-	else:
-		_env.sky_rotation = Vector3.ZERO
-	set_hour(day_hour)
+func _photo_read_ahead(name: String) -> void:      # (the next picture read off the main thread, before it is needed)
+	_photo_lock.lock()
+	var busy := _photo_tex.has(name) or _photo_img.has(name) or _photo_task >= 0
+	_photo_lock.unlock()
+	if busy:
+		return
+	_photo_task = WorkerThreadPool.add_task(_photo_read.bind(name))
+
+
+func _photo_read(name: String) -> void:            # (on a worker thread)
+	var img := Image.load_from_file(ProjectSettings.globalize_path("res://data/skies/%s.png" % name))
+	_photo_lock.lock()
+	_photo_img[name] = img
+	_photo_lock.unlock()
+
+
+func _photo_done() -> void:                         # (a reading finished: its task let go of)
+	if _photo_task >= 0 and WorkerThreadPool.is_task_completed(_photo_task):
+		WorkerThreadPool.wait_for_task_completion(_photo_task)
+		_photo_task = -1
+
+
+func _exit_tree() -> void:
+	if _photo_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_photo_task)
+		_photo_task = -1
+
+
+## The two photographs either side of the hour, turned so their sun stands where ours is (g: towards it, as Godot
+## has it): returns the colour at the horizon.
+func _photo_at(g: Vector3) -> Color:
+	_photo_done()
+	var i := 0
+	while i < PHOTO_DAY.size() - 2 and day_hour >= PHOTO_DAY[i + 1][1]:
+		i += 1
+	var a: Array = PHOTO_DAY[i]
+	var b: Array = PHOTO_DAY[i + 1]
+	var t := smoothstep(0.0, 1.0, clampf((day_hour - a[1]) / (b[1] - a[1]), 0.0, 1.0))
+	var pa := _photo_picture(a[0])
+	var pb := _photo_picture(b[0])
+	var ours := atan2(-g.x, g.z) / TAU
+	for m: ShaderMaterial in [_photo_mat, _fog_mat]:   # (the fog's far edge melts into it: photo_sky.gdshaderinc)
+		if m == null:
+			continue
+		m.set_shader_parameter("sky_a", pa)
+		m.set_shader_parameter("sky_b", pb)
+		m.set_shader_parameter("turn_a", float(a[2]) - ours)
+		m.set_shader_parameter("turn_b", float(b[2]) - ours)
+		m.set_shader_parameter("blend", t)
+	var near := [a[0], b[0]]
+	if i + 2 < PHOTO_DAY.size():
+		near.append(PHOTO_DAY[i + 2][0])
+		_photo_read_ahead(PHOTO_DAY[i + 2][0])
+	for name: String in _photo_tex.keys():           # (only those near the hour kept: the laptop's memory)
+		if not near.has(name):
+			_photo_tex.erase(name)
+	_photo_lock.lock()
+	for name: String in _photo_img.keys():
+		if not near.has(name):
+			_photo_img.erase(name)
+	_photo_lock.unlock()
+	var ha: Color = _photo_horizon.get(a[0], HORIZON)
+	var hb: Color = _photo_horizon.get(b[0], HORIZON)
+	var c := ha.lerp(hb, t)
+	return Color(minf(c.r, 1.0), minf(c.g, 1.0), minf(c.b, 1.0))
 
 
 ## The time of day (Adrian, 11 Dec: "the mountains have no shadows any more... under the fog we only have the LiDAR
@@ -1473,8 +1561,13 @@ func set_hour(h: float) -> void:
 			sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(t)).normalized()
 	var up := rad_to_deg(asin(to_sun.z))
 	var low := 1.0 - smoothstep(3.0, 30.0, up)     # (1: at the horizon; 0: 30 degrees up and higher)
+	var dim := smoothstep(-6.0, 2.0, up)            # (dawn, dusk: the sun under the horizon, the light dim and cool)
 	var light := Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.84, 0.66), low)
-	var g := _g(to_sun)
+	light = Color(0.46, 0.5, 0.62).lerp(light, dim)
+	var lit := to_sun                               # (the light from a sun at least a degree up: from under the
+	if up < 1.0:                                    # horizon it would light the fog from below)
+		lit = Vector3(to_sun.x, to_sun.y, 0.0).normalized() * cos(deg_to_rad(1.0)) + Vector3(0, 0, sin(deg_to_rad(1.0)))
+	var g := _g(lit)
 	var turn := Transform3D(Basis.looking_at(-g, Vector3.UP if absf(g.y) < 0.99 else Vector3.BACK), Vector3.ZERO)
 	if _sky_sun != null:
 		_sky_sun.transform = turn
@@ -1483,10 +1576,9 @@ func set_hour(h: float) -> void:
 		_glider_sun.light_color = light
 		_glider_sun.light_energy = lerpf(1.1, 0.8, low)
 	_horizon = HORIZON.lerp(Color(0.95, 0.9, 0.85), 0.5 * low)
-	if photo:                           # (the picture turned so its sun stands where the sun's path has it)
-		_horizon = _photo_horizon
-		var a := TAU * (_photo_sun.x - 0.5)
-		_env.sky_rotation = Vector3(0.0, a - atan2(-g.x, g.z), 0.0)
+	_horizon = _horizon * lerpf(0.6, 1.0, dim)
+	if photo:                           # (the pictures turned so their sun stands where the sun's path has it)
+		_horizon = _photo_at(g)
 	if _sky_look != null:
 		_sky_look.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))
 		_sky_look.set_shader_parameter("zenith", Vector3(SKY_TOP.r, SKY_TOP.g, SKY_TOP.b))
@@ -1494,14 +1586,15 @@ func set_hour(h: float) -> void:
 		_sky_look.set_shader_parameter("low", low)
 	if _env != null:
 		_env.fog_light_color = _horizon
-		_env.ambient_light_color = Color(0.78, 0.84, 0.92).lerp(Color(0.85, 0.8, 0.78), 0.5 * low)
-	RenderingServer.global_shader_parameter_set("fog_sun", Vector4(g.x, g.y, g.z, 0.0))
-	RenderingServer.global_shader_parameter_set("day_light", Vector4(light.r, light.g, light.b, lerpf(1.0, 0.88, low)))
+		_env.ambient_light_color = Color(0.78, 0.84, 0.92).lerp(Color(0.85, 0.8, 0.78), 0.5 * low) * lerpf(0.6, 1.0, dim)
+	RenderingServer.global_shader_parameter_set("fog_sun", Vector4(g.x, g.y, g.z, 1.0 - dim))
+	RenderingServer.global_shader_parameter_set("day_light", Vector4(light.r, light.g, light.b, lerpf(1.0, 0.88, low) * lerpf(0.7, 1.0, dim)))
 	if _shade_mat != null:
 		_shade_mat.set_shader_parameter("to_sun", g)
 		_shade_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _fog_mat != null:
 		_fog_mat.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))
+		_fog_mat.set_shader_parameter("photo", photo)
 
 
 func _lay_fog() -> void:

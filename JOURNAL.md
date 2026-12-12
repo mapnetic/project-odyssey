@@ -2298,6 +2298,37 @@ pictures (nothing brighter than white), GL Compatibility draws them exactly as F
 sky by default on both. **K** switches to the drawn sky and back; N (the hour) goes to the drawn one, since the
 photo's sun cannot move. The fog trial checks the drawn sky's colours, so it switches the photo off first.
 
+## The day cycle and the fog's edge (12 Dec 2026)
+
+Adrian, on the laptop, with the photographed sky: "doesn't look bad at all from my point of view... but how do we do
+day/night cycles?". A photograph's sun cannot move; Claude proposed a series of photographs of one sky through a
+day, faded one into the next, and found Poly Haven's *Qwantani* series (dawn, sunrise, morning, mid-morning, noon,
+afternoon, late afternoon, sunset, two dusks, moonrise, night: one place, CC0). Adrian: "ok, start with the day
+cycle and smooth the fog's edge".
+
+- **Ten skies**: the nine of Qwantani from dawn to the first dusk, and Rocky Ridge's cirrus at sunrise (7:06,
+  where a flight starts). Each one stands at the hour our sun is as high as its; the photos' noon sun is 50° up,
+  ours in October 36°, so their heights are lowered towards midday. Between two, one fades into the other, each
+  turned so its sun stands where ours is; the sun jumps a little up or down as they fade, which at this pace does
+  not show.
+- **Each photo's exposure**: Poly Haven evens them out, so their dawn came as bright as noon, a pale lavender
+  white. `tools/photo_sky.py --gain` brings them to each other (dawn 0.2, sunrise 0.25, sunset 0.47, dusk 0.12).
+- **The hours** now run from dawn (6:09, the sun 4° under the horizon) to dusk (17:51), by themselves: 2 minutes a
+  game hour, the day in 23 minutes, then dawn again (night: later). With the sun under the horizon the fog is lit
+  as from a sun a degree up (from below it would light it upside down), dim and cool, and greyer (`fog_sun.w`).
+- **Memory**: only the two pictures either side of the hour are kept, the next one read ahead on another thread
+  (a first try crashed on quitting: the threads now wait for each other).
+- **The fog's edge** (his picture: small steps along the horizon): two causes. Godot's own haze (one colour all
+  round) lay over the far fog, a grey line under a sky of many colours: the fog's top no longer takes it (it melts
+  by itself). And its melt into the sky started too late: its far crests, often at 60% of the horizon's distance,
+  are its edge; now it melts from 35% to 60%, into the photographed sky's own colour just above it (the photos'
+  low band made one even colour under 2°, so the two meet). The edge is now a soft band, no steps.
+
+Claude: the cycle works and reads as a day; dawn and dusk are the most beautiful. What still shows: Qwantani's
+midday skies are a grey-blue (a photograph from the ground, at 1,500 m in South Africa) and dark down to the
+horizon, so at noon, away from the sun, the white fog meets a dark sky, softly now but with a strong contrast; and
+the sky does not darken overhead with height as ours did. All 11 trials pass (the fog trial checks the drawn sky).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3303,3 +3334,5 @@ communication windows (the station sees an area only while it passes over); the 
   sunrise sun in the photographed sky".
 - **The photo sky on the laptop**: on GL too, by default; K for the drawn one. Section "The photographed sky
   on the laptop too".
+- **The day cycle**: ten photographed skies faded through the day, dawn to dusk in 23 minutes; the fog's
+  edge smoothed. Section "The day cycle and the fog's edge".
