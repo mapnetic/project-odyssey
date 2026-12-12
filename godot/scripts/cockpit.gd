@@ -96,10 +96,9 @@ const PHOTO_DAY := [                       # (the sky through the day and the ni
 	["qwantani_night", 27.2, 0.6, true],
 	["qwantani_moonrise", 29.0, 0.6007, true],   # (the moon setting, low in the west)
 ]
-const PHOTO_START := 7.1                    # the hour a flight starts at (Rocky Ridge's cirrus at sunrise)
+const PHOTO_START := 7.1                    # the hour a trial starts at (Rocky Ridge's cirrus at sunrise; the game's:
+                                            # the real one, live_hour)
 const PHOTO_EXPOSURE := 0.9                 # (Forward+ draws the fog's white a little brighter: as on GL)
-const DAY_FLOW := 120.0                     # s: a game hour this long (the day, dawn to dusk, in 23 minutes; a
-                                            # whole day and night in 48)
 const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
 const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog)
 const MOON_LIGHT := Color(0.68, 0.72, 0.84)   # the moon's light (full, opposite the sun: up all night)
@@ -235,7 +234,8 @@ var _look_back := false             # turning ahead again
 var _env: Environment
 var _sky: Sky                       # the painted view's sky
 var photo := false                  # its sky photographed (PHOTO_DAY; K: the drawn one), the sun where it is in it
-var day_flow := false               # the hour going on by itself (DAY_FLOW; the game's, not a trial's)
+var day_flow := false               # the hour the real one (live_hour; the game's, not a trial's)
+var hour_shift := 0.0               # h: N moves it on from the real one (Ctrl+N: back to it)
 var _flow := 0.0                    # (s since it last moved)
 var _photo_mat: ShaderMaterial      # (photo_sky.gdshader)
 var _photo_tex := {}                # (name: its picture, those near the hour)
@@ -1442,7 +1442,7 @@ func _fog_picture(name: String, none: float, colour := false) -> void:
 func _photo_sky() -> void:
 	_photo_mat = ShaderMaterial.new()
 	_photo_mat.shader = load("res://shaders/photo_sky.gdshader")
-	day_hour = PHOTO_START
+	day_hour = live_hour() if day_flow else PHOTO_START
 	set_photo(true)
 
 
@@ -1454,14 +1454,25 @@ func set_photo(on: bool) -> void:
 	set_hour(day_hour)
 
 
-## The hour going on by itself (DAY_FLOW), moved once a second, round the clock.
+## The hour as it is now for the player (Adrian, 12 Dec: "let's make the local time live... even if it is pitch dark
+## when the player plays... not that relevant, as he mostly stays on the maps and the LiDAR", then "on remote
+## desktop too... the local time of the PC of the one who plays"): the computer's own clock (its time zone; the
+## summer time's hour taken off, so noon by it is about the sun's), N's shift on it; moved every 10 s (the sun goes
+## on 0.04 degrees in that time; its shade on the fog is baked again each time). Over remote desktop, the clock of
+## the computer the game runs on: the player's own when the connection passes on their time zone (Windows: "time
+## zone redirection").
+func live_hour() -> float:
+	var t := Time.get_datetime_dict_from_system()
+	var h: float = float(t.hour) + t.minute / 60.0 + t.second / 3600.0 - (1.0 if t.get("dst", false) else 0.0)
+	return fposmod(h + hour_shift, 24.0)
+
+
 func flow_time(delta: float) -> void:
 	_flow += delta
-	if _flow < 1.0:
+	if _flow < 10.0:
 		return
-	var h := day_hour + _flow / DAY_FLOW
 	_flow = 0.0
-	set_hour(h)
+	set_hour(live_hour())
 
 
 func _photo_picture(name: String) -> Texture2D:

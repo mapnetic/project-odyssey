@@ -20,8 +20,12 @@ the game runs from a fresh clone.
 By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 
 **The sky is photographed, through the day and the night (12 Dec 2026)**, on the laptop too (GL Compatibility).
-**The time goes on by itself**, round the clock: a day and a night in 48 minutes (`DAY_FLOW`: 2 minutes a game
-hour); **N** an hour on (Shift+N back), **K** the drawn sky instead and back. **At night a full moon**, opposite the
+**The time is the real one** (12 Dec 2026): the player's own, the clock of the computer the game runs on (its
+time zone; in summer the summer time's hour taken off, so its noon is about the sun's), moved every 10 s; so when
+it is night for the player it is night in the game too. Over remote desktop it is the clock of the computer the
+game runs on: the player's own hour when the connection passes on their time zone (Windows: time zone redirection).
+**N** an hour on (Shift+N back, Ctrl+N the real hour again), **K** the drawn sky instead and back. The sun's path is
+mid October's all year (the season of the seas of fog: sunrise 6:37, sunset 17:23). **At night a full moon**, opposite the
 sun (it rises at dusk, 52° up at midnight, sets at dawn), drawn with its seas; the fog, the land and the glider lit
 by it, dim and cool, the mountains' shade on the fog from it; stars and the Milky Way in the photographed sky.
 The sky is fourteen photographs (Poly Haven's, CC0: the *Qwantani* series, one place through a day and a night, and *Rocky Ridge*'s

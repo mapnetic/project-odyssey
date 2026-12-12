@@ -2390,6 +2390,30 @@ all of the fog); and melting it all earlier (hazier, and the line stayed, being 
 near the eye still show their outline against the sky (they are real shapes); smoothed when MSAA is on. All 11
 trials pass.
 
+## The real hour (12 Dec 2026)
+
+Adrian: "how do we do real time... I propose we make the local time live... even if it is pitch dark when the
+player plays... not that relevant, as he mostly stays on the maps and the LiDAR. What do you say?" Then, while it
+was being done: "and on remote desktop... it should be the local time of the PC of the one who plays... makes
+sense, no?"
+
+Claude's view: agreed; it costs nothing and the world goes on without you (a player at night flies by the moon and
+the LiDAR, as a real crew would). A first version took the sun's real hour at Piatra Craiului (from UTC, the same
+for everyone); on Adrian's second message it became the player's own: the clock of the computer the game runs on,
+in its time zone, the summer time's hour taken off (so noon by it is about the sun's noon). It moves every 10 s
+(the sun moves 0.04° in that time; the mountains' shade on the fog is baked again each time). N moves it an hour
+on (Shift+N back), as a shift from the real hour; Ctrl+N back to it. The accelerated day (DAY_FLOW, 48 minutes)
+is gone. Trials keep their fixed hours.
+
+Over remote desktop the game can only read the clock of the computer it runs on. Windows' Remote Desktop can pass
+the player's time zone on to it ("time zone redirection", a setting on the host); otherwise the host's hour is
+shown. When the game runs on the player's own computer (odyssey.bat), it is theirs.
+
+Left as it was: the sun's path is mid October's all year (the photos are placed by our October sun's height, and
+the seas of fog are an autumn thing). So in December the game's evening is lighter than the real one (the real sun
+sets about an hour earlier); following the real date's sun too is possible (the photos then placed by the sun's
+height, not by the hour), if wanted.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3402,3 +3426,5 @@ communication windows (the station sees an area only while it passes over); the 
   the fog lit by it. Section "The night, with the moon".
 - **The jagged line at the horizon**: the sun's and the moon's halos on the fog's melted far edge too. Section
   "The jagged line at the horizon".
+- **The real hour**: the player's computer's clock; N a shift from it, Ctrl+N back.
+  Section "The real hour".
