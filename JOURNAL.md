@@ -2594,6 +2594,30 @@ without... the corporation already has the data on where the buildings are". The
   schematic, the one Blender archive with the houses, and the vector layer of the present (the quadcopter resolving
   the structures, the rover the roads and the evidence).
 
+## The bible updated again: extraction from the present (12 Dec 2026, evening)
+
+Adrian sent the whole bible again ("update"); DESIGN.md is its translation, whole, and the rule. It overrides the
+"one Blender render" decision of an hour before:
+
+- **Extraction from the present.** The working map starts empty of urban detail: the DEM, contours and basic roads
+  only, no houses. The Corporation knows where the houses were but withholds the old data
+  (`PRE-EVENT DATA WITHHELD TO PREVENT OPERATOR BIAS — EXTRACT PRESENT-DAY TELEMETRY ONLY`). So two Blender renders
+  again: `blender_terrain_only` extracted by the aeroplane, `blender_full` by the quadcopter, the vector layer by the
+  rover (now with soil analyses). The reconstruction is `AI SURFACE RECONSTRUCTION · PRESENT LIDAR SYNTHESIS`.
+- **The forbidden comparison:** since old data were withheld, finding `ARCHIVE v1.0` and laying it over the present
+  with the slider is itself a breach of the rules.
+- **3 sectors:** 01 Piatra Craiului and Zarnesti (limestone, caves), 02 Bucegi (conglomerates, the plateau, the
+  relays), 03 Brasov (the city). Fagaras is out: this settles my question of the afternoon.
+- **An 8th mission type:** `GEOLOGICAL / KARST & SOIL SURVEY` (quadcopter + rover): the karst voids lead to the
+  caves, the cave of the hijack among them; the rover's soil analysis finds synthetic aerosol residues, the first
+  proof of the geo-engineering.
+
+My view: this is better than my "one render" argument. Withholding the past makes the two renders a story, not
+just a mechanic: the houses appear on your map only when your quadcopter has seen them now, and the past becomes
+contraband. It costs the second render, softened as said: a tile with no buildings renders once for both layers.
+For the studio: the schematic layer must then have **no buildings** (only the DEM, contours, basic roads,
+vegetation patches), and the two Blender layers come back.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3625,3 +3649,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **One Blender render, with the houses**: the corporation already knows where the buildings are; the archive has
   them; the drones add the present, as vector marks. Section "One Blender render, with the houses".
 - **DESIGN.md corrected**: one Blender render with the houses (sections 2, 3, 10).
+- **The bible updated again**: extraction from the present (no houses on the starting map, the old data withheld,
+  two renders again), 3 sectors (Fagaras out), an 8th mission type (geology, karst, soil). Section "The bible updated
+  again: extraction from the present".

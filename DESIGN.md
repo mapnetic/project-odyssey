@@ -2,9 +2,8 @@
 
 > A living design and story document: the final decisions and the approved ideas, kept apart from the technical
 > side (README.md) and from the discussion that led to them (JOURNAL.md). Adrian's; this version of 12 Dec 2026
-> (updated the same day: the map's 3 layers, the fleet's limits, the Mother Drone's `MANUAL OVERRIDE`, the mission
-> types; then one Blender render, with the houses: the corporation already knows where the buildings are) replaces
-> the earlier one (Operator 14) whole and is the rule: the new lore, over everything decided before it
+> (updated the same day: the map's 3 layers extracted from the present, the fleet's limits, the Mother Drone's
+> `MANUAL OVERRIDE`, 8 mission types, 3 sectors) replaces the earlier one (Operator 14) whole and is the rule: the new lore, over everything decided before it
 > (Adrian: "what I sent you is the new rule and the new lore... overwrite everything"). Written in Romanian and
 > translated here; in-game text is kept as written.
 
@@ -34,25 +33,24 @@
 The design plays to the engine's strengths without forcing the integrated graphics:
 
 - **Clean visual modes (no textured ground up close on integrated Intel):**
-  - **The map / 3D panorama (progressive "developing" in 3 layers, from 2D/DEM to Blender: a pillar of
-    investigation and of reward):** the map starts as a cold **2D / DEM schematic** (contour lines, a grid) and is
-    built up by the 3 classes of drones, from only **1 Blender render** per sector plus vector layers (a cost of
+  - **The map / 3D panorama (progressive "developing" in 3 layers: extraction from the present):** the working map
+    starts deliberately empty of urban detail: only **the DEM, contours and basic roads (a minimal OSM style, no
+    houses pre-loaded)**. The Corporation knows where the houses were, but does not give you the old data
+    (*`PRE-EVENT DATA WITHHELD TO PREVENT OPERATOR BIAS — EXTRACT PRESENT-DAY TELEMETRY ONLY`*). As you extract fresh
+    data from the present, the 3 classes of drones build the map in **2 Blender renders + 1 vector layer** (a cost of
     about 0 on the GPU):
-    - *The schematic:* the DEM, the roads, the patches of vegetation, the buildings' footprints, drawn from the data:
-      the whole area from the start.
-    - `blender_full` *(the pre-fog archive, with all the houses and villages)*: the corporation already knows where
-      the buildings are (the villages stay on the map, section 6), so the archive holds them; developed over the
-      schematic where it is scanned, quickly and widely by the **Aeroplane**.
-    - *The live vector layer / overlay: the present, which the archive does not have*: the **Quadcopter** resolves the
-      structures (lived in, warm, barricaded, ruined: `[UNRESOLVED STRUCTURE]` turning into evidence), the caves,
-      the wrecks, the cut clearings; the **Rover** traces the passable roads, the barricades, what is under the
-      canopy, and confirms the evidence.
-    - *Scientific and narrative justification (`AI SURFACE RECONSTRUCTION · LIDAR + ARCHIVE ALBEDO`):* the
-      station's software combines the LiDAR geometry you scanned with the colours from the pre-fog archive to
-      reconstruct the clear image; but the corporation's algorithm automatically "smooths" away and hides human,
-      compromising traces from the reconstruction!
-    - *Starting pace (Steam):* the first scan takes under **30 to 60 s** (or a small circle is already developed
-      at the start), so the player sees at once how superb the render is and wants to uncover the whole valley;
+    - `blender_terrain_only` *(the buildings' collection hidden)*: extracted by the **Aeroplane** (the relief,
+      valleys and forests as they are now).
+    - `blender_full` *(with all the houses and structures there now)*: extracted by the **Quadcopter** (buildings,
+      villages, caves, wrecks).
+    - *A live vector layer / overlay*: extracted by the **Rover** (passable roads, barricades, what is under the
+      canopy, soil analyses, confirmed evidence).
+    - *Scientific and narrative justification (`AI SURFACE RECONSTRUCTION · PRESENT LIDAR SYNTHESIS`):* the
+      station's software turns your raw data from the present into a clear photorealistic reconstruction; but the
+      corporation's algorithm automatically "smooths" away and hides human, compromising traces from the
+      reconstruction!
+    - *Starting pace (Steam):* the first scan takes under **30 to 60 s** (or a small circle is already extracted
+      at the start), so the player sees at once how superb the render is and wants to map the whole valley;
       2 or 3 suspicious areas stay locked as **`[CLASSIFIED]`**. It starts with **1 or 2 cardinal angles** per
       sector, with pre-rendered masks only for **3 to 5 key story moments**.
   - **The optical camera (above: the infinite sea of clouds, and the gradient of the descent):** no 3D terrain is
@@ -96,20 +94,20 @@ The design plays to the engine's strengths without forcing the integrated graphi
     of clouds towards the ground (one way only / the highest stake).
 - **The Mother Drone's fleet: 6 specialised micro-drones (`2 + 2 + 2`, each with clear limits and its own part in
   rendering the map):**
-  - **2 aeroplane drones (the fast cartographer: the archive developed over large areas):**
-    - *On the map:* it quickly "develops" the Blender archive (`blender_full`: mountains, valleys, meadows, forests,
-      and the villages as they were) and catches wide signals on the thermal/LiDAR. What the structures are now stays
-      unclear (`[UNRESOLVED STRUCTURE]`).
+  - **2 aeroplane drones (the fast cartographer: Layer 1, relief and forests):**
+    - *On the map:* it quickly "develops" the base of the Blender render (`blender_terrain_only`: mountains, valleys,
+      meadows, forests) and catches wide signals on the thermal/LiDAR. The villages and structures stay unclear
+      (`[UNRESOLVED STRUCTURE]`).
     - *Limits:* it flies too fast and too high: it cannot hold a fixed point and cannot resolve buildings, caves or
       what hides under the trees.
-  - **2 quadcopter drones (precision and caves: the structures, the villages and the caves as they are now):**
-    - *On the map:* flying on a fixed point (hover, a 360-degree gimbal), it resolves the buildings and villages
-      (lived in, warm, barricaded, ruined: marked on the vector layer), the entrances of **caves**, the wrecks and
-      the cut clearings; it scans bodies and stationary targets in detail.
+  - **2 quadcopter drones (precision and caves: Layer 2, buildings, villages and caves):**
+    - *On the map:* flying on a fixed point (hover, a 360-degree gimbal), it "develops" the real buildings and
+      villages (`blender_full`), the entrances of **caves**, the wrecks and the cut clearings; it scans bodies and
+      stationary targets in detail.
     - *Limits:* slow, a short battery, sensitive to strong wind (Bucegi), and it cannot get under the forest's very
       dense crowns.
-  - **2 wheeled ground drones / rovers (endurance and under the canopy: roads, under the forest, and evidence, on
-    the vector layer):**
+  - **2 wheeled ground drones / rovers (endurance and under the canopy: Layer 3, roads, under the forest, and
+    evidence):**
     - *On the map:* it traces the real network of **passable roads** (with moved cars and barricades), reveals **what
       hides under the dense canopy** and **physically confirms** the signals, black boxes and relays (turning `?`
       into clear evidence on the map). No consumption when stationary, it works in strong wind (Bucegi) and between
@@ -193,28 +191,30 @@ The design plays to the engine's strengths without forcing the integrated graphi
 
 ## 6. Key missions, investigation mechanics, and moments on the LiDAR / thermal
 
-- **The gameplay pillar: investigation by discrepancies (`ARCHIVE` against the `LiDAR` / thermal), and the living
-  map:**
-  - **The villages stay on the map; how people live in them is hidden:** everyone knows the settlements exist (the
-    fog is recent); the corporation marks them officially **`DEPOPULATED / ZERO ACTIVITY`**. The player compares
-    **the clear Blender Archive** with the **LiDAR and thermal** and marks the clear evidence of active life at 4 m
-    a pixel: **cars moved, barricades on the roads**, **clearings cut for firewood at the forest's edge** (20 m to
-    0 m), **improvised buildings and antennas**, and **warm houses and chimneys on the thermal**.
-  - **The map that "develops" from the FPV (the progression loop: 3 light layers):**
-    1. *Developing 2D/DEM into Blender:* the map starts flat (DEM/OSM), and every area scanned with the probe
-       blooms into the photorealistic Blender render (by a 2D mask: `AI SURFACE RECONSTRUCTION`), an immediate
-       visual satisfaction after every flight.
+- **The gameplay pillar: extraction from the present ("the Living Map"), and the forbidden comparison (`ARCHIVE`
+  against the `LiDAR` / thermal):**
+  - **Blind extraction from the present (what the Corporation wants):** the Corporation does not want you to compare
+    with the past; it asks you strictly to extract a clean set of present-day data (the map starts with no houses,
+    only the DEM and minimal roads). As you extract the data with the `2+2+2` fleet, the villages and the relief
+    "bloom" into the Blender render (**`blender_terrain_only`**, then **`blender_full`**, then **the Rover's
+    layer**), and you gradually notice clear evidence of active life at 4 m a pixel: **cars moved, barricades on the
+    roads**, **clearings cut for firewood at the forest's edge** (20 m to 0 m), **improvised buildings and
+    antennas**, and **warm houses and chimneys on the thermal**.
+  - **The map that "develops" from the FPV (3 light layers):**
+    1. *Developing 2D/DEM into Blender:* every area scanned with the drones blooms into the photorealistic Blender
+       render (`AI SURFACE RECONSTRUCTION`), an immediate visual satisfaction after every flight.
     2. *The vector / UI layer:* although the corporation's software automatically "cleans" the people out of the
        beautiful reconstruction, every wreck, cave, orange fauna, red silhouette, barricade or heat source found on
        the LiDAR/thermal stays marked as a vector on the map, turning it into an investigation board. *(Optional:
        the system may sometimes try `ARCHIVE AUTO-SYNC: UNAUTHORIZED MARKER REMOVED`.)*
-    3. *Pre-rendered masks / patches (only 3 to 5 key moments):* scanning the `[CLASSIFIED]` areas, or comparing
-       with old archives, "peels off" the lie directly on the Blender image.
-  - **The corporation erases its own traces (`ARCHIVE v1.0` against `v2.4`: a trailer moment):** the player finds
-    an old version of the archive (on a fallen probe, or in `OP3741_NOTES.txt`) and compares it with a **slider**
-    over the official version: not erased villages, but **the Corporation's own compromising installations and
-    traces** (e.g. a geo-engineering dispersal station in the mountains, a sealed quarantine point, or a failed
-    evacuation site) retouched or covered with `[CLASSIFIED]` in `v2.4`. *The image's beauty becomes the screen.*
+    3. *Pre-rendered masks / patches (only 3 to 5 key moments):* scanning the `[CLASSIFIED]` areas, or laying the
+       old archive over it, "peels off" the lie directly on the Blender image.
+  - **The forbidden comparison (`ARCHIVE v1.0` against the present / `v2.4`: a trailer moment):** precisely because
+    you were not allowed to have old data, finding the archive **`ARCHIVE v1.0`** in secret (on a fallen probe, or
+    in `OP3741_NOTES.txt`) and comparing it with a **slider** over the present / official map becomes a breach of
+    the rules: it reveals **the Corporation's own compromising installations and traces** (e.g. a geo-engineering
+    dispersal station in the mountains, a sealed quarantine point, or a failed evacuation site) retouched or covered
+    with `[CLASSIFIED]`. *The image's beauty becomes the screen.*
 - **The key scene: "the cave, and the Supervisor's hijack":**
   1. **The discovery:** following clues on the LiDAR you take the probe into a cave and find a living person (a
      **red stick figure**).
@@ -256,19 +256,18 @@ The design plays to the engine's strengths without forcing the integrated graphi
 
 ## 7. The world's scale, and its zones (the final scope)
 
-Instead of all of Romania, the map covers a large but manageable region, divided into **4 connected sectors /
+Instead of all of Romania, the map covers a compact but spectacular region, divided into **3 connected sectors /
 zones** (loaded separately for performance on integrated Intel):
 
 - **No real names in the game:** although the ground is rendered precisely after real places, the UI and the
-  console show **no real names of towns or mountains**: the corporation uses only cold codes (`SECTOR 01` to `04`,
+  console show **no real names of towns or mountains**: the corporation uses only cold codes (`SECTOR 01` to `03`,
   `GRID-XX`). Curious players can discover for themselves that the places exist.
 
-1. **Sector 01 *(Piatra Craiului and Zarnesti)*:** steep mountains, forests, small villages, caves (the starting
-   zone, and perhaps the Steam demo).
-2. **Sector 02 *(Bucegi)*:** a high plateau, radio and weather relays, wind and high-altitude fog.
-3. **Sector 03 *(Fagaras)*:** massive crests, alpine roads, deep valleys.
-4. **Sector 04 *(Brasov: the Big City)*:** a strong psychological contrast: exploring on the LiDAR over a whole
-   empty city, with blocks of flats, boulevards and infrastructure still running.
+1. **Sector 01 *(Piatra Craiului and Zarnesti)*:** limestone, caves, steep mountains, forests, small villages (the
+   starting zone, and perhaps the Steam demo).
+2. **Sector 02 *(Bucegi)*:** conglomerates, a high plateau, radio and weather relays, wind and high-altitude fog.
+3. **Sector 03 *(Brasov: the Big City)*:** a strong psychological contrast: exploring on the LiDAR/thermal over a
+   whole empty city, with blocks of flats, boulevards and infrastructure still running.
 
 ---
 
@@ -302,7 +301,7 @@ zones** (loaded separately for performance on integrated Intel):
     (scapegoats, used and thrown away).
   - **The trap in short:** *the Corporation keeps you up there so that you cannot talk, so that you need it, and so
     that the blame stays on you.*
-- **The evacuation of the zones under the ceiling (Sectors 01 to 04):**
+- **The evacuation of the zones under the ceiling (Sectors 01 to 03):**
   - **Why they were evacuated (and why there are whole houses, bodies and survivors):** zero visibility collapsed
     supply, transport and farming, and in the deep valleys pockets of unbreathable air / long-term hypoxia appear.
     The quick evacuation explains the neatly parked cars; the bodies are those left without filters or transport,
@@ -324,7 +323,7 @@ zones** (loaded separately for performance on integrated Intel):
      suddenly reappears, brings out **the raw telemetry of the hijacks**, blocks the Supervisor's takeover, and at
      last says their real name.
   2. **Beat 2, the people on the crest (LiDAR):** right after, on the crest above the valley, **tens or hundreds of
-     red stick figures** appear at once: the survivors of all the zones (Piatra Craiului, Bucegi, Fagaras, Brasov),
+     red stick figures** appear at once: the survivors of all 3 zones (Piatra Craiului, Bucegi, Brasov),
      who joined in secret through the fog (using, among other things, the relay built from your probe that fell
      earlier) and come down together, backed by the other operators back `ONLINE`.
 - **How a handful of survivors beats a corporation in orbit (realistic logic):**
@@ -350,13 +349,13 @@ zones** (loaded separately for performance on integrated Intel):
 
 ## 10. Types of scientific mission (taxonomy and narrative role)
 
-All 7 types of mission use **the same basic mechanics** (flying / driving, then a LiDAR/thermal scan, then the map
+All 8 types of mission use **the same basic mechanics** (flying / driving, then a LiDAR/thermal scan, then the map
 developed, then the log) and keep the rigorous tone of scientific remote sensing, letting the signs of human
 habitation appear naturally along the way:
 
 1. **Topographic mapping (`LIDAR DEM SURVEY`), *Aeroplane***
-   - *Official purpose:* a purely scientific scan of the relief, erosion and landslides (**it develops the Blender
-     archive over the schematic: `blender_full`**). A clean introduction to flying and the LiDAR.
+   - *Official purpose:* a purely scientific scan of the relief, erosion and landslides (**it develops the map's
+     Layer 1: `blender_terrain_only`**). A clean introduction to flying and the LiDAR.
 2. **Plant inventory and biomass (`CANOPY & FLORA INDEXING`), *Aeroplane + Rover***
    - *Official purpose:* going down into the fog to measure the canopy height and the forests' state in diffuse
      light.
@@ -367,8 +366,8 @@ habitation appear naturally along the way:
    - *What appears along the way:* the first **red** silhouette (`ARTIFACT · SENSOR NOISE`), then **the children**,
      then the moral dilemma of hiding the people in the log as "fauna".
 4. **Infrastructure audit (`STRUCTURAL INTEGRITY SCAN`), *Quadcopter***
-   - *Official purpose:* checking the decay of the buildings, bridges, dams and evacuated villages (**it resolves the
-     structures on the vector layer: what the archive's houses are now**).
+   - *Official purpose:* checking the decay of the buildings, bridges, dams and evacuated villages (**it develops
+     Layer 2: `blender_full`**).
    - *What appears along the way:* **clear signs of human habitation**: barricades, improvised antennas on barns,
      warm houses and chimneys on the thermal, inhabited caves, and bodies (`[CONFIDENTIAL]`).
 5. **Atmospheric profile and fog sampling (`ATMOSPHERIC / AEROSOL SAMPLING`), *Aeroplane / Quadcopter / Rover***
@@ -382,6 +381,12 @@ habitation appear naturally along the way:
      generators, and hot wrecks.
 7. **Telemetry recovery and sensor maintenance (`SIGNAL & BLACK-BOX RECOVERY`), *Quadcopter + Rover***
    - *Official purpose:* locating the lost probes (6 to 8 key wrecks of the 1 to 44) and calibrating the relays
-     (**the Rover traces the roads and the confirmed evidence on the vector layer**).
+     (**the Rover traces Layer 3: roads and confirmed evidence**).
    - *What appears along the way:* the black boxes of the earlier operators (up to `OP-3741`), the old archive
      **`ARCHIVE v1.0`**, and the relay the survivors built.
+8. **Geological mapping and soil analysis (`GEOLOGICAL / KARST & SOIL SURVEY`), *Quadcopter + Rover***
+   - *Official purpose:* identifying the type of rock (limestone in Sector 01, conglomerates in Sector 02),
+     detecting the voids underground (*karst voids*) and the chemical analysis of the soil.
+   - *What appears along the way:* scanning the voids in the limestone leads naturally to **the discovery of the
+     caves** (the cave of the hijack scene among them), and the Rover's soil analysis detects **synthetic aerosol
+     residues** on the rock: the first scientific proof of the artificial geo-engineering.
