@@ -3672,3 +3672,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The mother maps the ground, from nothing**: no data at the start; the mother maps the schematic (DEM, contours,
   basic roads) from high up, over wide swaths (a radar would be the real way through cloud). Section "The mother maps
   the ground, from nothing".
+- **The mother's radar in the bible**: Adrian: "yes, put the SAR radar in the bible". DESIGN.md sections 2 and 3:
+  the mother maps the schematic with a synthetic-aperture radar (SAR / InSAR), through the clouds, coarsely (tens of
+  metres); the fine detail is the small drones' LiDAR under the fog.

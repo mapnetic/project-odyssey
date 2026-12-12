@@ -41,8 +41,13 @@ The design plays to the engine's strengths without forcing the integrated graphi
     about 0 on the GPU):
     - *Before them, the ground itself (Adrian, 12 Dec):* when the game starts you have **no data at all**, not even
       the DEM: the Corporation has it but does not share it, and the mapping starts from zero. The **Mother Drone**
-      maps the ground from high up, over wide swaths as she flies: the DEM, the contours and the basic roads appear
-      on the map round her path (the schematic, the layer under all the others).
+      maps the ground from high up, over wide swaths as she flies, with her **synthetic-aperture radar (`SAR` /
+      `InSAR`)**: the DEM, the contours and the basic roads appear on the map round her path (the schematic, the
+      layer under all the others).
+    - *Why a radar (Adrian, 12 Dec):* an optical LiDAR does not get through a dense cloud, a radar does (it is how
+      the ground under clouds is mapped from orbit and from the air, its heights by interferometry). So the Mother
+      maps through the whole sea of clouds from 5 to 10 km, but coarsely (tens of metres: the relief, the big
+      shapes, no houses, no trees one by one); the fine detail needs the small drones' LiDAR, down in the fog.
     - `blender_terrain_only` *(the buildings' collection hidden)*: extracted by the **Aeroplane** (the relief,
       valleys and forests as they are now).
     - `blender_full` *(with all the houses and structures there now)*: extracted by the **Quadcopter** (buildings,
@@ -97,7 +102,8 @@ The design plays to the engine's strengths without forcing the integrated graphi
     off the safety lock, switch **the Mother Drone to manual control** and take it down, at great risk, under the sea
     of clouds towards the ground (one way only / the highest stake).
   - *Her own part in the map (Adrian, 12 Dec):* from high up, over wide swaths, she maps the ground itself (the DEM,
-    the contours, the basic roads: the schematic), starting from nothing.
+    the contours, the basic roads: the schematic), starting from nothing, with her **synthetic-aperture radar
+    (`SAR`)**: it sees through the clouds, coarsely; the fine detail is the small drones' LiDAR under the fog.
 - **The Mother Drone's fleet: 6 specialised micro-drones (`2 + 2 + 2`, each with clear limits and its own part in
   rendering the map):**
   - **2 aeroplane drones (the fast cartographer: Layer 1, relief and forests):**
