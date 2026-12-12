@@ -2331,6 +2331,18 @@ midday skies are a grey-blue (a photograph from the ground, at 1,500 m in South 
 horizon, so at noon, away from the sun, the white fog meets a dark sky, softly now but with a strong contrast; and
 the sky does not darken overhead with height as ours did. All 11 trials pass (the fog trial checks the drawn sky).
 
+## One sun (12 Dec 2026)
+
+Adrian, a picture of two suns one above the other: "it's not really ok that 2 suns are seen". Between two
+photographs each still had its own sun, at its own height (the morning's at 18°, the mid-morning's at 31°), and
+halfway through the fade both showed. Now `tools/photo_sky.py --unsun` takes each photo's sun out: within a few
+degrees of it the sky is filled in from a ring round it (its colour round the ring, eased to the ring's mean in
+the middle: no seam, no hole), and the sky shader draws one sun where ours is (a broad halo, a brighter one close
+round it, its disc; `photo_sky.gdshaderinc`). For the high suns the ring is wide (14° to 24°: the camera's
+starburst reaches that far); for the low ones at sunrise and sunset narrow (2° to 6°), so the photos' orange glow
+along the horizon stays. Two first tries at filling (a blur of the sky round it) left a darker hole and an oval
+edge. All 11 trials pass.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3338,3 +3350,4 @@ communication windows (the station sees an area only while it passes over); the 
   on the laptop too".
 - **The day cycle**: ten photographed skies faded through the day, dawn to dusk in 23 minutes; the fog's
   edge smoothed. Section "The day cycle and the fog's edge".
+- **One sun**: the photos' suns taken out, one drawn where ours is. Section "One sun".

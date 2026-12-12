@@ -23,4 +23,14 @@ vec3 photo_sky(vec3 d) {               // (d: the way looked, Godot's axes)
 	}
 	return c;
 }
+// The sun itself, drawn where ours is (the photos' own taken out: tools/photo_sky.py --unsun; Adrian, 12 Dec: "two
+// suns are seen"): a broad halo (the light the air's haze scatters forwards), a brighter one close round it, its disc.
+uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);   // towards it (Godot's axes)
+uniform vec3 sun_light = vec3(1.0, 0.97, 0.92);
+
+vec3 photo_sun(vec3 c, vec3 d) {
+	float toward = max(dot(d, sun_dir), 0.0);
+	c += sun_light * (0.06 * pow(toward, 8.0) + 0.25 * pow(toward, 150.0) + 0.5 * pow(toward, 1500.0));
+	return mix(c, sun_light * 1.6, smoothstep(0.99985, 0.99993, toward));   // (its disc, half a degree across)
+}
 #endif

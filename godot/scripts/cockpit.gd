@@ -1579,6 +1579,8 @@ func set_hour(h: float) -> void:
 	_horizon = _horizon * lerpf(0.6, 1.0, dim)
 	if photo:                           # (the pictures turned so their sun stands where the sun's path has it)
 		_horizon = _photo_at(g)
+		_photo_mat.set_shader_parameter("sun_dir", _g(to_sun))   # (its own sun, where ours is: under the horizon
+		_photo_mat.set_shader_parameter("sun_light", Vector3(light.r, light.g, light.b))   # at dawn, at dusk)
 	if _sky_look != null:
 		_sky_look.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))
 		_sky_look.set_shader_parameter("zenith", Vector3(SKY_TOP.r, SKY_TOP.g, SKY_TOP.b))

@@ -25,7 +25,7 @@ game hour), then dawn again (night: later); **N** an hour on (Shift+N back), **K
 The sky is ten photographs (Poly Haven's, CC0: the *Qwantani* series, one place through a day, and *Rocky Ridge*'s
 cirrus at sunrise, where a flight starts, 7:06), each at the hour our sun stands as high as its (`PHOTO_DAY` in
 `cockpit.gd`; the photos' noon sun, 50° up, lowered to ours in October, 36°); between two, one fades into the other
-(`shaders/photo_sky.gdshader`), each turned so its sun stands where ours is. Only the two either side of the hour
+(`shaders/photo_sky.gdshader`), each turned so its sun stands where ours is; the photos' own suns are taken out and the sky draws one sun, where ours is (as two faded, two suns showed). Only the two either side of the hour
 are kept in memory, the next one read ahead on another thread. At dawn and dusk the light is dim and cool, the fog
 greyer (`fog_sun.w`). The fog's far edge melts into the photographed sky's own colour just above it (no line, no
 steps). The skies are made ready by `tools/photo_sky.py` (from the 4k .hdr into `godot/data/skies/<name>.png`,
