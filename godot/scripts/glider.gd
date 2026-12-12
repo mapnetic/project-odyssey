@@ -60,6 +60,9 @@ const LIFT_TOP := 10000.0           # nor over this (m above the sea); then it f
 const LIFT_TAU := 1.0               # s: on its way there, the gap closed no faster than this,
 const LIFT_RATE := 150.0            # m/s: up or down at most (a hand from outside the flight: any height in
 const LIFT_ACC := 40.0              # m/s2: seconds, not a climb), its way eased in and out
+const FLOOR_OVER := 150.0          # m: the mother kept at least so high over the fog's top (floor_at): she never
+                                    # goes into it (Adrian, 12 Dec: "it will not go down under the fog, that's right";
+                                    # the bible: the mother always above the sea of clouds)
 const UNBREAKABLE := true           # (Adrian, 9 Dec: "make the drones indestructible for now"): what would break it
                                     # only stops it on the ground
 
@@ -89,6 +92,9 @@ var air_start := Vector4(0.0, 0.0, 700.0, 225.0)   # where "in the air" starts: 
 var start_alt := 0.0                # m above the sea: "in the air" starts so high (0: at air_start's height)
 var lift_to := -1.0                 # m above the sea: where the debug hand (PgUp, PgDn) is taking it, level (below 0:
                                     # none: it flies free, its height its own, as an airplane's)
+var floor_at := Callable()          # (x, y) -> m above the sea: the fog's top there (the game's mother: cockpit.gd's
+                                    # fog_top_at); not set (the quadcopter, the trials): no floor but the ground
+var _on_floor := false              # held up on it now (said once each time)
 var _lift := 0.0                    # m/s: its way up or down there
 var _roll_key := 0                  # the arrow held, and whether the bank has stopped level under it
 var _roll_stop := false
@@ -169,7 +175,12 @@ func reset(in_air := false) -> void:
 ## For debugging (PgUp, PgDn): taken to a height (m above the sea; kept within LIFT_LOW over the ground under it and
 ## LIFT_TOP), level, in seconds, by a hand from outside the flight; there, it flies free again, its speed kept.
 func lift(alt: float) -> void:
-	lift_to = clampf(alt, scene.surface_at(x, y) + LIFT_LOW, LIFT_TOP)
+	lift_to = clampf(alt, maxf(scene.surface_at(x, y) + LIFT_LOW, floor_z()), LIFT_TOP)
+
+
+## The lowest it may fly here (m above the sea): FLOOR_OVER over the fog's top; no floor: -INF.
+func floor_z() -> float:
+	return floor_at.call(x, y) + FLOOR_OVER if floor_at.is_valid() else -INF
 
 
 func lifting() -> bool:
@@ -373,6 +384,18 @@ func _advance(dt: float, vh: float) -> void:
 	_lifted += dt
 	dist += vh * dt
 	top = maxf(top, z)
+	var f := floor_z() if state == AIR else -INF
+	if z < f:                           # the fog under it: held over it, level (it may climb, not sink)
+		z = f
+		vz = maxf(vz, 0.0)
+		path = maxf(path, 0.0)
+		pitch = maxf(pitch, 0.0)
+		_path_rate = maxf(_path_rate, 0.0)
+		if not _on_floor:
+			said.emit("The fog under it: the mother stays over the sea of clouds, %d m over its top. Only the quadcopters go in." % roundi(FLOOR_OVER), false)
+		_on_floor = true
+	elif z > f + 30.0:
+		_on_floor = false
 	var g := scene.surface_at(x, y)
 	if z > g + GEAR_M:
 		return

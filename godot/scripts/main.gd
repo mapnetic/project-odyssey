@@ -28,7 +28,8 @@ const SCENE_DIR := "res://data/craiului"
 const SIDE := 300.0                 # px: the instruments' panel, beside the map (it hides none of it)
 const AIR := false                  # the air (the thermals, the wind on the slopes): left out for now (Adrian, 8 Dec:
                                     # a freer flight first); the scene's air stays in it, true brings it back
-const START_ALT := 6000.0           # m above the sea: the game starts in the air so high (Adrian, 9 Dec), flown free; A too
+const START_ALT := 5000.0           # m above the sea: the game starts in the air so high (Adrian, 12 Dec: 5000 m for
+                                    # now, not the bible's 10 km), flown free, never into the fog (glider.gd's floor); A too
 const AIR_START := Vector4(1200.0, 2900.0, 900.0, 200.0)   # A: in the air here (x, y m), so high above the ground,
                                                             # heading so (degrees): before the ridge's north-eastern end
 const INK := Color("e8eef0")
@@ -121,6 +122,8 @@ func _ready() -> void:
 	cockpit.day_flow = args.find("--trial") < 0     # (and its hours are set by it: the hour the real one in the game)
 	add_child(cockpit)
 	cockpit.setup(scene, glider, font)
+	if plane.start_alt > 0.0:           # (the game: the mother never into the fog; the trials fly as before)
+		plane.floor_at = cockpit.fog_top_at
 	cockpit.closed.connect(_set_cockpit.bind(false))
 	rts_map.attach(scene, glider, cockpit.land_textures)   # (the land beyond the map: the cockpit view's pictures)
 	cockpit.lay_map(rts_map.pieces_3d(), rts_map.info, RtsMap.BEYOND_TINT)   # (the map's painting on its ground)
@@ -333,7 +336,7 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			console.show_hub()
 			_view_cockpit()
 		KEY_R:
-			_reset(false)
+			_reset(plane.start_alt > 0.0)   # (the game: the strip is under the fog, the mother never there)
 		KEY_A:
 			_reset(true)
 		KEY_PAGEUP, KEY_E:
@@ -713,7 +716,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["D", "a quadcopter dropped, to look close: it falls, then hovers (the glider circles over it)"]]
 	var flown := "fly with the mouse (as War Thunder): it goes where you aim%s; right button: look round; wheel: zoom; G: to the target; V again: the map" % (
 			" (up or down: it rises or sinks)" if m else "")
-	for item: Array in [["V", flown]] + own + [["R  A", "to the strip; in the air (%d m, south of the ridge)" % roundi(START_ALT)],
+	for item: Array in [["V", flown]] + own + [["R  A", "back to the start: in the air (%d m, south of the ridge); never into the fog" % roundi(START_ALT)],
 			["PgUp PgDn", "debug: the glider taken 500 m higher, lower (also E, Q), then flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
 			["M", "the whole map; again: back to it"],

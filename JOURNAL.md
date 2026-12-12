@@ -2494,6 +2494,22 @@ What the game had of the bible that day (the appendix, as written):
 - **The scale (section 7):** about 20 by 20 km of detailed land for Sector 01, the real land round it to the
   horizon as a backdrop.
 
+## The mother over the fog (12 Dec 2026)
+
+The first of the bible's big differences. Adrian: "yes, do that... but the drone is controllable, for now it will
+fly at 5000 m, not 10 km... but it will not go down under the fog, that's right".
+
+- The game starts at 5000 m (was 6000), about 4 km south of Piatra Craiului's top, on the map's line of sight.
+- She is still flown free, by the keys or the mouse; but the fog's top is her floor: never nearer it than 150 m
+  (`FLOOR_OVER`). Diving onto it she is held level there, riding the swells as they rise and fall, free to climb off
+  again; once each time the panel says "the mother stays over the sea of clouds... only the quadcopters go in".
+- PgDn (debug) never takes her under it either; R in the game takes her back to the start in the air, since the
+  strip is under the fog and she never goes there. The trials keep the old flight (the strip, the wall) and test the
+  floor on their own.
+- My view: a floor, not an autopilot that fights the stick, keeps her "controllable" as Adrian wants, and keeps the
+  bible's rule that the mother lives above the clouds and the quadcopters are the only eyes inside. The peaks that
+  stand out of the fog are still ground she can touch. The 10 km and the solar glider's wide orbits wait.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3512,3 +3528,5 @@ communication windows (the station sees an area only while it passes over); the 
   of what the game has; the differences listed for Adrian. Section "The bible of 12 Dec 2026".
 - **The bible is the rule**: DESIGN.md Adrian's text alone; Operator 3742, `SECTOR 01` for the real names, the
   console's clock local. Section "The bible is the rule".
+- **The mother over the fog**: starts at 5000 m; never nearer the fog's top than 150 m (held level there, free to
+  climb); PgDn not under it; R in the game back into the air. Section "The mother over the fog".

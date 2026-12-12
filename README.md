@@ -63,8 +63,8 @@ shown by its code, `SECTOR 01` (scene.json's `code`; its `title`, the real name,
 **Two kinds only, and the map from before** (10 Dec 2026, Adrian: "there will be 2 types: the main drone that flies
 and quadcopter probes with fixed-point flight ... nothing else"). The glider is the main drone, and it flies: no
 point of its own to circle, no P. The quadcopters, dropped from it, are the ones that hold a place (they hover by
-themselves 30 m over the ground, and hold their height when nothing asks). The game starts with the glider 6000 m
-up, 5.4 km south of the ridge's top (the highest ground the map's finest blocks show, 2215 m), where the map's
+themselves 30 m over the ground, and hold their height when nothing asks). The game starts with the glider 5000 m
+up (12 Dec; the bible's 10 km later), about 4 km south of the ridge's top (the highest ground the map's finest blocks show, 2215 m), where the map's
 camera would be on its line of sight (north, 35 degrees down; `_find_start` in `main.gd`), flying north towards it
 over the sea of fog, flown free (its engine off, gliding; no height held: Adrian, 10 Dec, "give the drone more
 freedom ... in future the drone will behave like an ordinary airplane"). **The map is the map from before** (Adrian: "a virtually rendered map ...
@@ -104,8 +104,10 @@ camera; dropped with the two kinds.)
   covered under a tree's crown, known for a person after a second seen within 350 m.
 - `scripts/glider.gd`: the flight model (the polar, the engine and its fuel, the ground roll, take-off, landing,
   meeting the ground; `UNBREAKABLE := true` for now: a dive into the ground or a wing down stops it where it is,
-  unbroken, A takes it up again; the game starts in the air at 6000 m (`START_ALT` in `main.gd`; A too), south of
-  the ridge's top (above), **flown free**, its height its own as an airplane's (10 Dec: no height held any more,
+  unbroken, A takes it up again; the game starts in the air at 5000 m (`START_ALT` in `main.gd`; A, and R in the game, too), south of
+  the ridge's top (above), **flown free**, but **never into the fog** (12 Dec, the bible; Adrian: "it will not go
+  down under the fog, that's right"): in the game `floor_at` is the cockpit's `fog_top_at`, and she is held
+  `FLOOR_OVER` (150 m) over its top, level, free to climb; only the quadcopters go in (the trials fly as before), its height its own as an airplane's (10 Dec: no height held any more,
   nor H); **PgUp, PgDn (or E, Q) only for debugging** (Adrian: "PgUp and PgDn only for debug, to set it at the
   height I want"): it is taken 500 m higher or lower, at most 10 000 m and never under 200 m over the ground,
   level, in seconds, up to 150 m/s, eased in and out (a hand from outside the flight), and there it flies free again,
@@ -410,12 +412,14 @@ godot --path godot --rendering-driver opengl3 -- --trial "$PWD/tools/trials/look
 ```
 
 `flight.gd` flies the model without a window and checks its numbers (take-off, climb, glides, the turn, the
-airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the ground unbroken; started at 6000 m, flown
+airbrakes, the tank, a thermal, the wind on the wall, a landing, meeting the ground unbroken; started at 5000 m, flown
 free (no height held: gliding down circling, climbing by the mouse with its speed traded, climbing with the engine),
 PgUp and PgDn as a debug hand (taken there in seconds, level, then flown free again, never under 200 m over the
-ground); two kinds only: the start (6000 m up, south of the ridge's top, on the map's line of sight, flying north,
+ground); two kinds only: the start (5000 m up, south of the ridge's top, on the map's line of sight, flying north,
 flown free), no point of her own and no P, the map the map from before following her, her window the live view, two
-minutes flown on by herself (gliding down), a quadcopter out and gone, R; the ground
+minutes flown on by herself (gliding down), a quadcopter out and gone; the mother never into the fog (four minutes dived with the engine full: never nearer its
+top than 150 m, said so, climbing off it, PgDn not under it either, R in the game back to the start in the air), R;
+the ground
 at 2 m: all round the ridge's top, its summit, how far off the 20 m ground it is, the
 game's own on the strip, the glider standing on it, the cockpit drawing it round the eye in the painted 3D (2 m
 nearest, 4 m beyond) and the LiDAR, its tiles read ahead, coming along 800 m on); it ends with exit code 1 when one is

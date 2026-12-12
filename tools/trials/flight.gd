@@ -161,13 +161,13 @@ func start(game: Node) -> void:
 		t += 0.02
 	says("a wing down on the plain: unbroken, stopped", g.state == G.GROUND and g.v == 0.0 and "a wing" in last[0], last[0])
 
-	print("high: started at 6000 m, flown free (as an airplane); PgUp, PgDn only a debug hand")
-	g.start_alt = 6000.0
+	print("high: started at %d m" % roundi(game.START_ALT) + ", flown free (as an airplane); PgUp, PgDn only a debug hand")
+	g.start_alt = game.START_ALT
 	game._reset(true)
-	check("in the air at", g.z, 5999.0, 6001.0, "m")
+	check("in the air at", g.z, game.START_ALT - 1.0, game.START_ALT + 1.0, "m")
 	says("flown free: no height held", not g.lifting() and not ("hold_alt" in g) and not game.has_method("_hold_toggle"))
 	run(g, 60.0, 0, 1, 0)
-	check("a minute circling, the engine off: gliding down", 6000.0 - g.z, 30.0, 150.0, "m")
+	check("a minute circling, the engine off: gliding down", game.START_ALT - g.z, 30.0, 150.0, "m")
 	z0 = g.z
 	var highest: float = g.z
 	for i in 50 * 10:
@@ -220,12 +220,13 @@ func start(game: Node) -> void:
 	game._reset(true)
 	var look: Vector3 = game.ridge_top
 	var start: Vector4 = game._start
-	says("in the air at the start, 6000 m up, flying north, flown free", g.state == G.AIR and absf(g.z - 6000.0) < 1.0
+	says("in the air at the start, %d m up, flying north, flown free" % roundi(game.START_ALT), g.state == G.AIR
+			and absf(g.z - game.START_ALT) < 1.0
 			and Vector2(g.x - start.x, g.y - start.y).length() < 1.0 and absf(wrapf(g.hdg, -PI, PI)) < 0.01
 			and not g.lifting())
 	check("the ridge's top (the highest the finest render shows)", look.z, 2150.0, 2240.0, "m")
-	check("the start south of it by", look.y - start.y, 5000.0, 7500.0, "m")
-	check("on the line the map's camera looks along (down)", rad_to_deg(atan2(6000.0 - look.z, look.y - start.y)), 34.9, 35.1, "degrees")
+	check("the start south of it by", look.y - start.y, 3500.0, 7500.0, "m")
+	check("on the line the map's camera looks along (down)", rad_to_deg(atan2(game.START_ALT - look.z, look.y - start.y)), 34.9, 35.1, "degrees")
 	says("no point of her own, no P", not ("on_station" in game) and not game.has_method("_to_station")
 			and not ("station" in game.rts_map) and not ("lens_on" in game.cockpit))
 	says("the map: the map from before, following her", game.rts_map.caption.size() == 2
@@ -237,11 +238,39 @@ func start(game: Node) -> void:
 	for i in 50 * 120:
 		game.glider.step(0.02, 0, 0, 0, false)
 	check("two minutes by herself: flown on north", g.y - north0, 2500.0, 6000.0, "m")
-	check("gliding down meanwhile, as a glider (no height held)", 6000.0 - g.z, 50.0, 150.0, "m")
+	check("gliding down meanwhile, as a glider (no height held)", game.START_ALT - g.z, 50.0, 150.0, "m")
 	game._launch_quad()
 	says("a quadcopter out: flown, she circles over it", game.glider == game.quad and game.quad_out)
 	game._lose_quad("a trial")
 	says("the quadcopter gone: hers again", game.glider == g)
+
+	print("the mother never into the fog (Adrian, 12 Dec; the bible): as in the game, her floor over its top")
+	var c2: Object = game.cockpit
+	g.floor_at = c2.fog_top_at
+	game._reset(true)
+	var over := INF
+	var fell := 0.0
+	for i in 50 * 240:                  # (aimed 30 degrees down, the engine full: four minutes)
+		g.step_aim(0.02, 1, g.hdg, deg_to_rad(-30.0), false)
+		over = minf(over, g.z - c2.fog_top_at(g.x, g.y))
+		fell = maxf(fell, game.START_ALT - g.z)
+	check("dived four minutes: down onto it", fell, 2000.0, 4000.0, "m")
+	check("never nearer its top than", over, G.FLOOR_OVER - 0.5, INF, "m")
+	says("said so", "stays over the sea of clouds" in last[0], last[0])
+	z0 = g.z
+	for i in 50 * 20:
+		g.step_aim(0.02, 1, g.hdg, deg_to_rad(30.0), false)
+	check("then aimed up: it climbs off it (20 s)", g.z - z0, 50.0, 1000.0, "m")
+	for n in 30:
+		game._lift_by(-1)
+	check("PgDn (debug) never takes her under it either", g.lift_to - g.floor_z(), -0.5, 0.5, "m")
+	var key_r := InputEventKey.new()
+	key_r.keycode = KEY_R
+	key_r.pressed = true
+	game._unhandled_key_input(key_r)
+	says("R in the game: back to the start in the air, not the strip (it is under the fog)", g.state == G.AIR
+			and absf(g.z - game.START_ALT) < 1.0)
+	g.floor_at = Callable()
 	g.start_alt = 0.0
 	game._reset(false)
 	says("R: the strip", g.state == G.GROUND)
