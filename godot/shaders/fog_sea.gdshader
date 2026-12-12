@@ -17,7 +17,18 @@ uniform float earth_r = 7322988.0;
 uniform vec3 horizon = vec3(0.76, 0.83, 0.9);   // the sky's colour at the horizon (cockpit.gd's HORIZON)
 uniform bool photo = false;             // the sky photographed (photo_sky.gdshaderinc): melt into it, as seen there
 
+uniform float low = 0.0;                // (the drawn sky's, sky.gdshader: the sun at the horizon, 1)
+uniform vec3 drawn_light = vec3(1.0, 0.97, 0.92);   // (and its sun's light)
+
 varying vec2 place;                     // east, north (m)
+
+vec3 drawn_sky(vec3 d) {                // the drawn sky (sky.gdshader) at the horizon: its warm side, the sun's halo
+	vec3 s = normalize(fog_sun.xyz);    // (as it, so the fog's far edge meets it at the same colour)
+	float side = max(dot(normalize(d.xz + vec2(1.0e-5)), normalize(s.xz + vec2(1.0e-5))), 0.0);
+	vec3 c = mix(horizon, vec3(1.0, 0.8, 0.6), 0.55 * low * pow(side, 3.0));
+	float toward = max(dot(d, s), 0.0);
+	return c + drawn_light * (0.08 * pow(toward, 6.0) + 0.35 * pow(toward, 120.0));
+}
 
 void vertex() {
 	vec3 eye3 = INV_VIEW_MATRIX[3].xyz;
@@ -57,7 +68,8 @@ void fragment() {
 	float sheen = pow(max(dot(mirror, fog_sun.xyz), 0.0), 10.0);    // more the lower the sun, as on a sea of fog)
 	c = mix(c, vec3(1.0) * mix(vec3(1.0), day_light.rgb, 0.5), 0.45 * sheen * (1.0 - 0.6 * smoothstep(0.2, 0.6, fog_sun.y)));
 	float edge = sqrt(2.0 * earth_r * max(eye.y - world.y, 10.0));   // (its horizon: far off it melts into the sky's
-	vec3 sky = photo ? photo_sky(normalize(world - eye)) : horizon;   // (the photographed sky: its own colour
+	vec3 ray = normalize(world - eye);
+	vec3 sky = photo ? photo_glow(photo_sky(ray), ray) : drawn_sky(ray);   // (the photographed sky: its own colour
 	ALBEDO = SHOWN(mix(c, sky, smoothstep(0.35, 0.6, dist / edge)));     // just past the edge; colour there, so no edge shows;
 	                                    // late, its texture carried far out: 11 Dec; from 35%, 12 Dec: its own
 	                                    // crests far off are its edge, often at 60% of the horizon's distance)

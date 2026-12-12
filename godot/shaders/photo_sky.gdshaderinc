@@ -27,24 +27,31 @@ vec3 photo_sky(vec3 d) {               // (d: the way looked, Godot's axes)
 // suns are seen"): a broad halo (the light the air's haze scatters forwards), a brighter one close round it, its disc.
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);   // towards it (Godot's axes)
 uniform vec3 sun_light = vec3(1.0, 0.97, 0.92);
+uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);   // the moon (photo_moon, below)
+uniform vec3 moon_light = vec3(0.93, 0.95, 1.0);
+
+vec3 photo_glow(vec3 c, vec3 d) {     // (its halos: on the sky, and on the fog's far edge, which melts into the
+	float toward = max(dot(d, sun_dir), 0.0);   // sky; Adrian, 12 Dec: "jagged zones", where the sky's halo
+	c += sun_light * (0.06 * pow(toward, 8.0) + 0.25 * pow(toward, 150.0) + 0.5 * pow(toward, 1500.0));   // stopped
+	float moon = max(dot(d, moon_dir), 0.0);   // at the fog's edge)
+	return c + moon_light * (0.03 * pow(moon, 30.0) + 0.08 * pow(moon, 600.0));
+}
 
 vec3 photo_sun(vec3 c, vec3 d) {
+	c = photo_glow(c, d);
 	float toward = max(dot(d, sun_dir), 0.0);
-	c += sun_light * (0.06 * pow(toward, 8.0) + 0.25 * pow(toward, 150.0) + 0.5 * pow(toward, 1500.0));
 	return mix(c, sun_light * 1.6, smoothstep(0.99985, 0.99993, toward));   // (its disc, half a degree across)
 }
 
 // The moon (Adrian, 12 Dec: "now do the night with the moon"): full, opposite the sun (the photos' own taken out:
 // tools/photo_sky.py --deglow, --unsun), its disc with its seas, darker grey patches, and a faint halo round it.
-uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
-uniform vec3 moon_light = vec3(0.93, 0.95, 1.0);
 
 vec3 photo_moon(vec3 c, vec3 d) {
 	float toward = dot(d, moon_dir);
 	if (toward < 0.0) {
 		return c;
 	}
-	c += moon_light * (0.03 * pow(toward, 30.0) + 0.08 * pow(toward, 600.0));
+	// (its halo: photo_glow)
 	vec3 right = normalize(cross(moon_dir, abs(moon_dir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
 	vec3 up = cross(right, moon_dir);
 	const float R = 0.0135;             // (its radius, radians: 0.8 degrees, larger than the true, as the sun's)

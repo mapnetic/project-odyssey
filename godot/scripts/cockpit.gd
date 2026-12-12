@@ -1591,11 +1591,15 @@ func set_hour(h: float) -> void:
 	_horizon = _horizon * lerpf(0.6, 1.0, dim) * lerpf(1.0, 0.15, dark)
 	if photo:                           # (the pictures turned so their sun stands where the sun's path has it)
 		_horizon = _photo_at(_g(_lifted(to_sun)), _g(to_moon))
-		_photo_mat.set_shader_parameter("sun_dir", _g(to_sun))   # (its own sun, where ours is: under the horizon
-		_photo_mat.set_shader_parameter("sun_light", Vector3(sunlight.r, sunlight.g, sunlight.b) * (1.0 - dark))
-		_photo_mat.set_shader_parameter("moon_dir", _g(to_moon))   # at dawn, at dusk; the moon, opposite)
+		for m: ShaderMaterial in [_photo_mat, _fog_mat]:   # (its own sun, where ours is: under the horizon at
+			if m == null:                   # dawn, at dusk; the moon, opposite; their halos on the fog's far edge too)
+				continue
+			m.set_shader_parameter("sun_dir", _g(to_sun))
+			m.set_shader_parameter("sun_light", Vector3(sunlight.r, sunlight.g, sunlight.b) * (1.0 - dark))
+			m.set_shader_parameter("moon_dir", _g(to_moon))
 	if _sky_look != null:
-		var sky_light := light * lerpf(1.0, 0.6, dark)   # (at night its sun drawn where the moon is: the moon)
+		var sky_light := light * lerpf(1.0, 0.6, dark)   # (at night its sun drawn where the moon is: the moon;
+		                                # fog_sea.gdshader's drawn_light the same)
 		_sky_look.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))
 		_sky_look.set_shader_parameter("zenith", Vector3(SKY_TOP.r, SKY_TOP.g, SKY_TOP.b) * lerpf(1.0, 0.12, dark))
 		_sky_look.set_shader_parameter("sun_light", Vector3(sky_light.r, sky_light.g, sky_light.b))
@@ -1613,6 +1617,9 @@ func set_hour(h: float) -> void:
 	if _fog_mat != null:
 		_fog_mat.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))
 		_fog_mat.set_shader_parameter("photo", photo)
+		var drawn := light * lerpf(1.0, 0.6, dark)   # (the drawn sky's, as _sky_look's: its far edge melts into it)
+		_fog_mat.set_shader_parameter("drawn_light", Vector3(drawn.r, drawn.g, drawn.b))
+		_fog_mat.set_shader_parameter("low", low * (1.0 - dark))
 
 
 func _lifted(v: Vector3) -> Vector3:    # (a light at least a degree up: from under the horizon it would light the fog

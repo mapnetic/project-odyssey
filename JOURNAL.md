@@ -2374,6 +2374,22 @@ up at the moon, the view is mostly a dark sky with stars, the fog a dark navy st
 is faint after bringing it down. A whole night at 2 minutes an hour is 24 minutes of dark: maybe the night should
 pass faster, Adrian's call.
 
+## The jagged line at the horizon (12 Dec 2026)
+
+Adrian, a picture of a low sun over the fog: "jagged zones can be seen... can we remove every case where the line
+shows jagged like that?" Under the sun's halo, where the fog's far edge meets the sky, a darker line in steps of
+pixels. The cause: the sky draws the sun's halo over the photograph (`photo_sky.gdshaderinc`), but the fog's far
+edge, which melts into the photograph's own colour, did not have the halo, so near the sun the melted fog was
+darker than the sky just over it; with the edges not smoothed (MSAA off on the laptop) the line went in steps.
+Now the halos (the sun's and the moon's: `photo_glow`) are added on the fog's melted edge too, so the fog meets
+the sky at the same colour and no line shows. The drawn sky (K) had the same: the fog melted into one colour,
+the sky drew a warm side and the halo; now the fog's edge has them too (`drawn_sky` in `fog_sea.gdshader`). Two
+first tries were wrong: melting the fog's far crests where they
+are seen edge on (the pixel's size came out negative on GL Compatibility, whose projection is flipped, and melted
+all of the fog); and melting it all earlier (hazier, and the line stayed, being the halo's). The fog's own mounds
+near the eye still show their outline against the sky (they are real shapes); smoothed when MSAA is on. All 11
+trials pass.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3384,3 +3400,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **One sun**: the photos' suns taken out, one drawn where ours is. Section "One sun".
 - **The night, with the moon**: the time round the clock; four night photos; a full moon drawn opposite the sun,
   the fog lit by it. Section "The night, with the moon".
+- **The jagged line at the horizon**: the sun's and the moon's halos on the fog's melted far edge too. Section
+  "The jagged line at the horizon".
