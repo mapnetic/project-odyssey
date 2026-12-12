@@ -162,9 +162,12 @@ func _stop(why: String) -> void:        # nothing to fly: say why
 	set_process(false)
 
 
-func _time_said() -> String:          # ("07:06, the sun 6° up")
-	var m := roundi(cockpit.day_hour * 60.0)
-	return "%02d:%02d, the sun %d° up" % [m / 60, m % 60, roundi(rad_to_deg(asin(cockpit.to_sun.z)))]
+func _time_said() -> String:          # ("07:06, the sun 6° up"; at night, "23:00, the moon 47° up")
+	var m := roundi(cockpit.day_hour * 60.0) % 1440
+	var up := rad_to_deg(asin(cockpit.to_sun.z))
+	if up < -6.0:
+		return "%02d:%02d, the moon %d° up" % [m / 60, m % 60, roundi(rad_to_deg(asin(cockpit.to_moon.z)))]
+	return "%02d:%02d, the sun %d° up" % [m / 60, m % 60, roundi(up)]
 
 
 func _process(delta: float) -> void:
@@ -305,13 +308,8 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 		KEY_K:                          # the sky: photographed through the day or drawn (Adrian, 12 Dec)
 			cockpit.set_photo(not cockpit.photo)
 			_say("The sky: %s; %s." % ["photographed (Poly Haven)" if cockpit.photo else "drawn", _time_said()], false)
-		KEY_N:                          # the time of day: an hour later (Shift: earlier), round from dusk to dawn
-			var h := cockpit.day_hour + (-1.0 if e.shift_pressed else 1.0)
-			if h > cockpit.HOUR_LAST:
-				h = cockpit.HOUR_FIRST
-			elif h < cockpit.HOUR_FIRST:
-				h = cockpit.HOUR_LAST
-			cockpit.set_hour(h)
+		KEY_N:                          # the time of day: an hour later (Shift: earlier), round the clock
+			cockpit.set_hour(cockpit.day_hour + (-1.0 if e.shift_pressed else 1.0))
 			_say("The time: %s." % _time_said(), false)
 		KEY_B:                          # the LiDAR's scan: a sweep out from the drone now
 			if cockpit.lidar_on:
@@ -713,7 +711,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],
-			["N", "the time of day: an hour later (Shift+N: earlier); it goes on by itself, dawn to dusk in 23 minutes"],
+			["N", "the time of day: an hour later (Shift+N: earlier); it goes on by itself, a day and a night in 48 minutes"],
 			["K", "the sky: photographed through the day (Poly Haven's) or drawn"],
 			["View", "drag it: look round; double click it: ahead; the wheel over it: zoom (x8 at most)"],
 			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:

@@ -12,7 +12,8 @@ global uniform vec4 fog_field_at;           // 1% of the ground round each place
                                             // north: m), its points' spacing (m)
 global uniform sampler2D fog_shade : filter_linear, repeat_disable;   // fog_shade.gdshader's: 1 where the mountains
 global uniform vec4 fog_shade_at;           // keep the sun off it; its first texel (east, north: m), its step (m)
-global uniform vec4 fog_sun;                // towards the sun (Godot's axes; w: how far into dawn's or dusk's dimness)
+global uniform vec4 fog_sun;                // towards the sun, the moon at night (Godot's axes; w: how far into
+                                            // dawn's or dusk's dimness, 0 to 1, then into the night, 1 to 2)
 global uniform sampler2D fog_sky : filter_linear_mipmap, repeat_disable;   // its top lit by the sky alone (1: open
 global uniform vec4 fog_sky_at;             // to it; less in its hollows: tools/fog_sky_bake.py, Blender's), over all
                                             // of its field: its west, north edges (m), its side (m), 1 when there is one
@@ -204,7 +205,9 @@ vec3 fog_colour(vec2 p, vec3 swell, float gain, float along) {   // (gain: how s
 	if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
 		c = mix(c, vec3(0.7, 0.75, 0.85), 0.85 * texture(fog_shade, uv).r);
 	}
-	return mix(c, c * vec3(0.5, 0.54, 0.66), fog_sun.w);   // (dawn, dusk: the sun under the horizon, dim and cool)
+	c = mix(c, c * vec3(0.5, 0.54, 0.66), min(fog_sun.w, 1.0));   // (dawn, dusk: the sun under the horizon, dim
+	return c * mix(vec3(1.0), vec3(0.6, 0.58, 0.52), clamp(fog_sun.w - 1.0, 0.0, 1.0));   // and cool; at night,
+	                                    // more: only the moon's light)
 }
 
 // The fog between the eye and a place of the land (Godot's axes; flat: before the earth's curve): how much of the

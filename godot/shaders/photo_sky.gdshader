@@ -8,5 +8,5 @@ shader_type sky;
 #include "res://shaders/photo_sky.gdshaderinc"
 
 void sky() {
-	COLOR = SHOWN(photo_sun(photo_sky(EYEDIR), EYEDIR));
+	COLOR = SHOWN(photo_moon(photo_sun(photo_sky(EYEDIR), EYEDIR), EYEDIR));
 }

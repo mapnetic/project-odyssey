@@ -2343,6 +2343,37 @@ starburst reaches that far); for the low ones at sunrise and sunset narrow (2° 
 along the horizon stays. Two first tries at filling (a blur of the sky round it) left a darker hole and an oval
 edge. All 11 trials pass.
 
+## The night, with the moon (12 Dec 2026)
+
+Adrian: "ok, now do the night with the moon". The time now goes round the clock (a day and a night in 48 minutes;
+N an hour on, round). Four more of Poly Haven's *Qwantani* photos (the same place, after dusk): *dusk_2* (the sun
+some 10° under the horizon), *moonrise* (a low moon in a blue moonlit sky, faint stars), *night* (a long exposure,
+the Milky Way) and *moon_noon* (the moon high). Poly Haven evens out each photo's exposure, so all four came as
+bright as a day; they are brought down 20 to 50 times (`--gain`), the grey night photo made a moonlit blue
+(`--tint`). The cycle after dusk: dusk_2 18:24, moonrise 19:24, night 22:00, moon_noon 00:36, night 03:12,
+moonrise again 05:00 (the moon setting), then dawn.
+
+The moon is full, opposite the sun: mid October at 45.5° N it rises as the sun sets, stands 52° up at midnight in
+the south and sets at dawn. The photos' own moons are taken out (a new `--deglow` in `tools/photo_sky.py`: how much
+brighter the sky is than its row's median, by the angle from the moon, the median over each ring round it, divided
+out; then the disc with `--unsun`); the night photo also had a broad glow along the horizon (a town's or a moon
+just under it), taken out the same way. A first try with a plain blur left a dark crater round the glow; the ring
+median does not. The sky shader draws our moon where it is, with its seas (a few darker grey patches) and a faint
+halo; the night photos are turned by the moon, as the day's by the sun.
+
+At night the light is the moon's: the fog, the land and the glider are lit from it (the direction passes from the
+sun's to the moon's as the sun goes 9° to 12° under the horizon), the mountains' shade on the fog from it too, the
+sheen on the fog's top towards it; the fog a dim blue-grey, a fifth of its daylight (`fog_sun.w` now 0 to 1 for
+dusk, 1 to 2 for the night; a first try, a saturated navy, read as dark blue cloth), the land and the ambient light
+dimmed. The photos' horizons at night had a town's orange and brown in them; under 30° their colour (not their
+light) is now the sky's at 30° (`--hue`). The drawn sky (K) goes dark too and
+its sun is drawn where the moon is.
+
+Claude's view: at moonrise and moonset (the moon low, its sheen on the fog) it looks best; at midnight, looking
+up at the moon, the view is mostly a dark sky with stars, the fog a dark navy strip. The night photo's Milky Way
+is faint after bringing it down. A whole night at 2 minutes an hour is 24 minutes of dark: maybe the night should
+pass faster, Adrian's call.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3351,3 +3382,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The day cycle**: ten photographed skies faded through the day, dawn to dusk in 23 minutes; the fog's
   edge smoothed. Section "The day cycle and the fog's edge".
 - **One sun**: the photos' suns taken out, one drawn where ours is. Section "One sun".
+- **The night, with the moon**: the time round the clock; four night photos; a full moon drawn opposite the sun,
+  the fog lit by it. Section "The night, with the moon".

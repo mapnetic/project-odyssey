@@ -78,25 +78,31 @@ const THERMALS_NEAR := 6000.0       # m: the thermals shown are those this near
 const HOOP := 300.0                 # m: a thermal's hoops this far apart
 const SKY_TOP := Color(0.16, 0.33, 0.68)   # (overhead, high up: a deep blue)
 const HORIZON := Color(0.76, 0.83, 0.90)
-const PHOTO_DAY := [                       # (the sky through the day, photographed: Poly Haven's, CC0, the
-	["qwantani_dawn", 6.15, 0.6],             # "Qwantani" series, one place through a day, with Rocky Ridge's
-	["qwantani_sunrise", 6.75, 0.6002],       # cirrus at sunrise; made ready by tools/photo_sky.py; Adrian,
-	["rocky_ridge", 7.1, 0.6393],             # 12 Dec): each one's name, the hour our sun stands as high as
-	["qwantani_morning", 8.4, 0.6002],        # its (its height in the picture a little lowered at midday: the
-	["qwantani_mid_morning", 10.25, 0.6002],  # photos' noon is 50 degrees up, ours in October 36), where its sun
-	["qwantani_noon", 12.0, 0.6005],          # is across it (0 to 1). Between two, one fades into the other
-	["qwantani_afternoon", 13.7, 0.6002],
-	["qwantani_late_afternoon", 15.7, 0.6002],
-	["qwantani_sunset", 16.9, 0.6],
+const PHOTO_DAY := [                       # (the sky through the day and the night, photographed: Poly Haven's,
+	["qwantani_dawn", 6.15, 0.6],             # CC0, the "Qwantani" series, one place through a day and a night,
+	["qwantani_sunrise", 6.75, 0.6002],       # with Rocky Ridge's cirrus at sunrise; made ready by
+	["rocky_ridge", 7.1, 0.6393],             # tools/photo_sky.py; Adrian, 12 Dec): each one's name, the hour our
+	["qwantani_morning", 8.4, 0.6002],        # sun (or moon) stands as high as the photo's (its height in the
+	["qwantani_mid_morning", 10.25, 0.6002],  # picture a little lowered at midday: the photos' noon is 50 degrees
+	["qwantani_noon", 12.0, 0.6005],          # up, ours in October 36), where its sun is across it (0 to 1), and
+	["qwantani_afternoon", 13.7, 0.6002],     # whether it is turned by the moon, not the sun. Between two, one
+	["qwantani_late_afternoon", 15.7, 0.6002],   # fades into the other; past midnight, hours over 24; after the
+	["qwantani_sunset", 16.9, 0.6],           # last, the first again
 	["qwantani_dusk_1", 17.85, 0.6],
+	["qwantani_dusk_2", 18.4, 0.6, false],    # (the night: Adrian, 12 Dec, "now do the night with the moon")
+	["qwantani_moonrise", 19.4, 0.6007, true],
+	["qwantani_night", 22.0, 0.6, true],      # (its Milky Way)
+	["qwantani_moon_noon", 24.6, 0.6014, true],
+	["qwantani_night", 27.2, 0.6, true],
+	["qwantani_moonrise", 29.0, 0.6007, true],   # (the moon setting, low in the west)
 ]
 const PHOTO_START := 7.1                    # the hour a flight starts at (Rocky Ridge's cirrus at sunrise)
 const PHOTO_EXPOSURE := 0.9                 # (Forward+ draws the fog's white a little brighter: as on GL)
-const DAY_FLOW := 120.0                     # s: a game hour this long (the day, dawn to dusk, in 23 minutes)
+const DAY_FLOW := 120.0                     # s: a game hour this long (the day, dawn to dusk, in 23 minutes; a
+                                            # whole day and night in 48)
 const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
 const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog)
-const HOUR_FIRST := 6.15            # the time of day (set_hour): from the dawn (the sun 4 degrees under the horizon)
-const HOUR_LAST := 17.85            # to the dusk (night: later)
+const MOON_LIGHT := Color(0.68, 0.72, 0.84)   # the moon's light (full, opposite the sun: up all night)
 const FOG := true                   # the sea of fog (Adrian, 10 Dec: "a sea of fog in the area ... reaching about up
                                     # to the mountains' tops ... over the fog the normal camera works, in the fog the
                                     # visibility is 0, so all white, and in the fog only the LiDAR works")
@@ -248,6 +254,7 @@ var _fog_mat: ShaderMaterial
 var day_hour := 8.0                 # the time of day (h, the sun's: set_hour): a low morning sun (Adrian, 11 Dec:
                                     # "we can play with the sun... even a light day-night cycle")
 var to_sun := Vector3(0, 0, 1)      # towards the sun then (the scene's east, north, up)
+var to_moon := Vector3(0, 0, -1)    # and the moon (full: opposite it)
 var _calm_sky: Sky                  # the calm LiDAR view's (muted, paling to its haze)
 var _ground: Array[MeshInstance3D] = []   # the surface's pieces, and the land's picture on each
 var _painted: Array[Material] = []
@@ -1447,14 +1454,14 @@ func set_photo(on: bool) -> void:
 	set_hour(day_hour)
 
 
-## The hour going on by itself (DAY_FLOW), moved once a second; from dusk back to dawn (night: later).
+## The hour going on by itself (DAY_FLOW), moved once a second, round the clock.
 func flow_time(delta: float) -> void:
 	_flow += delta
 	if _flow < 1.0:
 		return
 	var h := day_hour + _flow / DAY_FLOW
 	_flow = 0.0
-	set_hour(HOUR_FIRST if h > HOUR_LAST else h)
+	set_hour(h)
 
 
 func _photo_picture(name: String) -> Texture2D:
@@ -1508,31 +1515,34 @@ func _exit_tree() -> void:
 		_photo_task = -1
 
 
-## The two photographs either side of the hour, turned so their sun stands where ours is (g: towards it, as Godot
-## has it): returns the colour at the horizon.
-func _photo_at(g: Vector3) -> Color:
+## The two photographs either side of the hour, turned so their sun (or moon) stands where ours is (g, gm: towards
+## them, as Godot has it): returns the colour at the horizon.
+func _photo_at(g: Vector3, gm: Vector3) -> Color:
 	_photo_done()
+	var n := PHOTO_DAY.size()
+	var h := day_hour if day_hour >= PHOTO_DAY[0][1] else day_hour + 24.0   # (past midnight: hours over 24)
 	var i := 0
-	while i < PHOTO_DAY.size() - 2 and day_hour >= PHOTO_DAY[i + 1][1]:
+	while i < n - 1 and h >= PHOTO_DAY[i + 1][1]:
 		i += 1
 	var a: Array = PHOTO_DAY[i]
-	var b: Array = PHOTO_DAY[i + 1]
-	var t := smoothstep(0.0, 1.0, clampf((day_hour - a[1]) / (b[1] - a[1]), 0.0, 1.0))
+	var b: Array = PHOTO_DAY[(i + 1) % n]
+	var hb: float = b[1] + (24.0 if i + 1 == n else 0.0)   # (after the last, the dawn again)
+	var t := smoothstep(0.0, 1.0, clampf((h - a[1]) / (hb - a[1]), 0.0, 1.0))
 	var pa := _photo_picture(a[0])
 	var pb := _photo_picture(b[0])
-	var ours := atan2(-g.x, g.z) / TAU
+	var sun := atan2(-g.x, g.z) / TAU
+	var moon := atan2(-gm.x, gm.z) / TAU
 	for m: ShaderMaterial in [_photo_mat, _fog_mat]:   # (the fog's far edge melts into it: photo_sky.gdshaderinc)
 		if m == null:
 			continue
 		m.set_shader_parameter("sky_a", pa)
 		m.set_shader_parameter("sky_b", pb)
-		m.set_shader_parameter("turn_a", float(a[2]) - ours)
-		m.set_shader_parameter("turn_b", float(b[2]) - ours)
+		m.set_shader_parameter("turn_a", float(a[2]) - (moon if a.size() > 3 and a[3] else sun))
+		m.set_shader_parameter("turn_b", float(b[2]) - (moon if b.size() > 3 and b[3] else sun))
 		m.set_shader_parameter("blend", t)
-	var near := [a[0], b[0]]
-	if i + 2 < PHOTO_DAY.size():
-		near.append(PHOTO_DAY[i + 2][0])
-		_photo_read_ahead(PHOTO_DAY[i + 2][0])
+	var next: String = PHOTO_DAY[(i + 2) % n][0]
+	var near := [a[0], b[0], next]
+	_photo_read_ahead(next)
 	for name: String in _photo_tex.keys():           # (only those near the hour kept: the laptop's memory)
 		if not near.has(name):
 			_photo_tex.erase(name)
@@ -1541,62 +1551,74 @@ func _photo_at(g: Vector3) -> Color:
 		if not near.has(name):
 			_photo_img.erase(name)
 	_photo_lock.unlock()
-	var ha: Color = _photo_horizon.get(a[0], HORIZON)
-	var hb: Color = _photo_horizon.get(b[0], HORIZON)
-	var c := ha.lerp(hb, t)
+	var ca: Color = _photo_horizon.get(a[0], HORIZON)
+	var cb: Color = _photo_horizon.get(b[0], HORIZON)
+	var c := ca.lerp(cb, t)
 	return Color(minf(c.r, 1.0), minf(c.g, 1.0), minf(c.b, 1.0))
 
 
 ## The time of day (Adrian, 11 Dec: "the mountains have no shadows any more... under the fog we only have the LiDAR
 ## view... so we can play with the sun... even a light day-night cycle"): the sun on its path that day (mid October,
-## the scene's latitude), from HOUR_FIRST to HOUR_LAST; low, warm light on the fog (its broad swells, the long shade
-## of the mountains on it, fog_shade.gdshader baked again), a warmer sky at the horizon, the land's painted colours
-## a little warmed and darkened (fog_top.gdshaderinc's day_land), the glider lit by it.
+## the scene's latitude); low, warm light on the fog (its broad swells, the long shade of the mountains on it,
+## fog_shade.gdshader baked again), a warmer sky at the horizon, the land's painted colours a little warmed and
+## darkened (fog_top.gdshaderinc's day_land), the glider lit by it. At night (Adrian, 12 Dec: "now do the night with
+## the moon") a full moon, opposite the sun: the fog, the land and the glider lit by it, dim and cool.
 func set_hour(h: float) -> void:
-	day_hour = clampf(h, HOUR_FIRST, HOUR_LAST)
+	day_hour = fposmod(h, 24.0)
 	var t := deg_to_rad(15.0 * (day_hour - 12.0))
 	var lat := deg_to_rad(LATITUDE)
 	var dec := deg_to_rad(SUN_DECL)
 	to_sun = Vector3(-cos(dec) * sin(t), sin(dec) * cos(lat) - cos(dec) * cos(t) * sin(lat),
 			sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(t)).normalized()
+	to_moon = -to_sun
 	var up := rad_to_deg(asin(to_sun.z))
 	var low := 1.0 - smoothstep(3.0, 30.0, up)     # (1: at the horizon; 0: 30 degrees up and higher)
 	var dim := smoothstep(-6.0, 2.0, up)            # (dawn, dusk: the sun under the horizon, the light dim and cool)
+	var dark := smoothstep(-6.0, -14.0, up)         # (night: the sky dark, the moon's light)
 	var light := Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.84, 0.66), low)
-	light = Color(0.46, 0.5, 0.62).lerp(light, dim)
-	var lit := to_sun                               # (the light from a sun at least a degree up: from under the
-	if up < 1.0:                                    # horizon it would light the fog from below)
-		lit = Vector3(to_sun.x, to_sun.y, 0.0).normalized() * cos(deg_to_rad(1.0)) + Vector3(0, 0, sin(deg_to_rad(1.0)))
-	var g := _g(lit)
+	var sunlight := light
+	light = Color(0.46, 0.5, 0.62).lerp(light, dim).lerp(MOON_LIGHT, dark)
+	var lit := _lifted(to_sun).lerp(_lifted(to_moon), smoothstep(0.25, 0.75, dark)).normalized()
+	var g := _g(lit)                                # (the light: from the sun, from the moon at night)
 	var turn := Transform3D(Basis.looking_at(-g, Vector3.UP if absf(g.y) < 0.99 else Vector3.BACK), Vector3.ZERO)
 	if _sky_sun != null:
 		_sky_sun.transform = turn
 		_sky_sun.light_color = light
 		_glider_sun.transform = turn
 		_glider_sun.light_color = light
-		_glider_sun.light_energy = lerpf(1.1, 0.8, low)
+		_glider_sun.light_energy = lerpf(lerpf(1.1, 0.8, low), 0.3, dark)
 	_horizon = HORIZON.lerp(Color(0.95, 0.9, 0.85), 0.5 * low)
-	_horizon = _horizon * lerpf(0.6, 1.0, dim)
+	_horizon = _horizon * lerpf(0.6, 1.0, dim) * lerpf(1.0, 0.15, dark)
 	if photo:                           # (the pictures turned so their sun stands where the sun's path has it)
-		_horizon = _photo_at(g)
+		_horizon = _photo_at(_g(_lifted(to_sun)), _g(to_moon))
 		_photo_mat.set_shader_parameter("sun_dir", _g(to_sun))   # (its own sun, where ours is: under the horizon
-		_photo_mat.set_shader_parameter("sun_light", Vector3(light.r, light.g, light.b))   # at dawn, at dusk)
+		_photo_mat.set_shader_parameter("sun_light", Vector3(sunlight.r, sunlight.g, sunlight.b) * (1.0 - dark))
+		_photo_mat.set_shader_parameter("moon_dir", _g(to_moon))   # at dawn, at dusk; the moon, opposite)
 	if _sky_look != null:
+		var sky_light := light * lerpf(1.0, 0.6, dark)   # (at night its sun drawn where the moon is: the moon)
 		_sky_look.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))
-		_sky_look.set_shader_parameter("zenith", Vector3(SKY_TOP.r, SKY_TOP.g, SKY_TOP.b))
-		_sky_look.set_shader_parameter("sun_light", Vector3(light.r, light.g, light.b))
-		_sky_look.set_shader_parameter("low", low)
+		_sky_look.set_shader_parameter("zenith", Vector3(SKY_TOP.r, SKY_TOP.g, SKY_TOP.b) * lerpf(1.0, 0.12, dark))
+		_sky_look.set_shader_parameter("sun_light", Vector3(sky_light.r, sky_light.g, sky_light.b))
+		_sky_look.set_shader_parameter("low", low * (1.0 - dark))
 	if _env != null:
 		_env.fog_light_color = _horizon
-		_env.ambient_light_color = Color(0.78, 0.84, 0.92).lerp(Color(0.85, 0.8, 0.78), 0.5 * low) * lerpf(0.6, 1.0, dim)
-	RenderingServer.global_shader_parameter_set("fog_sun", Vector4(g.x, g.y, g.z, 1.0 - dim))
-	RenderingServer.global_shader_parameter_set("day_light", Vector4(light.r, light.g, light.b, lerpf(1.0, 0.88, low) * lerpf(0.7, 1.0, dim)))
+		_env.ambient_light_color = Color(0.78, 0.84, 0.92).lerp(Color(0.85, 0.8, 0.78), 0.5 * low) \
+				* lerpf(0.6, 1.0, dim) * lerpf(1.0, 0.35, dark)
+	RenderingServer.global_shader_parameter_set("fog_sun", Vector4(g.x, g.y, g.z, 1.0 - dim + dark))
+	RenderingServer.global_shader_parameter_set("day_light", Vector4(light.r, light.g, light.b,
+			lerpf(1.0, 0.88, low) * lerpf(0.7, 1.0, dim) * lerpf(1.0, 0.4, dark)))
 	if _shade_mat != null:
 		_shade_mat.set_shader_parameter("to_sun", g)
 		_shade_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _fog_mat != null:
 		_fog_mat.set_shader_parameter("horizon", Vector3(_horizon.r, _horizon.g, _horizon.b))
 		_fog_mat.set_shader_parameter("photo", photo)
+
+
+func _lifted(v: Vector3) -> Vector3:    # (a light at least a degree up: from under the horizon it would light the fog
+	if v.z >= sin(deg_to_rad(1.0)):      # from below)
+		return v
+	return Vector3(v.x, v.y, 0.0).normalized() * cos(deg_to_rad(1.0)) + Vector3(0, 0, sin(deg_to_rad(1.0)))
 
 
 func _lay_fog() -> void:

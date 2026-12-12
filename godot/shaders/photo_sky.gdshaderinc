@@ -33,4 +33,29 @@ vec3 photo_sun(vec3 c, vec3 d) {
 	c += sun_light * (0.06 * pow(toward, 8.0) + 0.25 * pow(toward, 150.0) + 0.5 * pow(toward, 1500.0));
 	return mix(c, sun_light * 1.6, smoothstep(0.99985, 0.99993, toward));   // (its disc, half a degree across)
 }
+
+// The moon (Adrian, 12 Dec: "now do the night with the moon"): full, opposite the sun (the photos' own taken out:
+// tools/photo_sky.py --deglow, --unsun), its disc with its seas, darker grey patches, and a faint halo round it.
+uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
+uniform vec3 moon_light = vec3(0.93, 0.95, 1.0);
+
+vec3 photo_moon(vec3 c, vec3 d) {
+	float toward = dot(d, moon_dir);
+	if (toward < 0.0) {
+		return c;
+	}
+	c += moon_light * (0.03 * pow(toward, 30.0) + 0.08 * pow(toward, 600.0));
+	vec3 right = normalize(cross(moon_dir, abs(moon_dir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+	vec3 up = cross(right, moon_dir);
+	const float R = 0.0135;             // (its radius, radians: 0.8 degrees, larger than the true, as the sun's)
+	vec2 p = vec2(dot(d, right), dot(d, up)) / R;   // (on its disc: -1 to 1)
+	float r = length(p);
+	float seas = smoothstep(0.42, 0.3, length(p - vec2(-0.25, 0.3))) * 0.8
+			+ smoothstep(0.3, 0.18, length(p - vec2(0.2, 0.35))) * 0.7
+			+ smoothstep(0.36, 0.2, length(p - vec2(0.05, -0.05))) * 0.6
+			+ smoothstep(0.25, 0.12, length(p - vec2(-0.45, -0.25))) * 0.7
+			+ smoothstep(0.2, 0.1, length(p - vec2(0.35, -0.4))) * 0.5;
+	vec3 disc = moon_light * mix(1.05, 0.7, clamp(seas, 0.0, 1.0)) * mix(1.0, 0.85, r * r);   // (its limb a little
+	return mix(c, disc, smoothstep(1.0, 0.9, r));                                             // darker)
+}
 #endif

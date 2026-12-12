@@ -19,17 +19,19 @@ the game runs from a fresh clone.
 
 By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 
-**The sky is photographed, through the day (12 Dec 2026)**, on the laptop too (GL Compatibility). **The day goes
-on by itself**: dawn (6:09, the sun 4° under the horizon) to dusk (17:51) in 23 minutes (`DAY_FLOW`: 2 minutes a
-game hour), then dawn again (night: later); **N** an hour on (Shift+N back), **K** the drawn sky instead and back.
-The sky is ten photographs (Poly Haven's, CC0: the *Qwantani* series, one place through a day, and *Rocky Ridge*'s
+**The sky is photographed, through the day and the night (12 Dec 2026)**, on the laptop too (GL Compatibility).
+**The time goes on by itself**, round the clock: a day and a night in 48 minutes (`DAY_FLOW`: 2 minutes a game
+hour); **N** an hour on (Shift+N back), **K** the drawn sky instead and back. **At night a full moon**, opposite the
+sun (it rises at dusk, 52° up at midnight, sets at dawn), drawn with its seas; the fog, the land and the glider lit
+by it, dim and cool, the mountains' shade on the fog from it; stars and the Milky Way in the photographed sky.
+The sky is fourteen photographs (Poly Haven's, CC0: the *Qwantani* series, one place through a day and a night, and *Rocky Ridge*'s
 cirrus at sunrise, where a flight starts, 7:06), each at the hour our sun stands as high as its (`PHOTO_DAY` in
 `cockpit.gd`; the photos' noon sun, 50° up, lowered to ours in October, 36°); between two, one fades into the other
-(`shaders/photo_sky.gdshader`), each turned so its sun stands where ours is; the photos' own suns are taken out and the sky draws one sun, where ours is (as two faded, two suns showed). Only the two either side of the hour
+(`shaders/photo_sky.gdshader`), each turned so its sun (at night its moon) stands where ours is; the photos' own suns and moons are taken out and the sky draws one sun, where ours is (as two faded, two suns showed). Only the two either side of the hour
 are kept in memory, the next one read ahead on another thread. At dawn and dusk the light is dim and cool, the fog
 greyer (`fog_sun.w`). The fog's far edge melts into the photographed sky's own colour just above it (no line, no
 steps). The skies are made ready by `tools/photo_sky.py` (from the 4k .hdr into `godot/data/skies/<name>.png`,
-2-3 MB each, 22 MB in all; the commands are in it): each one's light brought to the others' (Poly Haven evens out
+1-3 MB each, 30 MB in all; the commands are in it): each one's light brought to the others' (Poly Haven evens out
 every photo's exposure: a dawn comes as bright as noon), the sun's light, up to half a million times the sky's,
 rolled off softly under white (the game draws them without tone mapping), and the photo's low band of grey haze
 and clouds (taken from the ground, odd over a sea of fog) replaced by the sky just above it, the sun and its glow
