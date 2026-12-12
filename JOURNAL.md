@@ -2425,6 +2425,39 @@ its summer time taken off), the hour is the sun's own at the scene's longitude (
 game cannot know where the player is). The message now says "by the sun" (in Romania at 18:19 by the clock:
 "18:01 by the sun").
 
+## The bible of 12 Dec 2026
+
+Adrian: "I'm sending you the updated game bible... update it too with what you have... this is the latest version,
+ok?" DESIGN.md is now his new version, whole, translated (Operator 3742; the corporate Remote Desktop; the fleet of
+2 aeroplanes, 2 quadcopters, 2 rovers; the map that develops from a 2D/DEM into the Blender render as it is
+scanned; the thermal camera; 4 sectors with no real names; cloud brightening as the cause; the ending on the
+crest). Nothing of the old one kept over it. At its end, an appendix of Claude's: what the game already has that
+agrees with it.
+
+Where the game differs from it now (for Adrian to decide; nothing changed in the game or the bible):
+
+1. **The Mother Drone flies anywhere**: the bible's is a solar glider that never goes under the fog, cruising in
+   wide orbits; the game's is flown free with a strong engine (14 m/s of climb), can go down into the fog, and
+   PgUp/PgDn move it for debugging. It starts at 6000 m; the bible's view from above is at about 10 km.
+2. **Deep in the fog it is white**: the bible wants the light to fall going down (bright white above, cold grey,
+   very dark grey at the ground, black in caves); in the game the view goes white within metres and stays white.
+3. **The sky**: the bible's sky over the sea of clouds is a deep, clear blue; the game's is photographed, with its
+   clouds (cirrus), through the day and a night (dark, the moon). The day and night follow the real time, which
+   the bible asks for; the clouds over it are the difference.
+4. **The map from the start**: the bible's starts as a 2D/DEM schematic and develops into the Blender render
+   where it is scanned; the game's map is the whole Blender render from the start.
+5. **Real names**: the game shows "Piatra Craiului" (the window's title "FLIGHT TEST · Piatra Craiului", Mission
+   Control's message); the bible wants only codes (SECTOR 01, GRID-XX).
+6. **The operator**: the game's console still says Operator 14 (`console.gd`).
+7. **The console's clock is UTC**; the bible's Remote Desktop clock is the player's local time (the sky already
+   follows the local time).
+8. **The ground on the LiDAR**: the bible's low flight is over 4 m-a-pixel ground; the game has 2 m round the
+   probe (from the Blender render's heights) and 20 m beyond. Finer than asked, so not a conflict of look, but a
+   cost the bible may not want for every sector.
+9. Not built yet (no conflict): the thermal camera, the aeroplane drones, the rovers, orange animals, the chat,
+   the corporate UI (EFFICIENCY, ROTATION HOME, AUDIT_RECORDER), the archive slider, caves, wrecks, sound (the game
+   has none, as the bible wants).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3439,3 +3472,5 @@ communication windows (the station sees an area only while it passes over); the 
   "The jagged line at the horizon".
 - **The real hour**: the player's computer's clock; N a shift from it, Ctrl+N back; the sun by the real date too.
   Section "The real hour".
+- **The bible of 12 Dec 2026**: DESIGN.md replaced by Adrian's new version (Operator 3742), translated; an appendix
+  of what the game has; the differences listed for Adrian. Section "The bible of 12 Dec 2026".
