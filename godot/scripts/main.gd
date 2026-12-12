@@ -162,10 +162,10 @@ func _stop(why: String) -> void:        # nothing to fly: say why
 	set_process(false)
 
 
-func _time_said() -> String:          # ("07:06, the sun 6° up"; at night, "23:00, the moon
+func _time_said() -> String:          # ("07:06 by the sun, the sun 6° up"; at night, "23:00 by the sun, the moon
 	var m := roundi(cockpit.day_hour * 60.0) % 1440   # 47° up"; N's shift from the real hour, when there is one)
 	var up := rad_to_deg(asin(cockpit.to_sun.z))
-	var said := "%02d:%02d, " % [m / 60, m % 60]
+	var said := "%02d:%02d by the sun, " % [m / 60, m % 60]
 	if up < -6.0:
 		said += "the moon %d° up" % roundi(rad_to_deg(asin(cockpit.to_moon.z)))
 	else:

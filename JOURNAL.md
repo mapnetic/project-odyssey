@@ -2417,8 +2417,13 @@ darkest twilight) to 10° over it, the same height, so the dawn's and dusk's pho
 the day's noon is October's noon, stretched or squeezed between; below, its midnight is October's. Checked through
 the year: continuous, noon at noon and midnight at midnight; at midsummer the night's photos pass in a few hours,
 as the night is short. Pictures of a mid December day: sunrise about 7:40, the noon sun low, sunset about 16:20.
-Trials keep October's sun. One thing not done: the computer's clock's noon is taken as the sun's (in Romania the
-sun's noon is some 20 minutes later by the clock; the game cannot know where the player is).
+Trials keep October's sun.
+
+Adrian: "do the 20 minutes' correction for Romania too". When the computer's standard time is UTC+2 (Romania's;
+its summer time taken off), the hour is the sun's own at the scene's longitude (25.2° E): the zone's clock is the
+30th meridian's, so the sun's noon comes 19 minutes after the clock's. In other zones the clock's hour stays (the
+game cannot know where the player is). The message now says "by the sun" (in Romania at 18:19 by the clock:
+"18:01 by the sun").
 
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 

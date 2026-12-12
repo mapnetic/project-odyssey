@@ -100,6 +100,7 @@ const PHOTO_START := 7.1                    # the hour a trial starts at (Rocky 
                                             # the real one, live_hour)
 const PHOTO_EXPOSURE := 0.9                 # (Forward+ draws the fog's white a little brighter: as on GL)
 const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
+const LONGITUDE := 25.2             # degrees east: its, for the sun's hour in Romania's time zone (live_hour)
 const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog): the
                                     # photos' hours (PHOTO_DAY) are by its path, and a trial's sun is on it; the
                                     # game's sun is on the real date's (sun_decl)
@@ -1465,9 +1466,17 @@ func set_photo(on: bool) -> void:
 ## on 0.04 degrees in that time; its shade on the fog is baked again each time). Over remote desktop, the clock of
 ## the computer the game runs on: the player's own when the connection passes on their time zone (Windows: "time
 ## zone redirection").
+## In Romania's time zone (UTC+2, its standard time) the sun's own hour at the scene (Adrian, 12 Dec: "do the
+## 20 minutes' correction for Romania"): the zone's clock is the 30th meridian's, the scene is at 25.2 degrees east,
+## so the sun's noon comes some 19 minutes after the clock's.
 func live_hour() -> float:
 	var t := Time.get_datetime_dict_from_system()
-	var h: float = float(t.hour) + t.minute / 60.0 + t.second / 3600.0 - (1.0 if t.get("dst", false) else 0.0)
+	var dst: bool = t.get("dst", false)
+	var now := Time.get_unix_time_from_system()
+	var standard := roundi((Time.get_unix_time_from_datetime_dict(t) - now) / 60.0) - (60 if dst else 0)   # (min)
+	var h: float = float(t.hour) + t.minute / 60.0 + t.second / 3600.0 - (1.0 if dst else 0.0)
+	if standard == 120:
+		h = now / 3600.0 + LONGITUDE / 15.0
 	return fposmod(h + hour_shift, 24.0)
 
 
