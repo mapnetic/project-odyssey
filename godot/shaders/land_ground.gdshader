@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://shaders/shown.gdshaderinc"
 // The whole surface (every 40 m), the land's picture from above on it by its own UV (land: one of its pieces), and
 // the painting over it (land_paint.gdshaderinc). Inside near_cut the ground round the eye is drawn finer instead
 // (land_near.gdshader): its corners sunk out of sight under it there (not cut out: a shader that cuts, discard, loses
@@ -41,5 +42,5 @@ void fragment() {
 		col += textureGrad(land, UV, uv_dx, uv_dy).rgb * fixed(world) * (1.0 - paint.a);
 	}
 	vec4 fog = fog_over(world, CAMERA_POSITION_WORLD);   // (the sea of fog: its shore, soft)
-	ALBEDO = mix(day_land(col), fog.rgb, fog.a);
+	ALBEDO = SHOWN(mix(day_land(col), fog.rgb, fog.a));
 }

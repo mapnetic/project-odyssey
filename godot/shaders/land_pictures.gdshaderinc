@@ -1,3 +1,4 @@
+#include "res://shaders/shown.gdshaderinc"
 // The land's pictures on the ground round the eye, for land_near (every 20 m) and land_fine (every 2 m): the
 // painting (land_paint.gdshaderinc) and, where it leaves some of it, the land's picture from above read by the place
 // (its pieces, land0..3: up to 2 x 2). Where the sea of fog's top meets it, the ground fades into it
@@ -43,5 +44,5 @@ void fragment() {
 		col += l * fixed(world) * (1.0 - paint.a);
 	}
 	vec4 fog = fog_over(world, CAMERA_POSITION_WORLD);   // (the sea of fog: its shore, soft)
-	ALBEDO = mix(day_land(col), fog.rgb, fog.a);
+	ALBEDO = SHOWN(mix(day_land(col), fog.rgb, fog.a));
 }

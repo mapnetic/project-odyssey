@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled, blend_add, depth_draw_never;
+#include "res://shaders/shown.gdshaderinc"
 // What the quadcopter would hit among the trees, as white lines (Adrian, 9 Dec: "where the red obstacles appear,
 // can we join the points with white vectors ... but only where they start to turn red"): each tree's own points
 // joined, each to its nearest round the spiral they are laid on (3 and 5 on, and 2 on a cone or 8 on a dome or a
@@ -100,6 +101,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = vec3(0.92, 0.96, 1.0);
+	ALBEDO = SHOWN(vec3(0.92, 0.96, 1.0));
 	ALPHA = shown * (calm > 0.5 ? 0.7 : 0.8);
 }

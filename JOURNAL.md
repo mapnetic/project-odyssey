@@ -2244,6 +2244,30 @@ from 0.64 to 0.79 where darkest); what reads as drama is contrast, light and som
 sun behind the eye); a higher cloud layer whose shadows drift over the sea; sunrise and sunset (the fog pink and
 gold, long shadows); the moon over it at night; descending through its top (the light going, droplets on the lens).
 
+## Forward+ and a photographed sky (12 Dec 2026)
+
+After the glory and the lens drops were set aside ("I saw the pictures and they don't look ok... you should take an
+upgrade on the artistic side using outside things"), Claude's advice was to stay in Godot and take what can be
+taken from outside: Forward+ (Vulkan) for the look, Poly Haven's HDRI skies, and concept art and image-to-3D
+models made by Adrian; Unreal Engine 5 ruled out (it does not run on Intel UHD, there is no GPU here, and it would
+mean writing the game again). Adrian: "ok, try Forward+ with an HDRI sky from Poly Haven".
+
+- **Forward+ runs here** on a software Vulkan (lavapipe), slowly but enough for the trials.
+- **The first pictures came out washed out**: Forward+ takes a shader's colours as linear and converts them for the
+  screen; GL Compatibility, as we use it, shows them as they are, and all our colours were tuned on it. The fix:
+  `SHOWN()` (`shaders/shown.gdshaderinc`), sRGB to linear first on Forward+, nothing on GL; the fog's white now
+  the same on both (mean 195-200 on both).
+- **The sky**: Poly Haven's *Rustig Koppie Pure Sky* (CC0, 4k; *Syferfontein* first, but it has a plume of smoke
+  on its horizon). Its sun is 28° up: the hour is set to when ours stands as high and the picture is turned so its
+  sun stands where ours is. Its band of low clouds along the horizon (photographed from the ground) looked odd
+  over a sea of fog: below 10° each row fades to its own mean colour (the haze kept, the clouds gone).
+- **How it looks** (Claude): a real sky, with small cumulus overhead and a true sun glare, is richer than ours;
+  but a 28° sun flattens the fog (that is how the fog is lit: the high sun takes away its relief), so the
+  morning scene, at 14°, is more dramatic on GL. A low-sun HDRI (Poly Haven has dawn ones) would suit the fog
+  better. One Vulkan error remains (a texture both drawn into and read: likely the fog shade's bake); harmless so far.
+- **Only on Forward+**: the game stays on GL Compatibility (Adrian's laptop); Forward+ is started by hand
+  (README, "Start it"). All 11 trials pass on GL.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3243,3 +3267,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **Regions**: mountain ones first, then Brasov. Section "How much land for a Steam game?".
 - **A more dramatic sea of fog?**: 500 m higher tried, milkier, kept as it was; ideas. Section "A more dramatic
   sea of fog?".
+- **Forward+ and a photographed sky**: Poly Haven sky (CC0), `SHOWN` so colours match GL; only with
+  `--rendering-method forward_plus`. Section "Forward+ and a photographed sky".

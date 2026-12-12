@@ -1,3 +1,4 @@
+#include "res://shaders/shown.gdshaderinc"
 // The LiDAR's ground, for lidar_ground (the whole surface, every 40 m) and lidar_fine (2 m round the eye): its
 // two styles (lidar_ground.gdshader says how they look).
 
@@ -155,7 +156,7 @@ void fragment() {
 		c += vec3(0.80, 0.88, 0.95) * 0.30 * sweep_at(length(world - drone_at.xyz));   // (a scan asked for: faint)
 		float ob = obstacle(world, vec2(-3.0, 2.0));                     // the ground at the drone's height, near
 		c = mix(c, warning(ob) * shade * (1.0 + 0.4 * pts), 0.45 * ob);
-		ALBEDO = c;
+		ALBEDO = SHOWN(c);
 	} else {
 		vec3 n = normalize(cross(dFdx(world), dFdy(world)));
 		float faces = abs(dot(n, normalize(cam - world)));   // the ground facing the eye returns more
@@ -182,6 +183,6 @@ void fragment() {
 		c += vec3(0.92, 0.96, 1.0) * (0.75 * road_edge + 0.9 * road_mark + 0.9 * road_rails) * near_road * fade;
 		float ob = obstacle(world, vec2(-3.0, 2.0));                     // the ground at the drone's height, near:
 		c = mix(c, sky + warning(ob) * (0.16 + 1.1 * pts), 0.85 * ob);   // its points amber, red
-		ALBEDO = c;
+		ALBEDO = SHOWN(c);
 	}
 }

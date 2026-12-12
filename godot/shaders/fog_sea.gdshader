@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, world_vertex_coords;
+#include "res://shaders/shown.gdshaderinc"
 // The sea of fog's top (cockpit.gd: the painted view's; Adrian, 10 Dec: "dense and white, like in the Blender
 // render", then "a bit 3D ... waves that move a bit"): a surface round the eye out to the horizon (rings, finer near
 // the eye), lifted by its swells (fog_top.gdshaderinc: they drift, they change), each size where the mesh is fine
@@ -54,6 +55,6 @@ void fragment() {
 	float sheen = pow(max(dot(mirror, fog_sun.xyz), 0.0), 10.0);    // more the lower the sun, as on a sea of fog)
 	c = mix(c, vec3(1.0) * mix(vec3(1.0), day_light.rgb, 0.5), 0.45 * sheen * (1.0 - 0.6 * smoothstep(0.2, 0.6, fog_sun.y)));
 	float edge = sqrt(2.0 * earth_r * max(eye.y - world.y, 10.0));   // (its horizon: far off it melts into the sky's
-	ALBEDO = mix(c, horizon, smoothstep(0.55, 1.0, dist / edge));     // colour there, so no edge shows;
+	ALBEDO = SHOWN(mix(c, horizon, smoothstep(0.55, 1.0, dist / edge)));     // colour there, so no edge shows;
 	                                    // late, its texture carried far out: 11 Dec)
 }

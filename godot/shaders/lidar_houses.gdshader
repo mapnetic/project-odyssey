@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled;
+#include "res://shaders/shown.gdshaderinc"
 // The buildings of a chunk as the LiDAR sees them: solid (Adrian, 9 Dec: "from polygons... how the LiDAR reflects
 // off them... and you cannot see into them; the doors and the windows seen"): four walls and the roof (gabled,
 // hipped, half-hipped, a pyramid, flat: its shape from the record), each face as bright as the beam meets it
@@ -243,5 +244,5 @@ void fragment() {
 	}
 	float ob = obstacle(world, vec2(-12.0, -2.0));
 	col = mix(col, warning(ob) * mix(0.55, 1.0, faces), 0.85 * ob);
-	ALBEDO = col;
+	ALBEDO = SHOWN(col);
 }

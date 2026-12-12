@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled;
+#include "res://shaders/shown.gdshaderinc"
 // The trees of a chunk as the LiDAR sees them: each a cloud of points on its crown (a cone for a conifer, a dome for
 // a broadleaf, a ball for a bush) and a few down its trunk. Nothing is in the mesh but its vertices' count: the
 // vertex VERTEX_ID is point (VERTEX_ID % per_tree) of tree first + VERTEX_ID / per_tree, read from the records
@@ -90,5 +91,5 @@ void fragment() {
 	if (r2 > 1.0) {
 		discard;
 	}
-	ALBEDO = colour * mix(1.2, 0.6, r2);
+	ALBEDO = SHOWN(colour * mix(1.2, 0.6, r2));
 }

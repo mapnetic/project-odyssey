@@ -6,6 +6,7 @@
 // sea of fog's shore on it, as on the scene's own land (fog_top.gdshaderinc; by its height before the curve).
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://shaders/shown.gdshaderinc"
 
 #include "res://shaders/fog_top.gdshaderinc"
 
@@ -45,5 +46,5 @@ void fragment() {
 	vec2 m = min(nuv, 1.0 - nuv);
 	vec3 c = mix(far_c, near_c, smoothstep(0.0, 0.05, min(m.x, m.y)));   // (the near one fading into the far one)
 	vec4 fog = fog_over(vec3(place.x, high, -place.y), INV_VIEW_MATRIX[3].xyz);   // (the sea of fog: its shore)
-	ALBEDO = mix(day_land(c * tint), fog.rgb, fog.a);
+	ALBEDO = SHOWN(mix(day_land(c * tint), fog.rgb, fog.a));
 }

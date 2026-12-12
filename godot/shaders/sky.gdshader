@@ -4,6 +4,7 @@
 // light the air's haze scatters forwards) and its disc; when it is low, the horizon warm on its side, and the whole
 // sky a little dimmer. Cheap: a few powers a pixel, and the sky is drawn once a frame.
 shader_type sky;
+#include "res://shaders/shown.gdshaderinc"
 
 global uniform vec4 fog_sun;            // towards the sun (Godot's axes)
 uniform vec3 zenith = vec3(0.16, 0.33, 0.68);
@@ -33,5 +34,5 @@ void sky() {
 	if (d.y + dip < 0.0) {
 		c = mix(c, horizon, smoothstep(0.0, 0.05, -(d.y + dip)));
 	}
-	COLOR = c;
+	COLOR = SHOWN(c);
 }
