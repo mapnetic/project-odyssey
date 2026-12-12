@@ -39,6 +39,10 @@ The design plays to the engine's strengths without forcing the integrated graphi
     (*`PRE-EVENT DATA WITHHELD TO PREVENT OPERATOR BIAS — EXTRACT PRESENT-DAY TELEMETRY ONLY`*). As you extract fresh
     data from the present, the 3 classes of drones build the map in **2 Blender renders + 1 vector layer** (a cost of
     about 0 on the GPU):
+    - *Before them, the ground itself (Adrian, 12 Dec):* when the game starts you have **no data at all**, not even
+      the DEM: the Corporation has it but does not share it, and the mapping starts from zero. The **Mother Drone**
+      maps the ground from high up, over wide swaths as she flies: the DEM, the contours and the basic roads appear
+      on the map round her path (the schematic, the layer under all the others).
     - `blender_terrain_only` *(the buildings' collection hidden)*: extracted by the **Aeroplane** (the relief,
       valleys and forests as they are now).
     - `blender_full` *(with all the houses and structures there now)*: extracted by the **Quadcopter** (buildings,
@@ -92,6 +96,8 @@ The design plays to the engine's strengths without forcing the integrated graphi
   - *The climax exception (`MANUAL OVERRIDE`):* at a desperate moment (probably near the end), the player can turn
     off the safety lock, switch **the Mother Drone to manual control** and take it down, at great risk, under the sea
     of clouds towards the ground (one way only / the highest stake).
+  - *Her own part in the map (Adrian, 12 Dec):* from high up, over wide swaths, she maps the ground itself (the DEM,
+    the contours, the basic roads: the schematic), starting from nothing.
 - **The Mother Drone's fleet: 6 specialised micro-drones (`2 + 2 + 2`, each with clear limits and its own part in
   rendering the map):**
   - **2 aeroplane drones (the fast cartographer: Layer 1, relief and forests):**

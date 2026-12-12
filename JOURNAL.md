@@ -2618,6 +2618,23 @@ contraband. It costs the second render, softened as said: a tile with no buildin
 For the studio: the schematic layer must then have **no buildings** (only the DEM, contours, basic roads,
 vegetation patches), and the two Blender layers come back.
 
+## The mother maps the ground, from nothing (12 Dec 2026)
+
+Adrian: "and the terrain data too will be made by the mother drone from high up... so when I start the game I have
+no data at all (the corporation has it, but it is not relevant to share it with the operator... the mapping starts
+from 0 anyway)". Added to DESIGN.md (sections 2 and 3) as his.
+
+- The map's layers, bottom up: nothing; the schematic (the DEM, contours, basic roads), mapped by the mother over
+  wide swaths round her path; `blender_terrain_only` by the aeroplane; `blender_full` by the quadcopter; the vector
+  layer by the rover.
+- My view: it gives the mother a job of her own and the first minutes a clear, quiet loop: fly wide orbits, watch
+  the cold map draw itself round you. A real touch for it: an optical LiDAR does not get through a dense cloud, but a
+  **synthetic-aperture radar (SAR)** does: it is how the ground under clouds is mapped from orbit and from the air
+  (InSAR: heights). A coarse radar map from her (tens of metres) and the fine LiDAR from the small drones under the
+  fog fits the bible's rigour, and says why she can map from 5 to 10 km and the others must go down. Adrian's call.
+- In the game: the cold schematic is drawn from the data for the whole area (the studio's "schematic" layer), and
+  the game shows only the part the mother has swept. Nothing for the studio's prompt changes.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3652,3 +3669,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The bible updated again**: extraction from the present (no houses on the starting map, the old data withheld,
   two renders again), 3 sectors (Fagaras out), an 8th mission type (geology, karst, soil). Section "The bible updated
   again: extraction from the present".
+- **The mother maps the ground, from nothing**: no data at the start; the mother maps the schematic (DEM, contours,
+  basic roads) from high up, over wide swaths (a radar would be the real way through cloud). Section "The mother maps
+  the ground, from nothing".
