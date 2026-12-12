@@ -3,7 +3,8 @@
 > A living design and story document: the final decisions and the approved ideas, kept apart from the technical
 > side (README.md) and from the discussion that led to them (JOURNAL.md). Adrian's; this version of 12 Dec 2026
 > (updated the same day: the map's 3 layers, the fleet's limits, the Mother Drone's `MANUAL OVERRIDE`, the mission
-> types) replaces the earlier one (Operator 14) whole and is the rule: the new lore, over everything decided before it
+> types; then one Blender render, with the houses: the corporation already knows where the buildings are) replaces
+> the earlier one (Operator 14) whole and is the rule: the new lore, over everything decided before it
 > (Adrian: "what I sent you is the new rule and the new lore... overwrite everything"). Written in Romanian and
 > translated here; in-game text is kept as written.
 
@@ -35,14 +36,17 @@ The design plays to the engine's strengths without forcing the integrated graphi
 - **Clean visual modes (no textured ground up close on integrated Intel):**
   - **The map / 3D panorama (progressive "developing" in 3 layers, from 2D/DEM to Blender: a pillar of
     investigation and of reward):** the map starts as a cold **2D / DEM schematic** (contour lines, a grid) and is
-    built up in 3 layers by the 3 classes of drones, with only **2 Blender renders** per sector plus 1 vector layer
-    (a cost of about 0 on the GPU):
-    - `blender_terrain_only` *(the buildings' collection hidden)*: developed by the **Aeroplane** (relief, valleys,
-      forests).
-    - `blender_full` *(with all the houses and villages)*: developed by the **Quadcopter** (buildings, villages,
-      caves, wrecks).
-    - *A live vector layer / overlay*: traced by the **Rover** (passable roads, barricades, what is under the canopy,
-      confirmed evidence).
+    built up by the 3 classes of drones, from only **1 Blender render** per sector plus vector layers (a cost of
+    about 0 on the GPU):
+    - *The schematic:* the DEM, the roads, the patches of vegetation, the buildings' footprints, drawn from the data:
+      the whole area from the start.
+    - `blender_full` *(the pre-fog archive, with all the houses and villages)*: the corporation already knows where
+      the buildings are (the villages stay on the map, section 6), so the archive holds them; developed over the
+      schematic where it is scanned, quickly and widely by the **Aeroplane**.
+    - *The live vector layer / overlay: the present, which the archive does not have*: the **Quadcopter** resolves the
+      structures (lived in, warm, barricaded, ruined: `[UNRESOLVED STRUCTURE]` turning into evidence), the caves,
+      the wrecks, the cut clearings; the **Rover** traces the passable roads, the barricades, what is under the
+      canopy, and confirms the evidence.
     - *Scientific and narrative justification (`AI SURFACE RECONSTRUCTION · LIDAR + ARCHIVE ALBEDO`):* the
       station's software combines the LiDAR geometry you scanned with the colours from the pre-fog archive to
       reconstruct the clear image; but the corporation's algorithm automatically "smooths" away and hides human,
@@ -92,20 +96,20 @@ The design plays to the engine's strengths without forcing the integrated graphi
     of clouds towards the ground (one way only / the highest stake).
 - **The Mother Drone's fleet: 6 specialised micro-drones (`2 + 2 + 2`, each with clear limits and its own part in
   rendering the map):**
-  - **2 aeroplane drones (the fast cartographer: Layer 1, relief and forests):**
-    - *On the map:* it quickly "develops" the base of the Blender render (`blender_terrain_only`: mountains, valleys,
-      meadows, forests) and catches wide signals on the thermal/LiDAR. The villages and structures stay unclear
-      (`[UNRESOLVED STRUCTURE]`).
+  - **2 aeroplane drones (the fast cartographer: the archive developed over large areas):**
+    - *On the map:* it quickly "develops" the Blender archive (`blender_full`: mountains, valleys, meadows, forests,
+      and the villages as they were) and catches wide signals on the thermal/LiDAR. What the structures are now stays
+      unclear (`[UNRESOLVED STRUCTURE]`).
     - *Limits:* it flies too fast and too high: it cannot hold a fixed point and cannot resolve buildings, caves or
       what hides under the trees.
-  - **2 quadcopter drones (precision and caves: Layer 2, buildings, villages and caves):**
-    - *On the map:* flying on a fixed point (hover, a 360-degree gimbal), it "develops" the real buildings and
-      villages (`blender_full`), the entrances of **caves**, the wrecks and the cut clearings; it scans bodies and
-      stationary targets in detail.
+  - **2 quadcopter drones (precision and caves: the structures, the villages and the caves as they are now):**
+    - *On the map:* flying on a fixed point (hover, a 360-degree gimbal), it resolves the buildings and villages
+      (lived in, warm, barricaded, ruined: marked on the vector layer), the entrances of **caves**, the wrecks and
+      the cut clearings; it scans bodies and stationary targets in detail.
     - *Limits:* slow, a short battery, sensitive to strong wind (Bucegi), and it cannot get under the forest's very
       dense crowns.
-  - **2 wheeled ground drones / rovers (endurance and under the canopy: Layer 3, roads, under the forest, and
-    evidence):**
+  - **2 wheeled ground drones / rovers (endurance and under the canopy: roads, under the forest, and evidence, on
+    the vector layer):**
     - *On the map:* it traces the real network of **passable roads** (with moved cars and barricades), reveals **what
       hides under the dense canopy** and **physically confirms** the signals, black boxes and relays (turning `?`
       into clear evidence on the map). No consumption when stationary, it works in strong wind (Bucegi) and between
@@ -351,8 +355,8 @@ developed, then the log) and keep the rigorous tone of scientific remote sensing
 habitation appear naturally along the way:
 
 1. **Topographic mapping (`LIDAR DEM SURVEY`), *Aeroplane***
-   - *Official purpose:* a purely scientific scan of the relief, erosion and landslides (**it develops the map's
-     Layer 1: `blender_terrain_only`**). A clean introduction to flying and the LiDAR.
+   - *Official purpose:* a purely scientific scan of the relief, erosion and landslides (**it develops the Blender
+     archive over the schematic: `blender_full`**). A clean introduction to flying and the LiDAR.
 2. **Plant inventory and biomass (`CANOPY & FLORA INDEXING`), *Aeroplane + Rover***
    - *Official purpose:* going down into the fog to measure the canopy height and the forests' state in diffuse
      light.
@@ -363,8 +367,8 @@ habitation appear naturally along the way:
    - *What appears along the way:* the first **red** silhouette (`ARTIFACT · SENSOR NOISE`), then **the children**,
      then the moral dilemma of hiding the people in the log as "fauna".
 4. **Infrastructure audit (`STRUCTURAL INTEGRITY SCAN`), *Quadcopter***
-   - *Official purpose:* checking the decay of the buildings, bridges, dams and evacuated villages (**it develops
-     Layer 2: `blender_full`**).
+   - *Official purpose:* checking the decay of the buildings, bridges, dams and evacuated villages (**it resolves the
+     structures on the vector layer: what the archive's houses are now**).
    - *What appears along the way:* **clear signs of human habitation**: barricades, improvised antennas on barns,
      warm houses and chimneys on the thermal, inhabited caves, and bodies (`[CONFIDENTIAL]`).
 5. **Atmospheric profile and fog sampling (`ATMOSPHERIC / AEROSOL SAMPLING`), *Aeroplane / Quadcopter / Rover***
@@ -378,6 +382,6 @@ habitation appear naturally along the way:
      generators, and hot wrecks.
 7. **Telemetry recovery and sensor maintenance (`SIGNAL & BLACK-BOX RECOVERY`), *Quadcopter + Rover***
    - *Official purpose:* locating the lost probes (6 to 8 key wrecks of the 1 to 44) and calibrating the relays
-     (**the Rover traces Layer 3: roads and confirmed evidence**).
+     (**the Rover traces the roads and the confirmed evidence on the vector layer**).
    - *What appears along the way:* the black boxes of the earlier operators (up to `OP-3741`), the old archive
      **`ARCHIVE v1.0`**, and the relay the survivors built.

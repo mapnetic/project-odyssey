@@ -2590,7 +2590,9 @@ without... the corporation already has the data on where the buildings are". The
   houses are lived in, warm, barricaded, ruined; the cut clearings, the moved cars, the caves, the wrecks. The
   quadcopter's part is then to resolve that (vector marks, `[UNRESOLVED STRUCTURE]` turning into evidence), not
   to paint houses in. The aeroplane develops the archive quickly; the rover confirms on the ground.
-- DESIGN.md (sections 2 and 3: the two renders) still says two; it is Adrian's text, his to change.
+- DESIGN.md corrected at Adrian's word ("correct it in the documentation"): sections 2, 3 and 10 now have the
+  schematic, the one Blender archive with the houses, and the vector layer of the present (the quadcopter resolving
+  the structures, the rover the roads and the evidence).
 
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
@@ -3622,3 +3624,4 @@ communication windows (the station sees an area only while it passes over); the 
   golden rule, and one giant map".
 - **One Blender render, with the houses**: the corporation already knows where the buildings are; the archive has
   them; the drones add the present, as vector marks. Section "One Blender render, with the houses".
+- **DESIGN.md corrected**: one Blender render with the houses (sections 2, 3, 10).
