@@ -294,7 +294,14 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				_set_lidar(true, false)
 			else:
 				_set_lidar(false)
+		KEY_K:                          # the sky: the photographed one (its sun's hour) or ours (Adrian, 12 Dec)
+			cockpit.set_photo(not cockpit.photo)
+			_say("The sky: %s; %02d:%02d, the sun %d° up." % ["a photograph (Poly Haven)" if cockpit.photo else "drawn",
+					int(cockpit.day_hour), roundi(fmod(cockpit.day_hour, 1.0) * 60.0) % 60,
+					roundi(rad_to_deg(asin(cockpit.to_sun.z)))], false)
 		KEY_N:                          # the time of day: an hour later (Shift: earlier), round from evening to morning
+			if cockpit.photo:           # (the photo's sun stays where it is: the drawn sky for other hours)
+				cockpit.set_photo(false)
 			var h := cockpit.day_hour + (-1.0 if e.shift_pressed else 1.0)
 			if h > cockpit.HOUR_LAST:
 				h = cockpit.HOUR_FIRST
@@ -703,6 +710,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],
 			["N", "the time of day: an hour later (Shift+N: earlier); from 7:00 to 17:00"],
+			["K", "the sky: a photograph (Poly Haven's, a sunrise sun) or the drawn one"],
 			["View", "drag it: look round; double click it: ahead; the wheel over it: zoom (x8 at most)"],
 			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
 		help_grid.add_child(_label(item[0], INK, 12))

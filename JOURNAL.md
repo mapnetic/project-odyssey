@@ -2290,6 +2290,14 @@ photo's sky is paler and greyer than our own deep blue, and at 10 km it does not
 (a photograph from the ground); the band carried down shows faint vertical streaks there. Only on Forward+;
 all 11 trials pass on GL.
 
+## The photographed sky on the laptop too (12 Dec 2026)
+
+Adrian sent a picture from his laptop (the drawn sky, 08:00): "I don't see the clouds above". The photographed sky
+was only on Forward+, and the laptop runs GL Compatibility. Now that the skies are made ready as plain 8-bit
+pictures (nothing brighter than white), GL Compatibility draws them exactly as Forward+ does, so the photo is the
+sky by default on both. **K** switches to the drawn sky and back; N (the hour) goes to the drawn one, since the
+photo's sun cannot move. The fog trial checks the drawn sky's colours, so it switches the photo off first.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3293,3 +3301,5 @@ communication windows (the station sees an area only while it passes over); the 
   `--rendering-method forward_plus`. Section "Forward+ and a photographed sky".
 - **A low sunrise sun**: Rocky Ridge (Poly Haven, CC0), made ready by `tools/photo_sky.py`. Section "A low
   sunrise sun in the photographed sky".
+- **The photo sky on the laptop**: on GL too, by default; K for the drawn one. Section "The photographed sky
+  on the laptop too".

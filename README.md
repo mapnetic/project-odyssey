@@ -19,11 +19,11 @@ the game runs from a fresh clone.
 
 By hand, anywhere: `godot --path godot` (Godot 4.7 or later).
 
-**With a photographed sky (Forward+, a trial, 12 Dec 2026)**: the game is set to GL Compatibility, which the laptop's
-Intel UHD runs; on a stronger graphics card (or to try it), start Godot by hand with Vulkan's renderer:
-`godot --path godot --rendering-method forward_plus` (on Windows, from the folder `odyssey`:
-`godot-engine\Godot_v4.7.2-stable_win64.exe --path project-odyssey\godot --rendering-method forward_plus`).
-The sky is then a photograph of a low sunrise sun (Poly Haven's *Rocky Ridge Pure Sky*, CC0, cirrus fanning out
+**The sky is a photograph (12 Dec 2026)**, on the laptop too (GL Compatibility); **K** in the game switches to the
+drawn sky and back (N, the hour, switches to the drawn one: the photo's sun cannot move). Forward+ (Vulkan's
+renderer) can be tried on a stronger graphics card: `godot --path godot --rendering-method forward_plus` (on Windows,
+from the folder `odyssey`: `godot-engine\Godot_v4.7.2-stable_win64.exe --path project-odyssey\godot --rendering-method forward_plus`).
+The sky is a photograph of a low sunrise sun (Poly Haven's *Rocky Ridge Pure Sky*, CC0, cirrus fanning out
 from a sun 6° up; `ODYSSEY_SKY=mpumalanga_veld` for the other, a clear deep blue with the sun 9° up), the sun where
 it is in it (the hour set to when ours stands as high, the picture turned to match). The skies are made ready by
 `tools/photo_sky.py` (from the 4k .hdr into `godot/data/skies/<name>.png`, 3-4 MB): the sun's light, up to half a

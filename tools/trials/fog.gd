@@ -54,6 +54,7 @@ func start(a_game: Node) -> void:
 	if at >= 0 and at + 1 < args.size():
 		out = args[at + 1]
 	c = game.cockpit
+	c.set_photo(false)                  # (the drawn sky: its colours are what these checks know; the photo's, K)
 	steps = [set_up, field, swells, gpu_bake, as_drawn,
 		func() -> void: put(Vector3(6000.0, -8000.0, 4200.0), TOP, false),
 		high,
