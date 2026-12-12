@@ -4,7 +4,8 @@ A game on real places drawn by the [painted-map](https://github.com/mapnetic/pai
 line was drawn under the first prototype and the game started again from zero (JOURNAL.md, "Where we are"): the
 world as it is today, only painted-map's own renders, and flying as a part of it. Since the same day **the game
 runs in Godot** (`godot/`), in its own window; the browser version of the flight test (`flight/`) is kept as it
-was, as the reference. **What the game is to be**, its story and its decisions: `DESIGN.md` (the design bible);
+was, as the reference. **What the game is to be**, its story and its decisions: `DESIGN.md` (the design bible: since 12 Dec 2026
+Adrian's new one, Operator 3742, the rule over everything before it);
 how we got there: `JOURNAL.md`.
 
 ## Start it
@@ -56,7 +57,8 @@ number. Since 7 Dec **it is flown on the map as a whole**, painted-map's render 
 real-time strategy games show theirs ("The map as a whole", below): the glider on it, followed as it flies, and a
 click on the land picks a target that the cockpit view can keep its eye on (**G**). The land in the cockpit view is
 the scene's final render seen from straight above ("The land from above"). It starts on **the station's console**:
-the game is played as Operator 14, flying probe 45 from orbit.
+the game is played as Operator 3742, flying probe 45 from orbit. No real names on screen (DESIGN.md): the scene is
+shown by its code, `SECTOR 01` (scene.json's `code`; its `title`, the real name, is not shown).
 
 **Two kinds only, and the map from before** (10 Dec 2026, Adrian: "there will be 2 types: the main drone that flies
 and quadcopter probes with fixed-point flight ... nothing else"). The glider is the main drone, and it flies: no
@@ -350,7 +352,7 @@ it opens).
   sharp).
 - `scripts/console.gd`: **the station's console**, what the game starts with and the hub it comes back to. The
   station starts up (its lines one by one; a key or a click skips them), greets the operator by the player's own
-  clock ("Good evening, Operator 14.") and signs the operator in by itself (no code to type; a key skips it). Then
+  clock ("Good evening, Operator 3742."; its clock the player's local time) and signs the operator in by itself (no code to type; a key skips it). Then
   the console: the modules (the probe's feed, i.e. the flight, and the map are online; the view from orbit and the
   archive not yet), probe 45's state, the station's log. Enter opens the probe's feed, M the map; in the flight Esc
   comes back to the console. SHUT DOWN. While it is shown the flight waits. The start's lines and the console's

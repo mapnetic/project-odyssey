@@ -14,7 +14,7 @@ enum Page {BOOT, LOGIN, HUB}
 
 const Glider := preload("res://scripts/glider.gd")
 
-const OPERATOR := "14"
+const OPERATOR := "3742"
 const PROBE := "45"
 const STATION := "ODYSSEY STATION"
 const BG := Color("05080b")
@@ -324,7 +324,7 @@ func _module(parent: Control, key: String, title: String, what: String, state: S
 func _messages() -> void:          # the station's log at the shift's start (its times a few minutes back)
 	var now := int(Time.get_unix_time_from_system())
 	for m: Array in [
-			[14, "MISSION CONTROL", "Good shift, %s. Probe %s is 6000 m up south of Piatra Craiului, over the fog, and reports green. The fog lies over the whole area; only the high tops come out of it. Your map is the old one, from before. Send a quadcopter down where you want to look: under the fog, only its LiDAR sees." % [OPERATOR, PROBE]],
+			[14, "MISSION CONTROL", "Good shift, Operator %s. Probe %s is 6000 m up over %s, over the fog, and reports green. The fog lies over the whole sector. Your map is the old one, from before. Send a quadcopter down where you want to look: under the fog, only its LiDAR sees." % [OPERATOR, PROBE, game.scene.title]],
 			[11, "PROBE %s" % PROBE, "Systems check complete. Flight controls: manual. Autopilot: offline. Sensors: limited."],
 			[3, "STATION", "Orbit view and archive offline until the next uplink."]]:
 		var t := Time.get_datetime_dict_from_unix_time(now - int(m[0]) * 60)
@@ -346,9 +346,9 @@ func _messages() -> void:          # the station's log at the shift's start (its
 
 
 func _refresh() -> void:            # the probe's state and the clock, as they are now
-	var utc := Time.get_datetime_dict_from_system(true)
-	_clock.text = "OPERATOR %s   ·   %04d-%02d-%02d  %02d:%02d:%02d UTC" % [OPERATOR, utc.year, utc.month, utc.day,
-			utc.hour, utc.minute, utc.second]
+	var now := Time.get_datetime_dict_from_system()   # (the player's local time: DESIGN.md)
+	_clock.text = "OPERATOR %s   ·   %04d-%02d-%02d  %02d:%02d:%02d" % [OPERATOR, now.year, now.month, now.day,
+			now.hour, now.minute, now.second]
 	var g: Object = game.glider
 	if g == null:
 		return

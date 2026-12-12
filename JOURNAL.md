@@ -2458,6 +2458,42 @@ Where the game differs from it now (for Adrian to decide; nothing changed in the
    the corporate UI (EFFICIENCY, ROTATION HOME, AUDIT_RECORDER), the archive slider, caves, wrecks, sound (the game
    has none, as the bible wants).
 
+## The bible is the rule (12 Dec 2026)
+
+Adrian: "what I sent you earlier is the new rule and the new lore... overwrite everything". So DESIGN.md is his text
+alone (the appendix of what the game had, Claude's, taken out of it: kept below), and it is over everything decided
+before it, here and in the game. Done at once in the game: the operator is 3742; no real names on screen (the
+scene's code, `SECTOR 01`, in the window's title, the map's caption and Mission Control's message; scene.json may
+carry a `code`); the console's clock in the player's local time, not UTC. The larger differences (the Mother Drone
+over the fog only, the light going dark down in the fog, the sky over it, the map developing as it is scanned) are
+the next steps, one by one.
+
+What the game had of the bible that day (the appendix, as written):
+
+- **The sea of fog (sections 2, 8):** over all of Sector 01's land (Piatra Craiului, Zarnesti, the valleys round
+  it), nothing of the ground out of it; its top follows the land in broad swells that drift and change, lit by the
+  sun, the mountains' shade on it; it melts into the sky at the horizon. In it the optical view closes in to white
+  within metres; only the LiDAR sees.
+- **The sky and the light (sections 2, 5):** the sky is photographed (Poly Haven, CC0), faded through the day and
+  the night: dawn, sunset, the night's stars and a full moon; at night the fog, the land and the drones are lit by
+  the moon. **The time is the player's real local time** (the computer's clock; in Romania's time zone the sun's own
+  hour at the scene), and **the sun follows the real date** (its path that day: low in winter, high in summer).
+- **The LiDAR camera (section 2):** the relief at 2 m round the probe (from the Blender render's own heights), the
+  trees as their points and hulls (white lines turning red when near: an obstacle warning), the houses solid with
+  their doors and windows, the roads; a sweep from the drone (B) and a fade with depth; a calm and a vivid style.
+- **Red stick figures (sections 2, 6):** people walking on the paths near the strip, seen as red vector stick
+  figures on the LiDAR (a first probe of it).
+- **The map (sections 2, 6):** the photorealistic Blender render of the area (1 m a pixel round the ridge, 4 m
+  round it, 24 by 24 km), laid on the 3D ground too.
+- **The fleet (section 3):** the Mother Drone over the fog, the land seen from it through its camera (360 degrees,
+  zoom); a quadcopter dropped from it, holding a fixed point by itself (hover) 30 m over the ground, flown by the
+  mouse. A HUD of the drone's: pitch ladder, height over the ground, radio static as the link weakens. For now the
+  drones do not break (the losses come with the story).
+- **The windows (section 5):** the probe's feed is a window, movable and resizable; a console signs the operator
+  in.
+- **The scale (section 7):** about 20 by 20 km of detailed land for Sector 01, the real land round it to the
+  horizon as a backdrop.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3474,3 +3510,5 @@ communication windows (the station sees an area only while it passes over); the 
   Section "The real hour".
 - **The bible of 12 Dec 2026**: DESIGN.md replaced by Adrian's new version (Operator 3742), translated; an appendix
   of what the game has; the differences listed for Adrian. Section "The bible of 12 Dec 2026".
+- **The bible is the rule**: DESIGN.md Adrian's text alone; Operator 3742, `SECTOR 01` for the real names, the
+  console's clock local. Section "The bible is the rule".

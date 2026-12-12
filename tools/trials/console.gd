@@ -95,7 +95,7 @@ func started() -> void:
 
 func booted() -> void:
 	var hour: int = Time.get_datetime_dict_from_system().hour
-	var want: String = c._part_of_day(hour) + ", Operator 14."
+	var want: String = c._part_of_day(hour) + ", Operator 3742."
 	says("the greeting by the clock (%02d h): \"%s\"" % [hour, want], c.greeting == want, c.greeting)
 	key(KEY_SPACE)
 	says("a key skips the start: the login", c.page == Console.Page.LOGIN and c._hello.text == want)
