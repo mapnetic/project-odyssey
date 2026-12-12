@@ -44,6 +44,10 @@ The design plays to the engine's strengths without forcing the integrated graphi
       maps the ground from high up, over wide swaths as she flies, with her **synthetic-aperture radar (`SAR` /
       `InSAR`)**: the DEM, the contours and the basic roads appear on the map round her path (the schematic, the
       layer under all the others).
+    - *The map is 1:1 (Adrian, 12 Dec: "it would be too confusing... everything the drones render appears on the
+      Blender render... the map will be 1:1"):* what the drones scan appears on the Blender render exactly as it is:
+      the render and the LiDAR are the same world, tree for tree, house for house; the vegetation, every single
+      tree, lives in the Blender layers (the radar's schematic only tells forest from open ground).
     - *Why a radar (Adrian, 12 Dec):* an optical LiDAR does not get through a dense cloud, a radar does (it is how
       the ground under clouds is mapped from orbit and from the air, its heights by interferometry). So the Mother
       maps through the whole sea of clouds from 5 to 10 km, but coarsely (tens of metres: the relief, the big

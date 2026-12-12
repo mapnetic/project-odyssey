@@ -2635,6 +2635,23 @@ from 0 anyway)". Added to DESIGN.md (sections 2 and 3) as his.
 - In the game: the cold schematic is drawn from the data for the whole area (the studio's "schematic" layer), and
   the game shows only the part the mother has swept. Nothing for the studio's prompt changes.
 
+## The map is 1:1 (12 Dec 2026)
+
+I had suggested the Blender render (the corporation's "reconstruction") could show the forest whole where the LiDAR
+shows a clearing cut since: the beautiful picture lying, the sensor telling the truth. Adrian: "no no... it would be
+too confusing... everything the drones render appears on the Blender render... best, I say, the map will be 1:1".
+
+- So one world: what the drones scan appears on the map exactly as it is. The render and the LiDAR view already
+  come from the same data (`export_lidar.py` reads the diorama's own `scene.npz`: each tree's place, height and
+  crown, each building), so they agree tree for tree today.
+- The vegetation: patches only in the radar's schematic (forest or open ground); every tree, the forests, meadows
+  and fields in the Blender layers (`blender_terrain_only` and `blender_full`); in the live LiDAR view the same trees
+  as points and hulls.
+- Any change of the present (a clearing cut, a barricade) that should be on the map is then in the world itself,
+  rendered so, not a discrepancy between two pictures. The lie the bible keeps is elsewhere: the people cleaned out
+  of the reconstruction, the `[CLASSIFIED]` patches, `ARCHIVE v1.0`.
+- Added to DESIGN.md (section 2) as his.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3675,3 +3692,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The mother's radar in the bible**: Adrian: "yes, put the SAR radar in the bible". DESIGN.md sections 2 and 3:
   the mother maps the schematic with a synthetic-aperture radar (SAR / InSAR), through the clouds, coarsely (tens of
   metres); the fine detail is the small drones' LiDAR under the fog.
+- **The map is 1:1**: what the drones scan appears on the Blender render as it is; the render and the LiDAR the
+  same world, tree for tree. Section "The map is 1:1".
