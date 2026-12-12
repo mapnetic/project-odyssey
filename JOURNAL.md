@@ -2575,6 +2575,23 @@ be done all at once now, but can it be done?"
 - My view: 1 m a pixel is the right "really good" for it: houses, roads, single trees read; finer adds size more than
   what is seen from a map's height. One fixed angle (as now, 35 degrees from the south) keeps the blocks seamless.
 
+## One Blender render, with the houses (12 Dec 2026)
+
+Adrian: "as lore we already know where the houses are... so I don't think we'll need one with houses and one
+without... the corporation already has the data on where the buildings are". The bible itself says so in section 6
+("the villages stay on the map... everyone knows the settlements exist; the corporation marks them DEPOPULATED").
+
+- So one Blender render (the archive, houses in), not `blender_terrain_only` + `blender_full`: half the render
+  time. The map's layers become: the cold schematic (DEM, roads, vegetation patches, buildings: drawn from the
+  data, minutes, for the whole area), the Blender archive developed over it where scanned, and the live vector
+  layer of what is there now.
+- My view: it is the more coherent lore. The archive is exactly what the corporation already has: what was there
+  before the fog, houses and all, beautiful. What it does not have, and what the drones add, is the present: which
+  houses are lived in, warm, barricaded, ruined; the cut clearings, the moved cars, the caves, the wrecks. The
+  quadcopter's part is then to resolve that (vector marks, `[UNRESOLVED STRUCTURE]` turning into evidence), not
+  to paint houses in. The aeroplane develops the archive quickly; the rover confirms on the ground.
+- DESIGN.md (sections 2 and 3: the two renders) still says two; it is Adrian's text, his to change.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3603,3 +3620,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The golden rule, and one giant map**: nothing out of the fog, ever (already so; Bucegi's top needs it about
   2650 m); one map of the whole area by blocks, tiled, 1 m a pixel, about 30 to 35 hours a layer here. Section "The
   golden rule, and one giant map".
+- **One Blender render, with the houses**: the corporation already knows where the buildings are; the archive has
+  them; the drones add the present, as vector marks. Section "One Blender render, with the houses".
