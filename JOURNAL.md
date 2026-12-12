@@ -2554,6 +2554,27 @@ in; rendering a second without the buildings' collection is a known, cheap step 
 hidden), and then the developing map has its first two layers. The `MANUAL OVERRIDE` fits naturally on the floor
 already there: it is the one switch that lifts it.
 
+## The golden rule, and one giant map (12 Dec 2026)
+
+Adrian, on the area he wants (Piatra Craiului, Bucegi, Brasov as the city; about 45 x 40 km, 1800 km2): "the
+golden rule is that nothing is seen outside the fog... everything without exception is covered by fog". And: "can
+we make one giant render of the whole ground, like StarCraft's map? at a really good resolution? it doesn't have to
+be done all at once now, but can it be done?"
+
+- **The golden rule** holds in the game already: the fog's top (fog.json) follows the land in broad swells and is
+  at least about 150 m over all of it (the fog trial: none of 243 987 places out). Over Bucegi it must clear Omu
+  (2505 m): its top there about 2650 m or more, the mother's floor 150 m over that; 5000 m stays well above.
+- **One giant map: yes.** Rendered by blocks (as the 7 x 7 km blocks at 1 m a pixel now), laid side by side into
+  one picture seen from a single angle, cut into tiles and loaded only where the eye is (a coarse level under it
+  for the zoomed-out view), as a strategy game's map. On integrated Intel it is light: a 2D picture, a few tiles at
+  a time.
+- **What it costs, by this machine's pace** (a 1 m block, 49 km2, about 50 minutes on four cores): 1800 km2 at 1 m a
+  pixel about 30 to 35 hours a layer, the bible's two layers (`blender_terrain_only`, `blender_full`) about 65
+  hours; about 300 MB a layer as JPEG. At 0.5 m a pixel four times both. Done block by block, any time, sector by
+  sector; on a computer with a graphics card for Blender much faster.
+- My view: 1 m a pixel is the right "really good" for it: houses, roads, single trees read; finer adds size more than
+  what is seen from a map's height. One fixed angle (as now, 35 degrees from the south) keeps the blocks seamless.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3579,3 +3600,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The bible updated**: the map's 3 layers by the 3 drone classes (2 Blender renders), each drone's limits, the
   Mother's `SAFETY LOCK · ALTITUDE FLOOR` and `MANUAL OVERRIDE`, 7 mission types; DESIGN.md translated again. The
   floor's message says `SAFETY LOCK · ALTITUDE FLOOR`. Section "The bible updated".
+- **The golden rule, and one giant map**: nothing out of the fog, ever (already so; Bucegi's top needs it about
+  2650 m); one map of the whole area by blocks, tiled, 1 m a pixel, about 30 to 35 hours a layer here. Section "The
+  golden rule, and one giant map".
