@@ -4017,3 +4017,6 @@ communication windows (the station sees an area only while it passes over); the 
   them fainter, as a grain; round like that they do not look real on the noise already there"): the points are now a
   faint soft grain (value noise on the 10 m lattice, brighter here and there, at most 38% over the fill); trial
   `radar.gd`, all as it should be.
+- **No outline round the settlements** (Adrian: "drop that purple outline... if we make the points whiter or the
+  contrast higher, we need not circle the area"): no edge and no lilac fill; the grain white, with more contrast
+  (dark gaps, bright patches), fading out softly at the area's edge.

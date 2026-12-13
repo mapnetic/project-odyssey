@@ -427,8 +427,8 @@ it opens).
   radar picture, from the map tool's forest tiles (`harta\tiles\forest\v1\4km_8m`, the same grid as the radar's),
   "FOREST 90% CONFIDENCE · 10 m": drawn on the map's frame (`shaders/ai_forest.gdshader`), only over what the
   product's cover holds. The fifth: **the settlements** (Adrian: "make the villages as an AI product"): the built-up
-  areas as a faint lilac fill with a fine edge and, inside, a faint grain fixed to the ground (soft value noise on a
-  10 m lattice, brighter here and there; what a 10 m radar makes of houses: nothing individual; far off, its mean,
+  areas as a white grain fixed to the ground, no outline, fading out at the area's edge (soft value noise on a
+  10 m lattice, dark gaps and bright patches, some blocks brighter; what a 10 m radar makes of houses: nothing individual; far off, its mean,
   so no shimmer)
   (`shaders/ai_settlements.gdshader`, from the map tool's settlement tiles, laid as the forest's), and the towns', villages' and hamlets' names on the screen's pixels (towns in capitals; the hamlets only
   nearer; none over another; those behind a ridge left out): "BUILT-UP AREAS 95% CONFIDENCE · 26 names (the old
