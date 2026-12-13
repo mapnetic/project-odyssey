@@ -2813,6 +2813,18 @@ interferometry). Drawn as 1 px lines on the map's own frame, each placed by its 
 ones brighter, the minor ones only when near (far, they would be a mesh). 634,000 segments for the area: if the
 laptop's graphics struggle, the next step is to cut them to the scene and to the view.
 
+## The AI's third product: water (13 Dec 2026)
+
+Adrian: "make the water as an AI product". Done, from real data rather than worked out from the relief: Overture
+Maps' water theme (OpenStreetMap's), read the way the roads are (the theme's 32 files indexed once, only the row
+groups over the area read, cached). Kept: lakes, reservoirs and wide rivers' water of 2000 m2 or more (what the
+radar's 10 m pixels resolve), rivers and canals, streams; left out: ditches, drains, pools, fountains. In the game
+the AI menu has a third row, WATER: the lakes filled blue, the rivers and streams as lines, "LAKES 99% · RIVERS 98%
+· STREAMS 80% CONFIDENCE": smooth water is black to a radar, so lakes and rivers are sure, while the streams (in the
+bible: "worked out from the relief, where the water must run") are the AI's guesses, and it misses about a fifth of
+them, the same ones every time. The streams and the contours agree on the map: the contours bend up the valleys
+where the streams run.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3920,3 +3932,7 @@ communication windows (the station sees an area only while it passes over); the 
 
 - **The AI's contours** (Adrian: "make the contours as an AI product"): traced by the map tool from GLO-30, computed
   and drawn by the game's AI menu (50 m, 250 m brighter, the minor ones near); trial `radar.gd`, all as it should be.
+
+- **The AI's water** (Adrian: "make the water as an AI product"): lakes, rivers and streams from Overture Maps'
+  water, prepared by the map tool, computed and drawn by the game's AI menu (streams 80% sure); trial `radar.gd`,
+  all as it should be.

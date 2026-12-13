@@ -13,6 +13,9 @@ extends Node2D
 ##   (the heights a radar measures by interferometry, InSAR). Drawn on the map's own frame (a node in its world: one
 ##   list of lines a level, 1 px whatever the zoom), the minor ones only when near enough to read them; clipped by
 ##   ai_contours.gdshader.
+## - Water ("fa apa ca produs AI"): the lakes and reservoirs (filled, on the map's frame), the rivers and the streams
+##   (lines on the screen's pixels), from Overture Maps' water (OpenStreetMap's). Smooth water is black to a radar, so
+##   the lakes and rivers are sure; the streams are worked out from the relief (DESIGN.md), and the AI misses more.
 
 const RadarLayer := preload("res://scripts/radar_layer.gd")
 
@@ -24,6 +27,12 @@ const KINDS := {                        # each road class: its colour, its width
 	rail = {c = Color(0.92, 0.95, 1.0), w = 1.8, miss = 0.03},
 }
 const CASING := Color(0.0, 0.0, 0.0, 0.65)
+const WATERS := {                       # each kind of water line: its colour, its width (screen px), the AI's misses
+	river = {c = Color(0.40, 0.70, 1.0), w = 2.2, miss = 0.03},
+	stream = {c = Color(0.45, 0.72, 1.0, 0.85), w = 1.1, miss = 0.18},
+}
+const LAKE := Color(0.20, 0.48, 0.95, 0.75)
+const LAKE_EDGE := Color(0.55, 0.80, 1.0, 0.95)
 const CONTOUR := Color(0.86, 0.52, 0.36, 0.5)        # a contour
 const CONTOUR_MAJOR := Color(0.95, 0.62, 0.44, 0.95) # a major one (every 250 m)
 const MINOR_AT := 0.12                  # screen px for one of the map's: the minor contours shown from here on
@@ -37,6 +46,12 @@ var products: Array[Dictionary] = []    # each: id, title, ok, why, state (none 
                                         # cover (its Image), cover_tex, shown, keep (its file), its menu's controls
 var roads: Dictionary                   # (the products by name)
 var contours: Dictionary
+var water: Dictionary
+var wlines: Array[Dictionary] = []      # the water's lines: each k (river, stream), pts, box, kept (as the roads')
+var wareas: Array[PackedVector2Array] = []   # its lakes: each the outer ring (the map's px)
+var wconfidence := {}                   # river / stream: the AI's % for them
+var _water_lines: Node2D                # the rivers and streams, on the screen's pixels
+var _water_areas: Node2D                # the lakes, on the map's frame
 var lines: Array[Dictionary] = []       # the roads: each k (class), pts (the map's px), box (the map's px), kept
 var confidence := {}                    # road / rail: the AI's own % for them
 var levels: Array[Dictionary] = []      # the contours: each z, major, pts (the map's px: pairs, a segment each)
@@ -54,7 +69,19 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	var name := dir.trim_suffix("/").get_file()
 	roads = _product("roads", "ROADS · RAILWAYS", "user://ai_roads_%s.png" % name if keep else "")
 	contours = _product("contours", "CONTOURS (50 m)", "user://ai_contours_%s.png" % name if keep else "")
+	water = _product("water", "WATER (lakes, rivers, streams)", "user://ai_water_%s.png" % name if keep else "")
 	material = _clip("res://shaders/ai_lines.gdshader", roads)
+	_water_areas = Node2D.new()             # (in the map's world, under the contours)
+	_water_areas.material = _clip("res://shaders/ai_contours.gdshader", water)
+	_water_areas.visible = false
+	_water_areas.draw.connect(_draw_lakes)
+	map.world.add_child(_water_areas)
+	_water_lines = Node2D.new()             # (on the screen, under the roads)
+	_water_lines.material = _clip("res://shaders/ai_lines.gdshader", water)
+	_water_lines.visible = false
+	_water_lines.draw.connect(_draw_water_lines)
+	map.add_child(_water_lines)
+	map.move_child(_water_lines, get_index())
 	_major = Node2D.new()
 	_minor = Node2D.new()
 	var cm := _clip("res://shaders/ai_contours.gdshader", contours)
@@ -72,6 +99,7 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 		return
 	_read_roads()
 	_read_contours()
+	_read_water()
 	for p in products:
 		_start_cover(p)
 	_refresh_panel()
@@ -104,8 +132,8 @@ func _start_cover(p: Dictionary) -> void:   # what the product covers: nothing y
 	(p.cover_tex as ImageTexture).set_image(img)
 	var b: Rect2 = radar.seen_at
 	var at := Vector4(b.position.x, b.position.y, b.size.x, b.size.y)
-	material.set_shader_parameter("cover_at", at)
-	(_major.material as ShaderMaterial).set_shader_parameter("cover_at", at)
+	for m: ShaderMaterial in [material, _major.material, _water_areas.material, _water_lines.material]:
+		m.set_shader_parameter("cover_at", at)
 
 
 func _read_roads() -> void:
@@ -193,6 +221,61 @@ func _read_contours() -> void:
 		contours.why = "no contours over this scene"
 
 
+## The water: its lines as the roads' (the scene's metres from longitude and latitude, laid on the ground), its lakes
+## as their outer rings (the holes, islands, left out).
+func _read_water() -> void:
+	var path := RadarLayer.harta_root().path_join("products/water.json")
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	var sj: Variant = JSON.parse_string(FileAccess.get_file_as_string(_scene_dir.path_join("scene.json")))
+	if not (doc is Dictionary) or not doc.has("lines") or not (sj is Dictionary):
+		water.why = "no data: harta.bat, \"Prepare the data\""
+		return
+	var lat0 := float(sj.origin[0])
+	var lon0 := float(sj.origin[1])
+	var kx := RadarLayer.kx(lat0)
+	var ky := RadarLayer.ky(lat0)
+	var bounds: Rect2 = radar.seen_at
+	var to_px := func(p: Array) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for i in range(0, p.size() - 1, 2):
+			var x := (float(p[i]) - lon0) * kx
+			var y := (float(p[i + 1]) - lat0) * ky
+			out.append(map.map_px(x, y, map.scene.ground_at(x, y)))
+		return out
+	var counts := {}
+	var missed := {}
+	var n := 0
+	for l: Dictionary in doc.lines:
+		var k: String = l.k
+		if not WATERS.has(k):
+			continue
+		var pts: PackedVector2Array = to_px.call(l.p)
+		if pts.size() < 2:
+			continue
+		var box := Rect2(pts[0], Vector2.ZERO)
+		for q in pts:
+			box = box.expand(q)
+		if not box.intersects(bounds):
+			continue
+		n += 1
+		var kept := _hash(n + 100000) >= float(WATERS[k].miss)
+		counts[k] = int(counts.get(k, 0)) + 1
+		if not kept:
+			missed[k] = int(missed.get(k, 0)) + 1
+		wlines.append({k = k, pts = pts, box = box.grow(4.0), kept = kept})
+	wlines.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(WATERS[a.k].w) < float(WATERS[b.k].w))
+	for k: String in counts:
+		wconfidence[k] = roundi(100.0 * (1.0 - float(missed.get(k, 0)) / float(counts[k])) - 2.0)
+	for a: Dictionary in doc.get("areas", []):
+		var ring: PackedVector2Array = to_px.call(a.r[0])
+		if ring.size() >= 3 and Rect2(ring[0], Vector2.ZERO).grow(5000.0).intersects(bounds):
+			wareas.append(ring)
+	water.ok = not wlines.is_empty() or not wareas.is_empty()
+	if not water.ok:
+		water.why = "no water over this scene"
+
+
 static func _hash(n: int) -> float:     # 0 to 1, fixed for a line
 	var h := (n * 2654435761) & 0xffffffff
 	h = ((h ^ (h >> 15)) * 2246822519) & 0xffffffff
@@ -234,6 +317,7 @@ func _process(delta: float) -> void:
 				(p.cover as Image).save_png(p.keep)
 			_major.queue_redraw()
 			_minor.queue_redraw()
+			_water_areas.queue_redraw()
 	if busy:
 		_refresh_panel()
 	var on: bool = map.radar_on()
@@ -242,6 +326,14 @@ func _process(delta: float) -> void:
 	var c_on: bool = on and contours.shown and contours.state == "done"
 	_major.visible = c_on
 	_minor.visible = c_on and map.view_s >= MINOR_AT
+	var w_on: bool = on and water.shown and water.state == "done"
+	_water_areas.visible = w_on
+	_water_lines.visible = w_on
+	if w_on:
+		var wm: ShaderMaterial = _water_lines.material
+		wm.set_shader_parameter("view_o", map.view_o)
+		wm.set_shader_parameter("view_s", map.view_s)
+		_water_lines.queue_redraw()
 	if visible:
 		material.set_shader_parameter("view_o", map.view_o)
 		material.set_shader_parameter("view_s", map.view_s)
@@ -267,6 +359,25 @@ func _draw() -> void:                   # the roads and railways, on the screen'
 				if l.k == "rail" and map.view_s > 0.15:      # (a railway, near: dark dashes on it)
 					for i in pts.size() - 1:
 						draw_dashed_line(pts[i], pts[i + 1], CASING, float(kind.w) * k * 0.6, 6.0)
+
+
+func _draw_water_lines() -> void:       # the rivers and streams, on the screen's pixels
+	var view := Rect2(map.to_map(Vector2.ZERO), map.size / map.view_s)
+	var xf := Transform2D(0.0, Vector2(map.view_s, map.view_s), 0.0, map.view_o)
+	var k := clampf(map.view_s * 6.0, 0.7, 1.5)
+	for l: Dictionary in wlines:
+		if l.kept and (l.box as Rect2).intersects(view):
+			var kind: Dictionary = WATERS[l.k]
+			_water_lines.draw_polyline(xf * (l.pts as PackedVector2Array), kind.c, float(kind.w) * k, true)
+
+
+func _draw_lakes() -> void:             # the lakes, filled, on the map's frame (drawn once; the world moves them)
+	for ring in wareas:
+		if not Geometry2D.triangulate_polygon(ring).is_empty():
+			_water_areas.draw_colored_polygon(ring, LAKE)
+		var closed := ring.duplicate()
+		closed.append(ring[0])
+		_water_areas.draw_polyline(closed, LAKE_EDGE, -1.0)
 
 
 func _draw_contours(major: bool) -> void:   # on the map's frame, 1 px lines (drawn once; the world moves them)
@@ -356,6 +467,9 @@ func _refresh_panel() -> void:
 				if p.id == "roads":
 					text = "ROADS %d%% CONFIDENCE  ·  RAILWAYS %d%%" % [int(confidence.get("road", 0)),
 							int(confidence.get("rail", 0))]
+				elif p.id == "water":
+					text = "LAKES 99%%  ·  RIVERS %d%%  ·  STREAMS %d%% CONFIDENCE" % [
+							int(wconfidence.get("river", 0)), int(wconfidence.get("stream", 0))]
 				else:
 					text = "HEIGHTS ±4 m (InSAR)  ·  every 50 m, bold every 250 m"
 		(ui.state as Label).text = text

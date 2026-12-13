@@ -11,6 +11,10 @@ what they are made of is prepared, for a map's area, into <data>/products/:
   on its grid: no joining needed, the game draws them as one list of lines a level): the .bin holds float32 x1, y1,
   x2, y2 ... in the fixed grid's local metres (geo.ORIGIN), the .json its levels (z, major, the first segment, how
   many).
+- water.json: the waters, from Overture Maps' water (OpenStreetMap's): {made, rect, credit, lines: [{k, p}],
+  areas: [{r: [ring, ...]}]}, k 'river' (rivers, canals) or 'stream', the areas the lakes, reservoirs and the wide
+  rivers' water (2000 m2 and more: what 10 m pixels resolve), their outer ring first, then the holes; points as in
+  roads_rails.json.
 """
 import json
 import time
@@ -41,6 +45,25 @@ def roads_rails(data: Path, rect, log=print) -> dict:
     for x in out:
         kinds[x['k']] = kinds.get(x['k'], 0) + 1
     return dict(ok=True, lines=len(out), kinds=kinds, file=str(d / 'roads_rails.json'))
+
+
+def water(data: Path, rect, log=print) -> dict:
+    s, w, n, e = rect
+    ws = sources.water(s, w, n, e, data / 'cache', log)
+    flat = lambda r: [round(float(v), 6) for v in np.asarray(r)[:, :2].ravel()]   # noqa: E731
+    lines = [dict(k=k, p=flat(rs[0])) for k, rs in ws if k != 'area']
+    areas = [dict(r=[flat(r) for r in rs]) for k, rs in ws if k == 'area']
+    d = data / 'products'
+    d.mkdir(parents=True, exist_ok=True)
+    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.OVERTURE_CREDIT, lines=lines,
+               areas=areas)
+    tmp = d / 'water.tmp.json'
+    tmp.write_text(json.dumps(doc, separators=(',', ':')), encoding='utf-8')
+    tmp.replace(d / 'water.json')
+    kinds = {}
+    for x in lines:
+        kinds[x['k']] = kinds.get(x['k'], 0) + 1
+    return dict(ok=True, lines=len(lines), kinds=kinds, areas=len(areas))
 
 
 def _blur(a, n):
@@ -135,4 +158,4 @@ if __name__ == '__main__':              # python products.py <data> [roads|conto
     data = Path(sys.argv[1])
     what = sys.argv[2] if len(sys.argv) > 2 else 'roads'
     rect = [float(v) for v in sys.argv[3:7]] if len(sys.argv) >= 7 else [45.36, 25.10, 45.70, 25.72]
-    print(roads_rails(data, rect) if what == 'roads' else contours(data, rect))
+    print(dict(roads=roads_rails, contours=contours, water=water)[what](data, rect))

@@ -419,7 +419,10 @@ it opens).
   every 250 m brighter, from Copernicus GLO-30 (the heights a radar measures by interferometry; the menu says
   "HEIGHTS ±4 m (InSAR)"): drawn on the map's own frame as 1 px lines, one list a level (the map tool's segments
   read straight into it, placed by their height), the minor ones only near enough to read them (0.12 screen px a
-  map's pixel or more).
+  map's pixel or more). The third: **the water** (Adrian: "make the water as an AI product"): the lakes and reservoirs filled blue
+  on the map's frame, the rivers and canals (2.2 px) and the streams (1.1 px) as lines on the screen's pixels, from
+  Overture Maps' water (OpenStreetMap's); "LAKES 99% · RIVERS 98% · STREAMS 80% CONFIDENCE": smooth water is black
+  to a radar, the streams are worked out from the relief, so the AI misses some 18% of them (3% of the rivers).
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
@@ -949,9 +952,13 @@ roads and the railways over the map's area, from Overture Maps (cached), into `<
 (classes and lon/lat points); the contours every 50 m from Copernicus GLO-30, smoothed over ~40 m (a surface model:
 the forests' tops would fray them), traced by marching squares (numpy, no other library), into
 `contours.bin` (float32 segments in the grid's local metres) and `contours.json` (its levels): for the first area
-39 levels, 634,000 segments, 10 MB, in 8 s. The game's AI menu draws them (above).
+39 levels, 634,000 segments, 10 MB, in 8 s; the water from Overture Maps' water theme (its 32 files indexed once,
+the row groups over the area read by byte ranges and cached: 4 for the first area), the lakes, reservoirs and wide
+rivers' water of 2000 m2 or more (what 10 m pixels resolve), the rivers, canals and streams (no ditches, drains or
+pools), into `water.json`: for the first area 39 waters, 49 rivers, 1979 streams, 1 MB. The game's AI menu draws
+them (above).
 
-Next: the next AI products (water, forest and open ground); one Blender tile through
+Next: the next AI product (forest and open ground); one Blender tile through
 painted-map's `ortho.py`, and its queue.
 
 ## Notes

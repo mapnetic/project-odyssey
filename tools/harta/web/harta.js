@@ -122,13 +122,14 @@ $('ragain').addEventListener('click', () => {
   if (confirm("Render this map's radar tiles again from the start? The ones rendered now are deleted.")) renderRadar(true);
 });
 $('pdo').addEventListener('click', async () => {
-  $('pdo').disabled = true; $('pprog').textContent = 'the roads, railways and contours (the first time ~90 MB)...';
+  $('pdo').disabled = true; $('pprog').textContent = 'the roads, railways, contours and water (the first time ~100 MB)...';
   const r = await fetch('/api/product', { method: 'POST', body: JSON.stringify({ ...settings(), product: 'roads_rails' }) })
     .then(r => r.json()).catch(e => ({ error: String(e) }));
   $('pdo').disabled = false;
   $('pprog').textContent = r.error ? r.error : `ready: ${r.roads.lines} roads and railways (` +
     Object.entries(r.roads.kinds).map(([k, n]) => `${n} ${k}`).join(', ') + `), contours ` +
     (r.contours.error ? r.contours.error : `${r.contours.levels} levels (${r.contours.mb} MB)`) +
+    `, water ${r.water.areas} lakes and ${r.water.lines} rivers and streams` +
     '. Start the game: its AI menu computes them.';
 });
 $('rstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', body: '{}' }));

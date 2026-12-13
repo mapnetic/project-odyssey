@@ -361,13 +361,18 @@ class _Range(io.RawIOBase):
 
 
 def _seg_index(cdir, log):
-    path = cdir / 'segments.json'
+    return _index(cdir, 'theme=transportation/type=segment', 'segments.json', 'road', log)
+
+
+def _index(cdir, what, name, label, log):
+    """an Overture theme's files' row groups and their boxes (cached in cdir/name: read once)"""
+    path = cdir / name
     if path.exists():
         return json.loads(path.read_text())
     import pyarrow.parquet as pq
     rel = sorted(p for p in _list('release/', '/') if re.match(r'release/\d{4}-\d\d-\d\d', p))[-1].rstrip('/')
-    keys = _list(f'{rel}/theme=transportation/type=segment/')
-    log(f'  Overture {rel[8:]}: indexing its {len(keys)} road files (once)...')
+    keys = _list(f'{rel}/{what}/')
+    log(f'  Overture {rel[8:]}: indexing its {len(keys)} {label} files (once)...')
 
     def footer(ks):
         k, size = ks
@@ -453,4 +458,98 @@ def lines(s, w, n, e, cache: Path, log=print):
             a = np.asarray(c)
             if a[:, 0].max() >= w and a[:, 0].min() <= e and a[:, 1].max() >= s and a[:, 1].min() <= n:
                 out.append((kind, a))
+    return out
+
+
+# ===================================================================== Overture's water (OpenStreetMap's)
+WATER_LINES = {'river': 'river', 'canal': 'river', 'stream': 'stream'}   # (class: what the game draws it as)
+WATER_NOT = ('swimming_pool', 'fountain', 'reflecting_pool', 'fish_pass', 'wastewater', 'drain', 'ditch')
+WATER_AREA_MIN = 2000.0                 # m2: a water smaller than this the radar does not resolve (10 m pixels)
+
+
+def _wkb_parts(wkb):
+    """the parts of a WKB geometry: (kind, rings), kind 'line' (one ring: its points) or 'area' (the outer ring,
+    then the holes), each ring a (n, 2) lon, lat array"""
+    import struct
+    out = []
+
+    def geom(off):
+        bo = '<' if wkb[off] == 1 else '>'
+        t = struct.unpack(bo + 'I', wkb[off + 1:off + 5])[0] % 1000
+        off += 5
+        if t == 2:
+            n = struct.unpack(bo + 'I', wkb[off:off + 4])[0]
+            out.append(('line', [np.frombuffer(wkb, dtype=bo + 'f8', count=2 * n, offset=off + 4).reshape(n, 2)]))
+            return off + 4 + 16 * n
+        if t == 3:
+            rings = []
+            nr = struct.unpack(bo + 'I', wkb[off:off + 4])[0]
+            off += 4
+            for _ in range(nr):
+                n = struct.unpack(bo + 'I', wkb[off:off + 4])[0]
+                rings.append(np.frombuffer(wkb, dtype=bo + 'f8', count=2 * n, offset=off + 4).reshape(n, 2))
+                off += 4 + 16 * n
+            out.append(('area', rings))
+            return off
+        if t in (4, 5, 6, 7):
+            n = struct.unpack(bo + 'I', wkb[off:off + 4])[0]
+            off += 4
+            for _ in range(n):
+                off = geom(off)
+            return off
+        raise ValueError(f'WKB type {t}')
+    try:
+        geom(0)
+    except (ValueError, struct.error):
+        pass
+    return out
+
+
+def _area_m2(ring):
+    lat = math.radians(float(ring[:, 1].mean()))
+    x = ring[:, 0] * 111320.0 * math.cos(lat)
+    y = ring[:, 1] * 110574.0
+    return abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))) / 2.0
+
+
+def _group_water(k, size, g, cdir):
+    """the waters of one row group of Overture's water files: [kind, rings] (cached: any area reuses it)"""
+    import pyarrow.parquet as pq
+    path = cdir / 'water' / (re.sub(r'[^A-Za-z0-9]+', '_', k.split('/')[-1])[:60] + f'_{g}.json')
+    if path.exists():
+        return json.loads(path.read_text()), 0
+    f = _Range(f'{BUCKET}/{k}', size)
+    pf = pq.ParquetFile(io.BufferedReader(f, buffer_size=1 << 20))
+    t = pf.read_row_group(g, columns=['geometry', 'subtype', 'class'])
+    sub, cls, geo = t.column('subtype').to_pylist(), t.column('class').to_pylist(), t.column('geometry').to_pylist()
+    out = []
+    for i in range(len(sub)):
+        if cls[i] in WATER_NOT or sub[i] in ('ocean', 'physical'):
+            continue
+        for kind, rings in _wkb_parts(geo[i]):
+            if kind == 'line':
+                if cls[i] in WATER_LINES:
+                    out.append([WATER_LINES[cls[i]], [np.round(rings[0], 6).tolist()]])
+            elif _area_m2(rings[0]) >= WATER_AREA_MIN:
+                out.append(['area', [np.round(r, 6).tolist() for r in rings]])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(out))
+    tmp.replace(path)
+    return out, f.got
+
+
+def water(s, w, n, e, cache: Path, log=print):
+    """the waters over a box of degrees: a list of (kind, rings), kind 'river', 'stream' (lines: one ring) or
+    'area' (lakes, reservoirs, the wide rivers' water: the outer ring, then the holes); rings (n, 2) lon, lat"""
+    cdir = cache / 'overture'
+    ix = _index(cdir, 'theme=base/type=water', 'water.json', 'water', log)
+    hits = [g for g in ix['groups'] if g[3] <= e and g[5] >= w and g[4] <= n and g[6] >= s]
+    log(f'  Overture: {len(hits)} pieces of its water files over the area')
+    out = []
+    for k, size, g, *_ in hits:
+        for kind, rings in _group_water(k, size, g, cdir)[0]:
+            a = np.asarray(rings[0])
+            if a[:, 0].max() >= w and a[:, 0].min() <= e and a[:, 1].max() >= s and a[:, 1].min() <= n:
+                out.append((kind, [np.asarray(r) for r in rings]))
     return out

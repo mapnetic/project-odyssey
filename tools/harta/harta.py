@@ -231,7 +231,8 @@ class Handler(SimpleHTTPRequestHandler):
                 with self.tool.lock:
                     r = products.roads_rails(self.tool.data, s['rect'])
                     c = products.contours(self.tool.data, s['rect'])
-                    return self._json(dict(ok=True, roads=r, contours=c))
+                    wt = products.water(self.tool.data, s['rect'])
+                    return self._json(dict(ok=True, roads=r, contours=c, water=wt))
             if self.path == '/api/stop':
                 self.tool.stop.set()
                 return self._json(dict(ok=True))
