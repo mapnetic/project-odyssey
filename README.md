@@ -388,6 +388,18 @@ it opens).
   the view's edge when it is out of it, a mark on the heading's tape), and on the panel how far, which way and the
   glide it needs (green to 1:25, amber to 1:38, the glider's best, red beyond). **G** keeps the cockpit view's eye
   on it as the glider flies and turns; dragging the view frees it.
+- **The Mother's radar on the map** (13 Dec 2026, Adrian: "put the radar tiles in the game"; `radar_layer.gd`,
+  `shaders/radar_tile.gdshader`): the radar tiles the map tool renders (`harta.bat`, below), read from its folder
+  beside the game's clone (`harta\tiles\radar\v<newest>\4km_1m\`; `-- --harta <folder>`: another), laid over
+  the map where the ground truly is (the grid's local metres and the scene's go one to the other by a scale and a
+  shift: both linear in latitude and longitude; checked to 0.1 m), and **shown only where the Mother has scanned**:
+  6 km round the ground under her (`SWATH`), painted on a mask of the land (20 m cells, its edge soft) as she flies,
+  whether she or a quadcopter is flown. What she scanned stays, between games too (`user://radar_<scene>.png`;
+  a trial starts with nothing). A faint blue ellipse round her shows the ground her radar is scanning; the caption
+  says which radar is laid; **H** hides it (the map from before alone) and shows it again. The small copies (8 m a
+  pixel) are laid at first; near (a small copy's pixel 1.5 screen px or more), the full tiles in view (1 m) are read
+  in the background and laid instead, at most 12 at once, given back when out of view. Without tiles the caption
+  says so and the game is as before.
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
@@ -445,7 +457,9 @@ off and a dive, never a stall nor past the never-exceed, a turn about, a landing
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
 the cockpit view's window with a mouse that is not there (moved, resized, filled, closed; dragged by its view it
 stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `console.gd` goes through the station's start, the login, the
-console and back and forth to the flight. `map.gd` handles the flight's view, the map, the same way (following the
+console and back and forth to the flight. `radar.gd` (with `--harta <the map tool's data folder>`) checks the radar on the map: its tiles laid, all of one
+size and touching, scanned under the Mother and not 10 km away, a long way flown scanned along it (4 km beside it
+too, 8 km not), H, and the full tiles read when near. `map.gd` handles the flight's view, the map, the same way (following the
 glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the small map, the glider
 behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
@@ -906,8 +920,11 @@ GeoTIFFs (`sources.Cog`): for the first area Sentinel-1 113 MB, the DEM 23 MB, O
 once. Credits: ESA WorldCover 2021 and its Sentinel-1 composite (CC BY 4.0, Copernicus Sentinel data), Copernicus
 DEM GLO-30 (DLR, Airbus; EU and ESA), OpenStreetMap contributors via Overture Maps (ODbL).
 
-Next: the radar tiles into the game (the Mother reveals them), one Blender tile through painted-map's `ortho.py`,
-and its queue.
+**In the game** (13 Dec 2026): the game reads these tiles from `harta\tiles\radar\` (the newest look) and shows
+them where the Mother has scanned (`godot/scripts/radar_layer.gd`, above). Render the radar, then start the game.
+
+Next: the AI's products (roads and railways first, then contours) as the game's own layers; one Blender tile through
+painted-map's `ortho.py`, and its queue.
 
 ## Notes
 

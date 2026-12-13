@@ -1,0 +1,160 @@
+extends RefCounted
+## A trial of the Mother's radar on the map (radar_layer.gd): the tiles harta.bat rendered (`--harta <folder>`: the
+## map tool's data folder; without it, the one beside the game's clone) laid over the map where the ground is, shown
+## only where she has scanned: nothing far from her at the start, a swath along the way she flies, kept; H hides it and
+## shows it again; near, the full tiles read in the background and laid instead of the small copies. It prints the
+## lines, then quits (exit code 1 when something is off). With --out <folder>: pictures of it on the way.
+##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> --harta <folder> [--out <folder>]
+
+var bad := 0
+var game: Node
+var m: Control
+var r: Node2D
+var frames := 0
+var out := ""
+var steps: Array[Callable] = []
+var wait := 0
+var path: Array[Vector2] = []           # the way flown (the scene's x, y)
+
+
+func says(what: String, ok: bool, detail := "") -> void:
+	if not ok:
+		bad += 1
+	print("  %s %s%s" % ["ok  " if ok else "OFF ", what, (": " + detail) if detail != "" else ""])
+
+
+func key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = pressed
+		game.get_viewport().push_input(e)
+
+
+func shot(name: String) -> void:        # (a picture, two frames on: once it is drawn)
+	if out != "":
+		steps.push_front(func() -> void:
+			game.get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png")))
+		wait = 2
+
+
+func start(a_game: Node) -> void:
+	game = a_game
+	var args := OS.get_cmdline_user_args()
+	var at := args.find("--out")
+	if at >= 0 and at + 1 < args.size():
+		out = args[at + 1]
+	m = game.rts_map
+	r = m.radar
+	steps = [laid, flown, whole, hidden, shown_again, near, loaded, near_before]
+
+
+func tick(_game: Node, _delta: float) -> bool:
+	frames += 1
+	if frames < 3:
+		return false
+	if wait > 0:
+		wait -= 1
+		return false
+	if steps.is_empty():
+		print("the trial: %s" % ("all as it should be" if bad == 0 else "%d off" % bad))
+		game.get_tree().quit(1 if bad else 0)
+		return true
+	var s: Callable = steps.pop_front()
+	s.call()
+	return false
+
+
+func scanned(x: float, y: float) -> float:   # the mask at a place on the ground (0: not scanned, 1: scanned)
+	var p: Vector2 = m.map_px(x, y, game.scene.ground_at(x, y))
+	var c := Vector2i(((p - r.seen_at.position) / r.CELL).floor())
+	if c.x < 0 or c.y < 0 or c.x >= r.seen.get_width() or c.y >= r.seen.get_height():
+		return -1.0
+	return r.seen.get_pixelv(c).r
+
+
+func laid() -> void:
+	says("the radar's tiles found and laid (%d, %s)" % [r.tiles.size(), r.look], r.ok, r.why)
+	if not r.ok:
+		steps.clear()
+		return
+	var sizes := {}
+	var rows := {}
+	for t: Dictionary in r.tiles:
+		sizes[Vector2i((t.rect as Rect2).size.round())] = true
+		rows[int(t.id.substr(0, 3))] = true
+	says("all of one size on the map (%s px)" % str(sizes.keys()), sizes.size() == 1)
+	var a: Dictionary = r.tiles[0]       # neighbours touch: the next column starts where one ends
+	var joined := true
+	for t: Dictionary in r.tiles:
+		if t.id.substr(0, 3) == a.id.substr(0, 3) and int(t.id.substr(4)) == int(a.id.substr(4)) + 1:
+			joined = absf(t.rect.position.x - a.rect.end.x) < 0.01 and absf(t.rect.position.y - a.rect.position.y) < 0.01
+	says("a tile's neighbour to the east starts where it ends", joined)
+	var g: Object = game.glider
+	says("at the start: scanned under the Mother", scanned(g.x, g.y) > 0.9, "%.2f" % scanned(g.x, g.y))
+	says("and not 10 km away", scanned(g.x + 10000.0, g.y) < 0.05, "%.2f" % scanned(g.x + 10000.0, g.y))
+
+
+func flown() -> void:                   # a long way, west to east and back to the north: a swath along it
+	var g: Object = game.glider
+	var pts := [Vector2(-6000, -8000), Vector2(12000, -6000), Vector2(14000, 4000), Vector2(0, 6000)]
+	for k in range(pts.size() - 1):
+		var a: Vector2 = pts[k]
+		var b: Vector2 = pts[k + 1]
+		var n := ceili(a.distance_to(b) / 50.0)
+		for i in n:
+			var p := a.lerp(b, float(i) / n)
+			g.x = p.x
+			g.y = p.y
+			g.z = game.scene.ground_at(p.x, p.y) + 3000.0
+			g.hdg = atan2(b.x - a.x, b.y - a.y)
+			game.refresh()
+			path.append(p)
+	var on := 0
+	for p in path:
+		if scanned(p.x, p.y) > 0.9:
+			on += 1
+	says("the way flown all scanned (%d of %d points)" % [on, path.size()], on == path.size())
+	says("4 km beside it too", scanned(3000.0, -7000.0 + 4000.0) > 0.9, "%.2f" % scanned(3000.0, -3000.0))
+	says("8 km beside it not", scanned(3000.0, -7000.0 - 8000.0) < 0.05, "%.2f" % scanned(3000.0, -15000.0))
+	m.follow = false
+	m.view_s = m.fit_all
+	m.centre_on(m.detail.get_center())
+
+
+func whole() -> void:
+	says("the radar shown, its line in the caption", r.visible)
+	shot("radar_1_whole")
+
+
+func hidden() -> void:
+	key(KEY_H)
+	says("H: the radar hidden, the map from before alone", not r.visible)
+	shot("radar_2_hidden")
+
+
+func shown_again() -> void:
+	key(KEY_H)
+	says("H again: the radar shown", r.visible)
+
+
+func near() -> void:                    # near over the ridge: the full tiles asked for
+	var p: Vector2 = m.map_px(2500.0, -1500.0, game.scene.ground_at(2500.0, -1500.0))
+	m.view_s = 0.6
+	m.centre_on(p)
+	wait = 240
+
+
+func loaded() -> void:
+	var full := 0
+	for t: Dictionary in r.tiles:
+		if t.full != null:
+			full += 1
+	says("near: full tiles laid in view (%d)" % full, full >= 1 and full <= r.FULL_MOST)
+	shot("radar_3_near")
+
+
+func near_before() -> void:             # the same place, the map from before
+	key(KEY_H)
+	shot("radar_4_near_before")

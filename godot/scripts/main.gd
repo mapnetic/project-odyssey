@@ -719,7 +719,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 	for item: Array in [["V", flown]] + own + [["R  A", "back to the start: in the air (%d m, south of the ridge); never into the fog" % roundi(START_ALT)],
 			["PgUp PgDn", "debug: the glider taken 500 m higher, lower (also E, Q), then flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
-			["M", "the whole map; again: back to it"],
+			["M", "the whole map; again: back to it"], ["H", "the radar: hidden, shown"],
 			["Click", "the target; right click: none"],
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],

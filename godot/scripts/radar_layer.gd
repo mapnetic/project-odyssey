@@ -1,0 +1,276 @@
+extends Node2D
+## The Mother's radar on the map (Adrian, 13 Dec 2026: "put the radar tiles in the game"): the tiles harta.bat
+## renders (tools/harta: the radar layer, on the game's fixed grid, rrr-ccc.jpg and their 1/8 copies rrr-ccc_s.jpg),
+## laid on the map where the ground truly is, and shown only where the Mother has scanned: SWATH m round the ground
+## under her, as she flies (DESIGN.md: the Mother maps the sector from zero with her radar). What she has scanned
+## stays: a mask over the land (white: scanned), kept between games (user://radar_<scene>.png).
+## The tiles are read from the map tool's folder beside the game's clone (harta\tiles\radar\v<N>\<T>km_<mpp>m\, the
+## newest look; `-- --harta <folder>`: another), their small copies at first, the full ones in the background for
+## the tiles in view when the view is near (at most FULL_MOST at once).
+## The two frames: the grid's picture plane (tools/harta/geo.py: local metres round ORIGIN, a parallel camera from
+## the south PITCH degrees down: u = x, v = y sin + z cos) and the map's (rts_map.gd: the scene's local metres round
+## its own origin, the same camera). Both linear in latitude and longitude, so one goes to the other by a scale and
+## a shift: x_grid = SX x + OX, and v_grid = v + OY sin (the scale in y differs by 1e-5: left out).
+
+const ORIGIN := Vector2(45.5, 25.4)     # the grid's origin (lat, lon): geo.ORIGIN
+const PITCH := 35.0                     # geo.PITCH
+const OFF := 400000.0                   # geo.OFF
+const ROW_4KM := 2294.0                 # geo.ROW_4KM
+const SWATH := 6000.0                   # m: the ground the Mother's radar scans round the point under her
+const SOFT := 0.3                       # its edge: this share of it fades
+const CELL := 20.0                      # the map's px in a cell of the scanned mask
+const PAINT_EVERY := 100.0              # m flown between two paints of the mask
+const SAVE_EVERY := 20.0                # s: the mask kept on disk so often (when it changed)
+const FULL_AT := 1.5                    # a small copy's pixel this many screen px or more: the full tiles in view
+const FULL_MOST := 12                   # full tiles held at once (each some 35 MB on the graphics card)
+const LOADING_MOST := 2                 # read at once, in the background
+
+var ok := false                         # tiles found and laid
+var folder := ""                        # the tiles' folder
+var look := ""                          # its look's name (v<N>/<T>km_<mpp>m)
+var tiles: Array[Dictionary] = []       # each: id, rect (the map's px), sprite, small, full, busy, used
+var seen: Image                         # the scanned mask (RGBA8, the red: scanned)
+var seen_tex: ImageTexture
+var seen_at := Rect2()                  # where the mask lies on the map's frame (px)
+var why := ""                           # why there is no radar (no tiles found ...)
+var _brush: Image
+var _last := Vector2.INF                # where the mask was last painted (the scene's x, y)
+var _dirty := false
+var _save_in := SAVE_EVERY
+var _keep := ""                         # the mask's file ("": not kept: a trial)
+var _done := {}                         # tiles read in the background: id -> Image (under _lock)
+var _lock := Mutex.new()
+var _map: Control                       # rts_map.gd
+
+
+## Lays the tiles over the map's frame (info: its first block's map.json) within bounds (the map's px), the mask
+## over bounds; dir: the scene's folder (its scene.json: the origin), name: the scene's (the mask's file).
+func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: bool) -> void:
+	_map = map
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var sj: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("scene.json")))
+	if not (sj is Dictionary) or not sj.has("origin"):
+		why = "the scene has no origin"
+		return
+	folder = _find_folder()
+	if folder == "":
+		return
+	var parts := folder.trim_suffix("/").split("/")
+	var size_name := parts[parts.size() - 1]              # <T>km_<mpp>m
+	look = parts[parts.size() - 2] + "/" + size_name
+	var t_m := float(size_name.get_slice("km_", 0)) * 1000.0
+	var sp := sin(deg_to_rad(PITCH))
+	var R := ROW_4KM * t_m / 4000.0
+	var lat0 := float(sj.origin[0])
+	var lon0 := float(sj.origin[1])
+	var sx := _kx(ORIGIN.x) / _kx(lat0)
+	var ox := (lon0 - ORIGIN.y) * _kx(ORIGIN.x)
+	var oy := (lat0 - ORIGIN.x) * _ky(ORIGIN.x)
+	var mpp := float(info.mpp)
+	var top_v := float(info.v0) + float(info.size) * sp
+	var shader := load("res://shaders/radar_tile.gdshader")
+	# the mask: the whole land, CELL px a cell
+	seen_at = bounds
+	var w := ceili(bounds.size.x / CELL)
+	var h := ceili(bounds.size.y / CELL)
+	seen_at.size = Vector2(w, h) * CELL
+	_keep = "user://radar_%s.png" % dir.trim_suffix("/").get_file() if keep else ""
+	seen = null
+	if _keep != "" and FileAccess.file_exists(_keep):
+		var old := Image.load_from_file(ProjectSettings.globalize_path(_keep))
+		if old != null and old.get_width() == w and old.get_height() == h:
+			old.convert(Image.FORMAT_RGBA8)
+			seen = old
+	if seen == null:
+		seen = Image.create(w, h, false, Image.FORMAT_RGBA8)
+		seen.fill(Color(0, 0, 0, 1))
+	seen_tex = ImageTexture.create_from_image(seen)
+	_make_brush(mpp)
+	var names := DirAccess.get_files_at(folder)
+	for f in names:
+		if f.length() != 11 or not f.ends_with(".jpg") or f[3] != "-":
+			continue
+		var id := f.get_basename()
+		var r := int(id.substr(0, 3))
+		var c := int(id.substr(4, 3))
+		var u_left := c * t_m - OFF
+		var v_top := (r + 1) * R - OFF * sp
+		var rect := Rect2(((u_left - ox) / sx - float(info.u0)) / mpp, (top_v - (v_top - oy * sp)) / mpp,
+				t_m / sx / mpp, R / mpp)
+		if not rect.intersects(bounds):
+			continue
+		var small_path := folder.path_join(id + "_s.jpg")
+		var img := Image.load_from_file(small_path) if FileAccess.file_exists(small_path) else null
+		if img == null or img.is_empty():
+			continue
+		img.generate_mipmaps()
+		var s := Sprite2D.new()
+		s.centered = false
+		s.position = rect.position
+		var small := ImageTexture.create_from_image(img)
+		_show(s, small, rect)
+		var m := ShaderMaterial.new()
+		m.shader = shader
+		m.set_shader_parameter("seen", seen_tex)
+		m.set_shader_parameter("at", Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
+		m.set_shader_parameter("seen_at", Vector4(seen_at.position.x, seen_at.position.y, seen_at.size.x, seen_at.size.y))
+		s.material = m
+		add_child(s)
+		tiles.append({id = id, rect = rect, sprite = s, small = small, full = null, busy = false, used = 0})
+	ok = not tiles.is_empty()
+	if not ok:
+		why = "no radar tiles over this scene in " + folder
+
+
+## The newest look's folder of tiles (the 4 km at 1 m ones if there are several sizes), or "" (why says why).
+func _find_folder() -> String:
+	var args := OS.get_cmdline_user_args()
+	var root := ""
+	var at := args.find("--harta")
+	if at >= 0 and at + 1 < args.size():
+		root = args[at + 1]
+	else:
+		root = ProjectSettings.globalize_path("res://").path_join("../../harta").simplify_path()
+	var radar := root.path_join("tiles/radar")
+	if not DirAccess.dir_exists_absolute(radar):
+		why = "no radar yet: harta.bat renders it (%s)" % radar
+		return ""
+	var best := -1
+	for v in DirAccess.get_directories_at(radar):
+		if v.begins_with("v") and v.substr(1).is_valid_int():
+			best = maxi(best, int(v.substr(1)))
+	if best < 0:
+		why = "no radar yet: harta.bat renders it (%s)" % radar
+		return ""
+	var vdir := radar.path_join("v%d" % best)
+	var sizes := Array(DirAccess.get_directories_at(vdir))
+	if sizes.is_empty():
+		why = "no radar tiles in " + vdir
+		return ""
+	var pick: String = "4km_1m" if sizes.has("4km_1m") else sizes[0]
+	return vdir.path_join(pick)
+
+
+static func _kx(lat: float) -> float:   # m in a degree of longitude (painted-map's panorama.Local)
+	var p := deg_to_rad(lat)
+	return 111412.84 * cos(p) - 93.5 * cos(3.0 * p)
+
+
+static func _ky(lat: float) -> float:   # m in a degree of latitude
+	var p := deg_to_rad(lat)
+	return 111132.954 - 559.822 * cos(2.0 * p) + 1.175 * cos(4.0 * p)
+
+
+func _show(s: Sprite2D, tex: Texture2D, rect: Rect2) -> void:   # a texture on the tile's place, whatever its size
+	s.texture = tex
+	s.scale = rect.size / Vector2(tex.get_width(), tex.get_height())
+
+
+## The brush the mask is painted with: the ground SWATH m round a point, as the map shows it (narrower in height by
+## the camera's sine), white, its edge fading.
+func _make_brush(mpp: float) -> void:
+	var rx := SWATH / mpp / CELL
+	var ry := rx * sin(deg_to_rad(PITCH))
+	var w := ceili(rx) * 2 + 3
+	var h := ceili(ry) * 2 + 3
+	_brush = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var mid := Vector2(w, h) / 2.0
+	for j in h:
+		for i in w:
+			var d := Vector2((i + 0.5 - mid.x) / rx, (j + 0.5 - mid.y) / ry).length()
+			_brush.set_pixel(i, j, Color(1, 1, 1, 1.0 - smoothstep(1.0 - SOFT, 1.0, d)))
+
+
+## The Mother at the scene's (x, y), the ground under her at the map's px (at): the ground round it scanned.
+func scan(x: float, y: float, at: Vector2) -> void:
+	if not ok or (_last != Vector2.INF and Vector2(x, y).distance_to(_last) < PAINT_EVERY):
+		return
+	_last = Vector2(x, y)
+	var c := ((at - seen_at.position) / CELL).round()
+	var half := Vector2i(_brush.get_width() / 2, _brush.get_height() / 2)
+	seen.blend_rect(_brush, Rect2i(Vector2i.ZERO, _brush.get_size()), Vector2i(c) - half)
+	seen_tex.update(seen)
+	_dirty = true
+
+
+func reach_px(mpp: float) -> Vector2:   # the scanned ground's radius round the point under her (the map's px)
+	return Vector2(SWATH, SWATH * sin(deg_to_rad(PITCH))) / mpp
+
+
+func forget() -> void:                  # nothing scanned (a new sector)
+	if not ok:
+		return
+	seen.fill(Color(0, 0, 0, 1))
+	seen_tex.update(seen)
+	_last = Vector2.INF
+	_dirty = true
+
+
+func keep() -> void:                    # the mask on disk, if it changed
+	if _dirty and _keep != "" and seen != null:
+		seen.save_png(_keep)
+	_dirty = false
+
+
+func _exit_tree() -> void:
+	keep()
+
+
+## The full tiles: read in the background for the tiles in view when a small copy's pixel is large on the screen,
+## given back (to the small copies) when out of view, at most FULL_MOST held.
+func _process(delta: float) -> void:
+	if not ok:
+		return
+	_save_in -= delta
+	if _save_in <= 0.0:
+		_save_in = SAVE_EVERY
+		keep()
+	_lock.lock()
+	var got := _done.duplicate()
+	_done.clear()
+	_lock.unlock()
+	var frame := Engine.get_process_frames()
+	for t: Dictionary in tiles:
+		if got.has(t.id):
+			t.busy = false
+			var img: Image = got[t.id]
+			if img != null and not img.is_empty():
+				t.full = ImageTexture.create_from_image(img)
+				_show(t.sprite, t.full, t.rect)
+				t.used = frame
+	if not is_visible_in_tree():
+		return
+	var view := Rect2(_map.to_map(Vector2.ZERO), _map.size / _map.view_s)
+	var near := false
+	if not tiles.is_empty():
+		var t0: Dictionary = tiles[0]
+		var small_px: float = t0.rect.size.x / (t0.small as Texture2D).get_width()   # the map's px in a small pixel
+		near = small_px * _map.view_s >= FULL_AT
+	var held := 0
+	var loading := 0
+	for t: Dictionary in tiles:
+		if t.full != null:
+			held += 1
+		if t.busy:
+			loading += 1
+	for t: Dictionary in tiles:
+		var want: bool = near and (t.rect as Rect2).intersects(view)
+		if want:
+			t.used = frame
+			if t.full == null and not t.busy and loading < LOADING_MOST and held + loading < FULL_MOST:
+				t.busy = true
+				loading += 1
+				WorkerThreadPool.add_task(_read.bind(t.id, folder.path_join(t.id + ".jpg")))
+		elif t.full != null and (not near or not (t.rect as Rect2).grow(t.rect.size.x).intersects(view)):
+			_show(t.sprite, t.small, t.rect)
+			t.full = null
+			held -= 1
+
+
+func _read(id: String, path: String) -> void:   # (in the background)
+	var img := Image.load_from_file(path)
+	if img != null and not img.is_empty():
+		img.generate_mipmaps()
+	_lock.lock()
+	_done[id] = img
+	_lock.unlock()

@@ -2763,6 +2763,21 @@ cost time, they come with a confidence, and the AI can be wrong, which the small
 which the story can use. The products are vector layers the game draws (cheap on the GPU, sharp at every zoom,
 switchable), not burnt into the radar tiles. The radar tiles lose their contours (look version 5).
 
+## The radar tiles in the game (13 Dec 2026)
+
+Adrian: "yes, put the radar tiles in the game". Done (`godot/scripts/radar_layer.gd`): the game reads the tiles the
+map tool rendered from its folder beside the clone (`harta\tiles\radar\`, the newest look) and lays them over
+the map, where the ground truly is: the grid's frame (origin 45.5 N, 25.4 E) and the scene's (45.54 N, 25.25 E) are
+both painted-map's local metres, linear in latitude and longitude, so one goes to the other by a scale in x (1.0007)
+and a shift; checked against a direct computation to 0.1 m. They show only **where the Mother has scanned**: 6 km
+round the ground under her, painted as she flies on a mask of the land, which stays (between games too). The view
+from far uses the tiles' 1/8 copies; near, the full 1 m tiles in view are read in the background (at most 12).
+H hides the radar (the map from before alone). The map from before stays under it for now.
+
+Open, for Adrian: the bible says the game starts with no data at all; the map from before is still there under the
+radar. Should the unscanned land be dark (no data) instead? And the swath: 6 km round her is a guess (a real
+airborne SAR in a wide mode covers some 10 to 30 km to one side of its track, not under itself).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3851,3 +3866,6 @@ communication windows (the station sees an area only while it passes over); the 
   menu we can compute, with the corporation's AI, different outputs that stay in the game"): the radar tiles are
   now the raw picture only (look version 5); contours, roads, railways and the rest become products computed from
   a menu, drawn by the game as their own layers (DESIGN.md).
+- **The radar in the game** (Adrian: "yes, put the radar tiles in the game"): the map tool's radar tiles laid on the
+  game's map where the Mother has scanned (6 km round her, kept), H to hide them, the full tiles near; trial
+  `tools/trials/radar.gd` (all as it should be, 81 tiles over the scene).

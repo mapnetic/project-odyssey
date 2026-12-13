@@ -32,6 +32,7 @@ signal target_set(where: Variant)   # a place on the ground (the scene's x, y, z
 
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
+const RadarLayer := preload("res://scripts/radar_layer.gd")
 
 const EDGE := 14.0              # px: the pointer this near the window's edge moves the view
 const SCROLL := 1200.0          # px a second the view moves then (the screen's, whatever the zoom)
@@ -125,6 +126,7 @@ var _lows: Array[Image] = []           # each piece's smaller copy (a pixel: som
 var _strip_px := PackedVector2Array()      # the strip's outline (the map's pixels)
 var _thermals: Array[Dictionary] = []      # each thermal as the map shows it
 var _press := Vector2.INF       # where the left button went down (a click if it comes up there)
+var radar: RadarLayer           # the Mother's radar over the map, where she has scanned (H: shown or not)
 
 
 func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
@@ -291,6 +293,11 @@ func attach(a_scene: SceneData, a_glider: Glider, land_textures: Array) -> void:
 	if not ready_to_show:
 		return
 	_build_beyond(land_textures)
+	radar = RadarLayer.new()        # (over the map's pieces: what the Mother's radar has seen of it)
+	world.add_child(radar)
+	radar.setup(self, _dir, info, _bounds, OS.get_cmdline_user_args().find("--trial") < 0)
+	if not radar.ok:
+		print("the radar: ", radar.why)
 	if not scene.strip.is_empty():
 		var st := scene.strip
 		var h := deg_to_rad(st.heading)
@@ -466,6 +473,9 @@ func note() -> void:
 	if glider == null or not ready_to_show:
 		return
 	var at := Vector3(glider.x, glider.y, glider.z)
+	var mother: Glider = other if other != null else glider   # (the radar is hers: not the quadcopter's)
+	if radar != null:
+		radar.scan(mother.x, mother.y, map_px(mother.x, mother.y, scene.ground_at(mother.x, mother.y)))
 	if _last == Vector3.INF or at.distance_to(_last) >= TRAIL_STEP:
 		_last = at
 		trail.append(map_px(at.x, at.y, at.z))
@@ -664,6 +674,10 @@ func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others a
 			zoom(1.0 / STEP, size / 2.0)
 		KEY_F:
 			set_follow(not follow)
+		KEY_H:                          # the Mother's radar over the map, or the map from before alone
+			if radar != null and radar.ok:
+				radar.visible = not radar.visible
+				top.queue_redraw()
 		_:
 			return
 	get_viewport().set_input_as_handled()
@@ -869,6 +883,10 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 	if glider.agl() > 3.0:              # straight down to its place on the ground (upright on the map, as all that is)
 		top.draw_dashed_line(me, under, Color(1, 1, 1, 0.75), 1.5, 5.0, true, true)
 		_ellipse(under, Vector2(6, 3), Color(1, 1, 1, 0.35 if cover(glider.x, glider.y, gz) > 3.0 else 0.9))
+	if radar != null and radar.ok and radar.visible:   # the ground her radar scans round the point under her
+		var mo: Glider = other if other != null else glider
+		var c := _at(mo.x, mo.y, scene.ground_at(mo.x, mo.y))
+		_ellipse(c, radar.reach_px(float(info.mpp)) * view_s, Color(0.6, 0.85, 1.0, 0.45), 1.5)
 	if other != null:                   # (the glider circling over its quadcopter)
 		_draw_glider(other, 0.85)
 	_draw_glider(glider, lerpf(0.3, 1.0, seen_part))
@@ -884,7 +902,7 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 		var note := ("Beyond the detailed map: the land from above" if here == 0.0
 				else "A coarser map here: %d m a pixel" % roundi(here))
 		var w := font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		var y := PAD + (16.0 + 17.0 * caption.size() if caption.size() > 0 else 0.0)   # (under the map's caption)
+		var y := PAD + (16.0 + 17.0 * (caption.size() + (1 if radar != null else 0)) if caption.size() > 0 else 0.0)   # (under the map's caption)
 		top.draw_rect(Rect2(PAD, y, w + 20.0, 26.0), Color(0, 0, 0, 0.6))
 		top.draw_string(font, Vector2(PAD + 10.0, y + 17.0), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
 
@@ -916,13 +934,17 @@ func _draw_caption() -> void:           # the map's frame: its corners, its capt
 		var sx := 1.0 if k % 2 == 0 else -1.0
 		var sy := 1.0 if k < 2 else -1.0
 		top.draw_polyline(PackedVector2Array([at + Vector2(arm * sx, 0), at, at + Vector2(0, arm * sy)]), c, 2.0, true)
+	var lines := caption.duplicate()
+	if radar != null:
+		lines.append(("RADAR (H: hide)  ·  " + radar.look) if radar.ok and radar.visible
+				else "RADAR hidden (H: show)" if radar.ok else "RADAR: " + radar.why)
 	var w := 0.0
-	for line in caption:
+	for line in lines:
 		w = maxf(w, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
-	top.draw_rect(Rect2(PAD, PAD, w + 20.0, 10.0 + 17.0 * caption.size()), Color(0, 0, 0, 0.6))
-	for n in caption.size():
-		top.draw_string(font, Vector2(PAD + 10.0, PAD + 19.0 + 17.0 * n), caption[n], HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
-				INK if n == 0 else DIM)
+	top.draw_rect(Rect2(PAD, PAD, w + 20.0, 10.0 + 17.0 * lines.size()), Color(0, 0, 0, 0.6))
+	for n in lines.size():
+		top.draw_string(font, Vector2(PAD + 10.0, PAD + 19.0 + 17.0 * n), lines[n], HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+				INK if n == 0 else (PROBE if n == caption.size() and radar.ok and radar.visible else DIM))
 
 
 func _draw_wind() -> void:              # the wind, as it lies on the map's ground, in the upper right corner
