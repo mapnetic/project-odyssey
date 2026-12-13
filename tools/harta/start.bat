@@ -7,7 +7,7 @@ where py >nul 2>nul && (set PY=py) || (set PY=python)
 %PY% --version >nul 2>nul || goto nopython
 echo.
 echo  Checking the libraries...
-%PY% -m pip install --quiet --disable-pip-version-check numpy pillow
+%PY% -m pip install --quiet --disable-pip-version-check numpy pillow tifffile pyarrow
 echo.
 echo  Opening the map tool...
 %PY% "%CODE%\tools\harta\harta.py" --data "%DATA%"

@@ -66,15 +66,22 @@
   <div id="msg"></div>
   <div class="row"><button id="save" class="primary" type="button">Save the plan</button><span id="saved"></span></div>
 
-  <h2>The layers (next steps)</h2>
-  <p style="color:var(--dim);margin:4px 0 6px">Nothing is rendered yet: this step is only the grid. Each layer will be
-    rendered on its own, when you choose, tile by tile; the radar first, into the game, the others later.</p>
+  <h2>The layers</h2>
+  <p style="margin:4px 0 6px">Each layer is rendered on its own, tile by tile, in the background: stop it any time,
+    and "Render" again goes on with the tiles still missing. A tile rendered once is never rendered again (green on
+    the map).</p>
   <div class="layer"><b>radar</b><span>the Mother's SAR: relief (30 m), contours, forest and open ground, water,
-    main roads and railways, the villages as radar noise. No houses, no paths. Drawn here, minutes.</span></div>
+    main roads and railways, the villages as radar noise. No houses, no paths. Drawn here, seconds a tile.</span>
+    <div class="row"><button id="rdo" class="primary" type="button">Render the radar</button>
+      <button id="rstop" type="button" disabled>Stop</button>
+      <a id="rview" href="view.html?layer=radar" target="_blank" style="color:var(--accent)">View it</a></div>
+    <div id="rprog" style="color:var(--dim)"></div></div>
   <div class="layer"><b>terrain_only</b><span>the aeroplane's: Blender, the land tree by tree, fields, roads,
-    water. No houses, fences or wires.</span></div>
+    water. No houses, fences or wires. (Later.)</span></div>
   <div class="layer"><b>full</b><span>the quadcopter's: Blender, everything, houses included. A tile with no houses
-    is rendered once for both.</span></div>
+    is rendered once for both. (Later.)</span></div>
+  <p style="font-size:11px;margin-top:10px">The radar's data: ESA WorldCover 2021 (CC BY 4.0, Copernicus Sentinel
+    data), OpenStreetMap contributors via Overture Maps (ODbL), Terrain Tiles (Mapzen, AWS Open Data).</p>
 </div>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="harta.js"></script>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odyssey map view</title>
+<style>
+  :root { --bg: #0b0e11; --ink: #e8eef0; --dim: #9fb0b8; --line: #343b44; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+               font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #stage.drag { cursor: grabbing; }
+  #bar { position: absolute; left: 12px; top: 12px; z-index: 2; padding: 6px 10px; background: rgba(20, 24, 28, 0.9);
+         border: 1px solid var(--line); border-radius: 6px; }
+  #bar b { letter-spacing: 0.04em; }
+  #bar span { color: var(--dim); }
+  #lbl { position: absolute; z-index: 2; pointer-events: none; padding: 2px 6px; background: rgba(20, 24, 28, 0.85);
+         border-radius: 4px; display: none; font-size: 12px; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="bar"><b>ODYSSEY · MAP</b> <span id="info">…</span></div>
+<div id="lbl"></div>
+<script>
+// The rendered tiles of a layer, joined as the game's map: column c to the right, row r upwards (the fixed grid).
+// Drawn on one canvas (each tile on whole screen pixels, so no seams show): the small copies (1/8) when seen
+// whole, the tiles themselves when zoomed in. Drag to move, the wheel to zoom.
+const q = new URLSearchParams(location.search);
+const layer = q.get('layer') || 'radar', tileM = +(q.get('tile_m') || 4000), mpp = +(q.get('mpp') || 1);
+const cv = document.getElementById('stage'), cx = cv.getContext('2d');
+let W = 1, H = 1, k = 0.1, ox = 0, oy = 0, tiles = [], queued = false;
+
+function load(t, which) {
+  const key = 'im_' + which;
+  if (t[key]) return t[key];
+  const im = new Image(); im.onload = draw; im.src = t[which]; t[key] = im; return im;
+}
+function draw() {
+  if (queued) return; queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    const dpr = devicePixelRatio || 1;
+    if (cv.width !== innerWidth * dpr) { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.fillStyle = '#0b0e11'; cx.fillRect(0, 0, innerWidth, innerHeight);
+    cx.imageSmoothingQuality = 'high';
+    const full = k * dpr > 0.2;
+    for (const t of tiles) {
+      const x0 = Math.round(ox + t.x * k), x1 = Math.round(ox + (t.x + W) * k);
+      const y0 = Math.round(oy + t.y * k), y1 = Math.round(oy + (t.y + H) * k);
+      if (x1 < 0 || y1 < 0 || x0 > innerWidth || y0 > innerHeight) continue;
+      let im = full ? load(t, 'full') : null;
+      if (!im || !im.complete || !im.naturalWidth) im = load(t, 'small');
+      if (im.complete && im.naturalWidth) cx.drawImage(im, x0, y0, x1 - x0, y1 - y0);
+    }
+  });
+}
+
+fetch(`/api/tiles?layer=${layer}&tile_m=${tileM}&mpp=${mpp}`).then(r => r.json()).then(d => {
+  [W, H] = d.tile_px;
+  if (!d.ids.length) { document.getElementById('info').textContent = `no ${layer} tiles rendered yet`; return; }
+  const rc = d.ids.map(id => id.split('-').map(Number));
+  const rs = rc.map(a => a[0]), cs = rc.map(a => a[1]);
+  const r1 = Math.max(...rs), c0 = Math.min(...cs);
+  const rows = r1 - Math.min(...rs) + 1, cols = Math.max(...cs) - c0 + 1;
+  tiles = d.ids.map((id, i) => ({ id, x: (rc[i][1] - c0) * W, y: (r1 - rc[i][0]) * H,
+                                  small: d.dir + id + '_s.jpg', full: d.dir + id + '.jpg' }));
+  document.getElementById('info').textContent =
+    `${layer} · ${d.ids.length} tiles · ${tileM / 1000} km, ${mpp} m a pixel · seen from the south, 35° down`;
+  k = Math.min(innerWidth / (cols * W), innerHeight / (rows * H)) * 0.95;
+  ox = (innerWidth - cols * W * k) / 2; oy = (innerHeight - rows * H * k) / 2;
+  draw();
+});
+
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = [e.clientX - ox, e.clientY - oy]; cv.classList.add('drag');
+  cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (drag) { ox = e.clientX - drag[0]; oy = e.clientY - drag[1]; draw(); }
+  const x = (e.clientX - ox) / k, y = (e.clientY - oy) / k;
+  const t = tiles.find(i => x >= i.x && x < i.x + W && y >= i.y && y < i.y + H);
+  const l = document.getElementById('lbl');
+  if (t) { l.style.display = 'block'; l.textContent = 'tile ' + t.id; l.style.left = (e.clientX + 14) + 'px';
+           l.style.top = (e.clientY + 10) + 'px'; } else l.style.display = 'none';
+});
+cv.addEventListener('pointerup', () => { drag = null; cv.classList.remove('drag'); });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const f = Math.exp(-e.deltaY * 0.0015), nk = Math.min(1.5, Math.max(0.005, k * f));
+  ox = e.clientX - (e.clientX - ox) * nk / k; oy = e.clientY - (e.clientY - oy) * nk / k; k = nk; draw();
+}, { passive: false });
+addEventListener('resize', draw);
+</script>
+</body>
+</html>

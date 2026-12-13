@@ -7,7 +7,8 @@ are drawn here.
     python tools/harta/harta.py [--data <folder>] [--port 8741] [--no-browser]
 
 Step 1 (13 Dec): the area on the relief, the fixed grid's tiles it needs in the game's view (geo.py), the plan
-saved. Its data: a
+saved. Step 2: the radar layer (radar.py), rendered tile by tile in the background, stopped and resumed at will, into
+<data>/tiles/radar/<size>/<id>.jpg; view.html shows the rendered tiles joined. Its data: a
 folder outside the game's code (by default "harta" beside the project-odyssey folder): <data>/<map>/plan.json, and
 <data>/cache (the relief's tiles).
 """
@@ -26,6 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import geo  # noqa: E402
+import radar  # noqa: E402
 
 WEB = HERE / 'web'
 # the first area (Adrian, 12 Dec: "Piatra Craiului, Bucegi, Brasov as the city"): Rucar to Sacele, Busteni and
@@ -45,6 +47,61 @@ class Tool:
         self.data = data
         self.cache = data / 'cache' / 'dem'
         self.lock = threading.Lock()
+        self.job = dict(running=False, layer='', done=0, total=0, current='', msg='', log=[], t0=0, per=0)
+        self.stop = threading.Event()
+
+    # ------------------------------------------------------------------ the layers' tiles
+    def done(self, layer, tile_m, mpp):
+        d = radar.tile_dir(self.data, tile_m, mpp, layer)
+        return sorted(f.stem for f in d.glob('*.jpg') if not f.stem.endswith('_s') and '.tmp' not in f.name) \
+            if d.exists() else []
+
+    def render(self, q):
+        if self.job['running']:
+            return dict(error='a render is already running')
+        layer = q.get('layer', 'radar')
+        if layer != 'radar':
+            return dict(error=f'the layer {layer} is not made yet')
+        g = self.plan(q)
+        have = set(self.done(layer, g['tile_m'], g['mpp']))
+        todo = [(t['r'], t['c']) for t in g['tiles'] if t['id'] not in have]
+        if not todo:
+            return dict(ok=True, msg='every tile of this map is rendered already')
+        self.stop.clear()
+        self.job = dict(running=True, layer=layer, done=0, total=len(todo), current='', msg='reading the data...',
+                        log=[], t0=time.time(), per=0, tile_m=g['tile_m'], mpp=g['mpp'])
+        threading.Thread(target=self._run, args=(layer, todo, g['tile_m'], g['mpp']), daemon=True).start()
+        return dict(ok=True, total=len(todo))
+
+    def _log(self, m):
+        print(m, flush=True)
+        self.job['log'] = (self.job['log'] + [m.strip()])[-8:]
+        self.job['msg'] = m.strip()
+
+    def _run(self, layer, todo, tile_m, mpp):
+        j = self.job
+        try:
+            gd = radar.Ground(todo, tile_m, self.data / 'cache', log=self._log)
+            out = radar.tile_dir(self.data, tile_m, mpp, layer)
+            t0 = time.time()
+            for i, (r, c) in enumerate(todo):
+                if self.stop.is_set():
+                    self._log(f'  stopped: {i} of {len(todo)} tiles rendered, the rest waits')
+                    break
+                tid = geo.tile_id(r, c)
+                j['current'] = tid
+                self._log(f'  tile {tid} ({i + 1} of {len(todo)})')
+                radar.save(radar.render(gd, r, c, tile_m, mpp), out / f'{tid}.jpg')
+                j['done'] = i + 1
+                j['per'] = (time.time() - t0) / (i + 1)
+            else:
+                self._log(f'  done: {len(todo)} tiles in {(time.time() - j["t0"]) / 60:.1f} min')
+        except Exception as ex:                    # noqa: BLE001 (the page says it)
+            import traceback
+            traceback.print_exc()
+            self._log(f'  stopped by an error: {type(ex).__name__}: {ex}')
+        j['running'] = False
+        j['current'] = ''
 
     def maps(self):
         out = []
@@ -81,6 +138,8 @@ class Tool:
         n = len(g['tiles'])
         g['pixels'] = n * W * H
         g['disk_mb'] = round(n * W * H * 0.35 / 1e6)          # (a JPEG of the realistic look: ~0.35 bytes a pixel)
+        have = set(self.done('radar', g['tile_m'], g['mpp']))
+        g['done'] = {'radar': [t['id'] for t in g['tiles'] if t['id'] in have]}
         return g
 
     def save(self, q):
@@ -123,6 +182,28 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith('/api/map/'):
             p = self.tool.load(self.path.split('/')[3].split('?')[0])
             return self._json(p or {}, 200 if p else 404)
+        if self.path.startswith('/api/status'):
+            return self._json(self.tool.job)
+        if self.path.startswith('/api/tiles'):
+            from urllib.parse import parse_qs, urlparse
+            a = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+            tm, mpp = float(a.get('tile_m', 4000)), float(a.get('mpp', 1))
+            ids = self.tool.done(a.get('layer', 'radar'), tm, mpp)
+            T, R, _, _ = geo.grid(tm)
+            return self._json(dict(ids=ids, tile_px=[int(round(T / mpp)), int(round(R / mpp))],
+                                   dir=f'/tiles/{a.get("layer", "radar")}/{int(tm / 1000)}km_{mpp:g}m/'))
+        if self.path.startswith('/tiles/'):                 # the rendered tiles, from the data folder
+            rel = self.path.split('?')[0][len('/tiles/'):]
+            f = (self.tool.data / 'tiles' / rel).resolve()
+            if (self.tool.data / 'tiles').resolve() not in f.parents or not f.is_file():
+                return self._json(dict(error='no such tile'), 404)
+            b = f.read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/jpeg')
+            self.send_header('Content-Length', str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+            return
         return super().do_GET()
 
     def do_POST(self):
@@ -137,6 +218,11 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(self.tool.plan(q))
             if self.path == '/api/save':
                 return self._json(self.tool.save(q))
+            if self.path == '/api/render':
+                return self._json(self.tool.render(q))
+            if self.path == '/api/stop':
+                self.tool.stop.set()
+                return self._json(dict(ok=True))
         except Exception as ex:                    # (the page says it; the server goes on)
             return self._json(dict(error=f'{type(ex).__name__}: {ex}'), 500)
         return self._json(dict(error='unknown'), 404)

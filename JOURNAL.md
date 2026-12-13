@@ -2715,6 +2715,26 @@ tiles stop matching, so 2, 4 and 8 km (a 4 km tile is exactly four 2 km ones, pi
 is 2294 m of the picture, whole pixels, so that they do). My advice: stay with 4 km. The sun's hour and the season
 are the same kind of decision: once tiles are rendered they should not change, or the shadows jump at the seams.
 
+## The radar layer: the Mother's SAR map, drawn in the map tool (13 Dec 2026)
+
+Adrian: "yes, start the radar layer." It is drawn by the tool itself, no Blender: 130 tiles in 5.5 minutes here.
+What it shows is what a wide-swath radar at 10-30 m would really give (DESIGN.md): the relief at 30 m as a radar
+sees it (she looks from the west, side-on: slopes towards her bright, the far side of ridges in radar shadow), the
+land cover, speckle, contours, and only the main roads and the railways. The villages and Brasov come out as bright
+noisy patches, no houses, no streets: the `[UNRESOLVED STRUCTURE]` of the bible.
+
+The land cover is ESA WorldCover (10 m, 2021), not OpenStreetMap's polygons, and that is not only convenience: it
+is itself made from Sentinel-1's radar (with Sentinel-2), so the forest and the built-up land are what a real radar
+does separate. The roads come from Overture Maps (OpenStreetMap's roads, on Amazon's public bucket), as Overpass did
+not answer from here at all and Geofabrik's file could not be downloaded; both sources are read by byte ranges, only
+what the area needs, and kept.
+
+Every value is a function of the ground's own coordinates (the speckle too, hashed on 5 m cells of the grid's
+metres): two neighbouring tiles rendered apart join without a seam (checked: the step across a seam is the same as
+inside a tile), and a tile rendered for one map is the tile any other map needs.
+
+The look is a first proposal (blue-grey, contours cyan, roads amber, railways pink); Adrian decides.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3780,3 +3800,7 @@ communication windows (the station sees an area only while it passes over); the 
   and one view for ever, ids "row-column", the area only picks the tiles it needs; 2/4/8 km nest. The first area:
   130 tiles.
 - **The map tool's old window answered** (Adrian's picture showed the first grid still): the page is sent with no-store, and a new start asks a running tool to stop and takes its port (on Windows two could share it).
+- **The radar layer** (Adrian: "yes, start the radar layer"): `radar.py`, `sources.py` in the map tool, "Render the
+  radar" (background, stop and resume), "View it" (the tiles joined); relief 30 m as a side-looking radar sees it,
+  ESA WorldCover land cover, speckle, contours, main roads and railways (Overture); the first area's 130 tiles in
+  5.5 minutes, seamless.

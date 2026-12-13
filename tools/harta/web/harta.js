@@ -80,8 +80,12 @@ function show() {
     `rows ${p.row_range[0]}-${p.row_range[1]}, columns ${p.col_range[0]}-${p.col_range[1]}<br>` +
     `a layer: ${(p.pixels / 1e9).toFixed(2)} billion pixels, about ${p.disk_mb >= 1000 ? (p.disk_mb / 1000).toFixed(1) + ' GB' : p.disk_mb + ' MB'} ` +
     `as JPEG`;
+  const nd = (p.done.radar || []).length;
+  $('rprog').textContent = job && job.running ? $('rprog').textContent :
+    nd === n ? `radar: all ${n} tiles rendered` : `radar: ${nd} of ${n} tiles rendered, ${n - nd} to go`;
+  $('rview').href = `view.html?layer=radar&tile_m=${p.tile_m}&mpp=${p.mpp}`;
   map.getSource('tiles').setData({ type: 'FeatureCollection', features: p.tiles.map(t => ({
-    type: 'Feature', properties: { k: t.id, r: t.r, c: t.c }, geometry: { type: 'Polygon', coordinates: [t.ring] } })) });
+    type: 'Feature', properties: { k: t.id, r: t.r, c: t.c, done: (p.done.radar || []).includes(t.id) ? 1 : 0 }, geometry: { type: 'Polygon', coordinates: [t.ring] } })) });
   for (const m of labels) m.remove();
   labels = p.tiles.map(t => { const d = document.createElement('div'); d.className = 'tlabel';
     d.textContent = t.id;
@@ -103,6 +107,30 @@ map.on('mousemove', 'tiles-fill', e => {
   tip.textContent = `tile ${f.properties.k} (row ${f.properties.r}, column ${f.properties.c}): always here`;
 });
 map.on('mouseleave', 'tiles-fill', () => { map.setFilter('tiles-hover', ['==', ['get', 'k'], '']); $('tip').style.display = 'none'; });
+
+// the render: started here, run by the server in the background
+let job = null, lastDone = -1;
+$('rdo').addEventListener('click', async () => {
+  const r = await fetch('/api/render', { method: 'POST', body: JSON.stringify({ ...settings(), layer: 'radar' }) })
+    .then(r => r.json());
+  if (r.error) { $('rprog').textContent = r.error; return; }
+  if (r.msg) { $('rprog').textContent = r.msg; return; }
+  poll();
+});
+$('rstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', body: '{}' }));
+async function poll() {
+  job = await fetch('/api/status').then(r => r.json()).catch(() => null);
+  if (!job) return;
+  $('rdo').disabled = job.running; $('rstop').disabled = !job.running;
+  if (job.running || job.total) {
+    const left = job.per ? Math.round((job.total - job.done) * job.per / 60) : null;
+    $('rprog').textContent = job.running
+      ? `${job.layer}: ${job.done} of ${job.total} tiles` + (left !== null ? `, about ${left} min left` : '') + ` · ${job.msg}`
+      : job.msg;
+  }
+  if (job.done !== lastDone) { lastDone = job.done; if (plan) update(); }
+  if (job.running) setTimeout(poll, 1500);
+}
 
 $('save').addEventListener('click', async () => {
   const r = await fetch('/api/save', { method: 'POST', body: JSON.stringify(settings()) }).then(r => r.json());
@@ -132,7 +160,8 @@ async function listMaps(sel) {
 map.on('load', async () => {
   map.addSource('tiles', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addSource('rect', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({ id: 'tiles-fill', type: 'fill', source: 'tiles', paint: { 'fill-color': '#4aa3df', 'fill-opacity': 0.04 } });
+  map.addLayer({ id: 'tiles-fill', type: 'fill', source: 'tiles', paint: { 'fill-color': ['case', ['==', ['get', 'done'], 1], '#3ec46d', '#4aa3df'],
+                                                                         'fill-opacity': ['case', ['==', ['get', 'done'], 1], 0.30, 0.04] } });
   map.addLayer({ id: 'tiles-hover', type: 'fill', source: 'tiles', filter: ['==', ['get', 'k'], ''],
                  paint: { 'fill-color': '#4aa3df', 'fill-opacity': 0.28 } });
   map.addLayer({ id: 'tiles-line', type: 'line', source: 'tiles', paint: { 'line-color': '#ffffff', 'line-opacity': 0.75, 'line-width': 1 } });
@@ -146,4 +175,5 @@ map.on('load', async () => {
   const [s0, w0, n0, e0] = first.rect;
   sw.setLngLat([w0, s0]).addTo(map); ne.setLngLat([e0, n0]).addTo(map);
   apply(first);
+  poll();
 });

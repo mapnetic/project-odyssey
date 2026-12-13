@@ -871,8 +871,27 @@ engine will be given a tile's box of u and v. The relief here is AWS Terrain Til
 plan. The API: `GET /api/maps`, `GET /api/map/<slug>`, `POST /api/plan` (the tiles for some settings),
 `POST /api/save`. The page is `tools/harta/web/` (MapLibre GL 5.24.1, in `vendor/`, BSD-3).
 
-Next: the radar layer (the Mother's SAR, drawn here), one Blender tile through painted-map's `ortho.py`, a queue
-with pause, and the tiles into the game.
+Step 2: **the radar layer** (`tools/harta/radar.py`, `sources.py`): the Mother's SAR map, drawn here with no
+Blender, about 2.5 s a tile (the first area, 130 tiles: 5.5 min, 280 MB). "Render the radar" renders, in the
+background, the map's tiles not rendered yet (green on the map); "Stop" stops after the tile it is on, and "Render"
+again goes on with the rest. "View it" (`web/view.html`) shows the rendered tiles joined, as the game's map: drag,
+wheel to zoom (the 1/8 copies seen whole, the tiles themselves close up). The tiles: `harta/tiles/radar/4km_1m/
+<id>.jpg` (and `<id>_s.jpg`, the 1/8 copy). What it draws, all of it fixed to the ground's own coordinates (the tiles
+join without seams, and a tile is the same whichever map rendered it): the relief at 30 m (Terrain Tiles, zoom 12)
+as a side-looking radar sees it from the west, 40 degrees up (slopes towards her bright, away dark, radar shadow
+behind ridges); the land cover from ESA WorldCover 10 m (2021; itself made from Sentinel-1's radar and Sentinel-2):
+forest grainy and bright, open ground darker, water black, built-up land a bright noisy patch (no houses, no
+streets); speckle on 5 m cells; contours every 50 m (every 250 m stronger); the main roads (motorway, trunk,
+primary, secondary) and the railways from Overture Maps' transportation (OpenStreetMap's), as thin lines. Not
+drawn: tracks and paths, single houses or trees. Each picture pixel is the first ground its ray meets coming from
+the south (the relief raster of 5 m under the tile, a running maximum along each column). The data is read only
+where a map needs it and kept in `harta/cache`: WorldCover's internal tiles by HTTP byte ranges, Overture's road
+files' row groups (an index of their boxes made once, ~130 small requests; then ~9 MB a row group, the first area 7),
+Terrain Tiles. `start.bat` installs tifffile and pyarrow for them. Credits: ESA WorldCover 2021 (CC BY 4.0,
+Copernicus Sentinel data), OpenStreetMap contributors via Overture Maps (ODbL), Terrain Tiles (Mapzen, AWS).
+
+Next: the radar tiles into the game (the Mother reveals them), one Blender tile through painted-map's `ortho.py`,
+and its queue.
 
 ## Notes
 
