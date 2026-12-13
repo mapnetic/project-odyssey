@@ -2749,6 +2749,20 @@ median mixes both orbits and flattens the mountains; 35% of it), the contours, a
 as the corporation's annotation. A radar at 10 m cannot give more: closer up the map is soft, and that is the truth
 of the sensor; the finer layers are the aeroplane's and the quadcopter's.
 
+## The scan, then the AI's products (13 Dec 2026, a decision)
+
+Adrian, after asking whether the contours make sense on the radar picture: "yes, take them out of the picture and
+let's do it like this... the radar does a scan and we get a coarse picture; from the menu we can compute (with the
+help of the corporation's AI) different outputs that then stay in the game. For example we have the complete SAR
+picture... and the options the AI can compute: roads, contours, railways etc... what do you think?"
+
+Decided, and added to DESIGN.md. Claude's view: it is how a real SAR chain works (the raw picture first, then the
+products: an interferometric DEM and its contours, the extracted roads and railways, the water mask, the
+classification, change detection), so it is both true and a game mechanic: the operator orders the products, they
+cost time, they come with a confidence, and the AI can be wrong, which the small drones check down in the fog, and
+which the story can use. The products are vector layers the game draws (cheap on the GPU, sharp at every zoom,
+switchable), not burnt into the radar tiles. The radar tiles lose their contours (look version 5).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3833,3 +3847,7 @@ communication windows (the station sees an area only while it passes over); the 
   smooth because it is many passes averaged, while what the Mother would get is one pass, and one pass is
   speckled. So Sentinel-1's picture with a single pass's speckle on it (4 looks, 5 m cells fixed to the ground):
   the first look's grain, the real land under it (look version 4).
+- **The contours out of the radar picture; the AI's products** (Adrian: "take them out of the picture... from the
+  menu we can compute, with the corporation's AI, different outputs that stay in the game"): the radar tiles are
+  now the raw picture only (look version 5); contours, roads, railways and the rest become products computed from
+  a menu, drawn by the game as their own layers (DESIGN.md).

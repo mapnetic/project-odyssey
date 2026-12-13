@@ -67,6 +67,17 @@ The design plays to the engine's strengths without forcing the integrated graphi
         single trees, single houses. *(Later, for the story: a real airborne radar can also catch what moves,
         `GMTI`: a vehicle moving on a road of an "evacuated" sector.)*
       The individual things, tree by tree and house by house, are the small drones' work, down in the fog.
+    - *The scan, then the products (Adrian, 13 Dec 2026: "the radar does a scan and we get a coarse picture; from
+      the menu we can compute, with the help of the corporation's AI, different outputs that then stay in the
+      game... the complete SAR picture, and the options the AI can compute: roads, contours, railways etc."):* the
+      Mother's pass gives only the **raw SAR picture** (grey, grainy, nothing drawn on it). From a menu the operator
+      asks the **Corporation's AI** to compute **products** from it, each one a vector layer the game draws over
+      the map, kept for good and switchable on and off: the **contours** (from the `InSAR` heights), the **roads**,
+      the **railways**, the **water** (lakes, rivers, the small streams from the relief), **forest / open ground**,
+      the **`[UNRESOLVED STRUCTURE]`** patches, and later the **changes** between two passes. Each product takes
+      time to compute and comes with a **confidence** (`ROADS · 87% CONFIDENCE`): the AI can miss a road or invent
+      one, which the small drones confirm or correct down in the fog (and which the story can use: what the AI
+      chooses not to see).
     - `blender_terrain_only` *(the buildings' collection hidden)*: extracted by the **Aeroplane** (the relief,
       valleys and forests as they are now).
     - `blender_full` *(with all the houses and structures there now)*: extracted by the **Quadcopter** (buildings,

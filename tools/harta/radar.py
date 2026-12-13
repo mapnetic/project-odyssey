@@ -48,6 +48,10 @@ RAIL_W = 10.0
 # the roads shouldn't be there"): a radar draws no coloured lines; the game shows them, if at all, as its own vector
 # layer over the map (sources.lines reads them)
 DRAW_LINES = False
+# nor the contours (Adrian, 13 Dec 2026): the radar's scan is the picture alone; the contours, the roads, the railways
+# are what the corporation's AI computes from it afterwards, at the player's asking, and the game draws them over the
+# map as its own layers
+DRAW_CONTOURS = False
 
 
 def _hash(ix, iy, seed):
@@ -205,7 +209,7 @@ def ground_image(gd: Ground, gx0, gy0, nx, ny):
     # contours: 50 m thin, 250 m stronger, on the relief smoothed to ~40 m (GLO-30 is a surface model: the canopy
     # and the roofs would make them shiver)
     hc = _blur(h, 4)
-    for step, a in ((50.0, 0.22), (250.0, 0.55)):
+    for step, a in ((50.0, 0.22), (250.0, 0.55)) if DRAW_CONTOURS else ():
         q = np.floor(hc / step)
         edge = np.zeros_like(h, bool)
         edge[:, :-1] |= q[:, :-1] != q[:, 1:]
@@ -281,7 +285,8 @@ def render(gd: Ground, r, c, tile_m, mpp):
 
 # the radar's look: raised whenever radar.py draws differently, so every tile is due again (the old ones stay in
 # their own folder, harta/tiles/radar/v<n>, and can be deleted). 1: simulated (13 Dec); 2: Sentinel-1 and GLO-30
-VERSION = 4                                # 3: no roads or railways drawn in; 4: one pass's speckle (Adrian, 13 Dec)
+VERSION = 5                                # 3: no roads or railways drawn in; 4: one pass's speckle; 5: no contours
+#                                            (Adrian, 13 Dec)
 
 
 def tile_dir(data: Path, tile_m, mpp, layer='radar'):

@@ -890,8 +890,10 @@ results"):
   median has none, but the Mother sees the land once, and a single radar pass is grainy: multiplicative, 4 looks,
   on 5 m cells fixed to the ground;
 - **the relief**: Copernicus DEM GLO-30 (30 m, a surface model), for where each pixel's ray meets the ground and for
-  the contours (every 50 m, every 250 m stronger, on the relief smoothed to ~40 m); Terrain Tiles only where it
-  has nothing;
+  the slope's shading; Terrain Tiles only where it has nothing;
+- **no contours drawn in** (Adrian, 13 Dec 2026; `DRAW_CONTOURS`, look version 5): the radar gives only its raw
+  picture; the contours, the roads and the railways are products the Corporation's AI computes afterwards, drawn
+  by the game as layers of their own;
 - **no roads or railways drawn in** (Adrian, 13 Dec 2026; `DRAW_LINES`, look version 3): the radar's own picture
   shows the big roads by itself, as the thin dark lines smooth asphalt gives; the lines of Overture Maps'
   transportation (OpenStreetMap's; `sources.lines`) are kept for a vector layer the game may draw over the map;
