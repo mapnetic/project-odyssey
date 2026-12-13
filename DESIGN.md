@@ -80,6 +80,10 @@ The design plays to the engine's strengths without forcing the integrated graphi
       time to compute and comes with a **confidence** (`ROADS · 87% CONFIDENCE`): the AI can miss a road or invent
       one, which the small drones confirm or correct down in the fog (and which the story can use: what the AI
       chooses not to see).
+      *The buildings too (Adrian, 13 Dec 2026: "make the buildings as an AI product"):* the radar's picture shows the
+      built-up areas only as bright unresolved patches, but the AI works out the **buildings' outlines** from them,
+      the big ones surely, the sheds and huts (a radar pixel or two) mostly missed; those behind a ridge from the
+      Mother's look it cannot find at all.
     - `blender_terrain_only` *(the buildings' collection hidden)*: extracted by the **Aeroplane** (the relief,
       valleys and forests as they are now).
     - `blender_full` *(with all the houses and structures there now)*: extracted by the **Quadcopter** (buildings,

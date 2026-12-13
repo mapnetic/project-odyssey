@@ -46,6 +46,7 @@ var _save_in := SAVE_EVERY
 var _keep := ""                         # the mask's file ("": not kept: a trial)
 var _done := {}                         # tiles read in the background: id -> Image (under _lock)
 var _lock := Mutex.new()
+var _tasks: Array[int] = []             # the reads asked for (waited for on leaving)
 var _map: Control                       # rts_map.gd
 
 
@@ -236,6 +237,9 @@ func _draw() -> void:                   # under the tiles: the land, black where
 
 
 func _exit_tree() -> void:
+	for task in _tasks:                 # (no tile left being read for a layer let go)
+		WorkerThreadPool.wait_for_task_completion(task)
+	_tasks.clear()
 	keep()
 
 
@@ -248,6 +252,10 @@ func _process(delta: float) -> void:
 	if _save_in <= 0.0:
 		_save_in = SAVE_EVERY
 		keep()
+	for i in range(_tasks.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_tasks[i]):
+			WorkerThreadPool.wait_for_task_completion(_tasks[i])
+			_tasks.remove_at(i)
 	_lock.lock()
 	var got := _done.duplicate()
 	_done.clear()
@@ -283,7 +291,7 @@ func _process(delta: float) -> void:
 			if t.full == null and not t.busy and loading < LOADING_MOST and held + loading < FULL_MOST:
 				t.busy = true
 				loading += 1
-				WorkerThreadPool.add_task(_read.bind(t.id, folder.path_join(t.id + ".jpg")))
+				_tasks.append(WorkerThreadPool.add_task(_read.bind(t.id, folder.path_join(t.id + ".jpg"))))
 		elif t.full != null and (not near or not (t.rect as Rect2).grow(t.rect.size.x).intersects(view)):
 			_show(t.sprite, t.small, t.rect)
 			t.full = null

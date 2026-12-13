@@ -426,7 +426,10 @@ it opens).
   The fourth: **the forest** (Adrian: "make the forest as an AI product"): the tree cover tinted green over the
   radar picture, from the map tool's forest tiles (`harta\tiles\forest\v1\4km_8m`, the same grid as the radar's),
   "FOREST 90% CONFIDENCE · 10 m": drawn on the map's frame (`shaders/ai_forest.gdshader`), only over what the
-  product's cover holds.
+  product's cover holds. The fifth: **the buildings** (Adrian: "make the buildings as an AI product"): their
+  outlines filled red on the map's frame, all in one mesh (37,000 over the scene, read in ~0.1 s), each laid at its
+  ground's height, those behind a ridge from the radar left out; "BUILDINGS 74% FOUND": the AI misses the small ones
+  (BUILDING_MISS: 65% of those under 40 m2, a radar pixel or two, down to 2% of the big ones), the same every time.
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
@@ -951,7 +954,7 @@ DEM GLO-30 (DLR, Airbus; EU and ESA), OpenStreetMap contributors via Overture Ma
 **In the game** (13 Dec 2026): the game reads these tiles from `harta\tiles\radar\` (the newest look) and shows
 them where the Mother has scanned (`godot/scripts/radar_layer.gd`, above). Render the radar, then start the game.
 
-**The AI's products' data** (`products.py`; "Prepare the data" under "AI: roads, railways, contours, water, forest"): the main
+**The AI's products' data** (`products.py`; "Prepare the data" under "AI: roads, railways, contours, water, forest, buildings"): the main
 roads and the railways over the map's area, from Overture Maps (cached), into `<data>/products/roads_rails.json`
 (classes and lon/lat points); the contours every 50 m from Copernicus GLO-30, smoothed over ~40 m (a surface model:
 the forests' tops would fray them), traced by marching squares (numpy, no other library), into
@@ -959,8 +962,13 @@ the forests' tops would fray them), traced by marching squares (numpy, no other 
 39 levels, 634,000 segments, 10 MB, in 8 s; the water from Overture Maps' water theme (its 32 files indexed once,
 the row groups over the area read by byte ranges and cached: 4 for the first area), the lakes, reservoirs and wide
 rivers' water of 2000 m2 or more (what 10 m pixels resolve), the rivers, canals and streams (no ditches, drains or
-pools), into `water.json`: for the first area 39 waters, 49 rivers, 1979 streams, 1 MB. The game's AI menu draws
-them (above).
+pools), into `water.json`: for the first area 39 waters, 49 rivers, 1979 streams, 1 MB; the forest's tiles (above);
+the buildings from Overture Maps' buildings theme (OpenStreetMap's, and Microsoft's and others' found by machine
+learning: its ~500 files indexed once, only the geometry of the row groups over the area read, the outer rings
+cached as .npz: 9 row groups, 20 MB for the first area), each one's ground from the radar's heights and whether a
+ridge south of it hides it from the Mother's look (followed up the ray in 20 m steps), into `buildings.bin` (counts,
+areas, grounds, hidden, then the points in the grid's local metres) and `buildings.json`: for the first area
+117,293 buildings (197 behind ridges), 7 MB, in 3 s. The game's AI menu draws them (above).
 
 Next: the next AI product (forest and open ground); one Blender tile through
 painted-map's `ortho.py`, and its queue.

@@ -19,6 +19,10 @@ extends Node2D
 ## - Forest ("fa padurea ca produs AI"): forest against open ground, the radar's own distinction (DESIGN.md), as the
 ##   map tool's forest tiles (harta\tiles\forest\: ESA WorldCover's tree cover laid on the fixed grid by the same
 ##   camera as the radar, the slopes hidden behind ridges hidden too), tinted green over the radar, on the map's frame.
+## - Buildings ("fa cladirile ca produs AI"): their outlines, from Overture Maps' buildings (OpenStreetMap's, and the
+##   ones Microsoft and others found by machine learning), filled on the map's frame (one mesh), each laid at its
+##   ground's height; those behind a ridge from the radar left out. The AI misses the small ones more (BUILDING_MISS:
+##   a radar pixel is 10 m; sheds and huts are a pixel or two), the same ones every time.
 
 const RadarLayer := preload("res://scripts/radar_layer.gd")
 
@@ -35,6 +39,8 @@ const WATERS := {                       # each kind of water line: its colour, i
 	stream = {c = Color(0.45, 0.72, 1.0, 0.85), w = 1.1, miss = 0.18},
 }
 const FOREST := Color(0.30, 0.78, 0.36, 0.42)   # the forest's tint over the radar
+const BUILDING := Color(1.0, 0.36, 0.30, 0.92)   # a building's fill
+const BUILDING_MISS := [[40.0, 0.65], [100.0, 0.25], [300.0, 0.08], [INF, 0.02]]   # (under m2: the share missed)
 const LAKE := Color(0.20, 0.48, 0.95, 0.75)
 const LAKE_EDGE := Color(0.55, 0.80, 1.0, 0.95)
 const CONTOUR := Color(0.86, 0.52, 0.36, 0.5)        # a contour
@@ -59,6 +65,9 @@ var forest: Dictionary
 var ftiles: Array[Dictionary] = []      # the forest's tiles: each tex, rect (the map's px)
 var _forest: Node2D                     # drawn on the map's frame, under the water and the contours
 var _water_areas: Node2D                # the lakes, on the map's frame
+var buildings: Dictionary
+var bcount := {found = 0, missed = 0, hidden = 0}   # the buildings over the scene: found, missed, behind ridges
+var _buildings: MeshInstance2D          # all of them in one mesh, on the map's frame
 var lines: Array[Dictionary] = []       # the roads: each k (class), pts (the map's px), box (the map's px), kept
 var confidence := {}                    # road / rail: the AI's own % for them
 var levels: Array[Dictionary] = []      # the contours: each z, major, pts (the map's px: pairs, a segment each)
@@ -78,6 +87,7 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	contours = _product("contours", "CONTOURS (50 m)", "user://ai_contours_%s.png" % name if keep else "")
 	water = _product("water", "WATER (lakes, rivers, streams)", "user://ai_water_%s.png" % name if keep else "")
 	forest = _product("forest", "FOREST (from open ground)", "user://ai_forest_%s.png" % name if keep else "")
+	buildings = _product("buildings", "BUILDINGS (outlines)", "user://ai_buildings_%s.png" % name if keep else "")
 	material = _clip("res://shaders/ai_lines.gdshader", roads)
 	_forest = Node2D.new()
 	_forest.material = _clip("res://shaders/ai_forest.gdshader", forest)
@@ -90,6 +100,10 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	_water_areas.visible = false
 	_water_areas.draw.connect(_draw_lakes)
 	map.world.add_child(_water_areas)
+	_buildings = MeshInstance2D.new()       # (over the lakes, under the contours)
+	_buildings.material = _clip("res://shaders/ai_contours.gdshader", buildings)
+	_buildings.visible = false
+	map.world.add_child(_buildings)
 	_water_lines = Node2D.new()             # (on the screen, under the roads)
 	_water_lines.material = _clip("res://shaders/ai_lines.gdshader", water)
 	_water_lines.visible = false
@@ -115,6 +129,7 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	_read_contours()
 	_read_water()
 	_read_forest()
+	_read_buildings()
 	for p in products:
 		_start_cover(p)
 	_refresh_panel()
@@ -148,7 +163,7 @@ func _start_cover(p: Dictionary) -> void:   # what the product covers: nothing y
 	var b: Rect2 = radar.seen_at
 	var at := Vector4(b.position.x, b.position.y, b.size.x, b.size.y)
 	for m: ShaderMaterial in [material, _major.material, _water_areas.material, _water_lines.material,
-			_forest.material]:
+			_forest.material, _buildings.material]:
 		m.set_shader_parameter("cover_at", at)
 
 
@@ -324,6 +339,95 @@ func _read_forest() -> void:
 		forest.why = "no forest tiles over this scene"
 
 
+## The buildings: those over the scene's land, laid at their ground's height (the map tool's: the radar's own
+## heights), filled; those behind a ridge left out, and those the AI misses (BUILDING_MISS).
+func _read_buildings() -> void:
+	var root := RadarLayer.harta_root().path_join("products")
+	var t0 := Time.get_ticks_msec()
+	var data := FileAccess.get_file_as_bytes(root.path_join("buildings.bin")) \
+			if FileAccess.file_exists(root.path_join("buildings.bin")) else PackedByteArray()
+	if data.size() < 8:
+		buildings.why = "no data: harta.bat, \"Prepare the data\""
+		return
+	var nb := data.decode_s32(0)
+	var npts := data.decode_s32(4)
+	if data.size() != 8 + nb * 16 + npts * 8:
+		buildings.why = "the buildings' data could not be read"
+		return
+	var counts := data.slice(8, 8 + nb * 4).to_int32_array()
+	var area := data.slice(8 + nb * 4, 8 + nb * 8).to_float32_array()
+	var ground := data.slice(8 + nb * 8, 8 + nb * 12).to_float32_array()
+	var hidden := data.slice(8 + nb * 12, 8 + nb * 16).to_float32_array()
+	var head := PackedByteArray()
+	head.resize(8)
+	head.encode_u32(0, TYPE_PACKED_VECTOR2_ARRAY)
+	head.encode_u32(4, npts)
+	var pts: Variant = bytes_to_var(head + data.slice(8 + nb * 16))
+	if not (pts is PackedVector2Array):
+		buildings.why = "the buildings' data could not be read"
+		return
+	var info: Dictionary = map.info
+	var mpp := float(info.mpp)
+	var sp := sin(deg_to_rad(float(info.pitch)))
+	var cp := cos(deg_to_rad(float(info.pitch)))
+	var top := float(info.v0) + float(info.size) * sp
+	var xf := Transform2D(Vector2(1.0 / (radar.sx * mpp), 0.0), Vector2(0.0, -sp / mpp),
+			Vector2(-(radar.ox / radar.sx + float(info.u0)) / mpp, (top + radar.oy * sp) / mpp))
+	var bounds: Rect2 = radar.seen_at
+	var verts := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var at := 0
+	for b in nb:
+		var n := counts[b]
+		var p0: Vector2 = xf * (pts as PackedVector2Array)[at]
+		var dz := Vector2(0.0, -ground[b] * cp / mpp)
+		if not bounds.has_point(p0 + dz):
+			at += n
+			continue
+		if hidden[b] > 0.0:
+			bcount.hidden += 1
+			at += n
+			continue
+		var miss := 0.0
+		for m: Array in BUILDING_MISS:
+			if area[b] < float(m[0]):
+				miss = float(m[1])
+				break
+		if _hash(b * 7 + 3) < miss:
+			bcount.missed += 1
+			at += n
+			continue
+		var ring: PackedVector2Array = xf * (pts as PackedVector2Array).slice(at, at + n)
+		at += n
+		for i in n:
+			ring[i] += dz
+		var tri := Geometry2D.triangulate_polygon(ring)
+		if tri.is_empty():
+			continue
+		var base := verts.size()
+		verts.append_array(ring)
+		for t in tri:
+			idx.append(base + t)
+		bcount.found += 1
+	buildings.ok = bcount.found > 0
+	if not buildings.ok:
+		buildings.why = "no buildings over this scene"
+		return
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var colors := PackedColorArray()
+	colors.resize(verts.size())
+	colors.fill(BUILDING)
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_buildings.mesh = mesh
+	print("the AI's buildings: %d over the scene, %d missed, %d behind ridges (%d ms)" % [bcount.found, bcount.missed,
+			bcount.hidden, Time.get_ticks_msec() - t0])
+
+
 static func _hash(n: int) -> float:     # 0 to 1, fixed for a line
 	var h := (n * 2654435761) & 0xffffffff
 	h = ((h ^ (h >> 15)) * 2246822519) & 0xffffffff
@@ -376,6 +480,7 @@ func _process(delta: float) -> void:
 	_major.visible = c_on
 	_minor.visible = c_on and map.view_s >= MINOR_AT
 	_forest.visible = on and forest.shown and forest.state == "done"
+	_buildings.visible = on and buildings.shown and buildings.state == "done"
 	var w_on: bool = on and water.shown and water.state == "done"
 	_water_areas.visible = w_on
 	_water_lines.visible = w_on
@@ -522,6 +627,9 @@ func _refresh_panel() -> void:
 				if p.id == "roads":
 					text = "ROADS %d%% CONFIDENCE  ·  RAILWAYS %d%%" % [int(confidence.get("road", 0)),
 							int(confidence.get("rail", 0))]
+				elif p.id == "buildings":
+					text = "BUILDINGS %d%% FOUND (%d)  ·  sheds and huts (a radar pixel or two) missed" % [
+							roundi(100.0 * bcount.found / maxi(1, bcount.found + bcount.missed)), bcount.found]
 				elif p.id == "forest":
 					text = "FOREST 90% CONFIDENCE  ·  10 m (tree cover against open ground)"
 				elif p.id == "water":

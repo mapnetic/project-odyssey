@@ -18,6 +18,12 @@ what they are made of is prepared, for a map's area, into <data>/products/:
 - tiles/forest/v<FOREST_VERSION>/4km_8m/<id>.png: the forest, as the game's map shows the ground (the fixed grid's
   tiles, the same camera, each pixel the first ground its ray meets: the slopes hidden behind ridges hidden here
   too), 8 m a pixel, grey (255: tree cover), from ESA WorldCover 2021's tree cover (10 m), its edges softened.
+- buildings.bin and buildings.json: the buildings' outlines (their outer rings), from Overture Maps' buildings
+  (OpenStreetMap's, and Microsoft's and others' found by machine learning where OSM has none): the .bin holds int32
+  nb, np, then int32 the points of each building (nb), float32 its area in m2 (nb), float32 its ground's height
+  (nb, the radar's heights), float32 hidden (nb: m the ground south of it rises over the Mother's look at it; over
+  0 it is behind a ridge, not in the radar's picture), float32 x, y of every point (np) in the fixed grid's local
+  metres; the .json what it is (made, rect, credit, counts).
 """
 import json
 import time
@@ -103,6 +109,81 @@ def forest(data: Path, rect, tile_m=4000.0, log=print) -> dict:
             a = radar.render(gd, r, c, tile_m, FOREST_MPP, image=_forest_image, grain=False)
             Image.fromarray(a[..., 0]).save(out / f'{geo.tile_id(r, c)}.png', optimize=True)
     return dict(ok=True, tiles=len(g['tiles']), made=len(todo), dir=str(out))
+
+
+class _Heights:
+    """the radar's heights (as radar.Ground's: GLO-30, the sea where it has none) over a box of degrees"""
+
+    def __init__(self, s, w, n, e, cache: Path, log=print):
+        import radar
+        self.rel = geo.Relief(cache / 'dem', s, w, n, e, z=radar.DEM_Z)
+        self.dem = sources.dem(s, w, n, e, cache, log)
+
+    def __call__(self, lat, lon):
+        import radar
+        h = self.rel.at(lat, lon).astype(np.float32)
+        if self.dem is not None:
+            g = radar._bilinear(self.dem, lat, lon)[..., 0]
+            ok = np.isfinite(g)
+            h[ok] = g[ok]
+        return h
+
+
+def _hidden(loc, hts, x, y, z, step=20.0):
+    """how far (m, along the picture's up) the ground south of each place rises over the Mother's look at it, from
+    the south, geo.PITCH down: more than 0 and the place is behind a ridge, not in the radar's picture"""
+    p = np.radians(geo.PITCH)
+    sp, cp = np.sin(p), np.cos(p)
+    reach = float(np.max((geo.Z_HI - np.minimum(z, geo.Z_HI)) * cp / sp)) if len(z) else 0.0
+    out = np.full(len(x), -np.inf, np.float32)
+    ds = np.arange(step, reach + step, step)
+    for a in range(0, len(x), 4000):
+        xs, ys, zs = x[a:a + 4000], y[a:a + 4000], z[a:a + 4000]
+        Y = ys[:, None] - ds[None, :]
+        la, lo = loc.ll(np.broadcast_to(xs[:, None], Y.shape), Y)
+        g = hts(la, lo)
+        out[a:a + 4000] = np.max((g - zs[:, None]) * cp - ds[None, :] * sp, axis=1)
+    return out
+
+
+def buildings(data: Path, rect, log=print) -> dict:
+    s, w, n, e = rect
+    counts, ll = sources.buildings(s, w, n, e, data / 'cache', log)
+    loc = geo.Local(*geo.ORIGIN)
+    x, y = loc.xy(ll[:, 1], ll[:, 0])
+    xy = np.stack([x, y], 1)
+    nb = len(counts)
+    first = np.concatenate([[0], np.cumsum(counts)[:-1]]).astype(np.int64) if nb else np.zeros(0, np.int64)
+    nxt = np.arange(len(xy)) + 1                      # (each point's next one, round its own ring)
+    if nb:
+        nxt[first + counts - 1] = first
+    cross = xy[:, 0] * xy[nxt, 1] - xy[nxt, 0] * xy[:, 1]
+    area = np.abs(np.add.reduceat(cross, first) / 2.0) if nb else np.zeros(0)
+    cx = np.add.reduceat(xy[:, 0], first) / counts if nb else np.zeros(0)
+    cy = np.add.reduceat(xy[:, 1], first) / counts if nb else np.zeros(0)
+    log(f'  the buildings: {nb}, their ground and whether the radar sees them...')
+    hts = _Heights(s - 0.05, w - 0.01, n + 0.01, e + 0.01, data / 'cache', log)   # (south: the ridges in front)
+    if nb:
+        la, lo = loc.ll(cx, cy)
+        z = hts(la, lo).astype(np.float64)
+        hid = _hidden(loc, hts, cx, cy, z)
+    else:
+        z = hid = np.zeros(0)
+    d = data / 'products'
+    d.mkdir(parents=True, exist_ok=True)
+    head = np.asarray([nb, len(xy)], '<i4')
+    blob = (head.tobytes() + counts.astype('<i4').tobytes() + area.astype('<f4').tobytes() + z.astype('<f4').tobytes()
+            + hid.astype('<f4').tobytes() + xy.astype('<f4').tobytes())
+    (d / 'buildings.tmp.bin').write_bytes(blob)
+    (d / 'buildings.tmp.bin').replace(d / 'buildings.bin')
+    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.BUILDINGS_CREDIT,
+               origin=list(geo.ORIGIN), pitch=geo.PITCH, buildings=int(nb), points=int(len(xy)),
+               hidden=int((hid > 0).sum()),
+               note='buildings.bin: int32 nb, np; then for each building int32 its points, float32 its area (m2), '
+                    'float32 its ground (m), float32 hidden (m: over 0, behind a ridge from the radar); then '
+                    'float32 x, y of every point (np), the grid\'s local metres round origin')
+    (d / 'buildings.json').write_text(json.dumps(doc), encoding='utf-8')
+    return dict(ok=True, buildings=int(nb), hidden=int((hid > 0).sum()), mb=round(len(blob) / 1e6, 1))
 
 
 def _blur(a, n):
@@ -192,9 +273,9 @@ def contours(data: Path, rect, log=print) -> dict:
     return dict(ok=True, levels=len(levels), segments=at, mb=round(allxy.nbytes / 1e6, 1))
 
 
-if __name__ == '__main__':              # python products.py <data> [roads|contours] [s w n e]
+if __name__ == '__main__':              # python products.py <data> [roads|contours|water|forest|buildings] [s w n e]
     import sys
     data = Path(sys.argv[1])
     what = sys.argv[2] if len(sys.argv) > 2 else 'roads'
     rect = [float(v) for v in sys.argv[3:7]] if len(sys.argv) >= 7 else [45.36, 25.10, 45.70, 25.72]
-    print(dict(roads=roads_rails, contours=contours, water=water, forest=forest)[what](data, rect))
+    print(dict(roads=roads_rails, contours=contours, water=water, forest=forest, buildings=buildings)[what](data, rect))

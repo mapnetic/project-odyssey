@@ -122,7 +122,7 @@ $('ragain').addEventListener('click', () => {
   if (confirm("Render this map's radar tiles again from the start? The ones rendered now are deleted.")) renderRadar(true);
 });
 $('pdo').addEventListener('click', async () => {
-  $('pdo').disabled = true; $('pprog').textContent = 'the roads, railways, contours, water and forest (the first time ~100 MB and a minute or two)...';
+  $('pdo').disabled = true; $('pprog').textContent = 'the roads, railways, contours, water, forest and buildings (the first time ~300 MB and a minute or two)...';
   const r = await fetch('/api/product', { method: 'POST', body: JSON.stringify({ ...settings(), product: 'roads_rails' }) })
     .then(r => r.json()).catch(e => ({ error: String(e) }));
   $('pdo').disabled = false;
@@ -131,6 +131,7 @@ $('pdo').addEventListener('click', async () => {
     (r.contours.error ? r.contours.error : `${r.contours.levels} levels (${r.contours.mb} MB)`) +
     `, water ${r.water.areas} lakes and ${r.water.lines} rivers and streams` +
     `, forest ${r.forest.tiles} tiles (${r.forest.made} made now)` +
+    `, ${r.buildings.buildings} buildings (${r.buildings.hidden} behind ridges)` +
     '. Start the game: its AI menu computes them.';
 });
 $('rstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', body: '{}' }));

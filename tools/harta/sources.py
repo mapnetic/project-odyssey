@@ -6,6 +6,8 @@
 - Overture Maps' transportation segments (roads, railways; OpenStreetMap's, ODbL): GeoParquet files on a public
   bucket, an index of every row group's box made once (its files' footers, ~130 small requests), then only the row
   groups over the area, only the columns needed (as painted-map's engine/footprints.py reads the buildings).
+- Overture Maps' water (OpenStreetMap's) and buildings (OpenStreetMap's, Microsoft's and others' found by machine
+  learning; ODbL), read the same way (the buildings: only their outer rings, cached as .npz a row group).
 
 Needs numpy, tifffile (the GeoTIFF's headers) and pyarrow (the Parquet files); start.bat installs them.
 """
@@ -553,3 +555,79 @@ def water(s, w, n, e, cache: Path, log=print):
             if a[:, 0].max() >= w and a[:, 0].min() <= e and a[:, 1].max() >= s and a[:, 1].min() <= n:
                 out.append((kind, [np.asarray(r) for r in rings]))
     return out
+
+
+# ===================================================================== Overture's buildings
+BUILDINGS_CREDIT = 'OpenStreetMap contributors, Microsoft and others (building footprints via Overture Maps, ODbL)'
+
+
+def _outer(wkb):
+    """the outer ring ((n, 2) lon, lat, the closing point dropped) of a WKB polygon, or of a multipolygon's first
+    polygon; None otherwise"""
+    import struct
+    bo = '<' if wkb[0] == 1 else '>'
+    t = struct.unpack(bo + 'I', wkb[1:5])[0] % 1000
+    off = 5
+    if t == 6:
+        off += 4
+        bo = '<' if wkb[off] == 1 else '>'
+        t = struct.unpack(bo + 'I', wkb[off + 1:off + 5])[0] % 1000
+        off += 5
+    if t != 3:
+        return None
+    n = struct.unpack(bo + 'I', wkb[off + 4:off + 8])[0]
+    r = np.frombuffer(wkb, dtype=bo + 'f8', count=2 * n, offset=off + 8).reshape(n, 2)
+    return r[:-1] if n > 3 and (r[0] == r[-1]).all() else r
+
+
+def _group_buildings(k, size, g, cdir):
+    """the outer rings of one row group of Overture's building files (cached as .npz: any area reuses it): counts
+    (int32, points a building) and points (float64 lon, lat)"""
+    import pyarrow.parquet as pq
+    path = cdir / 'buildings' / (re.sub(r'[^A-Za-z0-9]+', '_', k.split('/')[-1])[:60] + f'_{g}.npz')
+    if path.exists():
+        z = np.load(path)
+        return z['counts'], z['points'], 0
+    f = _Range(f'{BUCKET}/{k}', size)
+    pf = pq.ParquetFile(io.BufferedReader(f, buffer_size=1 << 20))
+    t = pf.read_row_group(g, columns=['geometry'])
+    counts, pts = [], []
+    for wkb in t.column('geometry').to_pylist():
+        r = _outer(wkb) if wkb else None
+        if r is not None and len(r) >= 3:
+            counts.append(len(r))
+            pts.append(r)
+    counts = np.asarray(counts, np.int32)
+    points = np.concatenate(pts, 0) if pts else np.zeros((0, 2))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp.npz')
+    np.savez_compressed(tmp, counts=counts, points=points)
+    tmp.replace(path)
+    return counts, points, f.got
+
+
+def buildings(s, w, n, e, cache: Path, log=print):
+    """the buildings whose centre lies in a box of degrees: (counts, points), counts the points of each one's outer
+    ring, points (m, 2) lon, lat"""
+    cdir = cache / 'overture'
+    ix = _index(cdir, 'theme=buildings/type=building', 'buildings.json', 'building', log)
+    hits = [g for g in ix['groups'] if g[3] <= e and g[5] >= w and g[4] <= n and g[6] >= s]
+    new = [g for g in hits if not (cdir / 'buildings' / (re.sub(r'[^A-Za-z0-9]+', '_', g[0].split('/')[-1])[:60]
+                                                          + f'_{g[2]}.npz')).exists()]
+    if new:
+        log(f'  Overture: reading {len(new)} pieces of its building files (some 20 MB each, once)')
+    cs, ps = [], []
+    with ThreadPoolExecutor(8) as ex:
+        for counts, points, _ in ex.map(lambda h: _group_buildings(h[0], h[1], h[2], cdir), hits):
+            if not len(counts):
+                continue
+            first = np.concatenate([[0], np.cumsum(counts)[:-1]])
+            c = np.add.reduceat(points, first, axis=0) / counts[:, None]
+            keep = (c[:, 0] >= w) & (c[:, 0] <= e) & (c[:, 1] >= s) & (c[:, 1] <= n)
+            if keep.any():
+                m = np.repeat(keep, counts)
+                cs.append(counts[keep])
+                ps.append(points[m])
+    if not cs:
+        return np.zeros(0, np.int32), np.zeros((0, 2))
+    return np.concatenate(cs), np.concatenate(ps, 0)

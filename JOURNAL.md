@@ -2837,6 +2837,25 @@ ground well by their texture and their volume scattering, less well young planta
 it the map now reads as a map (woods, water, roads, heights); the green is strong enough to read at a glance and
 light enough to see the radar through it; if it feels too strong on the laptop, its strength is one number.
 
+## The AI's fifth product: buildings (13 Dec 2026)
+
+Adrian: "make the buildings as an AI product". Done: the outlines from Overture Maps' buildings (OpenStreetMap's,
+and where OSM has none the ones Microsoft and others found by machine learning on satellite pictures: the same
+data painted-map's villages use), read the way the roads and water are (only the geometry of the 9 row groups over
+the area, 20 MB, cached). 117,000 buildings over the map tool's area, 37,000 over the game's scene. The map tool
+also works out each one's ground (the radar's own heights, so they sit on the radar picture) and whether a ridge
+south of it hides it from the Mother's look (197 do; the game leaves them out, as the forest's tiles hide what the
+radar cannot see). In the game the AI menu has a fifth row, BUILDINGS: filled red outlines, all in one mesh (one
+draw for all of them, light on the laptop's graphics; read in ~0.1 s), "BUILDINGS 74% FOUND": a radar pixel is
+10 m, so the AI misses most sheds and huts (65% of those under 40 m2), a quarter of the small houses, almost none of
+the big ones, always the same ones. My view: in the towns it now reads like a real map (the blocks, the streets
+between them, the industrial halls); in the hamlets the scattered red houses are exactly what the small drones
+would go and check. The bible had the built-up areas as `[UNRESOLVED STRUCTURE]` patches in the radar's picture;
+that stays true of the picture itself, the AI is what makes outlines of them (added to DESIGN.md).
+
+Also: the radar layer now waits for its background reads of the full tiles when it is let go (a rare script error
+at quitting, `lock` on a null value, seen once in the console trial).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3951,3 +3970,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The AI's forest** (Adrian: "make the forest as an AI product"): WorldCover's tree cover rendered by the map tool
   as tiles on the radar's grid (same view as the radar), computed and drawn by the game's AI menu (90% sure); trial
   `radar.gd`, all as it should be.
+- **The AI's buildings** (Adrian: "make the buildings as an AI product"): Overture Maps' building outlines prepared
+  by the map tool (with their ground and whether a ridge hides them), computed and drawn by the game's AI menu as
+  one mesh (74% found: the small ones missed); trial `radar.gd`, all as it should be.
