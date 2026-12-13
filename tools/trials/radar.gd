@@ -125,6 +125,13 @@ func flown() -> void:                   # a long way, west to east and back to t
 
 func whole() -> void:
 	says("the radar shown, its line in the caption", r.visible)
+	var far: Vector2 = m.map_px(-9000.0, 9000.0, game.scene.ground_at(-9000.0, 9000.0))   # never scanned
+	var px: Color = Color.WHITE
+	steps.push_front(func() -> void:
+		var img: Image = game.get_viewport().get_texture().get_image()
+		var at := Vector2i((m.position + m.view_o + far * m.view_s) * img.get_width() / game.size.x)
+		px = img.get_pixelv(at)
+		says("not scanned: black (the map from before hidden)", px.r < 0.05 and px.g < 0.05 and px.b < 0.05, str(px)))
 	shot("radar_1_whole")
 
 

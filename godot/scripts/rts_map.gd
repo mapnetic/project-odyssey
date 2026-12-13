@@ -898,7 +898,7 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 		top.draw_colored_polygon(PackedVector2Array([Vector2(13, 0), Vector2(-8, 9), Vector2(-8, -9)]), WARN)
 		top.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var here := mpp_at(probe_px())
-	if here != float(info.mpp):         # off the detailed map: on a coarser one, or beyond them all
+	if here != float(info.mpp) and not radar_on():   # off the detailed map: on a coarser one, or beyond them all
 		var note := ("Beyond the detailed map: the land from above" if here == 0.0
 				else "A coarser map here: %d m a pixel" % roundi(here))
 		var w := font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
@@ -925,6 +925,10 @@ func _draw_target(from: Variant) -> void:   # a pin on its place; a faint line t
 	_label(head + Vector2(0, -12), "target  ·  " + _far(d), TARGET)
 
 
+func radar_on() -> bool:                # the Mother's radar shown over the map
+	return radar != null and radar.ok and radar.visible
+
+
 func _draw_caption() -> void:           # the map's frame: its corners, its caption
 	var c := Color(1, 1, 1, 0.55)
 	var arm := 26.0
@@ -935,16 +939,19 @@ func _draw_caption() -> void:           # the map's frame: its corners, its capt
 		var sy := 1.0 if k < 2 else -1.0
 		top.draw_polyline(PackedVector2Array([at + Vector2(arm * sx, 0), at, at + Vector2(0, arm * sy)]), c, 2.0, true)
 	var lines := caption.duplicate()
-	if radar != null:
-		lines.append(("RADAR (H: hide)  ·  " + radar.look) if radar.ok and radar.visible
-				else "RADAR hidden (H: show)" if radar.ok else "RADAR: " + radar.why)
+	var on := radar_on()
+	if on:                              # (the radar's, not the map from before)
+		lines = PackedStringArray(["THE MOTHER'S RADAR  ·  from the south, %d° down" % roundi(float(info.pitch)),
+				"what she has scanned; black: no data yet", "H: the map from before  ·  " + radar.look])
+	elif radar != null:
+		lines.append("RADAR hidden (H: show)" if radar.ok else "RADAR: " + radar.why)
 	var w := 0.0
 	for line in lines:
 		w = maxf(w, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
 	top.draw_rect(Rect2(PAD, PAD, w + 20.0, 10.0 + 17.0 * lines.size()), Color(0, 0, 0, 0.6))
 	for n in lines.size():
 		top.draw_string(font, Vector2(PAD + 10.0, PAD + 19.0 + 17.0 * n), lines[n], HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
-				INK if n == 0 else (PROBE if n == caption.size() and radar.ok and radar.visible else DIM))
+				INK if n == 0 else (PROBE if on and n == lines.size() - 1 else DIM))
 
 
 func _draw_wind() -> void:              # the wind, as it lies on the map's ground, in the upper right corner
@@ -974,10 +981,15 @@ func _draw_top() -> void:
 	top.draw_rect(m.grow(3.0), Color(0, 0, 0, 0.75))
 	var k := m.size / detail.size
 	var on_mini := func(p: Vector2) -> Vector2: return m.position + (p.clamp(detail.position, detail.end) - detail.position) * k
-	for bl in blocks:
-		if bl.small != null:
-			var at: Rect2 = bl.at
-			top.draw_texture_rect(bl.small, Rect2(on_mini.call(at.position), at.size * k), false)
+	if radar != null and radar.ok and radar.visible:   # (the radar's: what she has scanned, the rest black)
+		var src := Rect2((detail.position - radar.seen_at.position) / radar.CELL, detail.size / radar.CELL)
+		top.draw_rect(m, RadarLayer.NODATA)
+		top.draw_texture_rect_region(radar.seen_tex, m, src, Color(0.5, 0.62, 0.7))
+	else:
+		for bl in blocks:
+			if bl.small != null:
+				var at: Rect2 = bl.at
+				top.draw_texture_rect(bl.small, Rect2(on_mini.call(at.position), at.size * k), false)
 	var a: Vector2 = on_mini.call(to_map(Vector2.ZERO))
 	var b: Vector2 = on_mini.call(to_map(size))
 	top.draw_rect(Rect2(a, b - a), Color.WHITE, false, 1.5)

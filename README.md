@@ -394,9 +394,10 @@ it opens).
   the map where the ground truly is (the grid's local metres and the scene's go one to the other by a scale and a
   shift: both linear in latitude and longitude; checked to 0.1 m), and **shown only where the Mother has scanned**:
   6 km round the ground under her (`SWATH`), painted on a mask of the land (20 m cells, its edge soft) as she flies,
-  whether she or a quadcopter is flown. What she scanned stays, between games too (`user://radar_<scene>.png`;
+  whether she or a quadcopter is flown; **the land she has not scanned is black** (Adrian, 13 Dec 2026: no data
+  yet; the small map too, the caption "THE MOTHER'S RADAR"). What she scanned stays, between games too (`user://radar_<scene>.png`;
   a trial starts with nothing). A faint blue ellipse round her shows the ground her radar is scanning; the caption
-  says which radar is laid; **H** hides it (the map from before alone) and shows it again. The small copies (8 m a
+  says which radar is laid; **H** hides it (the map from before alone, to compare) and shows it again. The small copies (8 m a
   pixel) are laid at first; near (a small copy's pixel 1.5 screen px or more), the full tiles in view (1 m) are read
   in the background and laid instead, at most 12 at once, given back when out of view. Without tiles the caption
   says so and the game is as before.

@@ -2778,6 +2778,10 @@ Open, for Adrian: the bible says the game starts with no data at all; the map fr
 radar. Should the unscanned land be dark (no data) instead? And the swath: 6 km round her is a guess (a real
 airborne SAR in a wide mode covers some 10 to 30 km to one side of its track, not under itself).
 
+Adrian: "yes, the unscanned zone black... a plane like this... does 6 km seem decent to you?" Done: black where she
+has not scanned (the small map too; the caption says it is the Mother's radar). 6 km kept: Claude's view below,
+in the log.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3869,3 +3873,9 @@ communication windows (the station sees an area only while it passes over); the 
 - **The radar in the game** (Adrian: "yes, put the radar tiles in the game"): the map tool's radar tiles laid on the
   game's map where the Mother has scanned (6 km round her, kept), H to hide them, the full tiles near; trial
   `tools/trials/radar.gd` (all as it should be, 81 tiles over the scene).
+- **Black where not scanned; 6 km kept** (Adrian: "yes, the unscanned zone black... does 6 km seem decent?"): the
+  land the Mother has not scanned is black on the map and the small map. On 6 km, Claude's view: decent for the
+  game. A 12 km band at ~100 km/h maps some 1200 km2 an hour, so the scene's ~870 km2 takes 45 minutes to an hour of
+  flying: long enough to be a task, short enough not to bore. Physically a real airborne SAR looks to one side, a
+  band from ~2 to ~10 km off its track at 5000 m (more in a wide mode), and sees nothing straight under itself; that
+  can come later if the realism is wanted (both sides, or a gap under her).

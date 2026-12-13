@@ -3,7 +3,9 @@ extends Node2D
 ## renders (tools/harta: the radar layer, on the game's fixed grid, rrr-ccc.jpg and their 1/8 copies rrr-ccc_s.jpg),
 ## laid on the map where the ground truly is, and shown only where the Mother has scanned: SWATH m round the ground
 ## under her, as she flies (DESIGN.md: the Mother maps the sector from zero with her radar). What she has scanned
-## stays: a mask over the land (white: scanned), kept between games (user://radar_<scene>.png).
+## stays: a mask over the land (white: scanned), kept between games (user://radar_<scene>.png). Where she has not
+## scanned the land is black (Adrian, 13 Dec 2026: "yes, the unscanned zone black"): no data, the map from before
+## hidden under it (H hides the radar: the map from before alone, to compare).
 ## The tiles are read from the map tool's folder beside the game's clone (harta\tiles\radar\v<N>\<T>km_<mpp>m\, the
 ## newest look; `-- --harta <folder>`: another), their small copies at first, the full ones in the background for
 ## the tiles in view when the view is near (at most FULL_MOST at once).
@@ -24,6 +26,7 @@ const SAVE_EVERY := 20.0                # s: the mask kept on disk so often (whe
 const FULL_AT := 1.5                    # a small copy's pixel this many screen px or more: the full tiles in view
 const FULL_MOST := 12                   # full tiles held at once (each some 35 MB on the graphics card)
 const LOADING_MOST := 2                 # read at once, in the background
+const NODATA := Color(0.015, 0.02, 0.025)   # the land not scanned yet
 
 var ok := false                         # tiles found and laid
 var folder := ""                        # the tiles' folder
@@ -118,6 +121,7 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 		add_child(s)
 		tiles.append({id = id, rect = rect, sprite = s, small = small, full = null, busy = false, used = 0})
 	ok = not tiles.is_empty()
+	queue_redraw()
 	if not ok:
 		why = "no radar tiles over this scene in " + folder
 
@@ -210,6 +214,11 @@ func keep() -> void:                    # the mask on disk, if it changed
 	if _dirty and _keep != "" and seen != null:
 		seen.save_png(_keep)
 	_dirty = false
+
+
+func _draw() -> void:                   # under the tiles: the land, black where not scanned
+	if ok:
+		draw_rect(seen_at, NODATA)
 
 
 func _exit_tree() -> void:
