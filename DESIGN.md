@@ -48,10 +48,25 @@ The design plays to the engine's strengths without forcing the integrated graphi
       Blender render... the map will be 1:1"):* what the drones scan appears on the Blender render exactly as it is:
       the render and the LiDAR are the same world, tree for tree, house for house; the vegetation, every single
       tree, lives in the Blender layers (the radar's schematic only tells forest from open ground).
-    - *Why a radar (Adrian, 12 Dec):* an optical LiDAR does not get through a dense cloud, a radar does (it is how
-      the ground under clouds is mapped from orbit and from the air, its heights by interferometry). So the Mother
-      maps through the whole sea of clouds from 5 to 10 km, but coarsely (tens of metres: the relief, the big
-      shapes, no houses, no trees one by one); the fine detail needs the small drones' LiDAR, down in the fog.
+    - *Why a radar, and what it really sees (Adrian, 13 Dec: "correct the bible with the SAR and the LiDAR... with
+      the SAR many things can appear, but general ones... with the smaller drones we can do individual things
+      afterwards"):* an optical sensor does not get through a dense cloud, a radar does, by day and by night (it is
+      how the ground under clouds is mapped from orbit and from the air, its heights by interferometry: `InSAR`).
+      An airborne SAR could see finely, but the Mother maps a whole sector from zero on a light solar glider's
+      power, so she works in the **wide-swath mode** (`ScanSAR`, as the real mapping satellites): swaths tens of
+      kilometres wide at **about 10 to 30 m**. The more ground at once, the less detail: **the general things,
+      everywhere**:
+      - **seen:** the relief (the DEM) and the contours drawn from it; forest against open ground; lakes and big
+        rivers (smooth water is black to a radar); the main roads and the railways in the open (smooth asphalt
+        dark, rails bright); the small streams worked out from the relief, where the water must run;
+      - **seen, but not resolved:** the built-up areas. Buildings are the brightest things on a radar (a wall and
+        the ground make a corner that sends everything back), but at 10 to 30 m the houses cannot be told apart:
+        the schematic marks the villages and towns as bright patches, **`[UNRESOLVED STRUCTURE]`**: you know from
+        the first day that something is built there, not what; the Quadcopter resolves them;
+      - **not seen:** forest roads, tracks and paths (too narrow), anything under the canopy, people, animals,
+        single trees, single houses. *(Later, for the story: a real airborne radar can also catch what moves,
+        `GMTI`: a vehicle moving on a road of an "evacuated" sector.)*
+      The individual things, tree by tree and house by house, are the small drones' work, down in the fog.
     - `blender_terrain_only` *(the buildings' collection hidden)*: extracted by the **Aeroplane** (the relief,
       valleys and forests as they are now).
     - `blender_full` *(with all the houses and structures there now)*: extracted by the **Quadcopter** (buildings,
@@ -72,7 +87,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
     the fog, the light falls realistically with height: **bright white above, cold grey in the middle, very dark
     grey / heavy gloom at the ground, black in caves** (visibility about 0, forcing the switch to LiDAR/thermal).
   - **The LiDAR camera (below: geometry and navigation):** the only way to see the relief, the forests, the
-    buildings, the caves, the wrecks and the bodies through the fog.
+    buildings, the caves, the wrecks and the bodies through the fog, **up close**. *(Realism, 13 Dec: a real LiDAR's
+    laser is scattered by dense fog, so its useful range falls to some tens of metres; this is why the small drones
+    must go down into the fog, and why the Mother, far above, uses a radar instead.)*
   - **The thermal camera (below: heat and life):** a complementary mode, very light on the GPU; through the fog it
     shows heat sources (animals, living people, generators, freshly exploded engines and wrecks), against the
     **cold bodies** (seen only on the LiDAR).
@@ -107,7 +124,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
     of clouds towards the ground (one way only / the highest stake).
   - *Her own part in the map (Adrian, 12 Dec):* from high up, over wide swaths, she maps the ground itself (the DEM,
     the contours, the basic roads: the schematic), starting from nothing, with her **synthetic-aperture radar
-    (`SAR`)**: it sees through the clouds, coarsely; the fine detail is the small drones' LiDAR under the fog.
+    (`SAR`)** in its wide-swath mode (about 10 to 30 m): it sees through the clouds the general things everywhere
+    (the relief, forest and open ground, water, main roads, the built-up areas as `[UNRESOLVED STRUCTURE]`); the
+    individual things are the small drones' LiDAR, at short range, under the fog.
 - **The Mother Drone's fleet: 6 specialised micro-drones (`2 + 2 + 2`, each with clear limits and its own part in
   rendering the map):**
   - **2 aeroplane drones (the fast cartographer: Layer 1, relief and forests):**

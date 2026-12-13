@@ -3715,3 +3715,12 @@ communication windows (the station sees an area only while it passes over); the 
   same world, tree for tree. Section "The map is 1:1".
 - **The map tiles**: made by painted-map's studio, 1 m a pixel, the StarCraft view from the south only (2.2% of the
   ground hidden), three layers on one grid, the world exported with them for a 1:1 LiDAR. Section "The map tiles".
+- **The bible: what the SAR and the LiDAR really see** (13 Dec; Adrian: "correct the bible with the SAR and the
+  LiDAR... with the SAR many things can appear, but general ones... with the smaller drones individual things
+  afterwards"). DESIGN.md sections 2 and 3: the Mother's radar in the wide-swath mode (ScanSAR, about 10 to 30 m,
+  as the mapping satellites: the more ground, the less detail); seen: the relief, forest and open ground, water,
+  main roads and railways, streams from the relief; seen but not resolved: the built-up areas, bright patches,
+  `[UNRESOLVED STRUCTURE]`; not seen: tracks and paths, under the canopy, people, animals, single trees and houses
+  (GMTI, what moves, an idea for later). The LiDAR's range in dense fog some tens of metres: why the small drones go
+  down. For the studio's schematic: tracks and paths off, the built-up areas as patches (land cover), no
+  buildings.
