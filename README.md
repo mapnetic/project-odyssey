@@ -886,6 +886,9 @@ results"):
   as a real radar saw them, its artefacts too (bright points with their cross, stripes on steep slopes); shown in
   grey-blue (VV and VH together, `VV_LO` ... in `radar.py`), gently shaded by the slope against a look from the
   west (`RELIEF`, 35%: the year's median mixes both orbits' looks and flattens the relief);
+- **one pass's speckle** on it (Adrian, 13 Dec 2026, look version 4: "I liked the film grain more"): the year's
+  median has none, but the Mother sees the land once, and a single radar pass is grainy: multiplicative, 4 looks,
+  on 5 m cells fixed to the ground;
 - **the relief**: Copernicus DEM GLO-30 (30 m, a surface model), for where each pixel's ray meets the ground and for
   the contours (every 50 m, every 250 m stronger, on the relief smoothed to ~40 m); Terrain Tiles only where it
   has nothing;

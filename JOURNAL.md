@@ -3828,3 +3828,8 @@ communication windows (the station sees an area only while it passes over); the 
   itself as thin dark lines (smooth asphalt sends the pulse away). Taken out (look version 3, so every tile is due
   again); the roads' data is kept for a vector layer the game can switch on over the map, as the corporation's
   annotation.
+- **The grain back, on the real radar** (Adrian: "honestly I liked it more before, with the higher film grain...
+  tell me what you think, be honest"): he was right, and it is the more real of the two: the year's median is
+  smooth because it is many passes averaged, while what the Mother would get is one pass, and one pass is
+  speckled. So Sentinel-1's picture with a single pass's speckle on it (4 looks, 5 m cells fixed to the ground):
+  the first look's grain, the real land under it (look version 4).

@@ -189,6 +189,11 @@ def ground_image(gd: Ground, gx0, gy0, nx, ny):
     bs = gd.backscatter(la, lo)
     vv, vh = bs[..., 0], bs[..., 1]
     ok = np.isfinite(vv) & np.isfinite(vh)
+    # one pass's speckle (Adrian, 13 Dec 2026: the grain of the first look): the year's median has none, but the
+    # Mother sees the land once, and a single pass is grainy; multiplicative, LOOKS looks, on 5 m cells fixed to the
+    # ground (the same in every tile)
+    spk = 10 * np.log10(np.maximum(_gamma(cx, cy, LOOKS, 1), 1e-4)).astype(np.float32)
+    vv, vh = vv + spk, vh + spk
     real = (np.clip((vv - VV_LO) / (VV_HI - VV_LO), 0, 1) * (1 - VH_SHARE)
             + np.clip((vh - VH_LO) / (VH_HI - VH_LO), 0, 1) * VH_SHARE) ** REAL_GAMMA
     # the relief made readable from the map's slanting view: the radar's own brightness, gently shaded by the slope
@@ -276,7 +281,7 @@ def render(gd: Ground, r, c, tile_m, mpp):
 
 # the radar's look: raised whenever radar.py draws differently, so every tile is due again (the old ones stay in
 # their own folder, harta/tiles/radar/v<n>, and can be deleted). 1: simulated (13 Dec); 2: Sentinel-1 and GLO-30
-VERSION = 3                                # 3: no roads or railways drawn in (Adrian, 13 Dec)
+VERSION = 4                                # 3: no roads or railways drawn in; 4: one pass's speckle (Adrian, 13 Dec)
 
 
 def tile_dir(data: Path, tile_m, mpp, layer='radar'):
