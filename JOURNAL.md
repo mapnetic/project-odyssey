@@ -2825,6 +2825,18 @@ bible: "worked out from the relief, where the water must run") are the AI's gues
 them, the same ones every time. The streams and the contours agree on the map: the contours bend up the valleys
 where the streams run.
 
+## The AI's fourth product: forest (13 Dec 2026)
+
+Adrian: "make the forest as an AI product". Done: ESA WorldCover's tree cover (class 10, 10 m), the data the
+radar's own picture already uses, rendered by the map tool as tiles of the radar's grid at 8 m a pixel, through the
+same ray march as the radar (from the south, 35° down), so the forest lies exactly on the radar picture's slopes and
+what the radar cannot see stays hidden here too. "Prepare the data" makes them (130 tiles, 4 MB, under a minute for
+the first area; only the missing ones afterwards). In the game the AI menu has a fourth row, FOREST: the woods
+tinted green, the clearings left as the radar's grey, "FOREST 90% CONFIDENCE · 10 m": a radar tells trees from open
+ground well by their texture and their volume scattering, less well young plantations and orchards. My view: with
+it the map now reads as a map (woods, water, roads, heights); the green is strong enough to read at a glance and
+light enough to see the radar through it; if it feels too strong on the laptop, its strength is one number.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3936,3 +3948,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The AI's water** (Adrian: "make the water as an AI product"): lakes, rivers and streams from Overture Maps'
   water, prepared by the map tool, computed and drawn by the game's AI menu (streams 80% sure); trial `radar.gd`,
   all as it should be.
+- **The AI's forest** (Adrian: "make the forest as an AI product"): WorldCover's tree cover rendered by the map tool
+  as tiles on the radar's grid (same view as the radar), computed and drawn by the game's AI menu (90% sure); trial
+  `radar.gd`, all as it should be.

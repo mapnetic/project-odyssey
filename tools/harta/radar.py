@@ -231,8 +231,10 @@ def ground_image(gd: Ground, gx0, gy0, nx, ny):
     return rgb.astype(np.float32), h
 
 
-def render(gd: Ground, r, c, tile_m, mpp):
-    """one tile of the radar layer: an RGB uint8 array, H x W (rows from the top)"""
+def render(gd: Ground, r, c, tile_m, mpp, image=None, grain=True):
+    """one tile of the radar layer: an RGB uint8 array, H x W (rows from the top). image: another picture of the
+    ground to lay the same way (image(gd, gx0, gy0, nx, ny) -> (RGB float 0..1, heights), as ground_image), and
+    grain: the radar's fine grain on it or not (the AI's products: products.py)"""
     T, R, U_OFF, V_OFF = geo.grid(tile_m)
     p = math.radians(geo.PITCH)
     sp, cp = math.sin(p), math.cos(p)
@@ -244,7 +246,7 @@ def render(gd: Ground, r, c, tile_m, mpp):
     gy0 = math.floor(((vbot - geo.Z_HI * cp) / sp - MARGIN) / G) * G
     nx = int(math.ceil((T + 2 * MARGIN) / G)) + 2
     ny = int(math.ceil(((vtop - geo.Z_LO * cp) / sp + MARGIN - gy0) / G)) + 2
-    img, h = ground_image(gd, gx0, gy0, nx, ny)
+    img, h = (image or ground_image)(gd, gx0, gy0, nx, ny)
     gys = gy0 + np.arange(ny) * G
     vs = vtop - (np.arange(H) + 0.5) * mpp                      # the picture's rows, top first
     out = np.zeros((H, W, 3), np.uint8)
@@ -278,7 +280,7 @@ def render(gd: Ground, r, c, tile_m, mpp):
         px = ((img[i0, jj] * (1 - tt) + img[i0, jj + 1] * tt) * (1 - u)
               + (img[i0 + 1, jj] * (1 - tt) + img[i0 + 1, jj + 1] * tt) * u)
         gu, gvv = np.meshgrid(np.arange(nc) + pu0 + a, pv0 - np.arange(H), indexing='ij')
-        grain = 0.94 + 0.12 * _hash(gu, gvv, 31)[..., None]
+        grain = 0.94 + 0.12 * _hash(gu, gvv, 31)[..., None] if grain else 1.0
         out[:, a:a + nc] = np.clip(px * grain * 255, 0, 255).astype(np.uint8).transpose(1, 0, 2)
     return out
 

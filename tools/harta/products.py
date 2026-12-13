@@ -15,6 +15,9 @@ what they are made of is prepared, for a map's area, into <data>/products/:
   areas: [{r: [ring, ...]}]}, k 'river' (rivers, canals) or 'stream', the areas the lakes, reservoirs and the wide
   rivers' water (2000 m2 and more: what 10 m pixels resolve), their outer ring first, then the holes; points as in
   roads_rails.json.
+- tiles/forest/v<FOREST_VERSION>/4km_8m/<id>.png: the forest, as the game's map shows the ground (the fixed grid's
+  tiles, the same camera, each pixel the first ground its ray meets: the slopes hidden behind ridges hidden here
+  too), 8 m a pixel, grey (255: tree cover), from ESA WorldCover 2021's tree cover (10 m), its edges softened.
 """
 import json
 import time
@@ -64,6 +67,42 @@ def water(data: Path, rect, log=print) -> dict:
     for x in lines:
         kinds[x['k']] = kinds.get(x['k'], 0) + 1
     return dict(ok=True, lines=len(lines), kinds=kinds, areas=len(areas))
+
+
+FOREST_VERSION = 1
+FOREST_MPP = 8.0
+
+
+def forest_dir(data: Path, tile_m=4000.0):
+    return data / 'tiles' / 'forest' / f'v{FOREST_VERSION}' / f'{int(tile_m / 1000)}km_{FOREST_MPP:g}m'
+
+
+def _forest_image(gd, gx0, gy0, nx, ny):
+    import radar
+    ix = np.arange(nx) + int(round(gx0 / radar.G))
+    iy = np.arange(ny) + int(round(gy0 / radar.G))
+    X, Y = np.meshgrid(ix * radar.G, iy * radar.G)
+    la, lo = gd.loc.ll(X, Y)
+    h = radar._blur(gd.heights(la, lo), 1)
+    f = radar._blur((gd.classes(la, lo) == 10).astype(np.float32), 1)     # (WorldCover's 10: tree cover)
+    return np.repeat(f[..., None], 3, axis=2), h
+
+
+def forest(data: Path, rect, tile_m=4000.0, log=print) -> dict:
+    """the forest's tiles over a map's area (only the missing ones are made)"""
+    import radar
+    from PIL import Image
+    g = geo.plan(rect, tile_m, 1.0, data / 'cache' / 'dem')
+    out = forest_dir(data, tile_m)
+    out.mkdir(parents=True, exist_ok=True)
+    todo = [(t['r'], t['c']) for t in g['tiles'] if not (out / f"{t['id']}.png").exists()]
+    if todo:
+        log(f'  the forest: {len(todo)} tiles to make')
+        gd = radar.Ground(todo, tile_m, data / 'cache', log)
+        for r, c in todo:
+            a = radar.render(gd, r, c, tile_m, FOREST_MPP, image=_forest_image, grain=False)
+            Image.fromarray(a[..., 0]).save(out / f'{geo.tile_id(r, c)}.png', optimize=True)
+    return dict(ok=True, tiles=len(g['tiles']), made=len(todo), dir=str(out))
 
 
 def _blur(a, n):
@@ -158,4 +197,4 @@ if __name__ == '__main__':              # python products.py <data> [roads|conto
     data = Path(sys.argv[1])
     what = sys.argv[2] if len(sys.argv) > 2 else 'roads'
     rect = [float(v) for v in sys.argv[3:7]] if len(sys.argv) >= 7 else [45.36, 25.10, 45.70, 25.72]
-    print(dict(roads=roads_rails, contours=contours, water=water)[what](data, rect))
+    print(dict(roads=roads_rails, contours=contours, water=water, forest=forest)[what](data, rect))

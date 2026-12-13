@@ -16,6 +16,9 @@ extends Node2D
 ## - Water ("fa apa ca produs AI"): the lakes and reservoirs (filled, on the map's frame), the rivers and the streams
 ##   (lines on the screen's pixels), from Overture Maps' water (OpenStreetMap's). Smooth water is black to a radar, so
 ##   the lakes and rivers are sure; the streams are worked out from the relief (DESIGN.md), and the AI misses more.
+## - Forest ("fa padurea ca produs AI"): forest against open ground, the radar's own distinction (DESIGN.md), as the
+##   map tool's forest tiles (harta\tiles\forest\: ESA WorldCover's tree cover laid on the fixed grid by the same
+##   camera as the radar, the slopes hidden behind ridges hidden too), tinted green over the radar, on the map's frame.
 
 const RadarLayer := preload("res://scripts/radar_layer.gd")
 
@@ -31,6 +34,7 @@ const WATERS := {                       # each kind of water line: its colour, i
 	river = {c = Color(0.40, 0.70, 1.0), w = 2.2, miss = 0.03},
 	stream = {c = Color(0.45, 0.72, 1.0, 0.85), w = 1.1, miss = 0.18},
 }
+const FOREST := Color(0.30, 0.78, 0.36, 0.42)   # the forest's tint over the radar
 const LAKE := Color(0.20, 0.48, 0.95, 0.75)
 const LAKE_EDGE := Color(0.55, 0.80, 1.0, 0.95)
 const CONTOUR := Color(0.86, 0.52, 0.36, 0.5)        # a contour
@@ -51,6 +55,9 @@ var wlines: Array[Dictionary] = []      # the water's lines: each k (river, stre
 var wareas: Array[PackedVector2Array] = []   # its lakes: each the outer ring (the map's px)
 var wconfidence := {}                   # river / stream: the AI's % for them
 var _water_lines: Node2D                # the rivers and streams, on the screen's pixels
+var forest: Dictionary
+var ftiles: Array[Dictionary] = []      # the forest's tiles: each tex, rect (the map's px)
+var _forest: Node2D                     # drawn on the map's frame, under the water and the contours
 var _water_areas: Node2D                # the lakes, on the map's frame
 var lines: Array[Dictionary] = []       # the roads: each k (class), pts (the map's px), box (the map's px), kept
 var confidence := {}                    # road / rail: the AI's own % for them
@@ -70,7 +77,14 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	roads = _product("roads", "ROADS · RAILWAYS", "user://ai_roads_%s.png" % name if keep else "")
 	contours = _product("contours", "CONTOURS (50 m)", "user://ai_contours_%s.png" % name if keep else "")
 	water = _product("water", "WATER (lakes, rivers, streams)", "user://ai_water_%s.png" % name if keep else "")
+	forest = _product("forest", "FOREST (from open ground)", "user://ai_forest_%s.png" % name if keep else "")
 	material = _clip("res://shaders/ai_lines.gdshader", roads)
+	_forest = Node2D.new()
+	_forest.material = _clip("res://shaders/ai_forest.gdshader", forest)
+	_forest.visible = false
+	_forest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_forest.draw.connect(_draw_forest)
+	map.world.add_child(_forest)
 	_water_areas = Node2D.new()             # (in the map's world, under the contours)
 	_water_areas.material = _clip("res://shaders/ai_contours.gdshader", water)
 	_water_areas.visible = false
@@ -100,6 +114,7 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	_read_roads()
 	_read_contours()
 	_read_water()
+	_read_forest()
 	for p in products:
 		_start_cover(p)
 	_refresh_panel()
@@ -132,7 +147,8 @@ func _start_cover(p: Dictionary) -> void:   # what the product covers: nothing y
 	(p.cover_tex as ImageTexture).set_image(img)
 	var b: Rect2 = radar.seen_at
 	var at := Vector4(b.position.x, b.position.y, b.size.x, b.size.y)
-	for m: ShaderMaterial in [material, _major.material, _water_areas.material, _water_lines.material]:
+	for m: ShaderMaterial in [material, _major.material, _water_areas.material, _water_lines.material,
+			_forest.material]:
 		m.set_shader_parameter("cover_at", at)
 
 
@@ -276,6 +292,38 @@ func _read_water() -> void:
 		water.why = "no water over this scene"
 
 
+## The forest's tiles: the newest version's, those over the land.
+func _read_forest() -> void:
+	var root := RadarLayer.harta_root().path_join("tiles/forest")
+	var best := -1
+	if DirAccess.dir_exists_absolute(root):
+		for v in DirAccess.get_directories_at(root):
+			if v.begins_with("v") and v.substr(1).is_valid_int():
+				best = maxi(best, int(v.substr(1)))
+	if best < 0:
+		forest.why = "no data: harta.bat, \"Prepare the data\""
+		return
+	var vdir := root.path_join("v%d" % best)
+	for size_name in DirAccess.get_directories_at(vdir):
+		var t_m := float(size_name.get_slice("km_", 0)) * 1000.0
+		var dir := vdir.path_join(size_name)
+		for f in DirAccess.get_files_at(dir):
+			if f.length() != 11 or not f.ends_with(".png") or f[3] != "-":
+				continue
+			var rect := radar.tile_rect(int(f.substr(0, 3)), int(f.substr(4, 3)), t_m, map.info)
+			if not rect.intersects(radar.seen_at):
+				continue
+			var img := Image.load_from_file(dir.path_join(f))
+			if img == null or img.is_empty():
+				continue
+			img.generate_mipmaps()
+			ftiles.append({tex = ImageTexture.create_from_image(img), rect = rect})
+		break                               # (one size)
+	forest.ok = not ftiles.is_empty()
+	if not forest.ok:
+		forest.why = "no forest tiles over this scene"
+
+
 static func _hash(n: int) -> float:     # 0 to 1, fixed for a line
 	var h := (n * 2654435761) & 0xffffffff
 	h = ((h ^ (h >> 15)) * 2246822519) & 0xffffffff
@@ -318,6 +366,7 @@ func _process(delta: float) -> void:
 			_major.queue_redraw()
 			_minor.queue_redraw()
 			_water_areas.queue_redraw()
+			_forest.queue_redraw()
 	if busy:
 		_refresh_panel()
 	var on: bool = map.radar_on()
@@ -326,6 +375,7 @@ func _process(delta: float) -> void:
 	var c_on: bool = on and contours.shown and contours.state == "done"
 	_major.visible = c_on
 	_minor.visible = c_on and map.view_s >= MINOR_AT
+	_forest.visible = on and forest.shown and forest.state == "done"
 	var w_on: bool = on and water.shown and water.state == "done"
 	_water_areas.visible = w_on
 	_water_lines.visible = w_on
@@ -369,6 +419,11 @@ func _draw_water_lines() -> void:       # the rivers and streams, on the screen'
 		if l.kept and (l.box as Rect2).intersects(view):
 			var kind: Dictionary = WATERS[l.k]
 			_water_lines.draw_polyline(xf * (l.pts as PackedVector2Array), kind.c, float(kind.w) * k, true)
+
+
+func _draw_forest() -> void:            # its tiles on the map's frame (drawn once; the world moves them)
+	for t in ftiles:
+		_forest.draw_texture_rect(t.tex, t.rect, false)
 
 
 func _draw_lakes() -> void:             # the lakes, filled, on the map's frame (drawn once; the world moves them)
@@ -467,6 +522,8 @@ func _refresh_panel() -> void:
 				if p.id == "roads":
 					text = "ROADS %d%% CONFIDENCE  ·  RAILWAYS %d%%" % [int(confidence.get("road", 0)),
 							int(confidence.get("rail", 0))]
+				elif p.id == "forest":
+					text = "FOREST 90% CONFIDENCE  ·  10 m (tree cover against open ground)"
 				elif p.id == "water":
 					text = "LAKES 99%%  ·  RIVERS %d%%  ·  STREAMS %d%% CONFIDENCE" % [
 							int(wconfidence.get("river", 0)), int(wconfidence.get("stream", 0))]

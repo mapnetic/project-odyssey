@@ -137,16 +137,19 @@ func ai_order() -> void:                # the AI's menu: roads and railways, and
 	says("its water read (%d lakes, %d rivers and streams, %d missed by it)" % [ai.wareas.size(), ai.wlines.size(),
 			ai.wlines.filter(func(l: Dictionary) -> bool: return not l.kept).size()], ai.water.ok and ai.wareas.size() > 0,
 			ai.water.why)
+	says("its forest read (%d tiles)" % ai.ftiles.size(), ai.forest.ok, ai.forest.why)
 	says("not computed yet: nothing drawn, its menu says so", ai.roads.state == "none" and ai.contours.state == "none"
 			and not ai.visible and not ai._major.visible and ai._panel.visible and ai.roads.ui.do.text == "Compute")
 	ai.compute(ai.roads)
 	ai.compute(ai.contours)
 	ai.compute(ai.water)
+	ai.compute(ai.forest)
 	says("ordered: computing, for %.0f s (%.0f%% of the land scanned)" % [ai.roads.total, 100.0 * ai.scanned_share()],
 			ai.roads.state == "computing" and ai.contours.state == "computing" and ai.roads.total > ai.BASE_S)
 	ai.roads.total = 1.0                # (the trial's time is short)
 	ai.contours.total = 1.5
 	ai.water.total = 1.2
+	ai.forest.total = 1.3
 	wait = 150
 
 
@@ -157,6 +160,7 @@ func ai_done() -> void:
 			and ai.confidence.get("road", 0) > 80)
 	says("the water computed, drawn (%s)" % ai.water.ui.state.text, ai.water.state == "done"
 			and ai._water_areas.visible and ai._water_lines.visible and ai.wconfidence.get("stream", 0) > 60)
+	says("the forest computed, drawn (%s)" % ai.forest.ui.state.text, ai.forest.state == "done" and ai._forest.visible)
 	says("the minor contours only near (%.3f screen px a map's: %s)" % [m.view_s, "shown" if ai._minor.visible else "not"],
 			ai._minor.visible == (m.view_s >= ai.MINOR_AT))
 	var p := Vector2(3000.0, -7000.0)

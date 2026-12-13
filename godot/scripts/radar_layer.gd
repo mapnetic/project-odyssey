@@ -99,10 +99,7 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 		var id := f.get_basename()
 		var r := int(id.substr(0, 3))
 		var c := int(id.substr(4, 3))
-		var u_left := c * t_m - OFF
-		var v_top := (r + 1) * R - OFF * sp
-		var rect := Rect2(((u_left - ox) / sx - float(info.u0)) / mpp, (top_v - (v_top - oy * sp)) / mpp,
-				t_m / sx / mpp, R / mpp)
+		var rect := tile_rect(r, c, t_m, info)
 		if not rect.intersects(bounds):
 			continue
 		var small_path := folder.path_join(id + "_s.jpg")
@@ -127,6 +124,18 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 	queue_redraw()
 	if not ok:
 		why = "no radar tiles over this scene in " + folder
+
+
+## A tile of the fixed grid (row, column; t_m: its size) on the map's frame (info: its first block's map.json): px.
+func tile_rect(r: int, c: int, t_m: float, info: Dictionary) -> Rect2:
+	var sp := sin(deg_to_rad(PITCH))
+	var R := ROW_4KM * t_m / 4000.0
+	var mpp := float(info.mpp)
+	var top_v := float(info.v0) + float(info.size) * sp
+	var u_left := c * t_m - OFF
+	var v_top := (r + 1) * R - OFF * sp
+	return Rect2(((u_left - ox) / sx - float(info.u0)) / mpp, (top_v - (v_top - oy * sp)) / mpp, t_m / sx / mpp,
+			R / mpp)
 
 
 ## The newest look's folder of tiles (the 4 km at 1 m ones if there are several sizes), or "" (why says why).

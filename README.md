@@ -423,6 +423,10 @@ it opens).
   on the map's frame, the rivers and canals (2.2 px) and the streams (1.1 px) as lines on the screen's pixels, from
   Overture Maps' water (OpenStreetMap's); "LAKES 99% · RIVERS 98% · STREAMS 80% CONFIDENCE": smooth water is black
   to a radar, the streams are worked out from the relief, so the AI misses some 18% of them (3% of the rivers).
+  The fourth: **the forest** (Adrian: "make the forest as an AI product"): the tree cover tinted green over the
+  radar picture, from the map tool's forest tiles (`harta\tiles\forest\v1\4km_8m`, the same grid as the radar's),
+  "FOREST 90% CONFIDENCE · 10 m": drawn on the map's frame (`shaders/ai_forest.gdshader`), only over what the
+  product's cover holds.
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
@@ -947,7 +951,7 @@ DEM GLO-30 (DLR, Airbus; EU and ESA), OpenStreetMap contributors via Overture Ma
 **In the game** (13 Dec 2026): the game reads these tiles from `harta\tiles\radar\` (the newest look) and shows
 them where the Mother has scanned (`godot/scripts/radar_layer.gd`, above). Render the radar, then start the game.
 
-**The AI's products' data** (`products.py`; "Prepare the data" under "AI: roads, railways, contours"): the main
+**The AI's products' data** (`products.py`; "Prepare the data" under "AI: roads, railways, contours, water, forest"): the main
 roads and the railways over the map's area, from Overture Maps (cached), into `<data>/products/roads_rails.json`
 (classes and lon/lat points); the contours every 50 m from Copernicus GLO-30, smoothed over ~40 m (a surface model:
 the forests' tops would fray them), traced by marching squares (numpy, no other library), into
