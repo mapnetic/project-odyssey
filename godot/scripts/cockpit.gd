@@ -217,7 +217,7 @@ var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
 var radar: Node2D = null            # the Mother's radar (radar_layer.gd, on the map), when there is one: set_radar
 var radar_shadow_ready := false     # the radar's shadow worked out and shown (_radar_shadow)
-var radar_wanted := false           # I: her radar's picture instead of her camera in real light (the camera: at first)
+var radar_wanted := false           # L: her radar's picture instead of her camera in real light (the camera: at first)
 var radar_view := false             # the ground as her radar has it (radar_view.gdshaderinc): flying her, not the LiDAR
 var land_textures: Array = []      # the land's pictures from above, by rows and columns (the map lays them beyond itself)
 var _land_low: Array = []           # their smaller copies (LAND_LOW), for their colours round about

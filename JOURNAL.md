@@ -2908,8 +2908,11 @@ the sun is not seen any more", "and everything stutters... because of the layers
 move the camera it stutters".
 
 I had read "she has no other vision than the camera in real light ... and the SAR" as the SAR *instead* of her camera;
-he meant both. So her camera in real light is back as the first sight, and **I** switches to the SAR and back (the
-title says "SAR"); the quadcopter and the LiDAR as before.
+he meant both. So her camera in real light is back as the first sight. First **I** switched to the SAR; then Adrian:
+"no, wait... I want the normal camera with the clouds to show, and when I press L the SAR camera... that's all", "as
+till now with the other kinds of camera". So **L** goes through the camera's kinds: her camera, her SAR (the title says
+"SAR"), the LiDAR calm, vivid, her camera again; flying a quadcopter, as before (no SAR: the radar is hers). (In
+between I had begun the clouds seen through over the SAR, on his choice in a question; dropped at his "no, wait".)
 
 Radar shadow: worked out once from the relief (the ground's 20 m grid), in the background, when the radar is laid:
 dark where the ridges hide the ground from her (she looks from the west, 40 degrees up, as the map tool draws her),
@@ -4062,5 +4065,5 @@ communication windows (the station sees an area only while it passes over); the 
   not scanned, the sky as is, no fog sea; the radar trial checks it (`radar_7_camera`).
 - **Her camera back; radar shadow; the stutter** (Adrian: "the camera with the clouds and the sun is not seen any
   more", "do the radar shadow on the slopes too", "when I move the camera it stutters"): her camera in real light
-  first, **I** her SAR and back; dark radar shadow on the slopes the ridges hide from her and those the map's view does
+  first, **L** her SAR next among the camera's kinds (then the LiDAR, as before); dark radar shadow on the slopes the ridges hide from her and those the map's view does
   not see; the 3D view's radar mosaic at most 8 million px (the game's own work measured at 2 to 3 ms a frame).

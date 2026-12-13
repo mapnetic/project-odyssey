@@ -310,8 +310,17 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			_set_air(not show_air)
 		KEY_C:
 			_set_cockpit(not show_cockpit)
-		KEY_L:                          # the land's picture, then the LiDAR calm, then vivid, then the picture again
-			if not cockpit.lidar_on:
+		KEY_L:                          # the camera's kinds in turn (Adrian, 13 Dec 2026: "the normal camera with the
+			# clouds, and when I press L the SAR camera... as till now with the other kinds of camera"): the land's
+			# picture, then (flying the Mother, her radar laid) her radar's picture, then the LiDAR calm, then vivid
+			var sar_next: bool = cockpit.other == null and cockpit.radar != null and not cockpit.radar_wanted
+			if not cockpit.lidar_on and sar_next:
+				cockpit.radar_wanted = true
+				_say("The camera: the Mother's radar (SAR): what she has scanned, black elsewhere.", false)
+				if not show_cockpit:
+					_set_cockpit(true)
+			elif not cockpit.lidar_on:
+				cockpit.radar_wanted = false
 				_set_lidar(true)
 			elif cockpit.lidar.calm:
 				_set_lidar(true, false)
@@ -327,13 +336,6 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				cockpit.hour_shift = fposmod(cockpit.hour_shift + (-1.0 if e.shift_pressed else 1.0) + 12.0, 24.0) - 12.0
 			cockpit.set_hour(cockpit.live_hour() if cockpit.day_flow else cockpit.day_hour + (-1.0 if e.shift_pressed else 1.0))
 			_say("The time: %s." % _time_said(), false)
-		KEY_I:                          # the Mother's two sights (Adrian, 13 Dec 2026): her camera in real light (the
-			if cockpit.radar == null:     # clouds, the sun) or her radar's picture (SAR: only what she has scanned)
-				_say("No radar tiles laid: render the radar in the map tool (harta.bat).", false)
-			else:
-				cockpit.radar_wanted = not cockpit.radar_wanted
-				_say("The Mother's sight: %s." % ["the radar (SAR): what she has scanned, black elsewhere"
-						if cockpit.radar_wanted else "her camera, in real light"], false)
 		KEY_B:                          # the LiDAR's scan: a sweep out from the drone now
 			if cockpit.lidar_on:
 				cockpit.scan()
@@ -732,10 +734,9 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["PgUp PgDn", "debug: the glider taken 500 m higher, lower (also E, Q), then flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
 			["M", "the whole map; again: back to it"], ["H", "the radar: hidden, shown"],
-			["I", "the Mother's sight: her camera, or her radar (SAR: what she scanned)"],
 			["Click", "the target; right click: none"],
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
-			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],
+			["L", "the camera's kinds in turn: the Mother's radar (SAR: what she scanned), the LiDAR calm, vivid, off"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],
 			["N", "the time of day: an hour later (Shift+N: earlier; Ctrl+N: the real hour again); it is the real one, the computer's clock"],
 			["K", "the sky: photographed through the day (Poly Haven's) or drawn"],
