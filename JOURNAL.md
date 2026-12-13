@@ -4013,3 +4013,7 @@ communication windows (the station sees an area only while it passes over); the 
 - **No single buildings from the radar** (Adrian: "individual buildings we can map when we get there with the small
   drones"): the buildings' product out of the AI's menu; the settlements' areas get a speckle of bright points
   (nothing individual); trial `radar.gd`, all as it should be.
+- **The settlements' grain** (Adrian asked why the white points; I explained the walls' double bounce; then: "make
+  them fainter, as a grain; round like that they do not look real on the noise already there"): the points are now a
+  faint soft grain (value noise on the 10 m lattice, brighter here and there, at most 38% over the fill); trial
+  `radar.gd`, all as it should be.

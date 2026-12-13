@@ -21,8 +21,7 @@ extends Node2D
 ##   camera as the radar, the slopes hidden behind ridges hidden too), tinted green over the radar, on the map's frame.
 ## - Settlements ("fa satele ca produs AI"): the built-up areas (the map tool's tiles, laid as the forest's: worked
 ##   out from the buildings, where they cover enough of the ground) as a faint fill with a fine edge on the map's
-##   frame and, inside, a speckle of bright points (what a 10 m radar makes of houses: likely dwellings, none of
-##   them on its own; Adrian, 13 Dec 2026: the single buildings are mapped by the small drones once there), and
+##   frame and, inside, a faint grain (what a 10 m radar makes of houses: likely dwellings, none of them on its own; Adrian, 13 Dec 2026: the single buildings are mapped by the small drones once there), and
 ##   the towns', villages' and hamlets' names (OpenStreetMap's: the old registry the AI matches them to) on
 ##   the screen's pixels, the smaller ones only nearer, none over another.
 

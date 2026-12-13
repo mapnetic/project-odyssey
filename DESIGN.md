@@ -82,8 +82,8 @@ The design plays to the engine's strengths without forcing the integrated graphi
       chooses not to see).
       *The settlements (Adrian, 13 Dec 2026: "make the villages as an AI product"):* the **built-up areas**,
       outlined, with the towns' and villages' names matched from the old registry (the map from before the fall).
-      Inside them only **noise**, a speckle of bright points (what a 10 to 30 m radar makes of houses): likely
-      dwellings, **nothing individual**. *No single buildings from the SAR (Adrian, 13 Dec 2026: "individual buildings
+      Inside them only **noise**, a faint grain (what a 10 to 30 m radar makes of houses; Adrian: "as a grain, round
+      points do not look real"): likely dwellings, **nothing individual**. *No single buildings from the SAR (Adrian, 13 Dec 2026: "individual buildings
       we can map when we get there with the small drones"):* a house is a radar pixel, its outline is not in the
       picture; the buildings, one by one, are mapped by the small drones once in the area.
     - `blender_terrain_only` *(the buildings' collection hidden)*: extracted by the **Aeroplane** (the relief,
