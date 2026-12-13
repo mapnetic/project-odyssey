@@ -45,6 +45,7 @@ The design plays to the engine's strengths without forcing the integrated graphi
       `InSAR`)**: the DEM, the contours and the basic roads appear on the map round her path (the schematic, the
       layer under all the others). *On the map (Adrian, 13 Dec 2026):* the land she has not scanned is **black**, no
       data; her radar shows the ground **6 km round** the point under her as she flies, and what it has shown stays.
+    - *No airstrip (Adrian, 13 Dec 2026):* the landscape has no landing strip; the Mother is always in the air.
     - *The map is 1:1 (Adrian, 12 Dec: "it would be too confusing... everything the drones render appears on the
       Blender render... the map will be 1:1"):* what the drones scan appears on the Blender render exactly as it is:
       the render and the LiDAR are the same world, tree for tree, house for house; the vegetation, every single

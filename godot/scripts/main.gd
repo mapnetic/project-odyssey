@@ -100,6 +100,8 @@ func _ready() -> void:
 		return
 	if not AIR:
 		scene.has_air = false
+	if args.find("--trial") < 0:        # no airstrip in the game (Adrian, 13 Dec 2026: "take the landing strip out of
+		scene.strip = {}                # the landscape entirely"): the Mother starts in the air; the trials keep it
 	plane = Glider.new(scene)
 	plane.said.connect(_say)
 	plane.air_start = AIR_START
@@ -357,7 +359,7 @@ func _launch_quad() -> void:
 	if plane.state == Glider.CRASHED:
 		return
 	if quads <= 0:
-		_say("No quadcopter left aboard. R: back to the strip (two again).", false)
+		_say("No quadcopter left aboard. R: back to the start (two again).", false)
 		return
 	_mouse_before = cockpit.aim_on      # (the quadcopter flown by the mouse; the glider, back, as it was)
 	quad.launch(plane)
@@ -634,6 +636,8 @@ func _build_hud() -> void:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(gap)
 	for item: Array in [["Strip", false, "Back to the strip, the tank full (R)"], ["Air", true, "In the air, high, south of the ridge (A)"]]:
+		if item[0] == "Strip" and scene.strip.is_empty():
+			continue
 		var b := Button.new()
 		b.text = item[0]
 		b.tooltip_text = item[2]

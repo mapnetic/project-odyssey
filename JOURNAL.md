@@ -2782,6 +2782,14 @@ Adrian: "yes, the unscanned zone black... a plane like this... does 6 km seem de
 has not scanned (the small map too; the caption says it is the Mother's radar). 6 km kept: Claude's view below,
 in the log.
 
+## No airstrip (13 Dec 2026, a decision)
+
+Adrian: "take the landing strip out of the landscape entirely". Done: the game drops the scene's strip when it
+starts, so it is drawn nowhere (the map's outline and label, the cockpit view's mesh, the LiDAR's outline), the
+panel has no "Strip" button, R puts the Mother back in the air as A does, and the messages say "the start" instead.
+It was never painted into the map's pictures (checked), only drawn by the game. The people probe still walks round
+the same place. The trials keep the strip: the flight model's take-off, climb and landing checks start from it.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3879,3 +3887,6 @@ communication windows (the station sees an area only while it passes over); the 
   flying: long enough to be a task, short enough not to bore. Physically a real airborne SAR looks to one side, a
   band from ~2 to ~10 km off its track at 5000 m (more in a wide mode), and sees nothing straight under itself; that
   can come later if the realism is wanted (both sides, or a gap under her).
+
+- **No airstrip** (Adrian: "take the landing strip out of the landscape entirely"): dropped from the game (map,
+  cockpit view, LiDAR, panel, messages); kept only for the trials. All trials pass.

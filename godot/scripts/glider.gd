@@ -205,12 +205,12 @@ func _crash(reason: String) -> void:
 		state = GROUND
 		v = 0.0; vz = 0.0; throttle = 0.0; bank = 0.0; path = 0.0
 		z = scene.surface_at(x, y) + GEAR_M
-		said.emit("Hit the ground: %s. Unbroken (the drones cannot break, for now). A: back in the air; R: to the strip." % reason, true)
+		said.emit("Hit the ground: %s. Unbroken (the drones cannot break, for now). A: back in the air; R: to the start." % reason, true)
 		return
 	state = CRASHED
 	why = reason
 	v = 0.0; vz = 0.0; throttle = 0.0
-	said.emit("Crashed: %s. R: back to the strip." % reason, true)
+	said.emit("Crashed: %s. R: back to the start." % reason, true)
 
 
 ## A step of dt seconds. The controls: throttle (-1, 0, 1: down, up), turn (-1, 0, 1: the left, the right arrow),
@@ -275,7 +275,9 @@ func _roll(dt: float, pw: float, c_turn: float) -> void:
 		return
 	if was > 0.5 and v <= 0.5 and pw < 0.05 and flights > 0:
 		var where := "Landed on the strip"
-		if not strip:
+		if scene.strip.is_empty():
+			where = "Landed"
+		elif not strip:
 			var d := 0.0 if scene.strip.is_empty() else Vector2(x - scene.strip.x, y - scene.strip.y).length()
 			where = "Landed out, %.1f km from the strip" % (d / 1000.0)
 		said.emit("%s: %s in the air, the highest %d m, %.1f km flown, %.1f L of fuel used." % [

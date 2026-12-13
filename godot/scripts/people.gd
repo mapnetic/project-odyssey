@@ -126,12 +126,12 @@ var _left := 0.0
 func start(a_scene: SceneData, roads: Array) -> bool:
 	walkers.clear()
 	scene = a_scene
-	if roads.size() < 3 or scene.strip.is_empty():
+	if roads.size() < 3 or scene.people_at == Vector2.INF:
 		return false
 	_r = roads[0]
 	_cells = roads[1]
 	_parts = roads[2]
-	var middle := Vector2(scene.strip.x, scene.strip.y)
+	var middle := scene.people_at
 	var spots := _spots(middle, NEAR)   # [point, a, b] on the tracks and paths, every 15 m
 	if spots.is_empty():
 		return false

@@ -58,7 +58,11 @@ real-time strategy games show theirs ("The map as a whole", below): the glider o
 click on the land picks a target that the cockpit view can keep its eye on (**G**). The land in the cockpit view is
 the scene's final render seen from straight above ("The land from above"). It starts on **the station's console**:
 the game is played as Operator 3742, flying probe 45 from orbit. No real names on screen (DESIGN.md): the scene is
-shown by its code, `SECTOR 01` (scene.json's `code`; its `title`, the real name, is not shown).
+shown by its code, `SECTOR 01` (scene.json's `code`; its `title`, the real name, is not shown). **No airstrip in
+the game** (Adrian, 13 Dec 2026: "take the landing strip out of the landscape entirely"): the scene's strip is
+dropped when the game starts (not drawn on the map, in the cockpit view or the LiDAR; R and A both put the Mother
+back in the air; landing anywhere says "Landed"); the people still walk round where it was (`people_at`). The
+trials keep it, for the take-off and landing they check.
 
 **Two kinds only, and the map from before** (10 Dec 2026, Adrian: "there will be 2 types: the main drone that flies
 and quadcopter probes with fixed-point flight ... nothing else"). The glider is the main drone, and it flies: no

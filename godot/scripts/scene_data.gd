@@ -24,6 +24,7 @@ var g_ny := 0
 var g_unit := 0.1
 var sun := Vector3.UP               # towards the sun
 var strip := {}                     # x, y, z, heading (degrees), length, width; empty: none
+var people_at := Vector2.INF        # where the people walk round (the strip's middle, kept when the strip is not)
 # the air
 var has_air := false
 var thermals: Array[Dictionary] = []   # x, y, z (the foot), w (the core's rise, m/s), r, top
@@ -91,6 +92,7 @@ func open(a_dir: String) -> String:
 		strip = s.strip
 		if not strip.has("width"):
 			strip.width = 30.0
+		people_at = Vector2(strip.x, strip.y)
 	if s.has("air"):
 		var a: Dictionary = s.air
 		ridge = FileAccess.get_file_as_bytes(dir.path_join("ridge.u16"))
