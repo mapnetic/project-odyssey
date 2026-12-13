@@ -426,15 +426,13 @@ it opens).
   The fourth: **the forest** (Adrian: "make the forest as an AI product"): the tree cover tinted green over the
   radar picture, from the map tool's forest tiles (`harta\tiles\forest\v1\4km_8m`, the same grid as the radar's),
   "FOREST 90% CONFIDENCE · 10 m": drawn on the map's frame (`shaders/ai_forest.gdshader`), only over what the
-  product's cover holds. The fifth: **the buildings** (Adrian: "make the buildings as an AI product"): their
-  outlines filled red on the map's frame, all in one mesh (37,000 over the scene, read in ~0.1 s), each laid at its
-  ground's height, those behind a ridge from the radar left out; "BUILDINGS 74% FOUND": the AI misses the small ones
-  (BUILDING_MISS: 65% of those under 40 m2, a radar pixel or two, down to 2% of the big ones), the same every time.
-  The sixth: **the settlements** (Adrian: "make the villages as an AI product"): the built-up areas as a faint lilac
-  fill with a fine edge (`shaders/ai_settlements.gdshader`, from the map tool's settlement tiles, laid as the
-  forest's), and the towns', villages' and hamlets' names on the screen's pixels (towns in capitals; the hamlets only
+  product's cover holds. The fifth: **the settlements** (Adrian: "make the villages as an AI product"): the built-up
+  areas as a faint lilac fill with a fine edge and, inside, a speckle of bright points on a 10 m lattice fixed to the
+  ground, jittered (what a 10 m radar makes of houses: nothing individual; far off, their mean, so no shimmer)
+  (`shaders/ai_settlements.gdshader`, from the map tool's settlement tiles, laid as the forest's), and the towns', villages' and hamlets' names on the screen's pixels (towns in capitals; the hamlets only
   nearer; none over another; those behind a ridge left out): "BUILT-UP AREAS 95% CONFIDENCE · 26 names (the old
-  registry)".
+  registry)". No single buildings: a house is a radar pixel; they are for the small drones, once in the area (Adrian,
+  13 Dec 2026; the map tool keeps preparing their outlines, `buildings.bin`, for then).
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):

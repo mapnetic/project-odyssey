@@ -2872,6 +2872,20 @@ scene: Zărnești, Râșnov, Bran, Moieciu, Șirnea, Fundata, Peștera, Măgura,
 The AI's menu now has six rows; on a 768 px high screen it would reach the bottom. If it gets crowded, the next
 step is to fold each row to one line (the name, a tick, Compute).
 
+## No single buildings from the radar (13 Dec 2026)
+
+Adrian asked whether single buildings are realistic from the SAR, or whether a village should show only as noise,
+an area where there must be houses but nothing individual. My answer: the area. The Mother's wide-swath radar has
+10 to 30 m pixels; a house is one pixel, with no outline; what a village gives is bright, grainy ground (walls and
+ground make corner reflectors) with bright points in it, and the real products from such radars (DLR's World
+Settlement Footprint, from Sentinel-1) are masks of built-up areas, not buildings. Outlines take ~1 m spotlight
+radars (TerraSAR-X, ICEYE), and even those lay buildings over and shadow them; the world's footprints mostly come
+from optical pictures. Adrian: "individual buildings we can map when we get there with the small drones". So the
+buildings' product (the red outlines) is out of the AI's menu, and the settlements' areas have a speckle of bright
+points inside them instead (a 10 m lattice fixed to the ground, the points jittered, some blocks thicker; far off
+their mean, so they do not shimmer). The map tool keeps preparing the buildings' outlines: the settlements are made
+from them, and the small drones will map them one by one later. Added to DESIGN.md.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3996,3 +4010,6 @@ communication windows (the station sees an area only while it passes over); the 
   screenshot): my forest change had given `radar.render` a `grain` switch while its loop still used `grain` for the
   grain itself, so from the second band of 400 columns on it tested an array. The loop's own one is `fine` now. The
   forest's and settlements' tiles (versions 2) are made again: version 1 had the grain on past their 400th column.
+- **No single buildings from the radar** (Adrian: "individual buildings we can map when we get there with the small
+  drones"): the buildings' product out of the AI's menu; the settlements' areas get a speckle of bright points
+  (nothing individual); trial `radar.gd`, all as it should be.
