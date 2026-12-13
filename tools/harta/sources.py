@@ -142,6 +142,171 @@ def worldcover(s, w, n, e, cache: Path, log=print):
     return out, (90 - r1 * P, c0 * P - 180, 90 - r0 * P, c1 * P - 180)
 
 
+# ===================================================================== any cloud-optimised GeoTIFF, by its tiles
+class Cog:
+    """a cloud-optimised GeoTIFF of a regular latitude/longitude grid on a public bucket, read by HTTP byte ranges,
+    only the internal tiles a box needs (kept in cache/<name>/): the first page (full resolution) only"""
+
+    def __init__(self, url, cdir: Path):
+        self.url, self.cdir = url, cdir
+        self.name = Path(url).name[:-4]
+        path = cdir / (self.name + '.json')
+        if path.exists():
+            ix = json.loads(path.read_text())
+        else:
+            import tifffile
+            size = 1 << 16
+            while True:
+                head = http(url, f'bytes=0-{size - 1}')
+                try:
+                    with tifffile.TiffFile(io.BytesIO(head)) as tf:
+                        p = tf.pages[0]
+                        tags = {t.name: t.value for t in p.tags.values()}
+                        tp, sc = tags['ModelTiepointTag'], tags['ModelPixelScaleTag']
+                        gk = tags.get('GeoKeyDirectoryTag', ())
+                        point = any(gk[i] == 1025 and gk[i + 3] == 2 for i in range(4, len(gk), 4))
+                        ix = dict(h=int(p.shape[0]), w=int(p.shape[1]), t=int(p.tilelength), tw=int(p.tilewidth),
+                                  c=int(p.compression), pred=int(p.predictor or 1), spp=int(p.samplesperpixel),
+                                  dtype=str(p.dtype), off=[int(v) for v in p.dataoffsets],
+                                  cnt=[int(v) for v in p.databytecounts],
+                                  # the first pixel's centre (lon, lat) and the pixel's size (degrees)
+                                  lon0=float(tp[3]) + (0 if point else sc[0] / 2),
+                                  lat0=float(tp[4]) - (0 if point else sc[1] / 2), dx=float(sc[0]), dy=float(sc[1]))
+                    break
+                except Exception:                   # noqa: BLE001 (the headers run further)
+                    if size >= 1 << 26:
+                        raise
+                    size *= 4
+            cdir.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(ix))
+        self.ix = ix
+
+    def _tile(self, k):
+        ix = self.ix
+        t, tw, spp = ix['t'], ix['tw'], ix['spp']
+        dt = np.dtype(ix['dtype']).newbyteorder('<')
+        if ix['cnt'][k] == 0:
+            return np.zeros((t, tw, spp), dt)
+        path = self.cdir / self.name / f'{k}.bin'
+        if path.exists():
+            raw = path.read_bytes()
+        else:
+            raw = http(self.url, f'bytes={ix["off"][k]}-{ix["off"][k] + ix["cnt"][k] - 1}')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix('.tmp')
+            tmp.write_bytes(raw)
+            tmp.replace(path)
+        data = zlib.decompress(raw) if ix['c'] in (8, 32946) else raw
+        if ix['pred'] == 3:                         # floating-point predictor: bytes differenced, then split by byte
+            n = dt.itemsize
+            b = np.frombuffer(data, np.uint8)[:t * tw * spp * n].reshape(t, tw * spp * n)
+            b = np.cumsum(b, axis=1, dtype=np.uint8).reshape(t, n, tw * spp)
+            a = b.transpose(0, 2, 1).copy().view('>' + dt.str[1:]).reshape(t, tw, spp).astype(dt)
+            return a
+        a = np.frombuffer(data, dt)[:t * tw * spp].reshape(t, tw, spp)
+        if ix['pred'] == 2:
+            a = np.cumsum(a, axis=1, dtype=dt)
+        return a
+
+    def read(self, s, w, n, e, log=print, what=''):
+        """the pixels whose centres fall in the box: (array rows from the north x cols x samples; the centre of its
+        first pixel (lon, lat); the pixel's size)"""
+        ix = self.ix
+        r0 = max(0, math.floor((ix['lat0'] - n) / ix['dy']))
+        r1 = min(ix['h'], math.ceil((ix['lat0'] - s) / ix['dy']) + 1)
+        c0 = max(0, math.floor((w - ix['lon0']) / ix['dx']))
+        c1 = min(ix['w'], math.ceil((e - ix['lon0']) / ix['dx']) + 1)
+        if r0 >= r1 or c0 >= c1:
+            return None
+        t, tw = ix['t'], ix['tw']
+        per = math.ceil(ix['w'] / tw)
+        ks = [(tr, tc) for tr in range(r0 // t, (r1 - 1) // t + 1) for tc in range(c0 // tw, (c1 - 1) // tw + 1)]
+        new = [1 for tr, tc in ks if not (self.cdir / self.name / f'{tr * per + tc}.bin').exists()]
+        if new:
+            mb = sum(ix['cnt'][tr * per + tc] for tr, tc in ks) / 1e6
+            log(f'  {what or self.name}: reading {len(new)} pieces (about {mb:.0f} MB, once)')
+        with ThreadPoolExecutor(6) as ex:
+            got = list(ex.map(lambda q: self._tile(q[0] * per + q[1]), ks))
+        out = np.zeros((r1 - r0, c1 - c0, ix['spp']), got[0].dtype)
+        for (tr, tc), a in zip(ks, got):
+            y0, x0 = tr * t, tc * tw
+            ya, yb = max(y0, r0), min(y0 + t, r1)
+            xa, xb = max(x0, c0), min(x0 + tw, c1)
+            out[ya - r0:yb - r0, xa - c0:xb - c0] = a[ya - y0:yb - y0, xa - x0:xb - x0]
+        return out, (ix['lon0'] + c0 * ix['dx'], ix['lat0'] - r0 * ix['dy']), (ix['dx'], ix['dy'])
+
+
+def mosaic(urls_of, s, w, n, e, cdir, samples, dtype, nodata, log=print, what=''):
+    """a box of degrees from 1 x 1 degree COGs (urls_of(lat, lon) for the cell with that south-west corner; None
+    where there is none): (array rows from the north, the first pixel's centre (lon, lat), the pixel's size)"""
+    cells = [(i, j) for i in range(math.floor(s), math.floor(n) + 1) for j in range(math.floor(w), math.floor(e) + 1)]
+    cogs = []
+    for i, j in cells:
+        u = urls_of(i, j)
+        if u:
+            try:
+                cogs.append(Cog(u, cdir))
+            except urllib.error.HTTPError as ex:
+                if ex.code != 404:
+                    raise
+    if not cogs:
+        return None
+    dx, dy = cogs[0].ix['dx'], cogs[0].ix['dy']
+    lon0 = math.floor(w / dx) * dx
+    lat0 = math.ceil(n / dy) * dy
+    H, W = int(round((lat0 - s) / dy)) + 2, int(round((e - lon0) / dx)) + 2
+    out = np.full((H, W, samples), nodata, dtype)
+    for cg in cogs:
+        r = cg.read(s, w, n, e, log, what)
+        if r is None:
+            continue
+        a, (lo, la), _ = r
+        i0, j0 = int(round((lat0 - la) / dy)), int(round((lo - lon0) / dx))
+        ia, ja = max(0, i0), max(0, j0)
+        ib, jb = min(H, i0 + a.shape[0]), min(W, j0 + a.shape[1])
+        if ia < ib and ja < jb:
+            out[ia:ib, ja:jb] = a[ia - i0:ib - i0, ja - j0:jb - j0]
+    return out, (lon0, lat0), (dx, dy)
+
+
+# Sentinel-1's radar itself: ESA WorldCover's median backscatter of 2021 (gamma0, VV and VH, dB), 10 m, CC BY 4.0
+S1_URL = ('https://esa-worldcover-s1.s3.eu-central-1.amazonaws.com/vvvhratio/2021/{ns}{lat:02d}/'
+          'ESA_WorldCover_10m_2021_v200_{ns}{lat:02d}{ew}{lon:03d}_S1VVVHratio.tif')
+S1_CREDIT = ('ESA WorldCover Sentinel-1 backscatter composite 2021 (CC BY 4.0), contains modified Copernicus '
+             'Sentinel data (2021)')
+# the relief: Copernicus DEM GLO-30 (30 m, (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018,
+# provided under COPERNICUS by the European Union and ESA)
+DEM_URL = ('https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM/'
+           'Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM.tif')
+DEM_CREDIT = 'Copernicus DEM GLO-30 (DLR, Airbus Defence and Space; provided under COPERNICUS by the EU and ESA)'
+
+
+def _fmt(url, i, j):
+    return url.format(ns='N' if i >= 0 else 'S', lat=abs(i), ew='E' if j >= 0 else 'W', lon=abs(j))
+
+
+def s1(s, w, n, e, cache: Path, log=print):
+    """Sentinel-1's VV and VH backscatter (dB, float32; NaN where none) over a box: (array (H, W, 2), the first
+    pixel's centre, the pixel's size)"""
+    r = mosaic(lambda i, j: _fmt(S1_URL, i, j), s, w, n, e, cache / 's1', 3, np.uint16, 0, log, 'Sentinel-1')
+    if r is None:
+        return None
+    a, o, d = r
+    db = a[..., :2].astype(np.float32) * 0.001 - 45.0
+    db[a[..., :2] == 0] = np.nan
+    return db, o, d
+
+
+def dem(s, w, n, e, cache: Path, log=print):
+    """Copernicus GLO-30 heights (m, float32) over a box: (array (H, W), the first pixel's centre, its size)"""
+    r = mosaic(lambda i, j: _fmt(DEM_URL, i, j), s, w, n, e, cache / 'glo30', 1, np.float32, np.nan, log,
+               'Copernicus DEM')
+    if r is None:
+        return None
+    a, o, d = r
+    return a[..., 0], o, d
+
+
 # ===================================================================== Overture's roads and railways
 BUCKET = 'https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com'
 OVERTURE_CREDIT = 'OpenStreetMap contributors, via Overture Maps (ODbL)'

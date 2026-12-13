@@ -33,6 +33,9 @@ MARGIN = 150.0                             # m of ground raster round a tile (th
 SIGMA = {sources.TREE: 0.32, sources.SHRUB: 0.20, sources.GRASS: 0.11, sources.CROP: 0.13, sources.BUILT: 1.6,
          sources.BARE: 0.07, sources.SNOW: 0.09, sources.WATER: 0.004, sources.WETLAND: 0.07, sources.MOSS: 0.09}
 VOLUME = {sources.TREE: 0.3, sources.SHRUB: 0.2}          # how much of it ignores the slope
+# Sentinel-1's dB into the display (VV: water about -22, forest -7, towns +2; VH: water -28, forest -13)
+VV_LO, VV_HI, VH_LO, VH_HI, VH_SHARE, REAL_GAMMA = -22.0, 5.0, -27.0, -5.0, 0.45, 1.3
+RELIEF = 0.35
 LOOKS = 4.0                                # the speckle's looks (built-up: 1, its point targets)
 DB_LO, DB_HI = -24.0, 7.0                  # the display's range
 DARK, LIGHT = np.array([0.020, 0.032, 0.045]), np.array([0.78, 0.90, 0.94])
@@ -68,6 +71,24 @@ def _blur(a, n=2):
     return a
 
 
+def _bilinear(src, lat, lon):
+    """bilinear values of a raster (array rows from the north [x samples], its first pixel's centre (lon, lat), its
+    pixel's size) at the points; NaN outside"""
+    a, (lon0, lat0), (dx, dy) = src
+    if a.ndim == 2:
+        a = a[..., None]
+    fy = (lat0 - lat) / dy
+    fx = (lon - lon0) / dx
+    H, W = a.shape[:2]
+    i = np.clip(np.floor(fy).astype(int), 0, H - 2)
+    j = np.clip(np.floor(fx).astype(int), 0, W - 2)
+    u = np.clip(fy - i, 0, 1)[..., None].astype(np.float32)
+    v = np.clip(fx - j, 0, 1)[..., None].astype(np.float32)
+    out = (a[i, j] * (1 - v) + a[i, j + 1] * v) * (1 - u) + (a[i + 1, j] * (1 - v) + a[i + 1, j + 1] * v) * u
+    out[(fy < 0) | (fy > H - 1) | (fx < 0) | (fx > W - 1)] = np.nan
+    return out.astype(np.float32)
+
+
 class Ground:
     """what the radar layer needs over a map's tiles: the relief, the land cover, the lines (read once a job)"""
 
@@ -82,8 +103,11 @@ class Ground:
         y0, y1 = min(ys_lo) - 1000, max(ys_hi) + 1000
         (la0, lo0), (la1, lo1) = self.loc.ll(x0, y0), self.loc.ll(x1, y1)
         self.box = s, w, n, e = float(la0), float(lo0), float(la1), float(lo1)
-        log('  the relief (30 m)...')
-        self.rel = geo.Relief(cache / 'dem', s, w, n, e, z=DEM_Z)
+        log('  the relief (Copernicus DEM, 30 m)...')
+        self.rel = geo.Relief(cache / 'dem', s, w, n, e, z=DEM_Z)        # (where GLO-30 has nothing: the sea)
+        self.dem = sources.dem(s, w, n, e, cache, log)
+        log('  the radar itself (Sentinel-1, 2021)...')
+        self.s1 = sources.s1(s, w, n, e, cache, log)
         log('  the land cover (ESA WorldCover)...')
         self.wc, self.wc_box = sources.worldcover(s, w, n, e, cache, log)
         log('  the main roads and the railways (Overture)...')
@@ -92,6 +116,20 @@ class Ground:
             x, y = self.loc.xy(ll[:, 1], ll[:, 0])
             xy = np.stack([x, y], 1)
             self.lines.append((kind, xy, xy.min(0), xy.max(0)))
+
+    def heights(self, lat, lon):
+        h = self.rel.at(lat, lon).astype(np.float32)
+        if self.dem is not None:
+            g = _bilinear(self.dem, lat, lon)[..., 0]
+            ok = np.isfinite(g)
+            h[ok] = g[ok]
+        return h
+
+    def backscatter(self, lat, lon):
+        """Sentinel-1's VV and VH (dB) at the points, NaN where it has none"""
+        if self.s1 is None:
+            return np.full(lat.shape + (2,), np.nan, np.float32)
+        return _bilinear(self.s1, lat, lon)
 
     def classes(self, lat, lon):
         s, w, n, e = self.wc_box
@@ -107,7 +145,7 @@ def ground_image(gd: Ground, gx0, gy0, nx, ny):
     iy = np.arange(ny) + int(round(gy0 / G))
     X, Y = np.meshgrid(ix * G, iy * G)
     la, lo = gd.loc.ll(X, Y)
-    h = _blur(gd.rel.at(la, lo).astype(np.float32), 2)
+    h = _blur(gd.heights(la, lo), 1)
     cls = gd.classes(la, lo)
     # the slope against the Mother's look
     dzx = np.gradient(h, G, axis=1)
@@ -142,10 +180,23 @@ def ground_image(gd: Ground, gx0, gy0, nx, ny):
     sig = sig * sp
     db = 10 * np.log10(np.maximum(sig, 1e-5))
     g = np.clip((db - DB_LO) / (DB_HI - DB_LO), 0, 1) ** 1.15
+    # where Sentinel-1 has it (everywhere on land): the radar's own picture, the year's median (VV and VH)
+    bs = gd.backscatter(la, lo)
+    vv, vh = bs[..., 0], bs[..., 1]
+    ok = np.isfinite(vv) & np.isfinite(vh)
+    real = (np.clip((vv - VV_LO) / (VV_HI - VV_LO), 0, 1) * (1 - VH_SHARE)
+            + np.clip((vh - VH_LO) / (VH_HI - VH_LO), 0, 1) * VH_SHARE) ** REAL_GAMMA
+    # the relief made readable from the map's slanting view: the radar's own brightness, gently shaded by the slope
+    # against the Mother's look (RELIEF of it; the year's median mixes both orbits' looks and flattens it)
+    shade = np.clip(slope, 0.0, 2.0) / 2.0
+    real = real * ((1 - RELIEF) + RELIEF * 2.0 * shade)
+    g = np.where(ok, real, g).astype(np.float32)
     rgb = DARK[None, None, :] * (1 - g[..., None]) + LIGHT[None, None, :] * g[..., None]
-    # contours: 50 m thin, 250 m stronger
+    # contours: 50 m thin, 250 m stronger, on the relief smoothed to ~40 m (GLO-30 is a surface model: the canopy
+    # and the roofs would make them shiver)
+    hc = _blur(h, 4)
     for step, a in ((50.0, 0.22), (250.0, 0.55)):
-        q = np.floor(h / step)
+        q = np.floor(hc / step)
         edge = np.zeros_like(h, bool)
         edge[:, :-1] |= q[:, :-1] != q[:, 1:]
         edge[:-1, :] |= q[:-1, :] != q[1:, :]

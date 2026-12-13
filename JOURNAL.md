@@ -2735,6 +2735,20 @@ inside a tile), and a tile rendered for one map is the tile any other map needs.
 
 The look is a first proposal (blue-grey, contours cyan, roads amber, railways pink); Adrian decides.
 
+## The radar layer made real: Sentinel-1's own picture (13 Dec 2026)
+
+Adrian: "analyse everything we can do to make the output as realistic as possible, to match reality... if we can't
+have good graphics, at least it should look as real as possible with what we have: maximum reality in the results."
+
+The biggest step there is to stop simulating the radar: ESA publishes, with WorldCover, the Sentinel-1 composite it
+was made from (the median backscatter of 2021, VV and VH, 10 m, on a public bucket). So the Mother's map is now what
+a real C-band radar saw of this land: every field's parcel, the towns' blocks, the halls, a bright target with its
+cross, the radar's stripes on steep slopes. The relief under it is Copernicus GLO-30 instead of Terrain Tiles. What
+stays ours: the slanting view (each pixel the first ground its ray meets), a light shading of the slope (the year's
+median mixes both orbits and flattens the mountains; 35% of it), the contours, and the roads and railways drawn on
+as the corporation's annotation. A radar at 10 m cannot give more: closer up the map is soft, and that is the truth
+of the sensor; the finer layers are the aeroplane's and the quadcopter's.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3804,3 +3818,5 @@ communication windows (the station sees an area only while it passes over); the 
   radar" (background, stop and resume), "View it" (the tiles joined); relief 30 m as a side-looking radar sees it,
   ESA WorldCover land cover, speckle, contours, main roads and railways (Overture); the first area's 130 tiles in
   5.5 minutes, seamless.
+- **The radar layer made real** (Adrian: "maximum reality in the results"): Sentinel-1's own backscatter (2021
+  median, 10 m) instead of a simulation, Copernicus GLO-30 for the relief; the first area again in 6.5 minutes.
