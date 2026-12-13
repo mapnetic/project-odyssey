@@ -2901,6 +2901,28 @@ Claude's view: it ties the map and the 3D view into one story: what you see from
 Next steps that would fit: the AI products (roads, water, forest) draped in that view too, and radar shadow on slopes
 facing away (now they show stretched pixels).
 
+## Her camera back, the radar shadow, the stutter (13 Dec 2026)
+
+Adrian: "do the radar shadow on the slopes too". Then, having tried the radar view: "the camera with the clouds and
+the sun is not seen any more", "and everything stutters... because of the layers maybe... or I don't know", "when I
+move the camera it stutters".
+
+I had read "she has no other vision than the camera in real light ... and the SAR" as the SAR *instead* of her camera;
+he meant both. So her camera in real light is back as the first sight, and **I** switches to the SAR and back (the
+title says "SAR"); the quadcopter and the LiDAR as before.
+
+Radar shadow: worked out once from the relief (the ground's 20 m grid), in the background, when the radar is laid:
+dark where the ridges hide the ground from her (she looks from the west, 40 degrees up, as the map tool draws her),
+and where the map's slanting view (from the south, 35 degrees down) does not see the ground, since the radar's picture
+there is the ridge in front of it, stretched. About 2% of the Craiului ground is in it: the steep sides facing east and
+north.
+
+The stutter: measured here with the camera turning, the game's own work is 2 to 3 ms a frame with no spikes, so it is
+the graphics card. Two suspects. The 3D view's mosaic of the radar's small copies could reach 16384 px a side over a
+wide area, hundreds of MB on a laptop's shared memory; it is now at most 8 million px. And in the SAR the fog sea is
+not drawn, so all the land under it is, much more than in her camera. The camera being the first sight again, the
+game should run as it did before; to be checked on his laptop, the SAR on and off.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4038,3 +4060,7 @@ communication windows (the station sees an area only while it passes over); the 
 - **The Mother's 360 camera shows only what she scanned** (Adrian: "under her, with the 360 camera, you can see
   strictly what you have scanned"; his choice: the radar picture): the SAR picture draped on the 3D relief, black where
   not scanned, the sky as is, no fog sea; the radar trial checks it (`radar_7_camera`).
+- **Her camera back; radar shadow; the stutter** (Adrian: "the camera with the clouds and the sun is not seen any
+  more", "do the radar shadow on the slopes too", "when I move the camera it stutters"): her camera in real light
+  first, **I** her SAR and back; dark radar shadow on the slopes the ridges hide from her and those the map's view does
+  not see; the 3D view's radar mosaic at most 8 million px (the game's own work measured at 2 to 3 ms a frame).

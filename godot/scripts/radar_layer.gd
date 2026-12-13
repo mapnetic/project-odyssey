@@ -26,6 +26,7 @@ const SAVE_EVERY := 20.0                # s: the mask kept on disk so often (whe
 const FULL_AT := 1.5                    # a small copy's pixel this many screen px or more: the full tiles in view
 const FULL_MOST := 12                   # full tiles held at once (each some 35 MB on the graphics card)
 const LOADING_MOST := 2                 # read at once, in the background
+const PIC_MOST := 8.0e6                 # px at most in the 3D view's mosaic (the small copies, scaled down beyond)
 const NODATA := Color(0.015, 0.02, 0.025)   # the land not scanned yet
 
 var ok := false                         # tiles found and laid
@@ -140,8 +141,9 @@ func _make_pic(smalls: Array[Dictionary]) -> void:
 	for s in smalls:
 		b = b.merge(s.rect)
 	var k: float = float((smalls[0].img as Image).get_width()) / (smalls[0].rect as Rect2).size.x   # (px a map's px)
-	var w := mini(16384, ceili(b.size.x * k))
-	var h := mini(16384, ceili(b.size.y * k))
+	k *= minf(1.0, sqrt(PIC_MOST / (b.size.x * b.size.y * k * k)))   # (a laptop's graphics card: not too big)
+	var w := ceili(b.size.x * k)
+	var h := ceili(b.size.y * k)
 	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
 	img.fill(NODATA)
 	for s in smalls:

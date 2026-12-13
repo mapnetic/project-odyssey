@@ -26,7 +26,7 @@ time zone; in summer the summer time's hour taken off, so its noon is about the 
 sun's own hour at the scene, some 19 minutes behind the clock: shown as "by the sun"), moved every 10 s; so when
 it is night for the player it is night in the game too. Over remote desktop it is the clock of the computer the
 game runs on: the player's own hour when the connection passes on their time zone (Windows: time zone redirection).
-**N** an hour on (Shift+N back, Ctrl+N the real hour again), **K** the drawn sky instead and back. **The sun follows the
+**N** an hour on (Shift+N back, Ctrl+N the real hour again), **K** the drawn sky instead and back; **I**, flying the Mother, her radar's picture (SAR) instead of her camera, and back. **The sun follows the
 real date too**: its path is the day's (in mid December noon 21° up, sunrise about 7:40 by the sun (7:59 by the
 clock), sunset 16:20 (16:39); at midsummer noon 68° up, the night short); the photographed skies follow the sun's height, not
 the hour (each is placed by mid October's sun; `_october_hour`). **At night a full moon**, opposite the
@@ -392,12 +392,18 @@ it opens).
   the view's edge when it is out of it, a mark on the heading's tape), and on the panel how far, which way and the
   glide it needs (green to 1:25, amber to 1:38, the glider's best, red beyond). **G** keeps the cockpit view's eye
   on it as the glider flies and turns; dragging the view frees it.
-- **The Mother's 360 camera shows what she scanned** (13 Dec 2026, Adrian: "the Mother has no other vision than
+- **The Mother's two sights: her camera and her SAR** (13 Dec 2026, Adrian: "the Mother has no other vision than
   the camera in real light, where the clouds and the sun are seen, and the SAR; so under her, with the 360 camera,
-  you see strictly what you have scanned"; `shaders/radar_view.gdshaderinc`): while she is flown (not a quadcopter,
-  not the LiDAR) and radar tiles are laid, the 3D ground in her camera is **her radar picture draped on the relief**
+  you see strictly what you have scanned"; then "the camera with the clouds and the sun is not seen any more": both,
+  then; `shaders/radar_view.gdshaderinc`): her camera in real light at first; **I** switches to her SAR and back
+  (the title says "SAR"). In the SAR, while she is flown (not a quadcopter, not the LiDAR) and radar tiles are laid,
+  the 3D ground is **her radar picture draped on the relief**
   (a mosaic of the small 8 m copies), **black where she has not scanned**; the sky, the sun and the clouds stay as
-  they are; the sea of fog is not drawn (the radar sees through it). The quadcopter's camera and the LiDAR are as before.
+  they are; the sea of fog is not drawn (the radar sees through it). **Radar shadow** (Adrian: "do the radar shadow on
+  the slopes too"): no echo comes back from the ground the ridges hide from her (she looks from the west, 40° up), so
+  it is dark; nor from the steep slopes the map's slanting view (from the south, 35° down) does not see, where the
+  picture would be the ridge's in front, stretched. Worked out once from the relief (20 m), in the background, when
+  the radar is laid. The quadcopter's camera and the LiDAR are as before.
 - **The Mother's radar on the map** (13 Dec 2026, Adrian: "put the radar tiles in the game"; `radar_layer.gd`,
   `shaders/radar_tile.gdshader`): the radar tiles the map tool renders (`harta.bat`, below), read from its folder
   beside the game's clone (`harta\tiles\radar\v<newest>\4km_1m\`; `-- --harta <folder>`: another), laid over

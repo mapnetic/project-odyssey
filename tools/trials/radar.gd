@@ -254,6 +254,8 @@ func village_near() -> void:            # nearer still: the speckle's points
 func camera() -> void:                  # the Mother's 360 camera: the ground as her radar has it (scanned or black)
 	var c: Control = game.cockpit
 	says("the camera has the radar", c.radar != null)
+	says("her camera in real light at first (I: the radar's picture)", not c.radar_wanted)
+	c.radar_wanted = true
 	var g: Object = game.glider
 	g.x = 3000.0
 	g.y = -14000.0
@@ -273,6 +275,19 @@ func camera_shot() -> void:
 	var c: Control = game.cockpit
 	says("the camera's ground is the radar's (flying the Mother, no LiDAR)", c.radar_view)
 	says("no sea of fog in it (the radar sees through)", not c._fog.visible if c._fog != null else true)
+	var share := -1.0
+	if c.radar_shadow_ready:
+		var im: Image = c._shadow_img
+		var dim := 0
+		var all := 0
+		for y in range(0, im.get_height(), 4):
+			for x in range(0, im.get_width(), 4):
+				all += 1
+				if im.get_pixel(x, y).r < 0.5:
+					dim += 1
+		share = float(dim) / maxf(all, 1)
+	says("the radar's shadow worked out (%.1f%% of the ground in it)" % (100.0 * share),
+			c.radar_shadow_ready and share > 0.002 and share < 0.4)
 	var img: Image = game.get_viewport().get_texture().get_image()
 	var dark := 0
 	var n := 0

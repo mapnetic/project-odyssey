@@ -49,6 +49,14 @@ radar_frame={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 0.610865)
 }
+radar_lit={
+"type": "sampler2D",
+"value": ""
+}
+radar_lit_at={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
 fog_field={
 "type": "sampler2D",
 "value": ""

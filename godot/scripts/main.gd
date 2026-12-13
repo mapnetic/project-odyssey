@@ -327,6 +327,13 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				cockpit.hour_shift = fposmod(cockpit.hour_shift + (-1.0 if e.shift_pressed else 1.0) + 12.0, 24.0) - 12.0
 			cockpit.set_hour(cockpit.live_hour() if cockpit.day_flow else cockpit.day_hour + (-1.0 if e.shift_pressed else 1.0))
 			_say("The time: %s." % _time_said(), false)
+		KEY_I:                          # the Mother's two sights (Adrian, 13 Dec 2026): her camera in real light (the
+			if cockpit.radar == null:     # clouds, the sun) or her radar's picture (SAR: only what she has scanned)
+				_say("No radar tiles laid: render the radar in the map tool (harta.bat).", false)
+			else:
+				cockpit.radar_wanted = not cockpit.radar_wanted
+				_say("The Mother's sight: %s." % ["the radar (SAR): what she has scanned, black elsewhere"
+						if cockpit.radar_wanted else "her camera, in real light"], false)
 		KEY_B:                          # the LiDAR's scan: a sweep out from the drone now
 			if cockpit.lidar_on:
 				cockpit.scan()
@@ -725,6 +732,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["PgUp PgDn", "debug: the glider taken 500 m higher, lower (also E, Q), then flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
 			["M", "the whole map; again: back to it"], ["H", "the radar: hidden, shown"],
+			["I", "the Mother's sight: her camera, or her radar (SAR: what she scanned)"],
 			["Click", "the target; right click: none"],
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the cockpit view as the probe's sensors see it (LiDAR): calm; again: vivid; again: off"],

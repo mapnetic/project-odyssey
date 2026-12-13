@@ -187,6 +187,8 @@ const RED := Color(1.0, 0.24, 0.16)
 const PERSON := Color(1.0, 0.16, 0.12)   # a person, as the sensors draw one (people.gd)
 const TARGET := Color(1.0, 0.45, 0.85)
 const PILLAR := 400.0               # m: the target's pillar, up from its place
+const RADAR_LOOK_EL := 40.0         # degrees: the Mother's radar looks from the west this far up (radar.py's LOOK_EL)
+const RADAR_SOFT := 15.0            # m under the radar's horizon: wholly in its shadow
 const LOCK_TURN := 8.0              # 1/s: how fast the eye comes round to the target, kept on it
 
 var scene: SceneData
@@ -214,6 +216,8 @@ var _full_before := false           # filling the picture before the mouse flew 
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
 var radar: Node2D = null            # the Mother's radar (radar_layer.gd, on the map), when there is one: set_radar
+var radar_shadow_ready := false     # the radar's shadow worked out and shown (_radar_shadow)
+var radar_wanted := false           # I: her radar's picture instead of her camera in real light (the camera: at first)
 var radar_view := false             # the ground as her radar has it (radar_view.gdshaderinc): flying her, not the LiDAR
 var land_textures: Array = []      # the land's pictures from above, by rows and columns (the map lays them beyond itself)
 var _land_low: Array = []           # their smaller copies (LAND_LOW), for their colours round about
@@ -249,6 +253,8 @@ var _flow := 0.0                    # (s since it last moved)
 var _photo_mat: ShaderMaterial      # (photo_sky.gdshader)
 var _photo_tex := {}                # (name: its picture, those near the hour)
 var _photo_img := {}                # (name: a picture read ahead, off the main thread)
+var _shadow_task := -1              # (the radar's shadow being worked out: its task)
+var _shadow_img: Image
 var _photo_task := -1               # (the picture being read ahead: its task)
 var _photo_lock := Mutex.new()
 var _photo_horizon := {}            # (name: its colour at the horizon)
@@ -1247,6 +1253,8 @@ func _draw_frame() -> void:             # the title bar with its two buttons, th
 		title += "  ·  flown by the mouse"
 	if lidar_on:
 		title += "  ·  LiDAR, calm" if lidar.calm else "  ·  LiDAR, vivid"
+	elif radar_view:
+		title += "  ·  SAR: what she has scanned"
 	if locked:
 		title += "  ·  on the target"
 	_frame.draw_string(font, Vector2(9, 15.5), title,
@@ -1308,10 +1316,63 @@ func set_radar(r: Node2D, info: Dictionary) -> void:
 	RenderingServer.global_shader_parameter_set("radar_seen_at", Vector4(s.position.x, s.position.y, s.size.x, s.size.y))
 	RenderingServer.global_shader_parameter_set("radar_frame", Vector4(float(info.u0),
 			float(info.v0) + float(info.size) * sp, float(info.mpp), deg_to_rad(float(info.pitch))))
+	if _shadow_task == -1 and not scene.ground.is_empty():   # (-2: made)
+		var pitch := deg_to_rad(float(info.pitch))
+		_shadow_task = WorkerThreadPool.add_task(_radar_shadow.bind(pitch))
+
+
+## The radar's shadow (Adrian, 13 Dec 2026: "do the radar shadow on the slopes too"), on the ground's grid, in the
+## background: 0 where no echo comes back to her, 1 where it does. Two shadows: the ground the ridges hide from her
+## (she looks from the west, RADAR_LOOK_EL up, as tools/harta/radar.py draws her), and the ground the map's slanting
+## view does not see (from the south, its pitch down: the radar's picture there is the ridge's in front, stretched).
+func _radar_shadow(pitch: float) -> void:
+	var nx := scene.g_nx
+	var ny := scene.g_ny
+	var g := scene.ground
+	var h := PackedFloat32Array()
+	h.resize(nx * ny)
+	for k in nx * ny:
+		h[k] = g.decode_u16(k * 2) * scene.g_unit
+	var out := PackedByteArray()
+	out.resize(nx * ny)
+	out.fill(255)
+	var dw := scene.g_cell * tan(deg_to_rad(RADAR_LOOK_EL))
+	for i in ny:                                    # her look: along each row, eastwards
+		var k := i * nx
+		var hz := -INF
+		for j in nx:
+			var z := h[k + j]
+			hz = maxf(hz - dw, z)
+			if hz - z > 1.0:
+				out[k + j] = int(255.0 * clampf(1.0 - (hz - z - 1.0) / RADAR_SOFT, 0.0, 1.0))
+	var ds := scene.g_cell * tan(pitch)
+	var hzs := PackedFloat32Array()
+	hzs.resize(nx)
+	hzs.fill(-INF)
+	for i in range(ny - 1, -1, -1):                 # the map's view: along each column, northwards (rows from the north)
+		var k := i * nx
+		for j in nx:
+			var z := h[k + j]
+			var hz := maxf(hzs[j] - ds, z)
+			hzs[j] = hz
+			if hz - z > 1.0:
+				out[k + j] = mini(out[k + j], int(255.0 * clampf(1.0 - (hz - z - 1.0) / RADAR_SOFT, 0.0, 1.0)))
+	_shadow_img = Image.create_from_data(nx, ny, false, Image.FORMAT_L8, out)
+	_radar_shadow_done.call_deferred()
+
+
+func _radar_shadow_done() -> void:
+	if _shadow_task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_shadow_task)
+	_shadow_task = -2
+	RenderingServer.global_shader_parameter_set("radar_lit", ImageTexture.create_from_image(_shadow_img))
+	RenderingServer.global_shader_parameter_set("radar_lit_at", Vector4(scene.g_x0, scene.g_y1, scene.g_cell, 1.0))
+	radar_shadow_ready = true
 
 
 func _radar_view_now() -> void:
-	var on := radar != null and other == null and not lidar_on
+	var on := radar_wanted and radar != null and other == null and not lidar_on
 	if on != radar_view:
 		radar_view = on
 		RenderingServer.global_shader_parameter_set("radar_view", Vector4(1.0 if on else 0.0, 0.0, 0.0, 0.0))
@@ -1568,6 +1629,9 @@ func _photo_done() -> void:                         # (a reading finished: its t
 
 
 func _exit_tree() -> void:
+	if _shadow_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_shadow_task)
+		_shadow_task = -1
 	if _photo_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_photo_task)
 		_photo_task = -1
