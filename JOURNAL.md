@@ -3779,3 +3779,4 @@ communication windows (the station sees an area only while it passes over); the 
 - **The grid fixed for good** (Adrian: "each tile with an id, always at exactly the same coordinates"): one origin
   and one view for ever, ids "row-column", the area only picks the tiles it needs; 2/4/8 km nest. The first area:
   130 tiles.
+- **The map tool's old window answered** (Adrian's picture showed the first grid still): the page is sent with no-store, and a new start asks a running tool to stop and takes its port (on Windows two could share it).

@@ -14,8 +14,11 @@ folder outside the game's code (by default "harta" beside the project-odyssey fo
 import argparse
 import json
 import re
+import socket
 import sys
 import threading
+import time
+import urllib.request
 import webbrowser
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
@@ -102,12 +105,15 @@ class Handler(SimpleHTTPRequestHandler):
         if args and str(args[1])[:1] in '45':
             sys.stderr.write('  ' + fmt % args + '\n')
 
+    def end_headers(self):                        # (the page always from the code as it is now: no stale copy)
+        self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
     def _json(self, obj, code=200):
         b = json.dumps(obj).encode('utf-8')
         self.send_response(code)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(b)))
-        self.send_header('Cache-Control', 'no-store')
         self.end_headers()
         self.wfile.write(b)
 
@@ -122,6 +128,10 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get('Content-Length', 0))
         q = json.loads(self.rfile.read(n) or b'{}')
+        if self.path == '/api/quit':              # (a newer start of the tool takes over the port)
+            self._json(dict(ok=True))
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
         try:
             if self.path == '/api/plan':
                 return self._json(self.tool.plan(q))
@@ -130,6 +140,16 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as ex:                    # (the page says it; the server goes on)
             return self._json(dict(error=f'{type(ex).__name__}: {ex}'), 500)
         return self._json(dict(error='unknown'), 404)
+
+
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = False                   # (on Windows it would let two tools share the port, the old one answering)
+    daemon_threads = True
+
+    def server_bind(self):
+        if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
 
 def main():
@@ -141,7 +161,18 @@ def main():
     data = Path(a.data).resolve()
     data.mkdir(parents=True, exist_ok=True)
     Handler.tool = Tool(data)
-    srv = ThreadingHTTPServer(('127.0.0.1', a.port), Handler)
+    # a tool already running (an older version, a window left open) is asked to stop, so the page is this one's
+    try:
+        urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{a.port}/api/quit', data=b'{}'), timeout=2)
+        time.sleep(1.0)
+    except OSError:
+        pass
+    try:
+        srv = Server(('127.0.0.1', a.port), Handler)
+    except OSError:
+        print(f'\n  Port {a.port} is taken: another map tool is still running (an older window?). Close it and start'
+              f' harta.bat again.\n', flush=True)
+        sys.exit(1)
     url = f'http://127.0.0.1:{a.port}/'
     print(f'\n  The map tool: {url}\n  Its maps and cache: {data}\n  (close this window to stop it)\n', flush=True)
     if not a.no_browser:
