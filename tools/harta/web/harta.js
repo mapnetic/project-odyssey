@@ -121,6 +121,14 @@ $('rdo').addEventListener('click', () => renderRadar(false));
 $('ragain').addEventListener('click', () => {
   if (confirm("Render this map's radar tiles again from the start? The ones rendered now are deleted.")) renderRadar(true);
 });
+$('pdo').addEventListener('click', async () => {
+  $('pdo').disabled = true; $('pprog').textContent = 'reading the roads and railways (the first time ~65 MB)...';
+  const r = await fetch('/api/product', { method: 'POST', body: JSON.stringify({ ...settings(), product: 'roads_rails' }) })
+    .then(r => r.json()).catch(e => ({ error: String(e) }));
+  $('pdo').disabled = false;
+  $('pprog').textContent = r.error ? r.error : `ready: ${r.lines} lines (` +
+    Object.entries(r.kinds).map(([k, n]) => `${n} ${k}`).join(', ') + '). Start the game: its AI menu computes them.';
+});
 $('rstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', body: '{}' }));
 async function poll() {
   job = await fetch('/api/status').then(r => r.json()).catch(() => null);

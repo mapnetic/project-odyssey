@@ -47,7 +47,7 @@ func start(a_game: Node) -> void:
 		out = args[at + 1]
 	m = game.rts_map
 	r = m.radar
-	steps = [laid, flown, whole, hidden, shown_again, near, loaded, near_before]
+	steps = [laid, flown, ai_order, ai_done, whole, hidden, shown_again, near, loaded, near_before]
 
 
 func tick(_game: Node, _delta: float) -> bool:
@@ -121,6 +121,29 @@ func flown() -> void:                   # a long way, west to east and back to t
 	m.follow = false
 	m.view_s = m.fit_all
 	m.centre_on(m.detail.get_center())
+
+
+func ai_order() -> void:                # the AI's menu: roads and railways ordered
+	var ai: Node2D = m.ai
+	says("the AI's roads and railways read (%d lines over the scene, %d missed by it)" % [ai.lines.size(),
+			ai.lines.filter(func(l: Dictionary) -> bool: return not l.kept).size()], ai.ok, ai.why)
+	says("not computed yet: nothing drawn, its menu says so", ai.state == "none" and not ai.visible
+			and ai._panel.visible and ai._do.text == "Compute")
+	ai.compute()
+	says("ordered: computing, for %.0f s (%.0f%% of the land scanned)" % [ai._total, 100.0 * ai.scanned_share()],
+			ai.state == "computing" and ai._total > ai.BASE_S)
+	ai._total = 1.0                     # (the trial's time is short)
+	wait = 120
+
+
+func ai_done() -> void:
+	var ai: Node2D = m.ai
+	says("computed: drawn, its confidence said (%s)" % ai._state_label.text.replace("\n", " / "), ai.state == "done"
+			and ai.visible and ai.confidence.get("road", 0) > 80)
+	var p := Vector2(3000.0, -7000.0)
+	var q: Vector2 = m.map_px(p.x, p.y, game.scene.ground_at(p.x, p.y))
+	var c := Vector2i(((q - r.seen_at.position) / r.CELL).floor())
+	says("it covers the ground scanned then", ai.cover.get_pixelv(c).r > 0.9)
 
 
 func whole() -> void:

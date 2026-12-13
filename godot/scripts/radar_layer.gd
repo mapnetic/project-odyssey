@@ -66,9 +66,9 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 	var R := ROW_4KM * t_m / 4000.0
 	var lat0 := float(sj.origin[0])
 	var lon0 := float(sj.origin[1])
-	var sx := _kx(ORIGIN.x) / _kx(lat0)
-	var ox := (lon0 - ORIGIN.y) * _kx(ORIGIN.x)
-	var oy := (lat0 - ORIGIN.x) * _ky(ORIGIN.x)
+	var sx := kx(ORIGIN.x) / kx(lat0)
+	var ox := (lon0 - ORIGIN.y) * kx(ORIGIN.x)
+	var oy := (lat0 - ORIGIN.x) * ky(ORIGIN.x)
 	var mpp := float(info.mpp)
 	var top_v := float(info.v0) + float(info.size) * sp
 	var shader := load("res://shaders/radar_tile.gdshader")
@@ -128,14 +128,7 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 
 ## The newest look's folder of tiles (the 4 km at 1 m ones if there are several sizes), or "" (why says why).
 func _find_folder() -> String:
-	var args := OS.get_cmdline_user_args()
-	var root := ""
-	var at := args.find("--harta")
-	if at >= 0 and at + 1 < args.size():
-		root = args[at + 1]
-	else:
-		root = ProjectSettings.globalize_path("res://").path_join("../../harta").simplify_path()
-	var radar := root.path_join("tiles/radar")
+	var radar := harta_root().path_join("tiles/radar")
 	if not DirAccess.dir_exists_absolute(radar):
 		why = "no radar yet: harta.bat renders it (%s)" % radar
 		return ""
@@ -155,12 +148,21 @@ func _find_folder() -> String:
 	return vdir.path_join(pick)
 
 
-static func _kx(lat: float) -> float:   # m in a degree of longitude (painted-map's panorama.Local)
+## The map tool's data folder: beside the game's clone (harta\), or `-- --harta <folder>`.
+static func harta_root() -> String:
+	var args := OS.get_cmdline_user_args()
+	var at := args.find("--harta")
+	if at >= 0 and at + 1 < args.size():
+		return args[at + 1]
+	return ProjectSettings.globalize_path("res://").path_join("../../harta").simplify_path()
+
+
+static func kx(lat: float) -> float:   # m in a degree of longitude (painted-map's panorama.Local)
 	var p := deg_to_rad(lat)
 	return 111412.84 * cos(p) - 93.5 * cos(3.0 * p)
 
 
-static func _ky(lat: float) -> float:   # m in a degree of latitude
+static func ky(lat: float) -> float:   # m in a degree of latitude
 	var p := deg_to_rad(lat)
 	return 111132.954 - 559.822 * cos(2.0 * p) + 1.175 * cos(4.0 * p)
 

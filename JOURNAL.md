@@ -2790,6 +2790,18 @@ panel has no "Strip" button, R puts the Mother back in the air as A does, and th
 It was never painted into the map's pictures (checked), only drawn by the game. The people probe still walks round
 the same place. The trials keep the strip: the flight model's take-off, climb and landing checks start from it.
 
+## The AI's first product: roads and railways (13 Dec 2026)
+
+Adrian: "yes, make the roads and railways as an AI layer". Done. The map tool prepares the data ("Prepare the data":
+Overture Maps' main roads and railways over the map's area, `harta/products/roads_rails.json`); the game has a menu
+on the map, CORPORATE AI · ANALYSIS, where the product is ordered (Compute). It takes time, more the more is
+scanned (6 to 46 s), then the lines are drawn over the radar, only where the Mother had scanned when it was
+computed: a product is a snapshot, and "Compute again" brings it up to the ground scanned since. It stays between
+games. The AI misses some lines on purpose (a tenth of the secondary roads, fewer of the bigger ones and of the
+railways; always the same ones) and shows its confidence (roads ~93%, railways ~98% over this scene): the small
+drones can find what it missed, and the story can use what it chooses not to see. Drawn on the screen's pixels,
+amber for the roads (wider the bigger), white for the railways.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3890,3 +3902,7 @@ communication windows (the station sees an area only while it passes over); the 
 
 - **No airstrip** (Adrian: "take the landing strip out of the landscape entirely"): dropped from the game (map,
   cockpit view, LiDAR, panel, messages); kept only for the trials. All trials pass.
+
+- **The AI's roads and railways** (Adrian: "make the roads and railways as an AI layer"): the map tool prepares the
+  data, the game's CORPORATE AI menu computes them (time, confidence, misses) and draws them over the scanned ground;
+  trial `radar.gd` extended, all as it should be.

@@ -70,13 +70,19 @@
   <p style="margin:4px 0 6px">Each layer is rendered on its own, tile by tile, in the background: stop it any time,
     and "Render" again goes on with the tiles still missing. A tile rendered once is never rendered again (green on
     the map).</p>
-  <div class="layer"><b>radar</b><span>the Mother's SAR: relief (30 m), contours, forest and open ground, water,
-    main roads and railways, the villages as radar noise. No houses, no paths. Drawn here, seconds a tile.</span>
+  <div class="layer"><b>radar</b><span>the Mother's SAR, as one pass sees it: the relief (30 m), forest and open
+    ground, water, the big roads as dark lines, the villages as bright patches. Nothing drawn on it: the contours,
+    the roads and the railways are the AI's products (below). Drawn here, seconds a tile.</span>
     <div class="row"><button id="rdo" class="primary" type="button">Render the radar</button>
       <button id="rstop" type="button" disabled>Stop</button>
       <button id="ragain" type="button" title="Delete this map's radar tiles and render them anew">Again</button>
       <a id="rview" href="view.html?layer=radar" target="_blank" style="color:var(--accent)">View it</a></div>
     <div id="rprog" style="color:var(--dim)"></div></div>
+  <div class="layer"><b>AI: roads and railways</b><span>the data the Corporation's AI "extracts" in the game from
+    the radar: the main roads (motorway to secondary) and the railways (Overture Maps, OpenStreetMap's). The game
+    draws them as a layer of their own, where the Mother has scanned, once computed from its menu.</span>
+    <div class="row"><button id="pdo" type="button">Prepare the data</button></div>
+    <div id="pprog" style="color:var(--dim)"></div></div>
   <div class="layer"><b>terrain_only</b><span>the aeroplane's: Blender, the land tree by tree, fields, roads,
     water. No houses, fences or wires. (Later.)</span></div>
   <div class="layer"><b>full</b><span>the quadcopter's: Blender, everything, houses included. A tile with no houses

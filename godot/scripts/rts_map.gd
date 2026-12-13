@@ -33,6 +33,7 @@ signal target_set(where: Variant)   # a place on the ground (the scene's x, y, z
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
 const RadarLayer := preload("res://scripts/radar_layer.gd")
+const AiLayer := preload("res://scripts/ai_layer.gd")
 
 const EDGE := 14.0              # px: the pointer this near the window's edge moves the view
 const SCROLL := 1200.0          # px a second the view moves then (the screen's, whatever the zoom)
@@ -127,6 +128,7 @@ var _strip_px := PackedVector2Array()      # the strip's outline (the map's pixe
 var _thermals: Array[Dictionary] = []      # each thermal as the map shows it
 var _press := Vector2.INF       # where the left button went down (a click if it comes up there)
 var radar: RadarLayer           # the Mother's radar over the map, where she has scanned (H: shown or not)
+var ai: AiLayer                 # the Corporation's AI: its products over the radar, its menu
 
 
 func setup(dir: String, a_font: Font, ui: float, a_title: String) -> void:
@@ -298,6 +300,10 @@ func attach(a_scene: SceneData, a_glider: Glider, land_textures: Array) -> void:
 	radar.setup(self, _dir, info, _bounds, OS.get_cmdline_user_args().find("--trial") < 0)
 	if not radar.ok:
 		print("the radar: ", radar.why)
+	ai = AiLayer.new()                # (over the map, under the flight: the AI's products, and its menu)
+	add_child(ai)
+	move_child(ai, top.get_index())
+	ai.setup(self, _dir, OS.get_cmdline_user_args().find("--trial") < 0)
 	if not scene.strip.is_empty():
 		var st := scene.strip
 		var h := deg_to_rad(st.heading)

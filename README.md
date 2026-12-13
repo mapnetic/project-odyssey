@@ -405,6 +405,17 @@ it opens).
   pixel) are laid at first; near (a small copy's pixel 1.5 screen px or more), the full tiles in view (1 m) are read
   in the background and laid instead, at most 12 at once, given back when out of view. Without tiles the caption
   says so and the game is as before.
+- **The Corporation's AI and its products** (13 Dec 2026, Adrian: "make the roads and railways as an AI layer";
+  `ai_layer.gd`, `shaders/ai_lines.gdshader`): a menu on the map, over the radar (CORPORATE AI · ANALYSIS, upper
+  right). **Compute** orders a product from the radar's picture; it takes time (6 s, and up to 40 s more the more of
+  the land is scanned), then it is drawn as a layer of its own, on the screen's pixels (crisp at every zoom), only
+  over the ground scanned when it was computed (a copy of the radar's mask then, kept between games:
+  `user://ai_roads_<scene>.png`); **Compute again** covers what was scanned since; "shown" turns it off and on. The
+  first product: **the main roads** (motorway to secondary, amber, wider the bigger) **and the railways** (white,
+  dark dashes near), from the map tool's data (`harta\products\roads_rails.json`, "Prepare the data" in
+  `harta.bat`). The AI is not perfect: it misses a share of each class (secondary roads 10%, primary 4%, trunk 2%,
+  railways 3%; the same lines every time) and says how sure it is (ROADS 93% CONFIDENCE). Without the data the menu
+  says so.
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
@@ -464,7 +475,8 @@ the cockpit view's window with a mouse that is not there (moved, resized, filled
 stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `console.gd` goes through the station's start, the login, the
 console and back and forth to the flight. `radar.gd` (with `--harta <the map tool's data folder>`) checks the radar on the map: its tiles laid, all of one
 size and touching, scanned under the Mother and not 10 km away, a long way flown scanned along it (4 km beside it
-too, 8 km not), H, and the full tiles read when near. `map.gd` handles the flight's view, the map, the same way (following the
+too, 8 km not), black where not scanned, the AI's menu (the roads and railways read, ordered, computing, computed,
+its confidence, its cover), H, and the full tiles read when near. `map.gd` handles the flight's view, the map, the same way (following the
 glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the small map, the glider
 behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
@@ -928,7 +940,11 @@ DEM GLO-30 (DLR, Airbus; EU and ESA), OpenStreetMap contributors via Overture Ma
 **In the game** (13 Dec 2026): the game reads these tiles from `harta\tiles\radar\` (the newest look) and shows
 them where the Mother has scanned (`godot/scripts/radar_layer.gd`, above). Render the radar, then start the game.
 
-Next: the AI's products (roads and railways first, then contours) as the game's own layers; one Blender tile through
+**The AI's products' data** (`products.py`; "Prepare the data" under "AI: roads and railways"): the main roads and
+the railways over the map's area, from Overture Maps (cached), into `<data>/products/roads_rails.json` (classes and
+lon/lat points); the game's AI menu draws them (above). Under a second the second time.
+
+Next: the next AI products (contours from the relief, water, forest and open ground); one Blender tile through
 painted-map's `ortho.py`, and its queue.
 
 ## Notes

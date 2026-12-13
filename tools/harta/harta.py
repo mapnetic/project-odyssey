@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import geo  # noqa: E402
 import radar  # noqa: E402
+import products  # noqa: E402
 
 WEB = HERE / 'web'
 # the first area (Adrian, 12 Dec: "Piatra Craiului, Bucegi, Brasov as the city"): Rucar to Sacele, Busteni and
@@ -225,6 +226,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(self.tool.save(q))
             if self.path == '/api/render':
                 return self._json(self.tool.render(q))
+            if self.path == '/api/product':       # the AI's products' data, for this map's area (products.py)
+                s = self.tool.settings(q)
+                with self.tool.lock:
+                    return self._json(products.roads_rails(self.tool.data, s['rect']))
             if self.path == '/api/stop':
                 self.tool.stop.set()
                 return self._json(dict(ok=True))
