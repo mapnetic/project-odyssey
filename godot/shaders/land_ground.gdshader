@@ -9,6 +9,7 @@ render_mode unshaded, cull_disabled;
 
 #include "res://shaders/land_paint.gdshaderinc"
 #include "res://shaders/fog_top.gdshaderinc"
+#include "res://shaders/radar_view.gdshaderinc"
 
 uniform sampler2D land : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 near_cut = vec4(0.0);          // x0, y0 (south-west), x1, y1 (m): drawn finer there (none: empty;
@@ -28,6 +29,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (radar_view.x > 0.5) {           // (the Mother's camera: the ground as her radar has it)
+		ALBEDO = SHOWN(radar_ground(world));
+	} else {
 	vec2 uv_dx = dFdx(UV);              // (the screen's derivatives, for the reads in the branches below)
 	vec2 uv_dy = dFdy(UV);
 	vec2 p = frame_px(world);
@@ -43,4 +47,5 @@ void fragment() {
 	}
 	vec4 fog = fog_over(world, CAMERA_POSITION_WORLD);   // (the sea of fog: its shore, soft)
 	ALBEDO = SHOWN(mix(day_land(col), fog.rgb, fog.a));
+	}
 }

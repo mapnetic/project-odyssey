@@ -9,6 +9,7 @@ render_mode unshaded, cull_disabled;
 #include "res://shaders/shown.gdshaderinc"
 
 #include "res://shaders/fog_top.gdshaderinc"
+#include "res://shaders/radar_view.gdshaderinc"
 
 uniform sampler2D near_pic : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D far_pic : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -39,6 +40,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (radar_view.x > 0.5) {           // (the Mother's camera: beyond the scene, nothing scanned)
+		ALBEDO = SHOWN(RADAR_NODATA);
+	} else {
 	vec2 nuv = vec2((place.x - near_box.x) / near_box.z, (near_box.y - place.y) / near_box.w);
 	vec2 fuv = vec2((place.x - far_box.x) / far_box.z, (far_box.y - place.y) / far_box.w);
 	vec3 near_c = texture(near_pic, nuv).rgb;
@@ -47,4 +51,5 @@ void fragment() {
 	vec3 c = mix(far_c, near_c, smoothstep(0.0, 0.05, min(m.x, m.y)));   // (the near one fading into the far one)
 	vec4 fog = fog_over(vec3(place.x, high, -place.y), INV_VIEW_MATRIX[3].xyz);   // (the sea of fog: its shore)
 	ALBEDO = SHOWN(mix(day_land(c * tint), fog.rgb, fog.a));
+	}
 }

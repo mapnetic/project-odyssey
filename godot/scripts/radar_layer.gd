@@ -35,6 +35,8 @@ var tiles: Array[Dictionary] = []       # each: id, rect (the map's px), sprite,
 var seen: Image                         # the scanned mask (RGBA8, the red: scanned)
 var seen_tex: ImageTexture
 var seen_at := Rect2()                  # where the mask lies on the map's frame (px)
+var pic: ImageTexture                   # all the small copies in one picture (the Mother's 360 camera's ground,
+var pic_at := Rect2()                   # cockpit.gd: radar_view.gdshaderinc), and where it lies on the map's frame
 var why := ""                           # why there is no radar (no tiles found ...)
 var sx := 1.0                           # the grid's metres from the scene's: x_grid = sx x + ox, y_grid = y + oy
 var ox := 0.0
@@ -94,6 +96,7 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 	seen_tex = ImageTexture.create_from_image(seen)
 	_make_brush(mpp)
 	var names := DirAccess.get_files_at(folder)
+	var smalls: Array[Dictionary] = []     # (for the one picture: each img, rect)
 	for f in names:
 		if f.length() != 11 or not f.ends_with(".jpg") or f[3] != "-":
 			continue
@@ -107,6 +110,7 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 		var img := Image.load_from_file(small_path) if FileAccess.file_exists(small_path) else null
 		if img == null or img.is_empty():
 			continue
+		smalls.append({img = img.duplicate(), rect = rect})
 		img.generate_mipmaps()
 		var s := Sprite2D.new()
 		s.centered = false
@@ -122,9 +126,36 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 		add_child(s)
 		tiles.append({id = id, rect = rect, sprite = s, small = small, full = null, busy = false, used = 0})
 	ok = not tiles.is_empty()
+	if ok:
+		_make_pic(smalls)
 	queue_redraw()
 	if not ok:
 		why = "no radar tiles over this scene in " + folder
+
+
+## The small copies in one picture (as finely as they are: their pixels on the map's frame), the land between them
+## black.
+func _make_pic(smalls: Array[Dictionary]) -> void:
+	var b: Rect2 = smalls[0].rect
+	for s in smalls:
+		b = b.merge(s.rect)
+	var k: float = float((smalls[0].img as Image).get_width()) / (smalls[0].rect as Rect2).size.x   # (px a map's px)
+	var w := mini(16384, ceili(b.size.x * k))
+	var h := mini(16384, ceili(b.size.y * k))
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	img.fill(NODATA)
+	for s in smalls:
+		var im: Image = s.img
+		im.convert(Image.FORMAT_RGB8)
+		var r: Rect2 = s.rect
+		var size := Vector2i(roundi(r.size.x * k), roundi(r.size.y * k))
+		if im.get_size() != size:
+			im.resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
+		img.blit_rect(im, Rect2i(Vector2i.ZERO, size), Vector2i(roundi((r.position.x - b.position.x) * k),
+				roundi((r.position.y - b.position.y) * k)))
+	img.generate_mipmaps()
+	pic = ImageTexture.create_from_image(img)
+	pic_at = Rect2(b.position, Vector2(w, h) / k)
 
 
 ## A tile of the fixed grid (row, column; t_m: its size) on the map's frame (info: its first block's map.json): px.

@@ -129,6 +129,7 @@ func _ready() -> void:
 	cockpit.closed.connect(_set_cockpit.bind(false))
 	rts_map.attach(scene, glider, cockpit.land_textures)   # (the land beyond the map: the cockpit view's pictures)
 	cockpit.lay_map(rts_map.pieces_3d(), rts_map.info, RtsMap.BEYOND_TINT)   # (the map's painting on its ground)
+	cockpit.set_radar(rts_map.radar, rts_map.info)   # (the Mother's camera: the ground as her radar has it)
 	rts_map.caption = PackedStringArray(["THE MAP FROM BEFORE  ·  from the south, %d° down" % roundi(float(rts_map.info.pitch)),
 			"the area as it was, rendered from the data gathered before the event"])
 	_find_start()

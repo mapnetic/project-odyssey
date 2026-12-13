@@ -213,6 +213,8 @@ var model: MeshInstance3D           # the glider's model: seen from its quadcopt
 var _full_before := false           # filling the picture before the mouse flew it
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
+var radar: Node2D = null            # the Mother's radar (radar_layer.gd, on the map), when there is one: set_radar
+var radar_view := false             # the ground as her radar has it (radar_view.gdshaderinc): flying her, not the LiDAR
 var land_textures: Array = []      # the land's pictures from above, by rows and columns (the map lays them beyond itself)
 var _land_low: Array = []           # their smaller copies (LAND_LOW), for their colours round about
 var _lidar_set := false             # its ground told the surface's heights
@@ -1288,6 +1290,33 @@ func scan() -> void:
 	_scan_at = Time.get_ticks_msec() / 1000.0
 
 
+## The Mother's radar (radar_layer.gd): her 360-degree camera then shows the ground as it has it (Adrian, 13 Dec
+## 2026: "the mother has no other vision than the camera in real light, where the clouds and the sun are seen, and
+## the SAR, so under her with the 360 camera you can see strictly what you have scanned"): the radar's picture laid
+## on the relief where she has scanned, black elsewhere; the sky as it is; no sea of fog (the radar sees through it).
+## Flying the quadcopter, its own camera's view as before; the LiDAR's as before.
+func set_radar(r: Node2D, info: Dictionary) -> void:
+	if r == null or not r.ok or r.pic == null:
+		return
+	radar = r
+	var sp := sin(deg_to_rad(float(info.pitch)))
+	RenderingServer.global_shader_parameter_set("radar_pic", r.pic)
+	var a: Rect2 = r.pic_at
+	RenderingServer.global_shader_parameter_set("radar_pic_at", Vector4(a.position.x, a.position.y, a.size.x, a.size.y))
+	RenderingServer.global_shader_parameter_set("radar_seen", r.seen_tex)
+	var s: Rect2 = r.seen_at
+	RenderingServer.global_shader_parameter_set("radar_seen_at", Vector4(s.position.x, s.position.y, s.size.x, s.size.y))
+	RenderingServer.global_shader_parameter_set("radar_frame", Vector4(float(info.u0),
+			float(info.v0) + float(info.size) * sp, float(info.mpp), deg_to_rad(float(info.pitch))))
+
+
+func _radar_view_now() -> void:
+	var on := radar != null and other == null and not lidar_on
+	if on != radar_view:
+		radar_view = on
+		RenderingServer.global_shader_parameter_set("radar_view", Vector4(1.0 if on else 0.0, 0.0, 0.0, 0.0))
+
+
 func set_lidar(on: bool, calm := true) -> bool:
 	if not ready_to_show or (on and not lidar.load_data()):
 		return false
@@ -1360,6 +1389,7 @@ func refresh(show_thermals: bool) -> void:
 		var t := smoothstep(1500.0, 7000.0, eye.z)
 		_env.fog_depth_begin = lerpf(HAZE_LOW[0], HAZE_HIGH[0], t)
 		_env.fog_depth_end = lerpf(HAZE_LOW[1], HAZE_HIGH[1], t)
+	_radar_view_now()
 	_fog_at(eye)
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, maxf(near_most, 0.3))
 	if _fog != null and _fog.visible and fog_deep < 0.0:   # (just over the fog: its top not cut away under the eye)
@@ -1769,14 +1799,15 @@ func _fog_at(eye: Vector3) -> void:
 	if _fog == null:
 		return
 	_fog_t = fog_clock if fog_clock >= 0.0 else Time.get_ticks_msec() / 1000.0
-	RenderingServer.global_shader_parameter_set("fog_sea", Vector4(FOG_TOP, _fog_t, 0.0 if lidar_on else 1.0, 0.0))
+	var clear := lidar_on or radar_view     # (the LiDAR and the radar see through the fog)
+	RenderingServer.global_shader_parameter_set("fog_sea", Vector4(FOG_TOP, _fog_t, 0.0 if clear else 1.0, 0.0))
 	fog_deep = fog_top_at(eye.x, eye.y) - eye.z
 	var deep := fog_deep
-	_fog.visible = not lidar_on and deep < FOG_DEEP
+	_fog.visible = not clear and deep < FOG_DEEP
 	_fog.position = Vector3(eye.x, fog_base(eye.x, eye.y), -eye.y)
 	if lidar_on:
 		return
-	if deep > 0.0:
+	if deep > 0.0 and not radar_view:
 		var k := smoothstep(0.0, FOG_DEEP, deep)
 		_env.fog_light_color = _horizon.lerp(fog_inside(deep, eye.z - scene.surface_at(eye.x, eye.y)),
 				smoothstep(0.0, 4.0, deep))
@@ -1809,7 +1840,8 @@ func fog_inside(deep: float, over: float) -> Color:
 func _two_worlds(eye: Vector3) -> void:
 	if _fog == null:
 		return
-	var over := not lidar_on and fog_deep < 0.0
+	var clear := lidar_on or radar_view
+	var over := not clear and fog_deep < 0.0
 	if over != _over_fog:
 		_over_fog = over
 		for m in (_ground if fog_covers else _under_fog):
@@ -1819,7 +1851,7 @@ func _two_worlds(eye: Vector3) -> void:
 			_beyond.visible = not lidar_on and not over   # set_lidar shows them again)
 		if _strip != null:
 			_strip.visible = not lidar_on and not over
-	camera.cull_mask = 0 if not lidar_on and fog_deep >= FOG_DEEP else ALL_LAYERS
+	camera.cull_mask = 0 if not clear and fog_deep >= FOG_DEEP else ALL_LAYERS
 	if _near == null or _near.material_override == null or lidar_on:
 		return
 	var low := false

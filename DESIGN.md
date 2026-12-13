@@ -146,6 +146,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
     (`SAR`)** in its wide-swath mode (about 10 to 30 m): it sees through the clouds the general things everywhere
     (the relief, forest and open ground, water, main roads, the built-up areas as `[UNRESOLVED STRUCTURE]`); the
     individual things are the small drones' LiDAR, at short range, under the fog.
+  - *What she sees (Adrian, 13 Dec 2026):* she has no other vision than the camera in real light (the sky, the clouds,
+    the sun) and the SAR: under her, in the 360 camera, the ground is strictly what her radar has scanned (the radar
+    picture on the relief; black where not scanned yet).
 - **The Mother Drone's fleet: 6 specialised micro-drones (`2 + 2 + 2`, each with clear limits and its own part in
   rendering the map):**
   - **2 aeroplane drones (the fast cartographer: Layer 1, relief and forests):**

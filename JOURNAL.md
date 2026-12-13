@@ -2886,6 +2886,21 @@ points inside them instead (a 10 m lattice fixed to the ground, the points jitte
 their mean, so they do not shimmer). The map tool keeps preparing the buildings' outlines: the settlements are made
 from them, and the small drones will map them one by one later. Added to DESIGN.md.
 
+## The Mother sees only what she scanned (13 Dec 2026)
+
+Adrian: "one more thing... the Mother has no other vision than the camera in real light, where the clouds and the sun
+are seen, and the SAR... so under her, with the 360 camera, you can see strictly what you have scanned."
+
+Asked how the scanned ground should look in her camera, he chose **the radar picture** (over a grey relief or the
+painting). So, while she is flown, the 3D ground is drawn from a mosaic of the radar's small copies (8 m), sampled
+where each ground point falls on the map, through the same scan mask as the map: scanned ground shows the SAR picture
+on the relief, the rest is black. The sky stays; the fog sea goes (her radar sees through it, like the LiDAR does for
+the quadcopter). Done in the land shaders by one switch (`radar_view`), so the quadcopter's camera is untouched.
+
+Claude's view: it ties the map and the 3D view into one story: what you see from the Mother is what you have mapped.
+Next steps that would fit: the AI products (roads, water, forest) draped in that view too, and radar shadow on slopes
+facing away (now they show stretched pixels).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4020,3 +4035,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **No outline round the settlements** (Adrian: "drop that purple outline... if we make the points whiter or the
   contrast higher, we need not circle the area"): no edge and no lilac fill; the grain white, with more contrast
   (dark gaps, bright patches), fading out softly at the area's edge.
+- **The Mother's 360 camera shows only what she scanned** (Adrian: "under her, with the 360 camera, you can see
+  strictly what you have scanned"; his choice: the radar picture): the SAR picture draped on the 3D relief, black where
+  not scanned, the sky as is, no fog sea; the radar trial checks it (`radar_7_camera`).

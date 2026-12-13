@@ -392,6 +392,12 @@ it opens).
   the view's edge when it is out of it, a mark on the heading's tape), and on the panel how far, which way and the
   glide it needs (green to 1:25, amber to 1:38, the glider's best, red beyond). **G** keeps the cockpit view's eye
   on it as the glider flies and turns; dragging the view frees it.
+- **The Mother's 360 camera shows what she scanned** (13 Dec 2026, Adrian: "the Mother has no other vision than
+  the camera in real light, where the clouds and the sun are seen, and the SAR; so under her, with the 360 camera,
+  you see strictly what you have scanned"; `shaders/radar_view.gdshaderinc`): while she is flown (not a quadcopter,
+  not the LiDAR) and radar tiles are laid, the 3D ground in her camera is **her radar picture draped on the relief**
+  (a mosaic of the small 8 m copies), **black where she has not scanned**; the sky, the sun and the clouds stay as
+  they are; the sea of fog is not drawn (the radar sees through it). The quadcopter's camera and the LiDAR are as before.
 - **The Mother's radar on the map** (13 Dec 2026, Adrian: "put the radar tiles in the game"; `radar_layer.gd`,
   `shaders/radar_tile.gdshader`): the radar tiles the map tool renders (`harta.bat`, below), read from its folder
   beside the game's clone (`harta\tiles\radar\v<newest>\4km_1m\`; `-- --harta <folder>`: another), laid over

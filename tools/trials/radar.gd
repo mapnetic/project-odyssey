@@ -48,7 +48,7 @@ func start(a_game: Node) -> void:
 		out = args[at + 1]
 	m = game.rts_map
 	r = m.radar
-	steps = [laid, flown, ai_order, ai_done, whole, hidden, shown_again, near, loaded, near_before, village, village_shot, village_near]
+	steps = [laid, flown, ai_order, ai_done, whole, hidden, shown_again, near, loaded, near_before, village, village_shot, village_near, camera, camera_shot]
 
 
 func tick(_game: Node, _delta: float) -> bool:
@@ -249,4 +249,39 @@ func village_near() -> void:            # nearer still: the speckle's points
 	m.centre_on(town + Vector2(-150.0, 60.0))
 	wait = 200
 	steps.push_front(func() -> void: shot("radar_6_village_near"))
+
+
+func camera() -> void:                  # the Mother's 360 camera: the ground as her radar has it (scanned or black)
+	var c: Control = game.cockpit
+	says("the camera has the radar", c.radar != null)
+	var g: Object = game.glider
+	g.x = 3000.0
+	g.y = -14000.0
+	g.z = game.scene.ground_at(3000.0, -14000.0) + 4000.0
+	g.hdg = 0.0
+	g.state = 1                         # (in the air: Glider.AIR)
+	g.v = 30.0
+	g.vz = 0.0
+	c.set_full(true)
+	c.look_yaw = 0.0
+	c.look_pitch = deg_to_rad(-30.0)
+	game.refresh()
+	wait = 30
+
+
+func camera_shot() -> void:
+	var c: Control = game.cockpit
+	says("the camera's ground is the radar's (flying the Mother, no LiDAR)", c.radar_view)
+	says("no sea of fog in it (the radar sees through)", not c._fog.visible if c._fog != null else true)
+	var img: Image = game.get_viewport().get_texture().get_image()
+	var dark := 0
+	var n := 0
+	for j in range(img.get_height() / 4, img.get_height() - 40, 8):    # (under the horizon: the ground)
+		for i in range(320, img.get_width() - 20, 8):
+			n += 1
+			if img.get_pixel(i, j).get_luminance() < 0.12:
+				dark += 1
+	says("the ground not scanned black, some of it scanned (%d%% black)" % (100 * dark / maxi(n, 1)),
+			dark > n / 200 and dark < n * 19 / 20)
+	shot("radar_7_camera")
 
