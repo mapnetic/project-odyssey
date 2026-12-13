@@ -2671,6 +2671,35 @@ too"), to render tile by tile on his laptop, pausing and coming back. Decided al
 - Adrian has given the studio's chat the prompt (my last version, in the conversation). Next here: the game reading
   the tiles and revealing them (the mother's radar, the aeroplane, the quadcopter).
 
+## The game's own map tool: harta.bat and the grid (13 Dec 2026)
+
+Adrian: "I think you'll have to make a tool like studio.bat here, so I run it separately... because we are going
+into details that are the game's alone and I don't want to mix them... take the concept and the data from over
+there." Then: "yes, start with harta.bat and the grid."
+
+So `harta.bat` beside `odyssey.bat`, the same clone, a small Python server and a page in the browser
+(README, "The game's map tool"). Step 1 is the area and the grid: the geometry copied from painted-map's
+`ortho.py`, so whatever renders there later fits these tiles exactly. The default area, Piatra Craiului to Brasov,
+comes to 13 x 11 = 143 tiles of 4 x 4 km (4000 x 2294 px at 35 degrees), one row more than the area's ten because
+the mountains, seen aslant, rise above its northern edge. The rows' edges are not straight on the ground: they bend
+south over the ridges, as the view from the south meets them sooner. That is the StarCraft view's price and why
+the grid has to be worked out on the relief, not drawn as squares.
+
+My view: one tool apart is right. The studio is for posters and other people's maps; here every layer will carry
+the game's rules (what the radar sees, what it does not), and those should not leak into the studio.
+
+## The first mission: the Mother falls from orbit (12 Dec 2026, an idea for later)
+
+Adrian: "I thought the very first mission could be the launch of the mother drone from space... on the camera,
+the earth covered by fog, the camera's telemetry, and you see how it nears the ground, unfolds its wings and
+begins to fly over the land... am I thinking too far ahead?"
+
+Not too far: it is the best possible opening, and it teaches the game's first rule (nothing is seen under the fog)
+before a single key is pressed. A re-entry capsule, the fog's white seen from 100 km, the telemetry counting down,
+the wings unfolding at some 25-30 km, then the glide down to 5000 m over the sea of clouds. To be made after the
+map's reveal works (the Mother's radar has to have something to map when she arrives). Not yet in the bible:
+Adrian's to decide.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3724,3 +3753,8 @@ communication windows (the station sees an area only while it passes over); the 
   (GMTI, what moves, an idea for later). The LiDAR's range in dense fog some tens of metres: why the small drones go
   down. For the studio's schematic: tracks and paths off, the built-up areas as patches (land cover), no
   buildings.
+- **The game's own map tool, step 1** (Adrian: "yes, start with harta.bat and the grid"): `harta.bat` beside
+  `odyssey.bat`, `tools/harta/` (a Python server, a MapLibre page): the area with two corners, the grid of tiles as
+  the StarCraft view from the south sees them, the geometry from painted-map's `ortho.py`; the default area 13 x 11
+  = 143 tiles of 4 km, about 460 MB a layer. Saved plans in `harta/` beside the clone. Also noted: the first
+  mission's idea, the Mother falling from orbit.

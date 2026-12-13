@@ -1,0 +1,154 @@
+// The map tool's page: the area on the relief, two corners to drag, the grid of tiles the server works out (geo.py)
+const $ = id => document.getElementById(id);
+const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+let S = null, plan = null, timer = null, labels = [], fit = false;
+
+const map = new maplibregl.Map({
+  container: 'map',
+  style: {
+    version: 8,
+    sources: {
+      dem: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 14,
+             attribution: 'Terrain Tiles (Mapzen / AWS Open Data)' },
+      topo: { type: 'raster', tiles: [ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19,
+              attribution: 'Esri, OpenStreetMap contributors' },
+      sat: { type: 'raster', tiles: [ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19,
+             attribution: 'Esri, Maxar, Earthstar Geographics' },
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#2b3138' } },
+      { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: 'none' } },
+      { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' }, paint: { 'raster-brightness-max': 0.85 } },
+      { id: 'shade', type: 'hillshade', source: 'dem',
+        paint: { 'hillshade-exaggeration': 0.75, 'hillshade-shadow-color': '#0d1014', 'hillshade-highlight-color': '#b9c4cc',
+                 'hillshade-accent-color': '#3a434c', 'hillshade-illumination-direction': 300 } },
+    ],
+  },
+  center: [25.41, 45.53], zoom: 9.6, attributionControl: { compact: true },
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+$('base').addEventListener('change', () => {
+  const b = $('base').value;
+  map.setLayoutProperty('topo', 'visibility', b === 'topo' ? 'visible' : 'none');
+  map.setLayoutProperty('sat', 'visibility', b === 'sat' ? 'visible' : 'none');
+  map.setPaintProperty('shade', 'hillshade-exaggeration', b === 'relief' ? 0.75 : 0.35);
+});
+
+// the two corners: south-west and north-east
+const corner = () => { const d = document.createElement('div');
+  d.style.cssText = 'width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #15181c;box-shadow:0 0 4px #000;cursor:grab';
+  return d; };
+const sw = new maplibregl.Marker({ element: corner(), draggable: true });
+const ne = new maplibregl.Marker({ element: corner(), draggable: true });
+for (const m of [sw, ne]) { m.on('drag', () => { drawRect(); later(); }); m.on('dragend', later); }
+
+function rect() {
+  const a = sw.getLngLat(), b = ne.getLngLat();
+  return [Math.min(a.lat, b.lat), Math.min(a.lng, b.lng), Math.max(a.lat, b.lat), Math.max(a.lng, b.lng)];
+}
+const ringOf = ([s, w, n, e]) => [[w, s], [e, s], [e, n], [w, n], [w, s]];
+
+function drawRect() {
+  const src = map.getSource('rect');
+  if (src) src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: ringOf(rect()) } });
+}
+
+function settings() {
+  return { name: $('name').value.trim() || 'Odyssey', rect: rect(), tile_m: +$('tile').value, mpp: +$('mpp').value,
+           pitch: 35, sun: $('sun').value, season: $('season').value };
+}
+
+function later() { clearTimeout(timer); timer = setTimeout(update, 350); $('saved').textContent = ''; }
+
+async function update() {
+  $('msg').textContent = 'Working out the grid…';
+  const r = await fetch('/api/plan', { method: 'POST', body: JSON.stringify(settings()) }).then(r => r.json())
+    .catch(e => ({ error: String(e) }));
+  if (r.error) { $('msg').textContent = r.error; return; }
+  plan = r; $('msg').textContent = ''; show();
+}
+
+const fmt = n => n.toLocaleString('en-GB');
+function show() {
+  const p = plan, [W, H] = p.tile_px, n = p.rows * p.cols;
+  $('stats').innerHTML =
+    `<b>${p.area_km[0].toFixed(0)} × ${p.area_km[1].toFixed(0)} km</b> (${fmt(Math.round(p.area_km[0] * p.area_km[1]))} km², ` +
+    `whole tiles round its middle)<br>` +
+    `<b>${p.cols} × ${p.rows} = ${n} tiles</b> of ${fmt(W)} × ${fmt(H)} px (${p.mpp} m a pixel; ` +
+    `${p.rows - p.area_rows} row${p.rows - p.area_rows === 1 ? '' : 's'} more than the area's ${p.area_rows}: the relief, ${fmt(p.zmin + 20)} to ${fmt(p.zmax - 60)} m, ` +
+    `seen aslant)<br>` +
+    `a layer: ${(p.pixels / 1e9).toFixed(2)} billion pixels, about ${p.disk_mb >= 1000 ? (p.disk_mb / 1000).toFixed(1) + ' GB' : p.disk_mb + ' MB'} ` +
+    `as JPEG`;
+  map.getSource('tiles').setData({ type: 'FeatureCollection', features: p.tiles.map(t => ({
+    type: 'Feature', properties: { k: `${t.r}_${t.c}`, r: t.r, c: t.c }, geometry: { type: 'Polygon', coordinates: [t.ring] } })) });
+  const [s, w, n_, e] = p.area_ll;
+  map.getSource('area').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: ringOf([s, w, n_, e]) } });
+  for (const m of labels) m.remove();
+  labels = p.tiles.map(t => { const d = document.createElement('div'); d.className = 'tlabel';
+    d.textContent = `${String(t.r).padStart(2, '0')}·${String(t.c).padStart(2, '0')}`;
+    return new maplibregl.Marker({ element: d }).setLngLat(t.centre).addTo(map); });
+  labelsShown();
+  if (fit) { fit = false; const b = new maplibregl.LngLatBounds();
+    for (const t of p.tiles) for (const q of t.ring) b.extend(q);
+    map.fitBounds(b, { padding: { left: 380, right: 30, top: 30, bottom: 30 }, duration: 0 }); }
+}
+function labelsShown() { for (const m of labels) m.getElement().style.display = map.getZoom() >= 9.3 ? '' : 'none'; }
+map.on('zoom', labelsShown);
+
+// a tile under the mouse
+map.on('mousemove', 'tiles-fill', e => {
+  const f = e.features[0]; if (!f) return;
+  map.setFilter('tiles-hover', ['==', ['get', 'k'], f.properties.k]);
+  const tip = $('tip'); tip.style.display = 'block';
+  tip.style.left = (e.point.x + 14) + 'px'; tip.style.top = (e.point.y + 10) + 'px';
+  tip.textContent = `tile row ${f.properties.r}, column ${f.properties.c}`;
+});
+map.on('mouseleave', 'tiles-fill', () => { map.setFilter('tiles-hover', ['==', ['get', 'k'], '']); $('tip').style.display = 'none'; });
+
+$('save').addEventListener('click', async () => {
+  const r = await fetch('/api/save', { method: 'POST', body: JSON.stringify(settings()) }).then(r => r.json());
+  if (r.error) { $('msg').textContent = r.error; return; }
+  plan = r; show(); $('saved').textContent = `saved (${r.slug})`; listMaps(r.slug);
+});
+$('open').addEventListener('change', async () => {
+  const s = $('open').value; if (!s) return;
+  apply(await fetch('/api/map/' + s).then(r => r.json())); $('open').value = '';
+});
+for (const id of ['mpp', 'tile', 'sun', 'season']) $(id).addEventListener('change', later);
+$('name').addEventListener('input', () => { $('saved').textContent = ''; });
+
+function apply(p) {
+  $('name').value = p.name; $('mpp').value = p.mpp; $('tile').value = p.tile_m; $('sun').value = p.sun; $('season').value = p.season;
+  const [s, w, n, e] = p.rect;
+  sw.setLngLat([w, s]); ne.setLngLat([e, n]); drawRect(); fit = true; update();
+  map.fitBounds([[w, s], [e, n]], { padding: { left: 360, right: 40, top: 40, bottom: 40 }, duration: 0 });
+}
+
+async function listMaps(sel) {
+  S = await fetch('/api/maps').then(r => r.json());
+  $('open').innerHTML = '<option value="">Open…</option>' + S.maps.map(m => `<option value="${m.slug}">${m.name}</option>`).join('');
+  return S;
+}
+
+map.on('load', async () => {
+  map.addSource('tiles', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addSource('area', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addSource('rect', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'tiles-fill', type: 'fill', source: 'tiles', paint: { 'fill-color': '#4aa3df', 'fill-opacity': 0.04 } });
+  map.addLayer({ id: 'tiles-hover', type: 'fill', source: 'tiles', filter: ['==', ['get', 'k'], ''],
+                 paint: { 'fill-color': '#4aa3df', 'fill-opacity': 0.28 } });
+  map.addLayer({ id: 'tiles-line', type: 'line', source: 'tiles', paint: { 'line-color': '#ffffff', 'line-opacity': 0.75, 'line-width': 1 } });
+  map.addLayer({ id: 'area', type: 'line', source: 'area', paint: { 'line-color': '#e8a33c', 'line-width': 2 } });
+  map.addLayer({ id: 'rect', type: 'line', source: 'rect', paint: { 'line-color': '#ffffff', 'line-width': 2, 'line-dasharray': [3, 2] } });
+  S = await listMaps();
+  $('mpp').innerHTML = S.mpp.map(m => `<option value="${m}">${m} m</option>`).join('');
+  $('tile').innerHTML = S.tile_m.map(t => `<option value="${t}">${t / 1000} km</option>`).join('');
+  const suns = []; for (let m = 6 * 60; m <= 19 * 60; m += 30) suns.push(`${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  $('sun').innerHTML = suns.map(h => `<option>${h}</option>`).join('');
+  const first = S.maps.length ? await fetch('/api/map/' + S.maps[0].slug).then(r => r.json()) : S.default;
+  const [s0, w0, n0, e0] = first.rect;
+  sw.setLngLat([w0, s0]).addTo(map); ne.setLngLat([e0, n0]).addTo(map);
+  apply(first);
+});

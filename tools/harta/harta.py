@@ -1,0 +1,155 @@
+"""The game's map tool (Adrian, 13 Dec 2026: "a tool like studio.bat, here, separately... we are getting into details
+only for the game and I don't want to mix them"): a small server on this computer and a page in the browser, where
+the game's map is planned and made in tiles. The heavy work (the preparation, Blender's tiles) will be painted-map's
+engine (map3d/diorama/ortho.py on its main branch), called as a library; the game's own layers (the Mother's radar)
+are drawn here.
+
+    python tools/harta/harta.py [--data <folder>] [--port 8741] [--no-browser]
+
+Step 1 (13 Dec): the area on the relief, its grid of tiles in the game's view (geo.py), the plan saved. Its data: a
+folder outside the game's code (by default "harta" beside the project-odyssey folder): <data>/<map>/plan.json, and
+<data>/cache (the relief's tiles).
+"""
+import argparse
+import json
+import re
+import sys
+import threading
+import webbrowser
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import geo  # noqa: E402
+
+WEB = HERE / 'web'
+# the first area (Adrian, 12 Dec: "Piatra Craiului, Bucegi, Brasov as the city"): Rucar to Sacele, Busteni and
+# Sinaia to Codlea (south, west, north, east)
+DEFAULT = dict(name='Odyssey', rect=[45.36, 25.10, 45.70, 25.72], tile_m=4000.0, mpp=1.0, pitch=35.0, sun='09:30',
+               season='summer')
+MPP = (0.5, 1.0, 2.0)
+TILE_M = (2000.0, 3000.0, 4000.0, 5000.0)
+
+
+def slug(name):
+    return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or 'map'
+
+
+class Tool:
+    def __init__(self, data: Path):
+        self.data = data
+        self.cache = data / 'cache' / 'dem'
+        self.lock = threading.Lock()
+
+    def maps(self):
+        out = []
+        for f in sorted(self.data.glob('*/plan.json')):
+            try:
+                p = json.loads(f.read_text(encoding='utf-8'))
+                out.append(dict(slug=f.parent.name, name=p.get('name', f.parent.name)))
+            except (OSError, ValueError):
+                pass
+        return out
+
+    def load(self, s):
+        f = self.data / s / 'plan.json'
+        return json.loads(f.read_text(encoding='utf-8')) if f.exists() else None
+
+    def settings(self, q):
+        s = dict(DEFAULT)
+        s.update({k: q[k] for k in DEFAULT if k in q})
+        s['rect'] = [float(v) for v in s['rect']]
+        if s['rect'][0] > s['rect'][2]:
+            s['rect'][0], s['rect'][2] = s['rect'][2], s['rect'][0]
+        if s['rect'][1] > s['rect'][3]:
+            s['rect'][1], s['rect'][3] = s['rect'][3], s['rect'][1]
+        s['tile_m'] = min(TILE_M, key=lambda t: abs(t - float(s['tile_m'])))
+        s['mpp'] = min(MPP, key=lambda m: abs(m - float(s['mpp'])))
+        s['pitch'] = max(20.0, min(90.0, float(s['pitch'])))
+        return s
+
+    def plan(self, q):
+        s = self.settings(q)
+        with self.lock:
+            g = geo.plan(s['rect'], s['tile_m'], s['mpp'], s['pitch'], self.cache)
+        g.update(name=s['name'], sun=s['sun'], season=s['season'])
+        W, H = g['tile_px']
+        n = g['rows'] * g['cols']
+        g['pixels'] = n * W * H
+        g['disk_mb'] = round(n * W * H * 0.35 / 1e6)          # (a JPEG of the realistic look: ~0.35 bytes a pixel)
+        return g
+
+    def save(self, q):
+        g = self.plan(q)
+        d = self.data / slug(g['name'])
+        d.mkdir(parents=True, exist_ok=True)
+        keep = {k: g[k] for k in ('name', 'rect', 'tile_m', 'mpp', 'pitch', 'sun', 'season', 'cols', 'rows',
+                                  'area_km', 'area_ll', 'tile_px', 'zmin', 'zmax')}
+        (d / 'plan.json').write_text(json.dumps(keep, indent=1), encoding='utf-8')
+        g['slug'] = d.name
+        return g
+
+
+class Handler(SimpleHTTPRequestHandler):
+    tool: Tool = None
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, directory=str(WEB), **k)
+
+    def log_message(self, fmt, *args):            # (quiet: only the errors)
+        if args and str(args[1])[:1] in '45':
+            sys.stderr.write('  ' + fmt % args + '\n')
+
+    def _json(self, obj, code=200):
+        b = json.dumps(obj).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(b)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        if self.path.startswith('/api/maps'):
+            return self._json(dict(maps=self.tool.maps(), default=DEFAULT, mpp=MPP, tile_m=TILE_M))
+        if self.path.startswith('/api/map/'):
+            p = self.tool.load(self.path.split('/')[3].split('?')[0])
+            return self._json(p or {}, 200 if p else 404)
+        return super().do_GET()
+
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length', 0))
+        q = json.loads(self.rfile.read(n) or b'{}')
+        try:
+            if self.path == '/api/plan':
+                return self._json(self.tool.plan(q))
+            if self.path == '/api/save':
+                return self._json(self.tool.save(q))
+        except Exception as ex:                    # (the page says it; the server goes on)
+            return self._json(dict(error=f'{type(ex).__name__}: {ex}'), 500)
+        return self._json(dict(error='unknown'), 404)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--data', default=str(HERE.parents[2] / 'harta'))
+    ap.add_argument('--port', type=int, default=8741)
+    ap.add_argument('--no-browser', action='store_true')
+    a = ap.parse_args()
+    data = Path(a.data).resolve()
+    data.mkdir(parents=True, exist_ok=True)
+    Handler.tool = Tool(data)
+    srv = ThreadingHTTPServer(('127.0.0.1', a.port), Handler)
+    url = f'http://127.0.0.1:{a.port}/'
+    print(f'\n  The map tool: {url}\n  Its maps and cache: {data}\n  (close this window to stop it)\n', flush=True)
+    if not a.no_browser:
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == '__main__':
+    main()

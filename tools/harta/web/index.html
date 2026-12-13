@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odyssey map tool</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<style>
+  :root { --bg: #15181c; --panel: #1e2328; --line: #343b44; --ink: #e8eef0; --dim: #9fb0b8; --accent: #4aa3df;
+          --warn: #e8a33c; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+               font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #map { position: absolute; inset: 0; }
+  #panel { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 330px; overflow: auto; z-index: 2;
+           background: rgba(30, 35, 40, 0.96); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  h1 { font-size: 14px; margin: 0 0 2px; letter-spacing: 0.04em; }
+  h2 { font-size: 11px; margin: 14px 0 6px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  p { margin: 4px 0; color: var(--dim); }
+  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .row label { width: 58px; color: var(--dim); }
+  input, select, button { font: inherit; color: var(--ink); background: #2a3037; border: 1px solid var(--line);
+                          border-radius: 4px; padding: 4px 6px; }
+  input[type=text] { flex: 1; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 6px 14px; }
+  #stats { margin-top: 8px; padding: 8px; background: #252b31; border-radius: 6px; }
+  #stats b { color: var(--ink); font-weight: 600; }
+  #msg { color: var(--warn); min-height: 1.4em; }
+  .layer { margin: 6px 0; padding: 6px 8px; border-left: 3px solid var(--line); background: #232930; border-radius: 0 4px 4px 0; }
+  .layer b { display: block; }
+  .layer span { color: var(--dim); }
+  .tlabel { color: rgba(255, 255, 255, 0.85); font: 600 10px system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 0 2px #000;
+            pointer-events: none; white-space: nowrap; }
+  #base { position: absolute; right: 12px; top: 12px; z-index: 2; }
+  #tip { position: absolute; z-index: 3; pointer-events: none; padding: 3px 8px; background: rgba(20, 24, 28, 0.92);
+         border: 1px solid var(--line); border-radius: 4px; display: none; }
+  @media (max-width: 700px) { #panel { width: auto; right: 12px; bottom: auto; max-height: 45vh; } }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="tip"></div>
+<select id="base" title="The map under the grid">
+  <option value="relief">Relief</option>
+  <option value="topo">Topographic</option>
+  <option value="sat">Satellite</option>
+</select>
+<div id="panel">
+  <h1>ODYSSEY · MAP TILES</h1>
+  <p>The game's map, made in tiles: drag the two white corners over the area. The grid is the tiles as the game's
+     map shows them (seen from the south, 35° down): each row's edges follow the ground the view meets, so they bend
+     where the mountains rise.</p>
+
+  <h2>The map</h2>
+  <div class="row"><label for="name">Name</label><input id="name" type="text">
+    <select id="open" title="A map saved before"><option value="">Open…</option></select></div>
+  <div class="row"><label for="mpp">Pixel</label><select id="mpp"></select>
+    <label for="tile" style="width:auto">Tile</label><select id="tile"></select></div>
+  <div class="row"><label for="sun">Sun</label><select id="sun"></select>
+    <label for="season" style="width:auto">Season</label>
+    <select id="season"><option>summer</option><option>spring</option><option>autumn</option><option>winter</option></select></div>
+  <div class="row"><label>View</label><span>from the south, 35° down (the game's map)</span></div>
+  <div id="stats">…</div>
+  <div id="msg"></div>
+  <div class="row"><button id="save" class="primary" type="button">Save the plan</button><span id="saved"></span></div>
+
+  <h2>The layers (next steps)</h2>
+  <div class="layer"><b>radar</b><span>the Mother's SAR: relief (30 m), contours, forest and open ground, water,
+    main roads and railways, the villages as radar noise. No houses, no paths. Drawn here, minutes.</span></div>
+  <div class="layer"><b>terrain_only</b><span>the aeroplane's: Blender, the land tree by tree, fields, roads,
+    water. No houses, fences or wires.</span></div>
+  <div class="layer"><b>full</b><span>the quadcopter's: Blender, everything, houses included. A tile with no houses
+    is rendered once for both.</span></div>
+</div>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="harta.js"></script>
+</body>
+</html>

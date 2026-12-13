@@ -839,6 +839,33 @@ python tools/export_area.py ../painted-map <project> <area name> 1920 30
 It writes `game/data/<area name>/` (the photo and `area.js`); add the area to `game/data/areas.js` (the first one opens
 by default; `v1.html?area=<name>` opens another).
 
+## The game's map tool (`harta.bat`, `tools/harta/`; 13 Dec 2026)
+
+The game's own map tool, apart from painted-map's studio (the map's details are the game's alone). On Windows: put
+`harta.bat` beside `odyssey.bat` (in the same folder, e.g. `Documents\odyssey`) and double-click it: it updates the
+game's clone (`project-odyssey`, the same one the game uses), then `tools/harta/start.bat` installs numpy and pillow
+the first time and starts `tools/harta/harta.py`, a small server on http://127.0.0.1:8741/, and opens the browser.
+Its maps and its cache go into `harta` beside the clone (`--data` for another folder). By hand:
+`python tools/harta/harta.py [--data <folder>] [--port 8741] [--no-browser]`.
+
+Step 1 (now): the area and its grid. Two white corners dragged over the relief (base: relief, topographic,
+satellite); the tool works out the tiles as the game's map shows them, the StarCraft view, from the south, 35
+degrees down, a parallel camera, 1 m a pixel, 4 km tiles (0.5/2 m, 2/3/5 km to choose): the area is made whole tiles
+round its middle (orange), and each row's edges, where the slanting view meets the ground, follow the relief, so
+they bend where the mountains rise. The default (45.36-45.70 N, 25.10-25.72 E: Piatra Craiului, Bucegi, Brasov):
+52 x 40 km, 13 x 11 = 143 tiles of 4000 x 2294 px, 1.31 billion pixels a layer, about 460 MB as JPEG. "Save the
+plan" writes `harta/<name>/plan.json`; "Open..." brings one back. The sun's hour (09:30 by default: 37 degrees up,
+from 96 degrees, in July) and the season are kept for the renders.
+
+The geometry (`tools/harta/geo.py`) is painted-map's `map3d/diorama/ortho.py` (`cmd_new`), so the tiles will match
+its renders: the local metres (`Local`), the relief from AWS Terrain Tiles (zoom 11, cached in `harta/cache/dem`),
+the picture plane u = x, v = y sin 35 + z cos 35, the heights' range over a 241 x 241 grid (minus 20 m, plus 60 m),
+the rows counted from the top. The API: `GET /api/maps`, `GET /api/map/<slug>`, `POST /api/plan` (the grid for
+some settings), `POST /api/save`. The page is `tools/harta/web/` (MapLibre GL 5.24.1, in `vendor/`, BSD-3).
+
+Next: the radar layer (the Mother's SAR, drawn here), one Blender tile through painted-map's `ortho.py`, a queue
+with pause, and the tiles into the game.
+
 ## Notes
 
 See [JOURNAL.md](JOURNAL.md): decisions, what was done, what is open. Read it first in every session.
