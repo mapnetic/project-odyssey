@@ -2856,6 +2856,22 @@ that stays true of the picture itself, the AI is what makes outlines of them (ad
 Also: the radar layer now waits for its background reads of the full tiles when it is let go (a rare script error
 at quitting, `lock` on a null value, seen once in the console trial).
 
+## The AI's sixth product: settlements (13 Dec 2026)
+
+Adrian: "make the villages as an AI product". Done in two parts. The built-up areas: worked out from the buildings
+of the fifth product (how much of the ground round every place lies under buildings, over ~150 m; from 3.5 to 7% it
+turns built up, so the hamlets' scattered houses along a valley join into a village while a farm alone stays a
+farm), laid by the map tool as tiles by the radar's own camera, as the forest's (so what a ridge hides stays
+hidden). In the game they are a faint lilac fill with a fine edge (lilac: the roads are amber, the contours
+orange, the buildings red). The names: the towns', villages' and hamlets' from OpenStreetMap (Overture Maps'
+divisions), written on the map where computed, towns in capitals, the hamlets only nearer, never one over another:
+the radar cannot read a name, so the story is that the AI matches what it finds to the old registry (the map from
+before the fall), and the panel says so: "BUILT-UP AREAS 95% CONFIDENCE · 26 names (the old registry)". Over the
+scene: Zărnești, Râșnov, Bran, Moieciu, Șirnea, Fundata, Peștera, Măgura, Predeluț and the rest.
+
+The AI's menu now has six rows; on a 768 px high screen it would reach the bottom. If it gets crowded, the next
+step is to fold each row to one line (the name, a tick, Compute).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3973,3 +3989,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The AI's buildings** (Adrian: "make the buildings as an AI product"): Overture Maps' building outlines prepared
   by the map tool (with their ground and whether a ridge hides them), computed and drawn by the game's AI menu as
   one mesh (74% found: the small ones missed); trial `radar.gd`, all as it should be.
+- **The AI's settlements** (Adrian: "make the villages as an AI product"): the built-up areas worked out from the
+  buildings (tiles laid by the radar's camera) and the places' names (OpenStreetMap's, via Overture), computed and
+  drawn by the game's AI menu; trial `radar.gd`, all as it should be.

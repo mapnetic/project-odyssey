@@ -23,6 +23,10 @@ extends Node2D
 ##   ones Microsoft and others found by machine learning), filled on the map's frame (one mesh), each laid at its
 ##   ground's height; those behind a ridge from the radar left out. The AI misses the small ones more (BUILDING_MISS:
 ##   a radar pixel is 10 m; sheds and huts are a pixel or two), the same ones every time.
+## - Settlements ("fa satele ca produs AI"): the built-up areas (the map tool's tiles, laid as the forest's: worked
+##   out from the buildings, where they cover enough of the ground) as a faint fill with a fine edge on the map's
+##   frame, and the towns', villages' and hamlets' names (OpenStreetMap's: the old registry the AI matches them to) on
+##   the screen's pixels, the smaller ones only nearer, none over another.
 
 const RadarLayer := preload("res://scripts/radar_layer.gd")
 
@@ -41,6 +45,10 @@ const WATERS := {                       # each kind of water line: its colour, i
 const FOREST := Color(0.30, 0.78, 0.36, 0.42)   # the forest's tint over the radar
 const BUILDING := Color(1.0, 0.36, 0.30, 0.92)   # a building's fill
 const BUILDING_MISS := [[40.0, 0.65], [100.0, 0.25], [300.0, 0.08], [INF, 0.02]]   # (under m2: the share missed)
+const PLACE := {                       # each class of place: its letters' size, from what zoom it is named, capitals
+	city = {size = 19, at = 0.0, caps = true}, town = {size = 16, at = 0.0, caps = true},
+	village = {size = 13, at = 0.0, caps = false}, hamlet = {size = 12, at = 0.12, caps = false}}
+const PLACE_INK := Color(0.93, 0.86, 1.0, 1.0)     # (lilac: not the roads' amber, the contours' orange)
 const LAKE := Color(0.20, 0.48, 0.95, 0.75)
 const LAKE_EDGE := Color(0.55, 0.80, 1.0, 0.95)
 const CONTOUR := Color(0.86, 0.52, 0.36, 0.5)        # a contour
@@ -68,6 +76,11 @@ var _water_areas: Node2D                # the lakes, on the map's frame
 var buildings: Dictionary
 var bcount := {found = 0, missed = 0, hidden = 0}   # the buildings over the scene: found, missed, behind ridges
 var _buildings: MeshInstance2D          # all of them in one mesh, on the map's frame
+var settlements: Dictionary
+var stiles: Array[Dictionary] = []      # the built-up areas' tiles: each tex, rect (the map's px)
+var places: Array[Dictionary] = []      # the named places: each c (class), n (name), at (the map's px), pop
+var _settled: Node2D                    # the built-up areas, on the map's frame
+var _names: Node2D                      # the places' names, on the screen's pixels
 var lines: Array[Dictionary] = []       # the roads: each k (class), pts (the map's px), box (the map's px), kept
 var confidence := {}                    # road / rail: the AI's own % for them
 var levels: Array[Dictionary] = []      # the contours: each z, major, pts (the map's px: pairs, a segment each)
@@ -88,6 +101,8 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	water = _product("water", "WATER (lakes, rivers, streams)", "user://ai_water_%s.png" % name if keep else "")
 	forest = _product("forest", "FOREST (from open ground)", "user://ai_forest_%s.png" % name if keep else "")
 	buildings = _product("buildings", "BUILDINGS (outlines)", "user://ai_buildings_%s.png" % name if keep else "")
+	settlements = _product("settlements", "SETTLEMENTS (built-up areas, names)",
+			"user://ai_settlements_%s.png" % name if keep else "")
 	material = _clip("res://shaders/ai_lines.gdshader", roads)
 	_forest = Node2D.new()
 	_forest.material = _clip("res://shaders/ai_forest.gdshader", forest)
@@ -95,6 +110,14 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	_forest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_forest.draw.connect(_draw_forest)
 	map.world.add_child(_forest)
+	_settled = Node2D.new()
+	_settled.material = _clip("res://shaders/ai_settlements.gdshader", settlements)
+	_settled.visible = false
+	_settled.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_settled.draw.connect(func() -> void:
+		for t in stiles:
+			_settled.draw_texture_rect(t.tex, t.rect, false))
+	map.world.add_child(_settled)
 	_water_areas = Node2D.new()             # (in the map's world, under the contours)
 	_water_areas.material = _clip("res://shaders/ai_contours.gdshader", water)
 	_water_areas.visible = false
@@ -110,6 +133,11 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	_water_lines.draw.connect(_draw_water_lines)
 	map.add_child(_water_lines)
 	map.move_child(_water_lines, get_index())
+	_names = Node2D.new()                   # (on the screen, over the roads)
+	_names.visible = false
+	_names.draw.connect(_draw_names)
+	map.add_child(_names)
+	map.move_child(_names, get_index() + 1)
 	_major = Node2D.new()
 	_minor = Node2D.new()
 	var cm := _clip("res://shaders/ai_contours.gdshader", contours)
@@ -130,6 +158,7 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	_read_water()
 	_read_forest()
 	_read_buildings()
+	_read_settlements()
 	for p in products:
 		_start_cover(p)
 	_refresh_panel()
@@ -163,7 +192,7 @@ func _start_cover(p: Dictionary) -> void:   # what the product covers: nothing y
 	var b: Rect2 = radar.seen_at
 	var at := Vector4(b.position.x, b.position.y, b.size.x, b.size.y)
 	for m: ShaderMaterial in [material, _major.material, _water_areas.material, _water_lines.material,
-			_forest.material, _buildings.material]:
+			_forest.material, _buildings.material, _settled.material]:
 		m.set_shader_parameter("cover_at", at)
 
 
@@ -309,15 +338,23 @@ func _read_water() -> void:
 
 ## The forest's tiles: the newest version's, those over the land.
 func _read_forest() -> void:
-	var root := RadarLayer.harta_root().path_join("tiles/forest")
+	ftiles = _read_tiles("forest", true)
+	forest.ok = not ftiles.is_empty()
+	if not forest.ok:
+		forest.why = "no data: harta.bat, \"Prepare the data\""
+
+
+## A product's tiles (the map tool's tiles/<what>/: the newest version's, those over the land).
+func _read_tiles(what: String, mipmaps: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var root := RadarLayer.harta_root().path_join("tiles").path_join(what)
 	var best := -1
 	if DirAccess.dir_exists_absolute(root):
 		for v in DirAccess.get_directories_at(root):
 			if v.begins_with("v") and v.substr(1).is_valid_int():
 				best = maxi(best, int(v.substr(1)))
 	if best < 0:
-		forest.why = "no data: harta.bat, \"Prepare the data\""
-		return
+		return out
 	var vdir := root.path_join("v%d" % best)
 	for size_name in DirAccess.get_directories_at(vdir):
 		var t_m := float(size_name.get_slice("km_", 0)) * 1000.0
@@ -331,12 +368,40 @@ func _read_forest() -> void:
 			var img := Image.load_from_file(dir.path_join(f))
 			if img == null or img.is_empty():
 				continue
-			img.generate_mipmaps()
-			ftiles.append({tex = ImageTexture.create_from_image(img), rect = rect})
+			if mipmaps:
+				img.generate_mipmaps()
+			out.append({tex = ImageTexture.create_from_image(img), rect = rect})
 		break                               # (one size)
-	forest.ok = not ftiles.is_empty()
-	if not forest.ok:
-		forest.why = "no forest tiles over this scene"
+	return out
+
+
+## The settlements: their tiles, and the places' names over the scene's land (laid at their ground's height; those
+## behind a ridge from the radar left out).
+func _read_settlements() -> void:
+	stiles = _read_tiles("settlements", false)
+	var path := RadarLayer.harta_root().path_join("products/settlements.json")
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	var sj: Variant = JSON.parse_string(FileAccess.get_file_as_string(_scene_dir.path_join("scene.json")))
+	if stiles.is_empty() or not (doc is Dictionary) or not doc.has("places") or not (sj is Dictionary):
+		settlements.why = "no data: harta.bat, \"Prepare the data\""
+		return
+	var lat0 := float(sj.origin[0])
+	var lon0 := float(sj.origin[1])
+	var kx := RadarLayer.kx(lat0)
+	var ky := RadarLayer.ky(lat0)
+	var bounds: Rect2 = radar.seen_at
+	for p: Dictionary in doc.places:
+		if not PLACE.has(p.c) or float(p.hidden) > 0.0:
+			continue
+		var x := (float(p.p[0]) - lon0) * kx
+		var y := (float(p.p[1]) - lat0) * ky
+		var at: Vector2 = map.map_px(x, y, float(p.z))
+		if bounds.has_point(at):
+			places.append({c = p.c, n = p.n, at = at, pop = int(p.pop) if p.pop != null else 0})
+	var order := PLACE.keys()
+	places.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return order.find(a.c) < order.find(b.c) or (a.c == b.c and a.pop > b.pop))
+	settlements.ok = true
 
 
 ## The buildings: those over the scene's land, laid at their ground's height (the map tool's: the radar's own
@@ -471,6 +536,7 @@ func _process(delta: float) -> void:
 			_minor.queue_redraw()
 			_water_areas.queue_redraw()
 			_forest.queue_redraw()
+			_settled.queue_redraw()
 	if busy:
 		_refresh_panel()
 	var on: bool = map.radar_on()
@@ -481,6 +547,11 @@ func _process(delta: float) -> void:
 	_minor.visible = c_on and map.view_s >= MINOR_AT
 	_forest.visible = on and forest.shown and forest.state == "done"
 	_buildings.visible = on and buildings.shown and buildings.state == "done"
+	var s_on: bool = on and settlements.shown and settlements.state == "done"
+	_settled.visible = s_on
+	_names.visible = s_on
+	if s_on:
+		_names.queue_redraw()
 	var w_on: bool = on and water.shown and water.state == "done"
 	_water_areas.visible = w_on
 	_water_lines.visible = w_on
@@ -524,6 +595,33 @@ func _draw_water_lines() -> void:       # the rivers and streams, on the screen'
 		if l.kept and (l.box as Rect2).intersects(view):
 			var kind: Dictionary = WATERS[l.k]
 			_water_lines.draw_polyline(xf * (l.pts as PackedVector2Array), kind.c, float(kind.w) * k, true)
+
+
+func _draw_names() -> void:             # the places' names, on the screen's pixels, where computed; none over another
+	var font := ThemeDB.fallback_font
+	var cover: Image = settlements.cover
+	var at: Rect2 = radar.seen_at
+	var taken: Array[Rect2] = []
+	for p in places:
+		var kind: Dictionary = PLACE[p.c]
+		if map.view_s < float(kind.at):
+			continue
+		var q := ((p.at as Vector2) - at.position) / at.size * Vector2(cover.get_size())
+		if q.x < 0 or q.y < 0 or q.x >= cover.get_width() or q.y >= cover.get_height() \
+				or cover.get_pixelv(Vector2i(q)).r < 0.5:
+			continue
+		var text: String = (p.n as String).to_upper() if kind.caps else p.n
+		var fs := int(kind.size)
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var s: Vector2 = map.view_o + (p.at as Vector2) * map.view_s
+		var box := Rect2(s.x - w / 2.0 - 3.0, s.y - fs - 4.0, w + 6.0, fs + 8.0)
+		if not Rect2(Vector2.ZERO, map.size).encloses(box) or taken.any(func(b: Rect2) -> bool: return b.intersects(box)):
+			continue
+		taken.append(box)
+		_names.draw_circle(s, 2.5, PLACE_INK)
+		var o := Vector2(s.x - w / 2.0, s.y - 6.0)
+		_names.draw_string_outline(font, o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, CASING)
+		_names.draw_string(font, o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PLACE_INK)
 
 
 func _draw_forest() -> void:            # its tiles on the map's frame (drawn once; the world moves them)
@@ -630,6 +728,8 @@ func _refresh_panel() -> void:
 				elif p.id == "buildings":
 					text = "BUILDINGS %d%% FOUND (%d)  ·  sheds and huts (a radar pixel or two) missed" % [
 							roundi(100.0 * bcount.found / maxi(1, bcount.found + bcount.missed)), bcount.found]
+				elif p.id == "settlements":
+					text = "BUILT-UP AREAS 95%% CONFIDENCE  ·  %d names (the old registry)" % places.size()
 				elif p.id == "forest":
 					text = "FOREST 90% CONFIDENCE  ·  10 m (tree cover against open ground)"
 				elif p.id == "water":

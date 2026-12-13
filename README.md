@@ -430,6 +430,11 @@ it opens).
   outlines filled red on the map's frame, all in one mesh (37,000 over the scene, read in ~0.1 s), each laid at its
   ground's height, those behind a ridge from the radar left out; "BUILDINGS 74% FOUND": the AI misses the small ones
   (BUILDING_MISS: 65% of those under 40 m2, a radar pixel or two, down to 2% of the big ones), the same every time.
+  The sixth: **the settlements** (Adrian: "make the villages as an AI product"): the built-up areas as a faint lilac
+  fill with a fine edge (`shaders/ai_settlements.gdshader`, from the map tool's settlement tiles, laid as the
+  forest's), and the towns', villages' and hamlets' names on the screen's pixels (towns in capitals; the hamlets only
+  nearer; none over another; those behind a ridge left out): "BUILT-UP AREAS 95% CONFIDENCE · 26 names (the old
+  registry)".
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
@@ -954,7 +959,7 @@ DEM GLO-30 (DLR, Airbus; EU and ESA), OpenStreetMap contributors via Overture Ma
 **In the game** (13 Dec 2026): the game reads these tiles from `harta\tiles\radar\` (the newest look) and shows
 them where the Mother has scanned (`godot/scripts/radar_layer.gd`, above). Render the radar, then start the game.
 
-**The AI's products' data** (`products.py`; "Prepare the data" under "AI: roads, railways, contours, water, forest, buildings"): the main
+**The AI's products' data** (`products.py`; "Prepare the data" under "AI: roads, railways, contours, water, forest, buildings, settlements"): the main
 roads and the railways over the map's area, from Overture Maps (cached), into `<data>/products/roads_rails.json`
 (classes and lon/lat points); the contours every 50 m from Copernicus GLO-30, smoothed over ~40 m (a surface model:
 the forests' tops would fray them), traced by marching squares (numpy, no other library), into
@@ -968,7 +973,12 @@ learning: its ~500 files indexed once, only the geometry of the row groups over 
 cached as .npz: 9 row groups, 20 MB for the first area), each one's ground from the radar's heights and whether a
 ridge south of it hides it from the Mother's look (followed up the ray in 20 m steps), into `buildings.bin` (counts,
 areas, grounds, hidden, then the points in the grid's local metres) and `buildings.json`: for the first area
-117,293 buildings (197 behind ridges), 7 MB, in 3 s. The game's AI menu draws them (above).
+117,293 buildings (197 behind ridges), 7 MB, in 3 s; the settlements: the share of the ground under buildings
+round every place (a 20 m raster, blurred over ~150 m; from 3.5% to 7% it turns built up, so a farm alone is not a
+settlement), laid by the radar's camera as tiles like the forest's (`tiles\settlements\v1\4km_8m`, 130 tiles in
+50 s, made again when the area changes), and the places' names from Overture Maps' divisions (OpenStreetMap's
+localities: city, town, village, hamlet; with their ground and whether a ridge hides them) into `settlements.json`:
+41 for the first area. The game's AI menu draws them (above).
 
 Next: the next AI product (forest and open ground); one Blender tile through
 painted-map's `ortho.py`, and its queue.

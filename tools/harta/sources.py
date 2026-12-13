@@ -631,3 +631,46 @@ def buildings(s, w, n, e, cache: Path, log=print):
     if not cs:
         return np.zeros(0, np.int32), np.zeros((0, 2))
     return np.concatenate(cs), np.concatenate(ps, 0)
+
+
+# ===================================================================== Overture's places' names
+PLACES = ('city', 'town', 'village', 'hamlet')     # (localities' classes kept, biggest first)
+
+
+def _group_places(k, size, g, cdir):
+    """the localities of one row group of Overture's division files: [class, name, population, lon, lat] (cached)"""
+    import pyarrow.parquet as pq
+    path = cdir / 'places' / (re.sub(r'[^A-Za-z0-9]+', '_', k.split('/')[-1])[:60] + f'_{g}.json')
+    if path.exists():
+        return json.loads(path.read_text(encoding='utf-8'))
+    f = _Range(f'{BUCKET}/{k}', size)
+    pf = pq.ParquetFile(io.BufferedReader(f, buffer_size=1 << 20))
+    t = pf.read_row_group(g, columns=['subtype', 'class', 'names.primary', 'population', 'bbox'])
+    sub, cls = t.column('subtype').to_pylist(), t.column('class').to_pylist()
+    names, pop = t.column('names').to_pylist(), t.column('population').to_pylist()
+    bb = t.column('bbox').combine_chunks()
+    x = (bb.field('xmin').to_numpy() + bb.field('xmax').to_numpy()) / 2
+    y = (bb.field('ymin').to_numpy() + bb.field('ymax').to_numpy()) / 2
+    out = []
+    for i in range(len(sub)):
+        if sub[i] == 'locality' and cls[i] in PLACES and names[i] and names[i].get('primary'):
+            out.append([cls[i], names[i]['primary'], pop[i], round(float(x[i]), 6), round(float(y[i]), 6)])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(out, ensure_ascii=False), encoding='utf-8')
+    tmp.replace(path)
+    return out
+
+
+def places(s, w, n, e, cache: Path, log=print):
+    """the towns, villages and hamlets over a box of degrees (OpenStreetMap's, via Overture's divisions): a list of
+    [class, name, population or None, lon, lat]"""
+    cdir = cache / 'overture'
+    ix = _index(cdir, 'theme=divisions/type=division', 'divisions.json', 'division', log)
+    hits = [g for g in ix['groups'] if g[3] <= e and g[5] >= w and g[4] <= n and g[6] >= s]
+    out = []
+    for k, size, g, *_ in hits:
+        for p in _group_places(k, size, g, cdir):
+            if w <= p[3] <= e and s <= p[4] <= n:
+                out.append(p)
+    return out

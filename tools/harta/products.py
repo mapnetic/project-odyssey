@@ -18,6 +18,12 @@ what they are made of is prepared, for a map's area, into <data>/products/:
 - tiles/forest/v<FOREST_VERSION>/4km_8m/<id>.png: the forest, as the game's map shows the ground (the fixed grid's
   tiles, the same camera, each pixel the first ground its ray meets: the slopes hidden behind ridges hidden here
   too), 8 m a pixel, grey (255: tree cover), from ESA WorldCover 2021's tree cover (10 m), its edges softened.
+- tiles/settlements/v<SETTLEMENTS_VERSION>/4km_8m/<id>.png: the built-up areas, laid as the forest's (grey, 255:
+  built up), worked out from the buildings (their footprints' share of the ground round each place, over ~150 m:
+  5% and more is a settlement, a farm alone is not).
+- settlements.json: the towns, villages and hamlets' names (OpenStreetMap's, via Overture Maps' divisions):
+  {made, rect, credit, places: [{c, n, pop, p: [lon, lat], z, hidden}]}, c the class (city, town, village, hamlet),
+  z its ground (the radar's heights), hidden as the buildings'.
 - buildings.bin and buildings.json: the buildings' outlines (their outer rings), from Overture Maps' buildings
   (OpenStreetMap's, and Microsoft's and others' found by machine learning where OSM has none): the .bin holds int32
   nb, np, then int32 the points of each building (nb), float32 its area in m2 (nb), float32 its ground's height
@@ -94,21 +100,120 @@ def _forest_image(gd, gx0, gy0, nx, ny):
     return np.repeat(f[..., None], 3, axis=2), h
 
 
-def forest(data: Path, rect, tile_m=4000.0, log=print) -> dict:
-    """the forest's tiles over a map's area (only the missing ones are made)"""
+def _layer_tiles(data: Path, rect, tile_m, out: Path, image, what, log=print, again=False) -> dict:
+    """a product's tiles over a map's area, laid by the radar's camera (only the missing ones made, or all again)"""
     import radar
     from PIL import Image
     g = geo.plan(rect, tile_m, 1.0, data / 'cache' / 'dem')
-    out = forest_dir(data, tile_m)
     out.mkdir(parents=True, exist_ok=True)
-    todo = [(t['r'], t['c']) for t in g['tiles'] if not (out / f"{t['id']}.png").exists()]
+    todo = [(t['r'], t['c']) for t in g['tiles'] if again or not (out / f"{t['id']}.png").exists()]
     if todo:
-        log(f'  the forest: {len(todo)} tiles to make')
+        log(f'  {what}: {len(todo)} tiles to make')
         gd = radar.Ground(todo, tile_m, data / 'cache', log)
         for r, c in todo:
-            a = radar.render(gd, r, c, tile_m, FOREST_MPP, image=_forest_image, grain=False)
+            a = radar.render(gd, r, c, tile_m, FOREST_MPP, image=image, grain=False)
             Image.fromarray(a[..., 0]).save(out / f'{geo.tile_id(r, c)}.png', optimize=True)
     return dict(ok=True, tiles=len(g['tiles']), made=len(todo), dir=str(out))
+
+
+def forest(data: Path, rect, tile_m=4000.0, log=print) -> dict:
+    """the forest's tiles over a map's area (only the missing ones are made)"""
+    return _layer_tiles(data, rect, tile_m, forest_dir(data, tile_m), _forest_image, 'the forest', log)
+
+
+SETTLEMENTS_VERSION = 1
+BUILT_CELL = 20.0                       # m: the built-up share's raster
+BUILT_R = 4                             # its cells round a place (a box, twice: ~150 m)
+BUILT_AT = (0.035, 0.07)                # the share of the ground under buildings: from nothing to built up
+
+
+def settlements_dir(data: Path, tile_m=4000.0):
+    return data / 'tiles' / 'settlements' / f'v{SETTLEMENTS_VERSION}' / f'{int(tile_m / 1000)}km_{FOREST_MPP:g}m'
+
+
+def _box(a, r):
+    """the mean over a (2r+1) square round each cell (by cumulative sums), twice: a soft, wide blur"""
+    for _ in range(2):
+        for ax in (0, 1):
+            p = np.pad(a, [(r + 1, r) if k == ax else (0, 0) for k in (0, 1)], mode='constant')
+            c = np.cumsum(p, axis=ax)
+            a = (np.take(c, range(2 * r + 1, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 2 * r - 1),
+                                                                               axis=ax)) / (2 * r + 1)
+    return a
+
+
+def _built_share(data: Path, s, w, n, e, log=print):
+    """the share of the ground under buildings round every place of a box (the grid's local metres): (grid, x0, y0),
+    rows from the south, BUILT_CELL m a cell"""
+    counts, ll = sources.buildings(s, w, n, e, data / 'cache', log)
+    loc = geo.Local(*geo.ORIGIN)
+    x, y = loc.xy(ll[:, 1], ll[:, 0])
+    (x0, y0), (x1, y1) = loc.xy(s, w), loc.xy(n, e)
+    nx, ny = int((x1 - x0) / BUILT_CELL) + 1, int((y1 - y0) / BUILT_CELL) + 1
+    grid = np.zeros((ny, nx))
+    if len(counts):
+        first = np.concatenate([[0], np.cumsum(counts)[:-1]]).astype(np.int64)
+        nxt = np.arange(len(x)) + 1
+        nxt[first + counts - 1] = first
+        area = np.abs(np.add.reduceat(x * y[nxt] - x[nxt] * y, first) / 2.0)
+        cx, cy = np.add.reduceat(x, first) / counts, np.add.reduceat(y, first) / counts
+        i = np.clip(((cy - y0) / BUILT_CELL).astype(int), 0, ny - 1)
+        j = np.clip(((cx - x0) / BUILT_CELL).astype(int), 0, nx - 1)
+        np.add.at(grid, (i, j), np.minimum(area, 5000.0))
+    return _box(grid / BUILT_CELL ** 2, BUILT_R), float(x0), float(y0)
+
+
+def settlements(data: Path, rect, tile_m=4000.0, log=print) -> dict:
+    """the built-up areas' tiles and the places' names over a map's area"""
+    s, w, n, e = rect
+    S, W, N, E = s - 0.06, w - 0.02, n + 0.02, e + 0.02      # (south: what the camera sees past the area's edge)
+    out = settlements_dir(data, tile_m)
+    made = (out / 'made.json')
+    want = dict(rect=[S, W, N, E], version=SETTLEMENTS_VERSION)
+    again = not made.exists() or json.loads(made.read_text()) != want
+    built = None
+
+    def image(gd, gx0, gy0, nx, ny):
+        import radar
+        nonlocal built
+        if built is None:
+            built = _built_share(data, S, W, N, E, log)
+        b, bx0, by0 = built
+        ix = np.arange(nx) + int(round(gx0 / radar.G))
+        iy = np.arange(ny) + int(round(gy0 / radar.G))
+        X, Y = np.meshgrid(ix * radar.G, iy * radar.G)
+        la, lo = gd.loc.ll(X, Y)
+        h = radar._blur(gd.heights(la, lo), 1)
+        fx = np.clip((X - bx0) / BUILT_CELL - 0.5, 0, b.shape[1] - 1.001)
+        fy = np.clip((Y - by0) / BUILT_CELL - 0.5, 0, b.shape[0] - 1.001)
+        j, i = fx.astype(int), fy.astype(int)
+        u, v = fx - j, fy - i
+        sh = ((b[i, j] * (1 - u) + b[i, j + 1] * u) * (1 - v) + (b[i + 1, j] * (1 - u) + b[i + 1, j + 1] * u) * v)
+        m = np.clip((sh - BUILT_AT[0]) / (BUILT_AT[1] - BUILT_AT[0]), 0, 1).astype(np.float32)
+        return np.repeat(m[..., None], 3, axis=2), h
+    t = _layer_tiles(data, rect, tile_m, out, image, 'the settlements', log, again)
+    made.write_text(json.dumps(want))
+    ps = sources.places(s, w, n, e, data / 'cache', log)
+    loc = geo.Local(*geo.ORIGIN)
+    places = []
+    if ps:
+        hts = _Heights(S, W, N, E, data / 'cache', log)
+        lon = np.asarray([p[3] for p in ps])
+        lat = np.asarray([p[4] for p in ps])
+        x, y = loc.xy(lat, lon)
+        z = hts(lat, lon).astype(np.float64)
+        hid = _hidden(loc, hts, np.asarray(x, float), np.asarray(y, float), z)
+        for p, zz, hh in zip(ps, z, hid):
+            places.append(dict(c=p[0], n=p[1], pop=p[2], p=[p[3], p[4]], z=round(float(zz), 1),
+                               hidden=round(float(hh), 1)))
+    d = data / 'products'
+    d.mkdir(parents=True, exist_ok=True)
+    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.OVERTURE_CREDIT, places=places)
+    (d / 'settlements.json').write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
+    kinds = {}
+    for p in places:
+        kinds[p['c']] = kinds.get(p['c'], 0) + 1
+    return dict(ok=True, tiles=t['tiles'], made=t['made'], places=len(places), kinds=kinds)
 
 
 class _Heights:
@@ -278,4 +383,5 @@ if __name__ == '__main__':              # python products.py <data> [roads|conto
     data = Path(sys.argv[1])
     what = sys.argv[2] if len(sys.argv) > 2 else 'roads'
     rect = [float(v) for v in sys.argv[3:7]] if len(sys.argv) >= 7 else [45.36, 25.10, 45.70, 25.72]
-    print(dict(roads=roads_rails, contours=contours, water=water, forest=forest, buildings=buildings)[what](data, rect))
+    print(dict(roads=roads_rails, contours=contours, water=water, forest=forest, buildings=buildings,
+               settlements=settlements)[what](data, rect))

@@ -138,6 +138,8 @@ func ai_order() -> void:                # the AI's menu: roads and railways, and
 			ai.wlines.filter(func(l: Dictionary) -> bool: return not l.kept).size()], ai.water.ok and ai.wareas.size() > 0,
 			ai.water.why)
 	says("its forest read (%d tiles)" % ai.ftiles.size(), ai.forest.ok, ai.forest.why)
+	says("its settlements read (%d tiles, %d names)" % [ai.stiles.size(), ai.places.size()], ai.settlements.ok,
+			ai.settlements.why)
 	says("its buildings read (%d found, %d missed, %d behind ridges)" % [ai.bcount.found, ai.bcount.missed,
 			ai.bcount.hidden], ai.buildings.ok and ai.bcount.missed > 0, ai.buildings.why)
 	says("not computed yet: nothing drawn, its menu says so", ai.roads.state == "none" and ai.contours.state == "none"
@@ -147,6 +149,7 @@ func ai_order() -> void:                # the AI's menu: roads and railways, and
 	ai.compute(ai.water)
 	ai.compute(ai.forest)
 	ai.compute(ai.buildings)
+	ai.compute(ai.settlements)
 	says("ordered: computing, for %.0f s (%.0f%% of the land scanned)" % [ai.roads.total, 100.0 * ai.scanned_share()],
 			ai.roads.state == "computing" and ai.contours.state == "computing" and ai.roads.total > ai.BASE_S)
 	ai.roads.total = 1.0                # (the trial's time is short)
@@ -154,6 +157,7 @@ func ai_order() -> void:                # the AI's menu: roads and railways, and
 	ai.water.total = 1.2
 	ai.forest.total = 1.3
 	ai.buildings.total = 1.4
+	ai.settlements.total = 1.5
 	wait = 150
 
 
@@ -164,6 +168,8 @@ func ai_done() -> void:
 			and ai.confidence.get("road", 0) > 80)
 	says("the water computed, drawn (%s)" % ai.water.ui.state.text, ai.water.state == "done"
 			and ai._water_areas.visible and ai._water_lines.visible and ai.wconfidence.get("stream", 0) > 60)
+	says("the settlements computed, drawn (%s)" % ai.settlements.ui.state.text,
+			ai.settlements.state == "done" and ai._settled.visible and ai._names.visible)
 	says("the buildings computed, drawn (%s)" % ai.buildings.ui.state.text,
 			ai.buildings.state == "done" and ai._buildings.visible)
 	says("the forest computed, drawn (%s)" % ai.forest.ui.state.text, ai.forest.state == "done" and ai._forest.visible)

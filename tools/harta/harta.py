@@ -234,7 +234,9 @@ class Handler(SimpleHTTPRequestHandler):
                     wt = products.water(self.tool.data, s['rect'])
                     f = products.forest(self.tool.data, s['rect'], s['tile_m'])
                     b = products.buildings(self.tool.data, s['rect'])
-                    return self._json(dict(ok=True, roads=r, contours=c, water=wt, forest=f, buildings=b))
+                    st = products.settlements(self.tool.data, s['rect'], s['tile_m'])
+                    return self._json(dict(ok=True, roads=r, contours=c, water=wt, forest=f, buildings=b,
+                                           settlements=st))
             if self.path == '/api/stop':
                 self.tool.stop.set()
                 return self._json(dict(ok=True))
