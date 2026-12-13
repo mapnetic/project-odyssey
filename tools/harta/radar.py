@@ -280,8 +280,8 @@ def render(gd: Ground, r, c, tile_m, mpp, image=None, grain=True):
         px = ((img[i0, jj] * (1 - tt) + img[i0, jj + 1] * tt) * (1 - u)
               + (img[i0 + 1, jj] * (1 - tt) + img[i0 + 1, jj + 1] * tt) * u)
         gu, gvv = np.meshgrid(np.arange(nc) + pu0 + a, pv0 - np.arange(H), indexing='ij')
-        grain = 0.94 + 0.12 * _hash(gu, gvv, 31)[..., None] if grain else 1.0
-        out[:, a:a + nc] = np.clip(px * grain * 255, 0, 255).astype(np.uint8).transpose(1, 0, 2)
+        fine = 0.94 + 0.12 * _hash(gu, gvv, 31)[..., None] if grain else 1.0
+        out[:, a:a + nc] = np.clip(px * fine * 255, 0, 255).astype(np.uint8).transpose(1, 0, 2)
     return out
 
 

@@ -3992,3 +3992,7 @@ communication windows (the station sees an area only while it passes over); the 
 - **The AI's settlements** (Adrian: "make the villages as an AI product"): the built-up areas worked out from the
   buildings (tiles laid by the radar's camera) and the places' names (OpenStreetMap's, via Overture), computed and
   drawn by the game's AI menu; trial `radar.gd`, all as it should be.
+- **Fix: "Render the radar" stopped with "ValueError: The truth value of an array ... is ambiguous"** (Adrian's
+  screenshot): my forest change had given `radar.render` a `grain` switch while its loop still used `grain` for the
+  grain itself, so from the second band of 400 columns on it tested an array. The loop's own one is `fine` now. The
+  forest's and settlements' tiles (versions 2) are made again: version 1 had the grain on past their 400th column.

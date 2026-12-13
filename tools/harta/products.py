@@ -81,7 +81,7 @@ def water(data: Path, rect, log=print) -> dict:
     return dict(ok=True, lines=len(lines), kinds=kinds, areas=len(areas))
 
 
-FOREST_VERSION = 1
+FOREST_VERSION = 2                       # 2: the grain off on every column (1 had it on past the 400th)
 FOREST_MPP = 8.0
 
 
@@ -121,7 +121,7 @@ def forest(data: Path, rect, tile_m=4000.0, log=print) -> dict:
     return _layer_tiles(data, rect, tile_m, forest_dir(data, tile_m), _forest_image, 'the forest', log)
 
 
-SETTLEMENTS_VERSION = 1
+SETTLEMENTS_VERSION = 2                  # (2: as the forest's)
 BUILT_CELL = 20.0                       # m: the built-up share's raster
 BUILT_R = 4                             # its cells round a place (a box, twice: ~150 m)
 BUILT_AT = (0.035, 0.07)                # the share of the ground under buildings: from nothing to built up
