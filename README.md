@@ -889,8 +889,9 @@ results"):
 - **the relief**: Copernicus DEM GLO-30 (30 m, a surface model), for where each pixel's ray meets the ground and for
   the contours (every 50 m, every 250 m stronger, on the relief smoothed to ~40 m); Terrain Tiles only where it
   has nothing;
-- **the main roads** (motorway, trunk, primary, secondary) **and the railways**, from Overture Maps'
-  transportation (OpenStreetMap's), as thin lines: the corporation's annotation, not something a radar draws;
+- **no roads or railways drawn in** (Adrian, 13 Dec 2026; `DRAW_LINES`, look version 3): the radar's own picture
+  shows the big roads by itself, as the thin dark lines smooth asphalt gives; the lines of Overture Maps'
+  transportation (OpenStreetMap's; `sources.lines`) are kept for a vector layer the game may draw over the map;
 - where Sentinel-1 has no data (never on land here), a simulated radar from ESA WorldCover's land cover, the slope
   and speckle.
 Not drawn: tracks and paths, single houses or trees (finer than 10 m). Each picture pixel is the first ground its

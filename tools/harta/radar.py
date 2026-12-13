@@ -44,6 +44,10 @@ ROAD = np.array([1.00, 0.86, 0.52])
 RAIL = np.array([0.98, 0.52, 0.62])
 ROAD_W = {'road:motorway': 26.0, 'road:trunk': 20.0, 'road:primary': 16.0, 'road:secondary': 12.0}
 RAIL_W = 10.0
+# the roads and railways are not drawn into the radar's picture (Adrian, 13 Dec 2026: "the yellow and red stripes of
+# the roads shouldn't be there"): a radar draws no coloured lines; the game shows them, if at all, as its own vector
+# layer over the map (sources.lines reads them)
+DRAW_LINES = False
 
 
 def _hash(ix, iy, seed):
@@ -110,9 +114,10 @@ class Ground:
         self.s1 = sources.s1(s, w, n, e, cache, log)
         log('  the land cover (ESA WorldCover)...')
         self.wc, self.wc_box = sources.worldcover(s, w, n, e, cache, log)
-        log('  the main roads and the railways (Overture)...')
         self.lines = []
-        for kind, ll in sources.lines(round(s, 3), round(w, 3), round(n, 3), round(e, 3), cache, log):
+        if DRAW_LINES:
+            log('  the main roads and the railways (Overture)...')
+        for kind, ll in [] if not DRAW_LINES else sources.lines(round(s, 3), round(w, 3), round(n, 3), round(e, 3), cache, log):
             x, y = self.loc.xy(ll[:, 1], ll[:, 0])
             xy = np.stack([x, y], 1)
             self.lines.append((kind, xy, xy.min(0), xy.max(0)))
@@ -202,7 +207,7 @@ def ground_image(gd: Ground, gx0, gy0, nx, ny):
         edge[:-1, :] |= q[:-1, :] != q[1:, :]
         rgb[edge] = rgb[edge] * (1 - a) + CONTOUR * a
     # the main roads and the railways
-    for kinds, col, alpha in ((('rail',), RAIL, 0.9), (tuple(ROAD_W), ROAD, 0.9)):
+    for kinds, col, alpha in ((('rail',), RAIL, 0.9), (tuple(ROAD_W), ROAD, 0.9)) if DRAW_LINES else ():
         img = Image.new('L', (nx, ny), 0)
         d = ImageDraw.Draw(img)
         lo_x, lo_y, hi_x, hi_y = gx0, gy0, gx0 + nx * G, gy0 + ny * G
@@ -271,7 +276,7 @@ def render(gd: Ground, r, c, tile_m, mpp):
 
 # the radar's look: raised whenever radar.py draws differently, so every tile is due again (the old ones stay in
 # their own folder, harta/tiles/radar/v<n>, and can be deleted). 1: simulated (13 Dec); 2: Sentinel-1 and GLO-30
-VERSION = 2
+VERSION = 3                                # 3: no roads or railways drawn in (Adrian, 13 Dec)
 
 
 def tile_dir(data: Path, tile_m, mpp, layer='radar'):

@@ -3823,3 +3823,8 @@ communication windows (the station sees an area only while it passes over); the 
 - **The radar's tiles anew when the radar changes** (Adrian: "it won't render again, I already rendered these
   tiles... how do I do it?"): the look has a version (`radar.VERSION`, now 2), the tiles a folder per version, so a
   new look makes every tile due by itself; and an "Again" button for this map's tiles.
+- **No coloured roads in the radar** (Adrian: "the yellow and red stripes of the roads shouldn't be there... or what
+  do you say?"): agreed, a radar draws no coloured lines, and Sentinel-1's picture already shows the big roads by
+  itself as thin dark lines (smooth asphalt sends the pulse away). Taken out (look version 3, so every tile is due
+  again); the roads' data is kept for a vector layer the game can switch on over the map, as the corporation's
+  annotation.
