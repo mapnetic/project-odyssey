@@ -63,6 +63,11 @@ class Tool:
         if layer != 'radar':
             return dict(error=f'the layer {layer} is not made yet')
         g = self.plan(q)
+        if q.get('again'):                         # (asked: this map's tiles of this layer rendered anew)
+            d = radar.tile_dir(self.data, g['tile_m'], g['mpp'], layer)
+            for t in g['tiles']:
+                for f in (d / f"{t['id']}.jpg", d / f"{t['id']}_s.jpg"):
+                    f.unlink(missing_ok=True)
         have = set(self.done(layer, g['tile_m'], g['mpp']))
         todo = [(t['r'], t['c']) for t in g['tiles'] if t['id'] not in have]
         if not todo:
@@ -191,7 +196,7 @@ class Handler(SimpleHTTPRequestHandler):
             ids = self.tool.done(a.get('layer', 'radar'), tm, mpp)
             T, R, _, _ = geo.grid(tm)
             return self._json(dict(ids=ids, tile_px=[int(round(T / mpp)), int(round(R / mpp))],
-                                   dir=f'/tiles/{a.get("layer", "radar")}/{int(tm / 1000)}km_{mpp:g}m/'))
+                                   dir=radar.tile_url(tm, mpp, a.get('layer', 'radar'))))
         if self.path.startswith('/tiles/'):                 # the rendered tiles, from the data folder
             rel = self.path.split('?')[0][len('/tiles/'):]
             f = (self.tool.data / 'tiles' / rel).resolve()

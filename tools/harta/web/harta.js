@@ -110,18 +110,22 @@ map.on('mouseleave', 'tiles-fill', () => { map.setFilter('tiles-hover', ['==', [
 
 // the render: started here, run by the server in the background
 let job = null, lastDone = -1;
-$('rdo').addEventListener('click', async () => {
-  const r = await fetch('/api/render', { method: 'POST', body: JSON.stringify({ ...settings(), layer: 'radar' }) })
+async function renderRadar(again) {
+  const r = await fetch('/api/render', { method: 'POST', body: JSON.stringify({ ...settings(), layer: 'radar', again }) })
     .then(r => r.json());
   if (r.error) { $('rprog').textContent = r.error; return; }
   if (r.msg) { $('rprog').textContent = r.msg; return; }
   poll();
+}
+$('rdo').addEventListener('click', () => renderRadar(false));
+$('ragain').addEventListener('click', () => {
+  if (confirm("Render this map's radar tiles again from the start? The ones rendered now are deleted.")) renderRadar(true);
 });
 $('rstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', body: '{}' }));
 async function poll() {
   job = await fetch('/api/status').then(r => r.json()).catch(() => null);
   if (!job) return;
-  $('rdo').disabled = job.running; $('rstop').disabled = !job.running;
+  $('rdo').disabled = job.running; $('ragain').disabled = job.running; $('rstop').disabled = !job.running;
   if (job.running || job.total) {
     const left = job.per ? Math.round((job.total - job.done) * job.per / 60) : null;
     $('rprog').textContent = job.running

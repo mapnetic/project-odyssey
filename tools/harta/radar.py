@@ -269,8 +269,17 @@ def render(gd: Ground, r, c, tile_m, mpp):
     return out
 
 
+# the radar's look: raised whenever radar.py draws differently, so every tile is due again (the old ones stay in
+# their own folder, harta/tiles/radar/v<n>, and can be deleted). 1: simulated (13 Dec); 2: Sentinel-1 and GLO-30
+VERSION = 2
+
+
 def tile_dir(data: Path, tile_m, mpp, layer='radar'):
-    return data / 'tiles' / layer / f'{int(tile_m / 1000)}km_{mpp:g}m'
+    return data / 'tiles' / layer / f'v{VERSION}' / f'{int(tile_m / 1000)}km_{mpp:g}m'
+
+
+def tile_url(tile_m, mpp, layer='radar'):
+    return f'/tiles/{layer}/v{VERSION}/{int(tile_m / 1000)}km_{mpp:g}m/'
 
 
 def save(arr, path: Path):

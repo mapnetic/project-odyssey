@@ -3820,3 +3820,6 @@ communication windows (the station sees an area only while it passes over); the 
   5.5 minutes, seamless.
 - **The radar layer made real** (Adrian: "maximum reality in the results"): Sentinel-1's own backscatter (2021
   median, 10 m) instead of a simulation, Copernicus GLO-30 for the relief; the first area again in 6.5 minutes.
+- **The radar's tiles anew when the radar changes** (Adrian: "it won't render again, I already rendered these
+  tiles... how do I do it?"): the look has a version (`radar.VERSION`, now 2), the tiles a folder per version, so a
+  new look makes every tile due by itself; and an "Again" button for this map's tiles.

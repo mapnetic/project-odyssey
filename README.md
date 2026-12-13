@@ -874,8 +874,10 @@ plan. The API: `GET /api/maps`, `GET /api/map/<slug>`, `POST /api/plan` (the til
 Step 2: **the radar layer** (`tools/harta/radar.py`, `sources.py`): the Mother's SAR map, drawn here with no
 Blender, about 2.5 s a tile (the first area, 130 tiles: 5.5 min, 280 MB). "Render the radar" renders, in the
 background, the map's tiles not rendered yet (green on the map); "Stop" stops after the tile it is on, and "Render"
-again goes on with the rest. "View it" (`web/view.html`) shows the rendered tiles joined, as the game's map: drag,
-wheel to zoom (the 1/8 copies seen whole, the tiles themselves close up). The tiles: `harta/tiles/radar/4km_1m/
+again goes on with the rest; "Again" deletes this map's radar tiles and renders them anew. When `radar.py` draws
+differently its `VERSION` is raised: the tiles go into a new folder (`harta/tiles/radar/v<n>/`), so every tile is
+due again by itself (the old folder can be deleted). "View it" (`web/view.html`) shows the rendered tiles joined, as the game's map: drag,
+wheel to zoom (the 1/8 copies seen whole, the tiles themselves close up). The tiles: `harta/tiles/radar/v2/4km_1m/
 <id>.jpg` (and `<id>_s.jpg`, the 1/8 copy). What it draws, all of it fixed to the ground's own coordinates (the tiles join without seams, and a tile is the
 same whichever map rendered it), real data wherever there is some (13 Dec 2026, Adrian: "maximum reality in the
 results"):
