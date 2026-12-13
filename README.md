@@ -849,20 +849,27 @@ the first time and starts `tools/harta/harta.py`, a small server on http://127.0
 Its maps and its cache go into `harta` beside the clone (`--data` for another folder). By hand:
 `python tools/harta/harta.py [--data <folder>] [--port 8741] [--no-browser]`.
 
-Step 1 (now): the area and its grid. Two white corners dragged over the relief (base: relief, topographic,
-satellite); the tool works out the tiles as the game's map shows them, the StarCraft view, from the south, 35
-degrees down, a parallel camera, 1 m a pixel, 4 km tiles (0.5/2 m, 2/3/5 km to choose): the area is made whole tiles
-round its middle (orange), and each row's edges, where the slanting view meets the ground, follow the relief, so
-they bend where the mountains rise. The default (45.36-45.70 N, 25.10-25.72 E: Piatra Craiului, Bucegi, Brasov):
-52 x 40 km, 13 x 11 = 143 tiles of 4000 x 2294 px, 1.31 billion pixels a layer, about 460 MB as JPEG. "Save the
-plan" writes `harta/<name>/plan.json`; "Open..." brings one back. The sun's hour (09:30 by default: 37 degrees up,
-from 96 degrees, in July) and the season are kept for the renders.
+Step 1 (now): the area and its tiles. Two white corners dragged over the relief (base: relief, topographic,
+satellite); the tool shows the tiles the area needs. **The grid is fixed for good** (Adrian, 13 Dec 2026): one
+origin (45.5 N, 25.4 E, `geo.ORIGIN`) and one view (the StarCraft one: from the south, 35 degrees down, a parallel
+camera) for ever, so each tile has an id, "row-column" (rows counting north, columns east, from 400 km south and
+west of the origin), and is always the same box of the picture: as the camera is parallel, its picture does not
+depend on the area it was rendered for, and an area made larger or smaller only adds or leaves tiles, never
+renders one again. A tile is 4 km of x by 2294 m of the picture's height (round(4000 sin 35), whole pixels), 4000 x
+2294 px at 1 m a pixel; 2 km and 8 km tiles nest exactly (a 4 km tile is four 2 km ones, pixel for pixel), so
+those are the only sizes. On the ground a row's edges are where the slanting view meets the relief, so they bend
+where the mountains rise; the area takes the tiles whose ground meets it. The default (45.36-45.70 N, 25.10-25.72
+E: Piatra Craiului, Bucegi, Brasov) needs 130 tiles (rows 96-106, columns 94-106), 1.19 billion pixels a layer,
+about 420 MB as JPEG. "Save the plan" writes `harta/<name>/plan.json` (with the list of its tiles' ids); "Open..."
+brings one back. The sun's hour (09:30 by default: 37 degrees up, from 96 degrees, in July) and the season are kept
+for the renders: like the grid, they should not change once tiles are rendered.
 
-The geometry (`tools/harta/geo.py`) is painted-map's `map3d/diorama/ortho.py` (`cmd_new`), so the tiles will match
-its renders: the local metres (`Local`), the relief from AWS Terrain Tiles (zoom 11, cached in `harta/cache/dem`),
-the picture plane u = x, v = y sin 35 + z cos 35, the heights' range over a 241 x 241 grid (minus 20 m, plus 60 m),
-the rows counted from the top. The API: `GET /api/maps`, `GET /api/map/<slug>`, `POST /api/plan` (the grid for
-some settings), `POST /api/save`. The page is `tools/harta/web/` (MapLibre GL 5.24.1, in `vendor/`, BSD-3).
+The geometry (`tools/harta/geo.py`) is painted-map's `map3d/diorama/ortho.py`'s (the local metres, `Local`; the
+picture plane u = x, v = y sin 35 + z cos 35), with the grid fixed instead of made round each area's middle: the
+engine will be given a tile's box of u and v. The relief here is AWS Terrain Tiles (zoom 11, cached in
+`harta/cache/dem`); a ray is followed through 0-2700 m whatever the area, so a tile's outline is the same in every
+plan. The API: `GET /api/maps`, `GET /api/map/<slug>`, `POST /api/plan` (the tiles for some settings),
+`POST /api/save`. The page is `tools/harta/web/` (MapLibre GL 5.24.1, in `vendor/`, BSD-3).
 
 Next: the radar layer (the Mother's SAR, drawn here), one Blender tile through painted-map's `ortho.py`, a queue
 with pause, and the tiles into the game.

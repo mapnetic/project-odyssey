@@ -57,7 +57,7 @@ function drawRect() {
 
 function settings() {
   return { name: $('name').value.trim() || 'Odyssey', rect: rect(), tile_m: +$('tile').value, mpp: +$('mpp').value,
-           pitch: 35, sun: $('sun').value, season: $('season').value };
+           sun: $('sun').value, season: $('season').value };
 }
 
 function later() { clearTimeout(timer); timer = setTimeout(update, 350); $('saved').textContent = ''; }
@@ -72,22 +72,19 @@ async function update() {
 
 const fmt = n => n.toLocaleString('en-GB');
 function show() {
-  const p = plan, [W, H] = p.tile_px, n = p.rows * p.cols;
+  const p = plan, [W, H] = p.tile_px, n = p.tiles.length;
   $('stats').innerHTML =
-    `<b>${p.area_km[0].toFixed(0)} × ${p.area_km[1].toFixed(0)} km</b> (${fmt(Math.round(p.area_km[0] * p.area_km[1]))} km², ` +
-    `whole tiles round its middle)<br>` +
-    `<b>${p.cols} × ${p.rows} = ${n} tiles</b> of ${fmt(W)} × ${fmt(H)} px (${p.mpp} m a pixel; ` +
-    `${p.rows - p.area_rows} row${p.rows - p.area_rows === 1 ? '' : 's'} more than the area's ${p.area_rows}: the relief, ${fmt(p.zmin + 20)} to ${fmt(p.zmax - 60)} m, ` +
-    `seen aslant)<br>` +
+    `<b>${p.area_km[0].toFixed(0)} × ${p.area_km[1].toFixed(0)} km</b> (${fmt(Math.round(p.area_km[0] * p.area_km[1]))} km²; ` +
+    `the relief ${fmt(p.zmin + 20)} to ${fmt(p.zmax - 60)} m)<br>` +
+    `<b>${n} tiles</b> of the fixed grid, ${p.tile_m / 1000} km: ${fmt(W)} × ${fmt(H)} px each (${p.mpp} m a pixel); ` +
+    `rows ${p.row_range[0]}-${p.row_range[1]}, columns ${p.col_range[0]}-${p.col_range[1]}<br>` +
     `a layer: ${(p.pixels / 1e9).toFixed(2)} billion pixels, about ${p.disk_mb >= 1000 ? (p.disk_mb / 1000).toFixed(1) + ' GB' : p.disk_mb + ' MB'} ` +
     `as JPEG`;
   map.getSource('tiles').setData({ type: 'FeatureCollection', features: p.tiles.map(t => ({
-    type: 'Feature', properties: { k: `${t.r}_${t.c}`, r: t.r, c: t.c }, geometry: { type: 'Polygon', coordinates: [t.ring] } })) });
-  const [s, w, n_, e] = p.area_ll;
-  map.getSource('area').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: ringOf([s, w, n_, e]) } });
+    type: 'Feature', properties: { k: t.id, r: t.r, c: t.c }, geometry: { type: 'Polygon', coordinates: [t.ring] } })) });
   for (const m of labels) m.remove();
   labels = p.tiles.map(t => { const d = document.createElement('div'); d.className = 'tlabel';
-    d.textContent = `${String(t.r).padStart(2, '0')}·${String(t.c).padStart(2, '0')}`;
+    d.textContent = t.id;
     return new maplibregl.Marker({ element: d }).setLngLat(t.centre).addTo(map); });
   labelsShown();
   if (fit) { fit = false; const b = new maplibregl.LngLatBounds();
@@ -103,7 +100,7 @@ map.on('mousemove', 'tiles-fill', e => {
   map.setFilter('tiles-hover', ['==', ['get', 'k'], f.properties.k]);
   const tip = $('tip'); tip.style.display = 'block';
   tip.style.left = (e.point.x + 14) + 'px'; tip.style.top = (e.point.y + 10) + 'px';
-  tip.textContent = `tile row ${f.properties.r}, column ${f.properties.c}`;
+  tip.textContent = `tile ${f.properties.k} (row ${f.properties.r}, column ${f.properties.c}): always here`;
 });
 map.on('mouseleave', 'tiles-fill', () => { map.setFilter('tiles-hover', ['==', ['get', 'k'], '']); $('tip').style.display = 'none'; });
 
@@ -134,13 +131,11 @@ async function listMaps(sel) {
 
 map.on('load', async () => {
   map.addSource('tiles', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addSource('area', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addSource('rect', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'tiles-fill', type: 'fill', source: 'tiles', paint: { 'fill-color': '#4aa3df', 'fill-opacity': 0.04 } });
   map.addLayer({ id: 'tiles-hover', type: 'fill', source: 'tiles', filter: ['==', ['get', 'k'], ''],
                  paint: { 'fill-color': '#4aa3df', 'fill-opacity': 0.28 } });
   map.addLayer({ id: 'tiles-line', type: 'line', source: 'tiles', paint: { 'line-color': '#ffffff', 'line-opacity': 0.75, 'line-width': 1 } });
-  map.addLayer({ id: 'area', type: 'line', source: 'area', paint: { 'line-color': '#e8a33c', 'line-width': 2 } });
   map.addLayer({ id: 'rect', type: 'line', source: 'rect', paint: { 'line-color': '#ffffff', 'line-width': 2, 'line-dasharray': [3, 2] } });
   S = await listMaps();
   $('mpp').innerHTML = S.mpp.map(m => `<option value="${m}">${m} m</option>`).join('');

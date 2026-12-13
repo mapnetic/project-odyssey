@@ -2700,6 +2700,21 @@ the wings unfolding at some 25-30 km, then the glide down to 5000 m over the sea
 map's reveal works (the Mother's radar has to have something to map when she arrives). Not yet in the bible:
 Adrian's to decide.
 
+## The grid fixed for good (13 Dec 2026)
+
+Adrian: "the tiles should be made fixed for good... you could change the grid's size but the squares would always
+be the same... so if we add areas or take some away, we don't have to render an area again. E.g. each tile has an
+id number and it will always be on the map at exactly the same coordinates."
+
+Right, and it works because of the view itself: the camera is parallel, so a tile's picture is a fixed box of the
+picture plane, the same whatever area it was planned with. So one origin (45.5 N, 25.4 E) and one view (35 degrees,
+from the south) for ever; ids "row-column" counted from 400 km south-west, all positive in Romania (the first
+area's: rows 96-106, columns 94-106, 130 tiles). Checked: the same tile planned with two different areas has the
+same outline to the metre. The "any size" part could only be half kept: a size has to nest into the others or the
+tiles stop matching, so 2, 4 and 8 km (a 4 km tile is exactly four 2 km ones, pixel for pixel; the row's height
+is 2294 m of the picture, whole pixels, so that they do). My advice: stay with 4 km. The sun's hour and the season
+are the same kind of decision: once tiles are rendered they should not change, or the shadows jump at the seams.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3761,3 +3776,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **harta.bat beside odyssey.bat by itself** (Adrian: "it isn't here, it's in project-odyssey\project-odyssey... I'd
   like it in the first place, handier"): the game's `start.bat` copies `harta.bat` from the clone to beside
   `odyssey.bat` at every start, when it is missing or has changed.
+- **The grid fixed for good** (Adrian: "each tile with an id, always at exactly the same coordinates"): one origin
+  and one view for ever, ids "row-column", the area only picks the tiles it needs; 2/4/8 km nest. The first area:
+  130 tiles.

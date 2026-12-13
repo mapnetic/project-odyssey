@@ -1,13 +1,17 @@
-"""The map tool's geometry: the area's local metres, its relief (Terrain Tiles), and the grid of tiles in the game's
-strategy-map view, the same as painted-map's map tiles (map3d/diorama/ortho.py, cmd_new and tile_window) so that a
-tile planned here is the tile the engine renders.
+"""The map tool's geometry: the game's fixed grid of tiles, the relief (Terrain Tiles), and which tiles an area needs.
 
-The view: a parallel camera looking north, PITCH degrees down; the picture plane u = x, v = y sin + z cos (x east,
-y north, z the real height, in the area's local metres, painted-map's panorama.Local round the area's middle). The
-area is made a whole number of tiles round its middle (cols, rows of tile_m); the picture reaches from the lowest
-ground's v (its south edge) to the highest's (its north edge), so it has more rows than the area where the relief
-rises. Each tile is tile_m of u by tile_m sin of v, W x round(W sin) px (W = tile_m / mpp); rows from the picture's
-top (the largest v), columns from its left.
+The fixed grid (Adrian, 13 Dec 2026: "the tiles fixed for good... each with an id that will always be on the map at
+exactly the same coordinates"): one origin for ever (ORIGIN, the local metres of painted-map's panorama.Local round
+it: x east, y north), one view for ever (a parallel camera looking north, PITCH degrees down: the picture plane
+u = x, v = y sin + z cos, z the real height). A tile is a fixed box of the picture plane: column c is
+u in [c T - OFF, (c+1) T - OFF), row r is v in [r R - OFF_V, (r+1) R - OFF_V), T its width and R = ROW_4KM T / 4000
+its height (2294 m of v at 4 km, a whole number of pixels). As the camera is parallel, a tile's picture is the same
+whatever area it was rendered for: adding to an area or taking from it never renders a tile again. Rows count up to
+the north, columns to the east; the ids "rrr-ccc". The sizes nest: a 4 km tile is exactly four 2 km tiles (rows
+2r, 2r+1; columns 2c, 2c+1), an 8 km one four 4 km ones, pixel for pixel at the same metres a pixel.
+
+On the ground a row's edge is where the slanting view meets the relief, so it bends where the mountains rise; the
+tiles an area needs are those whose ground meets it.
 
 The relief here is a preview's (Terrain Tiles at zoom 11, about 55 m a cell): the engine's own preparation fixes the
 final heights, which may move a row's edge by a few metres.
@@ -84,42 +88,60 @@ class Relief:
         return ((h[i, j] * (1 - fx) + h[i, j + 1] * fx) * (1 - fy) + (h[i + 1, j] * (1 - fx) + h[i + 1, j + 1] * fx) * fy)
 
 
-def plan(rect, tile_m, mpp, pitch, cache: Path):
-    """the area (s, w, n, e degrees) made a grid of tiles: a dict for the page (sizes, the picture's rows and cols)
-    and the tiles' outlines on the ground (a ring of [lon, lat] each), each row's edges the ground the view shows"""
-    s, w, n, e = rect
-    loc = Local(0.5 * (s + n), 0.5 * (w + e))
-    (xa, ya), (xb, yb) = loc.xy(s, w), loc.xy(n, e)
+# the grid, for ever (changing any of these moves every tile: never)
+ORIGIN = (45.5, 25.4)                   # the grid's local metres' origin (lat, lon): the game's first sector's middle
+PITCH = 35.0                            # degrees down
+OFF = 400000.0                          # m: the ids start 400 km west and south of the origin (all positive in Romania)
+ROW_4KM = 2294.0                        # m of v: a 4 km row's height (round(4000 sin 35)), whole pixels at 0.5-2 m
+TILE_SIZES = (2000.0, 4000.0, 8000.0)   # the sizes that nest
+Z_LO, Z_HI = -50.0, 2700.0             # m: the ground's heights a ray is followed through (Romania: 0 to 2544)
+
+
+def grid(tile_m):
+    """a tile size's column width T and row height R (m of u and of v), and its offsets"""
     T = float(tile_m)
-    cols = max(1, math.ceil((float(xb) - float(xa)) / T - 1e-3))
-    rows = max(1, math.ceil((float(yb) - float(ya)) / T - 1e-3))
-    Wm, Hm = cols * T, rows * T
-    p = math.radians(pitch)
+    R = ROW_4KM * T / 4000.0
+    return T, R, OFF, OFF * math.sin(math.radians(PITCH))
+
+
+def tile_id(r, c):
+    return f'{r:03d}-{c:03d}'
+
+
+def plan(rect, tile_m, mpp, cache: Path, step=100.0):
+    """the fixed tiles an area (s, w, n, e degrees) needs: a dict for the page (sizes, counts) and the tiles, each
+    with its id, its row and column, its outline on the ground (a ring of [lon, lat]: its edges the ground the view
+    shows) and its middle"""
+    s, w, n, e = rect
+    loc = Local(*ORIGIN)
+    T, R, U_OFF, V_OFF = grid(tile_m)
+    p = math.radians(PITCH)
     sp, cp = math.sin(p), math.cos(p)
-    # the relief over the area and round it (a row's edge reaches south of the area where the relief rises)
-    reach = (3000.0 * cp / sp) + 2000.0
-    la0, lo0 = loc.ll(-Wm / 2 - 500, -Hm / 2 - reach)
-    la1, lo1 = loc.ll(Wm / 2 + 500, Hm / 2 + 500)
+    (xa, ya), (xb, yb) = [tuple(map(float, loc.xy(*q))) for q in ((s, w), (n, e))]
+    c0, c1 = math.floor((xa + U_OFF) / T), math.floor((xb + U_OFF) / T - 1e-6)
+    x0, x1 = c0 * T - U_OFF, (c1 + 1) * T - U_OFF
+    reach = (Z_HI * cp + R) / sp + 500.0     # (the rays followed for a row's edge reach this far either side)
+    la0, lo0 = loc.ll(x0 - 500, ya - reach)
+    la1, lo1 = loc.ll(x1 + 500, yb + reach)
     rel = Relief(cache, float(la0), float(lo0), float(la1), float(lo1))
 
     def hxy(x, y):
         la, lo = loc.ll(x, y)
         return rel.at(la, lo)
-    gx, gy = np.meshgrid(np.linspace(-Wm / 2, Wm / 2, 241), np.linspace(-Hm / 2, Hm / 2, 241))
+    gx, gy = np.meshgrid(np.linspace(x0, x1, 241), np.linspace(ya, yb, 241))
     hz = hxy(gx.ravel(), gy.ravel())
-    zmin, zmax = float(hz.min()) - Z_BELOW, float(hz.max()) + Z_ABOVE
-    U0, V0, V1 = -Wm / 2, -Hm / 2 * sp + zmin * cp, Hm / 2 * sp + zmax * cp
-    prows = max(1, math.ceil((V1 - V0) / (T * sp) - 1e-3))
-    W = int(round(T / mpp))
-    Hp = int(round(W * sp))
-
-    xs = np.linspace(U0, U0 + Wm, cols * 40 + 1)           # (every 100 m at 4 km tiles)
+    zmin, zmax = float(hz.min()) - 20.0, float(hz.max()) + 60.0
+    # the rows whose band of v the area's ground can reach
+    r0 = math.floor((ya * sp + zmin * cp + V_OFF) / R)
+    r1 = math.floor((yb * sp + zmax * cp + V_OFF) / R)
+    xs = np.arange(x0, x1 + step / 2, step)
+    per = int(round(T / step))
 
     def edge(v):
         """the ground the view shows along a row's edge v: for each x, the first ground the ray meets coming from
         the south (the camera's side), its y"""
-        ylo, yhi = (v - (zmax + 50) * cp) / sp, (v - (zmin - 50) * cp) / sp
-        ys = np.arange(ylo, yhi + 30.0, 30.0)
+        ylo = math.floor((v - Z_HI * cp) / sp / 30.0) * 30.0    # (the same steps whatever the area: one outline)
+        ys = np.arange(ylo, (v - Z_LO * cp) / sp + 30.0, 30.0)
         X, Y = np.meshgrid(xs, ys)
         f = (v - Y * sp) / cp - hxy(X.ravel(), Y.ravel()).reshape(X.shape)   # (the ray's height over the ground)
         hit = f <= 0
@@ -128,22 +150,23 @@ def plan(rect, tile_m, mpp, pitch, cache: Path):
         f0, f1 = f[k - 1, np.arange(len(xs))], f[k, np.arange(len(xs))]
         t = np.where(f0 != f1, f0 / (f0 - f1), 0.0)
         return ys[k - 1] + np.clip(t, 0, 1) * 30.0
-    edges = [edge(V1 - r * T * sp) for r in range(prows + 1)]
+    edges = {r: edge(r * R - V_OFF) for r in range(r0, r1 + 2)}
 
     tiles = []
-    for r in range(prows):
-        top, bot = edges[r], edges[r + 1]
-        for c in range(cols):
-            a, b = c * 40, (c + 1) * 40
+    for r in range(r1, r0 - 1, -1):
+        bot, top = edges[r], edges[r + 1]
+        for i, c in enumerate(range(c0, c1 + 1)):
+            a, b = i * per, (i + 1) * per
+            if not (bot[a:b + 1].min() < yb and top[a:b + 1].max() > ya):
+                continue                    # (its ground misses the area)
             ring_x = np.concatenate([xs[a:b + 1], xs[a:b + 1][::-1], xs[a:a + 1]])
             ring_y = np.concatenate([bot[a:b + 1], top[a:b + 1][::-1], bot[a:a + 1]])
             la, lo = loc.ll(ring_x, ring_y)
             cla, clo = loc.ll(0.5 * (xs[a] + xs[b]), 0.25 * (top[a] + top[b] + bot[a] + bot[b]))
-            tiles.append(dict(r=r, c=c, ring=np.round(np.stack([lo, la], 1), 6).tolist(),
+            tiles.append(dict(id=tile_id(r, c), r=r, c=c, ring=np.round(np.stack([lo, la], 1), 6).tolist(),
                               centre=[round(float(clo), 6), round(float(cla), 6)]))
-    la_s, lo_w = loc.ll(-Wm / 2, -Hm / 2)
-    la_n, lo_e = loc.ll(Wm / 2, Hm / 2)
-    return dict(rect=[s, w, n, e], area_km=[Wm / 1e3, Hm / 1e3],
-                area_ll=[float(la_s), float(lo_w), float(la_n), float(lo_e)],
-                cols=cols, rows=prows, area_rows=rows, tile_m=T, mpp=mpp, pitch=pitch, tile_px=[W, Hp],
-                zmin=round(zmin), zmax=round(zmax), tiles=tiles)
+    W = int(round(T / mpp))
+    H = int(round(R / mpp))
+    return dict(rect=[s, w, n, e], tile_m=T, mpp=mpp, pitch=PITCH, origin=list(ORIGIN), tile_px=[W, H],
+                cols=c1 - c0 + 1, rows=r1 - r0 + 1, col_range=[c0, c1], row_range=[r0, r1],
+                area_km=[(xb - xa) / 1e3, (yb - ya) / 1e3], zmin=round(zmin), zmax=round(zmax), tiles=tiles)

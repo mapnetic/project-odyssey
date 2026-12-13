@@ -6,7 +6,8 @@ are drawn here.
 
     python tools/harta/harta.py [--data <folder>] [--port 8741] [--no-browser]
 
-Step 1 (13 Dec): the area on the relief, its grid of tiles in the game's view (geo.py), the plan saved. Its data: a
+Step 1 (13 Dec): the area on the relief, the fixed grid's tiles it needs in the game's view (geo.py), the plan
+saved. Its data: a
 folder outside the game's code (by default "harta" beside the project-odyssey folder): <data>/<map>/plan.json, and
 <data>/cache (the relief's tiles).
 """
@@ -26,10 +27,10 @@ import geo  # noqa: E402
 WEB = HERE / 'web'
 # the first area (Adrian, 12 Dec: "Piatra Craiului, Bucegi, Brasov as the city"): Rucar to Sacele, Busteni and
 # Sinaia to Codlea (south, west, north, east)
-DEFAULT = dict(name='Odyssey', rect=[45.36, 25.10, 45.70, 25.72], tile_m=4000.0, mpp=1.0, pitch=35.0, sun='09:30',
+DEFAULT = dict(name='Odyssey', rect=[45.36, 25.10, 45.70, 25.72], tile_m=4000.0, mpp=1.0, sun='09:30',
                season='summer')
 MPP = (0.5, 1.0, 2.0)
-TILE_M = (2000.0, 3000.0, 4000.0, 5000.0)
+TILE_M = geo.TILE_SIZES
 
 
 def slug(name):
@@ -66,16 +67,15 @@ class Tool:
             s['rect'][1], s['rect'][3] = s['rect'][3], s['rect'][1]
         s['tile_m'] = min(TILE_M, key=lambda t: abs(t - float(s['tile_m'])))
         s['mpp'] = min(MPP, key=lambda m: abs(m - float(s['mpp'])))
-        s['pitch'] = max(20.0, min(90.0, float(s['pitch'])))
         return s
 
     def plan(self, q):
         s = self.settings(q)
         with self.lock:
-            g = geo.plan(s['rect'], s['tile_m'], s['mpp'], s['pitch'], self.cache)
+            g = geo.plan(s['rect'], s['tile_m'], s['mpp'], self.cache)
         g.update(name=s['name'], sun=s['sun'], season=s['season'])
         W, H = g['tile_px']
-        n = g['rows'] * g['cols']
+        n = len(g['tiles'])
         g['pixels'] = n * W * H
         g['disk_mb'] = round(n * W * H * 0.35 / 1e6)          # (a JPEG of the realistic look: ~0.35 bytes a pixel)
         return g
@@ -84,8 +84,9 @@ class Tool:
         g = self.plan(q)
         d = self.data / slug(g['name'])
         d.mkdir(parents=True, exist_ok=True)
-        keep = {k: g[k] for k in ('name', 'rect', 'tile_m', 'mpp', 'pitch', 'sun', 'season', 'cols', 'rows',
-                                  'area_km', 'area_ll', 'tile_px', 'zmin', 'zmax')}
+        keep = {k: g[k] for k in ('name', 'rect', 'tile_m', 'mpp', 'pitch', 'origin', 'sun', 'season', 'tile_px',
+                                  'area_km', 'zmin', 'zmax')}
+        keep['tiles'] = [t['id'] for t in g['tiles']]        # (the fixed grid's ids: the tiles this map needs)
         (d / 'plan.json').write_text(json.dumps(keep, indent=1), encoding='utf-8')
         g['slug'] = d.name
         return g
