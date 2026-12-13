@@ -3758,3 +3758,6 @@ communication windows (the station sees an area only while it passes over); the 
   the StarCraft view from the south sees them, the geometry from painted-map's `ortho.py`; the default area 13 x 11
   = 143 tiles of 4 km, about 460 MB a layer. Saved plans in `harta/` beside the clone. Also noted: the first
   mission's idea, the Mother falling from orbit.
+- **harta.bat beside odyssey.bat by itself** (Adrian: "it isn't here, it's in project-odyssey\project-odyssey... I'd
+  like it in the first place, handier"): the game's `start.bat` copies `harta.bat` from the clone to beside
+  `odyssey.bat` at every start, when it is missing or has changed.

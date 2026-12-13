@@ -841,8 +841,9 @@ by default; `v1.html?area=<name>` opens another).
 
 ## The game's map tool (`harta.bat`, `tools/harta/`; 13 Dec 2026)
 
-The game's own map tool, apart from painted-map's studio (the map's details are the game's alone). On Windows: put
-`harta.bat` beside `odyssey.bat` (in the same folder, e.g. `Documents\odyssey`) and double-click it: it updates the
+The game's own map tool, apart from painted-map's studio (the map's details are the game's alone). On Windows:
+`harta.bat` appears by itself beside `odyssey.bat` the next time the game starts (the game's `start.bat` copies it
+there from the clone, and copies it again whenever it changes); double-click it: it updates the
 game's clone (`project-odyssey`, the same one the game uses), then `tools/harta/start.bat` installs numpy and pillow
 the first time and starts `tools/harta/harta.py`, a small server on http://127.0.0.1:8741/, and opens the browser.
 Its maps and its cache go into `harta` beside the clone (`--data` for another folder). By hand:
