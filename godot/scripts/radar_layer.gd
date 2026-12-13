@@ -36,6 +36,9 @@ var seen: Image                         # the scanned mask (RGBA8, the red: scan
 var seen_tex: ImageTexture
 var seen_at := Rect2()                  # where the mask lies on the map's frame (px)
 var why := ""                           # why there is no radar (no tiles found ...)
+var sx := 1.0                           # the grid's metres from the scene's: x_grid = sx x + ox, y_grid = y + oy
+var ox := 0.0
+var oy := 0.0
 var _brush: Image
 var _last := Vector2.INF                # where the mask was last painted (the scene's x, y)
 var _dirty := false
@@ -66,9 +69,9 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 	var R := ROW_4KM * t_m / 4000.0
 	var lat0 := float(sj.origin[0])
 	var lon0 := float(sj.origin[1])
-	var sx := kx(ORIGIN.x) / kx(lat0)
-	var ox := (lon0 - ORIGIN.y) * kx(ORIGIN.x)
-	var oy := (lat0 - ORIGIN.x) * ky(ORIGIN.x)
+	sx = kx(ORIGIN.x) / kx(lat0)
+	ox = (lon0 - ORIGIN.y) * kx(ORIGIN.x)
+	oy = (lat0 - ORIGIN.x) * ky(ORIGIN.x)
 	var mpp := float(info.mpp)
 	var top_v := float(info.v0) + float(info.size) * sp
 	var shader := load("res://shaders/radar_tile.gdshader")

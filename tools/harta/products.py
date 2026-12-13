@@ -6,12 +6,22 @@ what they are made of is prepared, for a map's area, into <data>/products/:
 - roads_rails.json: the main roads (motorway, trunk, primary, secondary: what the radar resolves, DESIGN.md) and the
   railways, from Overture Maps' transportation (OpenStreetMap's): {made, rect, credit, lines: [{k, p}]}, k the
   class ('motorway' ... 'rail'), p the points as lon, lat, lon, lat ... (6 decimals: ~0.1 m).
+- contours.json and contours.bin: the contours, every 50 m (every 250 m the major ones), from Copernicus DEM GLO-30
+  (30 m; a surface model: smoothed over ~40 m so the forests' tops do not fray them), as segments (marching squares
+  on its grid: no joining needed, the game draws them as one list of lines a level): the .bin holds float32 x1, y1,
+  x2, y2 ... in the fixed grid's local metres (geo.ORIGIN), the .json its levels (z, major, the first segment, how
+  many).
 """
 import json
 import time
 from pathlib import Path
 
+import numpy as np
+
+import geo
 import sources
+
+MINOR, MAJOR = 50.0, 250.0              # m between the contours, and between the major ones
 
 
 def roads_rails(data: Path, rect, log=print) -> dict:
@@ -33,8 +43,96 @@ def roads_rails(data: Path, rect, log=print) -> dict:
     return dict(ok=True, lines=len(out), kinds=kinds, file=str(d / 'roads_rails.json'))
 
 
-if __name__ == '__main__':              # python products.py <data> [s w n e]
+def _blur(a, n):
+    for _ in range(n):
+        p = np.pad(a, 1, mode='edge')
+        a = (p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:] + p[1:-1, :-2] + p[1:-1, 1:-1] + p[1:-1, 2:] + p[2:, :-2]
+             + p[2:, 1:-1] + p[2:, 2:]) / 9.0
+    return a
+
+
+def iso_segments(h, L):
+    """the segments where a grid's values cross L (marching squares, the saddles by the cell's mean): (n, 4) array of
+    i1, j1, i2, j2 (rows, columns; fractional)"""
+    a, b, c, d = h[:-1, :-1], h[:-1, 1:], h[1:, 1:], h[1:, :-1]     # a cell's corners: (i, j), (i, j+1), (i+1, j+1), (i+1, j)
+    ok = ~(np.isnan(a) | np.isnan(b) | np.isnan(c) | np.isnan(d))
+    A, B, C, D = a > L, b > L, c > L, d > L
+    ii, jj = np.mgrid[0:a.shape[0], 0:a.shape[1]].astype(np.float32)
+
+    def t(p, q):
+        with np.errstate(divide='ignore', invalid='ignore'):
+            return np.clip(np.where(q != p, (L - p) / (q - p), 0.5), 0, 1)
+    # the four edges' crossings: top (a-b), right (b-c), bottom (d-c), left (a-d), each a point (i, j)
+    E = [(ii, jj + t(a, b)), (ii + t(b, c), jj + 1), (ii + 1, jj + t(d, c)), (ii + t(a, d), jj)]
+    X = [A != B, B != C, D != C, A != D]
+    n = X[0].astype(np.int8) + X[1] + X[2] + X[3]
+    out = []
+    two = ok & (n == 2)
+    if two.any():                       # one segment: between its two crossed edges
+        first = np.full(a.shape, -1, np.int8)
+        second = np.full(a.shape, -1, np.int8)
+        for k in range(4):
+            m = two & X[k]
+            second[m & (first >= 0)] = k
+            first[m & (first < 0)] = k
+        sel = np.nonzero(two)
+        f, s_ = first[sel], second[sel]
+        P = np.stack([np.stack([E[k][0][sel], E[k][1][sel]], 1) for k in range(4)], 0)   # (4, n, 2)
+        idx = np.arange(len(f))
+        out.append(np.concatenate([P[f, idx], P[s_, idx]], 1))
+    four = ok & (n == 4)
+    if four.any():                      # a saddle: two segments, as the cell's mean says
+        sel = np.nonzero(four)
+        mid = ((a + b + c + d) / 4.0)[sel] > L
+        ac = A[sel]                     # a and c over L (else b and d)
+        cut_bd = mid == ac              # the high corners joined across the middle: b's and d's corners cut off
+        P = [np.stack([E[k][0][sel], E[k][1][sel]], 1) for k in range(4)]
+        s1 = np.where(cut_bd[:, None], np.concatenate([P[0], P[1]], 1), np.concatenate([P[0], P[3]], 1))
+        s2 = np.where(cut_bd[:, None], np.concatenate([P[3], P[2]], 1), np.concatenate([P[1], P[2]], 1))
+        out += [s1, s2]
+    return np.concatenate(out, 0) if out else np.zeros((0, 4), np.float32)
+
+
+def contours(data: Path, rect, log=print) -> dict:
+    s, w, n, e = rect
+    r = sources.dem(s - 0.01, w - 0.01, n + 0.01, e + 0.01, data / 'cache', log)
+    if r is None:
+        return dict(error='no relief over this area')
+    h, (lon0, lat0), (dx, dy) = r
+    h = _blur(np.where(np.isnan(h), np.nanmean(h), h).astype(np.float64), 3)   # (~40 m: the canopy's fraying gone)
+    loc = geo.Local(*geo.ORIGIN)
+    x0, y0 = loc.xy(lat0, lon0)
+    kx, ky = dx * loc.kx, dy * loc.ky   # m a column (east), a row (south)
+    lo, hi = np.floor(np.nanmin(h) / MINOR) * MINOR + MINOR, np.nanmax(h)
+    levels, chunks, at = [], [], 0
+    z = lo
+    while z < hi:
+        sg = iso_segments(h, z)
+        if len(sg):
+            xy = np.empty_like(sg, dtype=np.float32)
+            xy[:, 0] = float(x0) + sg[:, 1] * kx
+            xy[:, 1] = float(y0) - sg[:, 0] * ky
+            xy[:, 2] = float(x0) + sg[:, 3] * kx
+            xy[:, 3] = float(y0) - sg[:, 2] * ky
+            chunks.append(xy)
+            levels.append(dict(z=float(z), major=bool(z % MAJOR == 0), start=at, count=len(sg)))
+            at += len(sg)
+        z += MINOR
+    d = data / 'products'
+    d.mkdir(parents=True, exist_ok=True)
+    allxy = np.concatenate(chunks, 0).astype('<f4') if chunks else np.zeros((0, 4), '<f4')
+    (d / 'contours.tmp.bin').write_bytes(allxy.tobytes())
+    (d / 'contours.tmp.bin').replace(d / 'contours.bin')
+    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.DEM_CREDIT,
+               origin=list(geo.ORIGIN), minor=MINOR, major=MAJOR, segments=at, levels=levels,
+               note='contours.bin: float32 x1, y1, x2, y2 per segment, the grid\'s local metres round origin')
+    (d / 'contours.json').write_text(json.dumps(doc), encoding='utf-8')
+    return dict(ok=True, levels=len(levels), segments=at, mb=round(allxy.nbytes / 1e6, 1))
+
+
+if __name__ == '__main__':              # python products.py <data> [roads|contours] [s w n e]
     import sys
     data = Path(sys.argv[1])
-    rect = [float(v) for v in sys.argv[2:6]] if len(sys.argv) >= 6 else [45.36, 25.10, 45.70, 25.72]
-    print(roads_rails(data, rect))
+    what = sys.argv[2] if len(sys.argv) > 2 else 'roads'
+    rect = [float(v) for v in sys.argv[3:7]] if len(sys.argv) >= 7 else [45.36, 25.10, 45.70, 25.72]
+    print(roads_rails(data, rect) if what == 'roads' else contours(data, rect))

@@ -1,18 +1,22 @@
 extends Node2D
 ## The Corporation's AI and its products (Adrian, 13 Dec 2026: "the radar does a scan and we get a coarse picture;
 ## from the menu we can compute, with the help of the corporation's AI, different outputs that then stay in the
-## game"): a menu on the map (CORPORATE AI · ANALYSIS) where a product is ordered from the radar's picture. It takes
+## game"): a menu on the map (CORPORATE AI · ANALYSIS) where products are ordered from the radar's picture. Each takes
 ## time to compute (more the more ground is scanned), then it is drawn as a layer of its own over the map, only over
 ## the ground scanned when it was computed (a copy of the radar's mask), and stays (between games too). Computed again
-## later, it covers what has been scanned since.
-## The first product: the main roads and the railways ("da, fa drumurile si caile ferate ca strat AI"), from the map
-## tool's data (tools/harta/products.py: harta\products\roads_rails.json, Overture Maps' lines, OpenStreetMap's). The
-## AI is not perfect: it misses some (MISS: by class, the same ones every time), and says how sure it is.
-## Drawn on the screen's pixels (crisp at every zoom), clipped to the computed ground by its shader.
+## later, it covers what has been scanned since. The data they are made of comes from the map tool
+## (tools/harta/products.py, harta\products\: "Prepare the data").
+## - Roads and railways ("da, fa drumurile si caile ferate ca strat AI"): Overture Maps' main roads and railways
+##   (OpenStreetMap's). The AI is not perfect: it misses some (KINDS' miss: by class, the same ones every time), and
+##   says how sure it is. Drawn here, on the screen's pixels (crisp at every zoom), clipped by ai_lines.gdshader.
+## - Contours ("fa curbele de nivel ca produs AI"): every 50 m, the major ones every 250 m, from Copernicus GLO-30
+##   (the heights a radar measures by interferometry, InSAR). Drawn on the map's own frame (a node in its world: one
+##   list of lines a level, 1 px whatever the zoom), the minor ones only when near enough to read them; clipped by
+##   ai_contours.gdshader.
 
 const RadarLayer := preload("res://scripts/radar_layer.gd")
 
-const KINDS := {                        # each class: its colour, its width (screen px), the share the AI misses
+const KINDS := {                        # each road class: its colour, its width (screen px), the share the AI misses
 	motorway = {c = Color(1.0, 0.72, 0.28), w = 3.2, miss = 0.0},
 	trunk = {c = Color(1.0, 0.72, 0.28), w = 2.6, miss = 0.02},
 	primary = {c = Color(1.0, 0.80, 0.42), w = 2.0, miss = 0.04},
@@ -20,47 +24,96 @@ const KINDS := {                        # each class: its colour, its width (scr
 	rail = {c = Color(0.92, 0.95, 1.0), w = 1.8, miss = 0.03},
 }
 const CASING := Color(0.0, 0.0, 0.0, 0.65)
+const CONTOUR := Color(0.86, 0.52, 0.36, 0.5)        # a contour
+const CONTOUR_MAJOR := Color(0.95, 0.62, 0.44, 0.95) # a major one (every 250 m)
+const MINOR_AT := 0.12                  # screen px for one of the map's: the minor contours shown from here on
 const BASE_S := 6.0                     # s: a product computed at least so long
 const PER_SCANNED := 40.0               # s more for the whole land scanned
-const PANEL_W := 250.0
+const PANEL_W := 260.0
 
 var map: Control                        # rts_map.gd
 var radar: RadarLayer
-var ok := false                         # the product's data read
-var why := ""
-var lines: Array[Dictionary] = []       # each: k (class), pts (the map's px), box (the map's px), kept (not missed)
-var state := "none"                     # none / computing / done
-var progress := 0.0                     # 0 to 1, computing
-var shown := true
-var confidence := {}                    # road / rail: the AI's own % for it
-var cover: Image                        # the ground scanned when it was computed (the radar's mask then)
-var cover_tex: ImageTexture
-var _total := 0.0                       # s the computing takes
-var _keep := ""                         # the cover's file ("": not kept: a trial)
+var products: Array[Dictionary] = []    # each: id, title, ok, why, state (none / computing / done), progress, total,
+                                        # cover (its Image), cover_tex, shown, keep (its file), its menu's controls
+var roads: Dictionary                   # (the products by name)
+var contours: Dictionary
+var lines: Array[Dictionary] = []       # the roads: each k (class), pts (the map's px), box (the map's px), kept
+var confidence := {}                    # road / rail: the AI's own % for them
+var levels: Array[Dictionary] = []      # the contours: each z, major, pts (the map's px: pairs, a segment each)
+var _major: Node2D                      # the contours drawn on the map's frame: the major ones, the others
+var _minor: Node2D
 var _panel: PanelContainer
-var _state_label: Label
-var _do: Button
-var _show: CheckBox
-var _bar: ProgressBar
+var _scene_dir := ""
 
 
-## Reads the product's data and lays it on the map (map: rts_map.gd, its scene and frame set, the radar laid).
+## Reads the products' data and lays them on the map (map: rts_map.gd, its scene and frame set, the radar laid).
 func setup(a_map: Control, dir: String, keep: bool) -> void:
 	map = a_map
 	radar = map.radar
-	material = ShaderMaterial.new()
-	material.shader = load("res://shaders/ai_lines.gdshader")
+	_scene_dir = dir
+	var name := dir.trim_suffix("/").get_file()
+	roads = _product("roads", "ROADS · RAILWAYS", "user://ai_roads_%s.png" % name if keep else "")
+	contours = _product("contours", "CONTOURS (50 m)", "user://ai_contours_%s.png" % name if keep else "")
+	material = _clip("res://shaders/ai_lines.gdshader", roads)
+	_major = Node2D.new()
+	_minor = Node2D.new()
+	var cm := _clip("res://shaders/ai_contours.gdshader", contours)
+	for n: Node2D in [_minor, _major]:
+		n.material = cm
+		n.visible = false
+		map.world.add_child(n)          # (over the radar: in the map's own frame)
+	_minor.draw.connect(_draw_contours.bind(false))
+	_major.draw.connect(_draw_contours.bind(true))
 	_make_panel()
 	if radar == null or not radar.ok:
-		why = "no radar to compute from"
+		for p in products:
+			p.why = "no radar to compute from"
 		_refresh_panel()
 		return
+	_read_roads()
+	_read_contours()
+	for p in products:
+		_start_cover(p)
+	_refresh_panel()
+
+
+func _product(id: String, title: String, keep: String) -> Dictionary:
+	var p := {id = id, title = title, ok = false, why = "", state = "none", progress = 0.0, total = 0.0, cover = null,
+			cover_tex = ImageTexture.new(), shown = true, keep = keep, ui = {}}
+	products.append(p)
+	return p
+
+
+func _clip(shader: String, p: Dictionary) -> ShaderMaterial:   # a product's material: shown over its ground only
+	var m := ShaderMaterial.new()
+	m.shader = load(shader)
+	m.set_shader_parameter("cover", p.cover_tex)
+	return m
+
+
+func _start_cover(p: Dictionary) -> void:   # what the product covers: nothing yet, or what it covered last time
+	var img := Image.create(radar.seen.get_width(), radar.seen.get_height(), false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 1))
+	if p.ok and p.keep != "" and FileAccess.file_exists(p.keep):
+		var old := Image.load_from_file(ProjectSettings.globalize_path(p.keep))
+		if old != null and old.get_size() == img.get_size():
+			old.convert(Image.FORMAT_RGBA8)
+			img = old
+			p.state = "done"
+	p.cover = img
+	(p.cover_tex as ImageTexture).set_image(img)
+	var b: Rect2 = radar.seen_at
+	var at := Vector4(b.position.x, b.position.y, b.size.x, b.size.y)
+	material.set_shader_parameter("cover_at", at)
+	(_major.material as ShaderMaterial).set_shader_parameter("cover_at", at)
+
+
+func _read_roads() -> void:
 	var path := RadarLayer.harta_root().path_join("products/roads_rails.json")
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	var sj: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("scene.json")))
+	var sj: Variant = JSON.parse_string(FileAccess.get_file_as_string(_scene_dir.path_join("scene.json")))
 	if not (doc is Dictionary) or not doc.has("lines") or not (sj is Dictionary):
-		why = "no data: harta.bat, \"Prepare the data\""
-		_refresh_panel()
+		roads.why = "no data: harta.bat, \"Prepare the data\""
 		return
 	var lat0 := float(sj.origin[0])
 	var lon0 := float(sj.origin[1])
@@ -98,22 +151,46 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 		return float(KINDS[a.k].w) < float(KINDS[b.k].w))
 	for g: String in counts:
 		confidence[g] = roundi(100.0 * (1.0 - float(missed.get(g, 0)) / float(counts[g])) - 2.0)
-	ok = not lines.is_empty()
-	if not ok:
-		why = "no roads or railways over this scene"
-	cover = Image.create(radar.seen.get_width(), radar.seen.get_height(), false, Image.FORMAT_RGBA8)
-	cover.fill(Color(0, 0, 0, 1))
-	_keep = "user://ai_roads_%s.png" % dir.trim_suffix("/").get_file() if keep else ""
-	if _keep != "" and FileAccess.file_exists(_keep):
-		var old := Image.load_from_file(ProjectSettings.globalize_path(_keep))
-		if old != null and old.get_size() == cover.get_size():
-			old.convert(Image.FORMAT_RGBA8)
-			cover = old
-			state = "done"
-	cover_tex = ImageTexture.create_from_image(cover)
-	material.set_shader_parameter("cover", cover_tex)
-	material.set_shader_parameter("cover_at", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
-	_refresh_panel()
+	roads.ok = not lines.is_empty()
+	if not roads.ok:
+		roads.why = "no roads or railways over this scene"
+
+
+## The contours: the map tool's segments (the grid's local metres) to the map's frame, a level at a time (its
+## height fixes where each lies: the camera's tilt), each level one list of points read straight from the file.
+func _read_contours() -> void:
+	var root := RadarLayer.harta_root().path_join("products")
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("contours.json"))) \
+			if FileAccess.file_exists(root.path_join("contours.json")) else null
+	var data := FileAccess.get_file_as_bytes(root.path_join("contours.bin")) \
+			if FileAccess.file_exists(root.path_join("contours.bin")) else PackedByteArray()
+	if not (doc is Dictionary) or not doc.has("levels") or data.size() != int(doc.segments) * 16:
+		contours.why = "no data: harta.bat, \"Prepare the data\""
+		return
+	var info: Dictionary = map.info
+	var mpp := float(info.mpp)
+	var sp := sin(deg_to_rad(float(info.pitch)))
+	var cp := cos(deg_to_rad(float(info.pitch)))
+	var top := float(info.v0) + float(info.size) * sp
+	for lv: Dictionary in doc.levels:
+		var z := float(lv.z)
+		var count := int(lv.count) * 2              # (points: two a segment)
+		var head := PackedByteArray()
+		head.resize(8)
+		head.encode_u32(0, TYPE_PACKED_VECTOR2_ARRAY)
+		head.encode_u32(4, count)
+		var pts: Variant = bytes_to_var(head + data.slice(int(lv.start) * 16, (int(lv.start) + int(lv.count)) * 16))
+		if not (pts is PackedVector2Array):
+			contours.why = "the contours' data could not be read"
+			levels.clear()
+			return
+		var xf := Transform2D(Vector2(1.0 / (radar.sx * mpp), 0.0), Vector2(0.0, -sp / mpp),
+				Vector2(-(radar.ox / radar.sx + float(info.u0)) / mpp, (top + radar.oy * sp - z * cp) / mpp))
+		var on := xf * (pts as PackedVector2Array)
+		levels.append({z = z, major = bool(lv.major), pts = on})
+	contours.ok = not levels.is_empty()
+	if not contours.ok:
+		contours.why = "no contours over this scene"
 
 
 static func _hash(n: int) -> float:     # 0 to 1, fixed for a line
@@ -132,37 +209,47 @@ func scanned_share() -> float:          # how much of the land the radar has sca
 	return sum / 4096.0
 
 
-## The product ordered: it computes for a while, then covers the ground scanned now.
-func compute() -> void:
-	if not ok or state == "computing":
+## A product ordered: it computes for a while, then covers the ground scanned now.
+func compute(p: Dictionary) -> void:
+	if not p.ok or p.state == "computing":
 		return
-	_total = BASE_S + PER_SCANNED * scanned_share()
-	progress = 0.0
-	state = "computing"
+	p.total = BASE_S + PER_SCANNED * scanned_share()
+	p.progress = 0.0
+	p.state = "computing"
 	_refresh_panel()
 
 
 func _process(delta: float) -> void:
-	if state == "computing":
-		progress = minf(1.0, progress + delta / _total)
-		if progress >= 1.0:
-			cover = radar.seen.duplicate() as Image
-			cover_tex.update(cover)
-			state = "done"
-			if _keep != "":
-				cover.save_png(_keep)
-			queue_redraw()
+	var busy := false
+	for p in products:
+		if p.state != "computing":
+			continue
+		busy = true
+		p.progress = minf(1.0, p.progress + delta / p.total)
+		if p.progress >= 1.0:
+			p.cover = radar.seen.duplicate() as Image
+			(p.cover_tex as ImageTexture).set_image(p.cover)
+			p.state = "done"
+			if p.keep != "":
+				(p.cover as Image).save_png(p.keep)
+			_major.queue_redraw()
+			_minor.queue_redraw()
+	if busy:
 		_refresh_panel()
-	visible = shown and state != "none" and map.radar_on()
-	_panel.visible = map.radar_on()
+	var on: bool = map.radar_on()
+	_panel.visible = on
+	visible = on and roads.shown and roads.state == "done"
+	var c_on: bool = on and contours.shown and contours.state == "done"
+	_major.visible = c_on
+	_minor.visible = c_on and map.view_s >= MINOR_AT
 	if visible:
 		material.set_shader_parameter("view_o", map.view_o)
 		material.set_shader_parameter("view_s", map.view_s)
-		queue_redraw()                  # (the view moves: the lines on the screen's pixels with it)
+		queue_redraw()                  # (the view moves: the roads on the screen's pixels with it)
 
 
-func _draw() -> void:
-	if not ok:
+func _draw() -> void:                   # the roads and railways, on the screen's pixels
+	if not roads.ok:
 		return
 	var view := Rect2(map.to_map(Vector2.ZERO), map.size / map.view_s)
 	var xf := Transform2D(0.0, Vector2(map.view_s, map.view_s), 0.0, map.view_o)
@@ -182,6 +269,13 @@ func _draw() -> void:
 						draw_dashed_line(pts[i], pts[i + 1], CASING, float(kind.w) * k * 0.6, 6.0)
 
 
+func _draw_contours(major: bool) -> void:   # on the map's frame, 1 px lines (drawn once; the world moves them)
+	var n: Node2D = _major if major else _minor
+	for lv: Dictionary in levels:
+		if lv.major == major and (lv.pts as PackedVector2Array).size() >= 2:
+			n.draw_multiline(lv.pts, CONTOUR_MAJOR if major else CONTOUR, -1.0)
+
+
 # --- the menu ------------------------------------------------------------------------------------------------------
 
 func _make_panel() -> void:
@@ -194,61 +288,74 @@ func _make_panel() -> void:
 	_panel.add_theme_stylebox_override("panel", sb)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 5)
 	_panel.add_child(box)
 	var head := Label.new()
-	head.text = "CORPORATE AI  ·  ANALYSIS"
+	head.text = "CORPORATE AI  ·  ANALYSIS  (from the radar)"
 	head.add_theme_font_size_override("font_size", 12)
 	head.add_theme_color_override("font_color", Color("9ad8ff"))
 	box.add_child(head)
-	var name_l := Label.new()
-	name_l.text = "ROADS · RAILWAYS  (from the radar)"
-	name_l.add_theme_font_size_override("font_size", 12)
-	box.add_child(name_l)
-	_state_label = Label.new()
-	_state_label.add_theme_font_size_override("font_size", 11)
-	_state_label.add_theme_color_override("font_color", Color("9fb0b8"))
-	_state_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_state_label.custom_minimum_size.x = PANEL_W - 20.0
-	box.add_child(_state_label)
-	_bar = ProgressBar.new()
-	_bar.show_percentage = false
-	_bar.custom_minimum_size.y = 6
-	box.add_child(_bar)
-	var row := HBoxContainer.new()
-	box.add_child(row)
-	_do = Button.new()
-	_do.focus_mode = Control.FOCUS_NONE
-	_do.pressed.connect(compute)
-	row.add_child(_do)
-	_show = CheckBox.new()
-	_show.text = "shown"
-	_show.button_pressed = true
-	_show.focus_mode = Control.FOCUS_NONE
-	_show.toggled.connect(func(on: bool) -> void: shown = on)
-	row.add_child(_show)
+	for p in products:
+		box.add_child(HSeparator.new())
+		var name_l := Label.new()
+		name_l.text = p.title
+		name_l.add_theme_font_size_override("font_size", 12)
+		box.add_child(name_l)
+		var state := Label.new()
+		state.add_theme_font_size_override("font_size", 11)
+		state.add_theme_color_override("font_color", Color("9fb0b8"))
+		state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		state.custom_minimum_size.x = PANEL_W - 20.0
+		box.add_child(state)
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 6
+		box.add_child(bar)
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		var do := Button.new()
+		do.focus_mode = Control.FOCUS_NONE
+		do.add_theme_font_size_override("font_size", 13)
+		do.pressed.connect(compute.bind(p))
+		row.add_child(do)
+		var show := CheckBox.new()
+		show.text = "shown"
+		show.button_pressed = true
+		show.focus_mode = Control.FOCUS_NONE
+		show.add_theme_font_size_override("font_size", 13)
+		show.toggled.connect(func(on: bool) -> void: p.shown = on)
+		row.add_child(show)
+		p.ui = {state = state, bar = bar, do = do, show = show}
 	map.add_child(_panel)
-	_panel.position = Vector2(map.size.x - PANEL_W - 14.0, 100.0)
 	_panel.custom_minimum_size.x = PANEL_W
-	map.resized.connect(func() -> void: _panel.position = Vector2(map.size.x - PANEL_W - 14.0, 100.0))
+	var place := func() -> void: _panel.position = Vector2(map.size.x - PANEL_W - 14.0, 100.0)
+	place.call()
+	map.resized.connect(place)
 
 
 func _refresh_panel() -> void:
-	if _panel == null:
-		return
-	_bar.visible = state == "computing"
-	_bar.value = progress * 100.0
-	_show.visible = state == "done"
-	_do.visible = ok
-	_do.disabled = state == "computing"
-	match state:
-		"none":
-			_state_label.text = why if not ok else "not computed. The AI extracts them from what the radar has scanned."
-			_do.text = "Compute"
-		"computing":
-			_state_label.text = "computing...  %d%%" % roundi(progress * 100.0)
-			_do.text = "Computing"
-		"done":
-			_state_label.text = "ROADS %d%% CONFIDENCE  ·  RAILWAYS %d%%\nover the ground scanned when computed" % [
-					int(confidence.get("road", 0)), int(confidence.get("rail", 0))]
-			_do.text = "Compute again"
+	for p in products:
+		var ui: Dictionary = p.ui
+		if ui.is_empty():
+			continue
+		(ui.bar as ProgressBar).visible = p.state == "computing"
+		(ui.bar as ProgressBar).value = p.progress * 100.0
+		(ui.show as CheckBox).visible = p.state == "done"
+		(ui.do as Button).visible = p.ok
+		(ui.do as Button).disabled = p.state == "computing"
+		var text := ""
+		match p.state:
+			"none":
+				text = p.why if not p.ok else "not computed: the AI works it out from what the radar has scanned."
+				(ui.do as Button).text = "Compute"
+			"computing":
+				text = "computing...  %d%%" % roundi(p.progress * 100.0)
+				(ui.do as Button).text = "Computing"
+			"done":
+				(ui.do as Button).text = "Compute again"
+				if p.id == "roads":
+					text = "ROADS %d%% CONFIDENCE  ·  RAILWAYS %d%%" % [int(confidence.get("road", 0)),
+							int(confidence.get("rail", 0))]
+				else:
+					text = "HEIGHTS ±4 m (InSAR)  ·  every 50 m, bold every 250 m"
+		(ui.state as Label).text = text

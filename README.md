@@ -415,7 +415,11 @@ it opens).
   dark dashes near), from the map tool's data (`harta\products\roads_rails.json`, "Prepare the data" in
   `harta.bat`). The AI is not perfect: it misses a share of each class (secondary roads 10%, primary 4%, trunk 2%,
   railways 3%; the same lines every time) and says how sure it is (ROADS 93% CONFIDENCE). Without the data the menu
-  says so.
+  says so. The second: **the contours** (Adrian: "make the contours as an AI product"), every 50 m, the major ones
+  every 250 m brighter, from Copernicus GLO-30 (the heights a radar measures by interferometry; the menu says
+  "HEIGHTS ±4 m (InSAR)"): drawn on the map's own frame as 1 px lines, one list a level (the map tool's segments
+  read straight into it, placed by their height), the minor ones only near enough to read them (0.12 screen px a
+  map's pixel or more).
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
 - `shaders/lidar_ground.gdshader`, `lidar_trees.gdshader`, `lidar_houses.gdshader` (and `lidar_common.gdshaderinc`):
@@ -940,11 +944,14 @@ DEM GLO-30 (DLR, Airbus; EU and ESA), OpenStreetMap contributors via Overture Ma
 **In the game** (13 Dec 2026): the game reads these tiles from `harta\tiles\radar\` (the newest look) and shows
 them where the Mother has scanned (`godot/scripts/radar_layer.gd`, above). Render the radar, then start the game.
 
-**The AI's products' data** (`products.py`; "Prepare the data" under "AI: roads and railways"): the main roads and
-the railways over the map's area, from Overture Maps (cached), into `<data>/products/roads_rails.json` (classes and
-lon/lat points); the game's AI menu draws them (above). Under a second the second time.
+**The AI's products' data** (`products.py`; "Prepare the data" under "AI: roads, railways, contours"): the main
+roads and the railways over the map's area, from Overture Maps (cached), into `<data>/products/roads_rails.json`
+(classes and lon/lat points); the contours every 50 m from Copernicus GLO-30, smoothed over ~40 m (a surface model:
+the forests' tops would fray them), traced by marching squares (numpy, no other library), into
+`contours.bin` (float32 segments in the grid's local metres) and `contours.json` (its levels): for the first area
+39 levels, 634,000 segments, 10 MB, in 8 s. The game's AI menu draws them (above).
 
-Next: the next AI products (contours from the relief, water, forest and open ground); one Blender tile through
+Next: the next AI products (water, forest and open ground); one Blender tile through
 painted-map's `ortho.py`, and its queue.
 
 ## Notes

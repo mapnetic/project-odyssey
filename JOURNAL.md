@@ -2802,6 +2802,17 @@ railways; always the same ones) and shows its confidence (roads ~93%, railways ~
 drones can find what it missed, and the story can use what it chooses not to see. Drawn on the screen's pixels,
 amber for the roads (wider the bigger), white for the railways.
 
+## The AI's second product: contours (13 Dec 2026)
+
+Adrian: "make the contours as an AI product". Done: the map tool traces them from Copernicus GLO-30 (every 50 m,
+major every 250 m; smoothed over ~40 m first, since GLO-30 is a surface model and the forests' tops would fray
+them; marching squares written in numpy, so nothing more to install on the laptop) and "Prepare the data" now
+makes both products. In the game the AI menu has a second row, CONTOURS (50 m): computed the same way (time, then
+over the ground scanned then), "HEIGHTS ±4 m (InSAR)" (GLO-30's stated accuracy; a radar measures heights by
+interferometry). Drawn as 1 px lines on the map's own frame, each placed by its height (the camera's tilt), the major
+ones brighter, the minor ones only when near (far, they would be a mesh). 634,000 segments for the area: if the
+laptop's graphics struggle, the next step is to cut them to the scene and to the view.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -3906,3 +3917,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The AI's roads and railways** (Adrian: "make the roads and railways as an AI layer"): the map tool prepares the
   data, the game's CORPORATE AI menu computes them (time, confidence, misses) and draws them over the scanned ground;
   trial `radar.gd` extended, all as it should be.
+
+- **The AI's contours** (Adrian: "make the contours as an AI product"): traced by the map tool from GLO-30, computed
+  and drawn by the game's AI menu (50 m, 250 m brighter, the minor ones near); trial `radar.gd`, all as it should be.

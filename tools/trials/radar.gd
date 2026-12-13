@@ -123,27 +123,40 @@ func flown() -> void:                   # a long way, west to east and back to t
 	m.centre_on(m.detail.get_center())
 
 
-func ai_order() -> void:                # the AI's menu: roads and railways ordered
+func ai_order() -> void:                # the AI's menu: roads and railways, and contours, ordered
 	var ai: Node2D = m.ai
 	says("the AI's roads and railways read (%d lines over the scene, %d missed by it)" % [ai.lines.size(),
-			ai.lines.filter(func(l: Dictionary) -> bool: return not l.kept).size()], ai.ok, ai.why)
-	says("not computed yet: nothing drawn, its menu says so", ai.state == "none" and not ai.visible
-			and ai._panel.visible and ai._do.text == "Compute")
-	ai.compute()
-	says("ordered: computing, for %.0f s (%.0f%% of the land scanned)" % [ai._total, 100.0 * ai.scanned_share()],
-			ai.state == "computing" and ai._total > ai.BASE_S)
-	ai._total = 1.0                     # (the trial's time is short)
-	wait = 120
+			ai.lines.filter(func(l: Dictionary) -> bool: return not l.kept).size()], ai.roads.ok, ai.roads.why)
+	var segs := 0
+	var majors := 0
+	for lv: Dictionary in ai.levels:
+		segs += (lv.pts as PackedVector2Array).size() / 2
+		majors += 1 if lv.major else 0
+	says("its contours read (%d levels, %d of them major, %d segments)" % [ai.levels.size(), majors, segs],
+			ai.contours.ok and majors >= 3, ai.contours.why)
+	says("not computed yet: nothing drawn, its menu says so", ai.roads.state == "none" and ai.contours.state == "none"
+			and not ai.visible and not ai._major.visible and ai._panel.visible and ai.roads.ui.do.text == "Compute")
+	ai.compute(ai.roads)
+	ai.compute(ai.contours)
+	says("ordered: computing, for %.0f s (%.0f%% of the land scanned)" % [ai.roads.total, 100.0 * ai.scanned_share()],
+			ai.roads.state == "computing" and ai.contours.state == "computing" and ai.roads.total > ai.BASE_S)
+	ai.roads.total = 1.0                # (the trial's time is short)
+	ai.contours.total = 1.5
+	wait = 150
 
 
 func ai_done() -> void:
 	var ai: Node2D = m.ai
-	says("computed: drawn, its confidence said (%s)" % ai._state_label.text.replace("\n", " / "), ai.state == "done"
-			and ai.visible and ai.confidence.get("road", 0) > 80)
+	says("computed: drawn, their menu says how sure (%s / %s)" % [ai.roads.ui.state.text, ai.contours.ui.state.text],
+			ai.roads.state == "done" and ai.contours.state == "done" and ai.visible and ai._major.visible
+			and ai.confidence.get("road", 0) > 80)
+	says("the minor contours only near (%.3f screen px a map's: %s)" % [m.view_s, "shown" if ai._minor.visible else "not"],
+			ai._minor.visible == (m.view_s >= ai.MINOR_AT))
 	var p := Vector2(3000.0, -7000.0)
 	var q: Vector2 = m.map_px(p.x, p.y, game.scene.ground_at(p.x, p.y))
 	var c := Vector2i(((q - r.seen_at.position) / r.CELL).floor())
-	says("it covers the ground scanned then", ai.cover.get_pixelv(c).r > 0.9)
+	says("they cover the ground scanned then", ai.roads.cover.get_pixelv(c).r > 0.9
+			and ai.contours.cover.get_pixelv(c).r > 0.9)
 
 
 func whole() -> void:
