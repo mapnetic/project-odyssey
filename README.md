@@ -575,8 +575,8 @@ lost, the Mother's fuel, the newest first, R). `fleet.gd` clicks the fleet's car
 the desk, the seven cards, LAUNCH and RECOVER, the map on a drone, a battery low amber then red, a quadcopter lost
 and the spare next). `console.gd` goes through the station's start, the login, the
 console and back and forth to the flight. `radar.gd` (with `--harta <the map tool's data folder>`) checks the radar on the map: its tiles laid, all of one
-size and touching, scanned under the Mother and not 10 km away, a long way flown scanned along it (4 km beside it
-too, 8 km not), black where not scanned, the AI's menu (the roads and railways read, ordered, computing, computed,
+size and touching, nothing scanned on the strip, a stretch painted in under 25 ms, a long way flown leaving the ground
+under it dark (the nadir gap), 3 km to her right scanned, 3 km to her left and 8 km to her right not, black where not scanned, the AI's menu (the roads and railways read, ordered, computing, computed,
 its confidence, its cover), H, and the full tiles read when near. `map.gd` handles the flight's view, the map, the same way (following the
 glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the map's window in the desk's middle, the small map, the glider
 behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
