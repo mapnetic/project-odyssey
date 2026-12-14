@@ -151,8 +151,11 @@ The design plays to the engine's strengths without forcing the integrated graphi
   - *What she sees (Adrian, 13 Dec 2026):* she has no other vision than the camera in real light (the sky, the clouds,
     the sun) and the SAR: under her, in the 360 camera, the ground is strictly what her radar has scanned (the radar
     picture on the relief; black where not scanned yet).
-    Both sights are hers, switched by the player (L, among the camera's kinds): the camera first, then the SAR; in the SAR, the slopes her radar
+    Both sights are hers, switched by the player (I): the camera first, then the SAR; in the SAR, the slopes her radar
     cannot see are dark (radar shadow).
+  - *Each sensor its own window (Adrian, 14 Dec 2026):* the SAR and the LiDAR each have a window of their own on the
+    station's desk, seen at the same time as the camera: the SAR's as a strip map (her way up, what she has scanned),
+    whatever is flown; the LiDAR's as its 3D view from the camera's eye.
   - *Taking a quadcopter back (Adrian, 14 Dec 2026):* the Mother comes down after it at the recovery: she descends
     to meet it, as low as her floor over the sea of fog (never into it), and the quadcopter climbs the rest; so a
     quadcopter sent deep under the fog must still climb from the fog's floor to its top to come home.

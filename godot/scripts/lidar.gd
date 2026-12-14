@@ -13,6 +13,7 @@ extends Node3D
 ## tree's own points joined, on its side towards the drone; its trunk as four lines up to its crown). Its data is read the first time the view is asked for: a flight may never ask
 ## (the trees' records are the scene's: trees.gd reads them as the scene opens, and they are not read again).
 
+const LAYER := 4                                # its own layer (the third): drawn by the LiDAR's window alone
 const TREE_POINTS := 22                         # points a tree, near
 const TREES_REACH := Vector2(1100.0, 2000.0)    # m: the trees thin out and dim from here to there
 const HOUSES_REACH := Vector2(800.0, 2600.0)    # m: the buildings dim from here to there
@@ -136,6 +137,7 @@ func load_data() -> bool:
 	_hulls = MeshInstance3D.new()
 	_hulls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hulls.material_override = _hull_material
+	_hulls.layers = LAYER
 	_hulls.visible = false
 	add_child(_hulls)
 	loaded = true
@@ -418,6 +420,7 @@ func _drawn(m: MeshInstance3D, n: int, step: int, per: int, kind: Mesh.Primitive
 		m = MeshInstance3D.new()
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.custom_aabb = box
+		m.layers = LAYER
 		var mat: ShaderMaterial = template.duplicate()
 		mat.set_shader_parameter("first", int(part[0]))
 		mat.set_shader_parameter("count", int(part[1]))

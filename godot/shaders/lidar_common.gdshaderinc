@@ -5,6 +5,7 @@
 // the vivid style (depth_fade), and what the drone is about to hit, near it at its height (obstacle: amber, then red,
 // as a terrain warning shows the ground ahead; set by drone_at, as it flies; none while it stands on the ground).
 
+#define FINE_EDGE 2                         // (its ground: the whole surface, every 2nd corner: cockpit.gd STEP)
 #include "res://shaders/fine.gdshaderinc"
 
 global uniform float lidar_pulse;           // m: how far the sweep has run out from the drone (below 0: none)

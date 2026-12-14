@@ -14,7 +14,7 @@ const GAP := 6.0                        # px: between the windows laid out
 const FLEET_H := 476.0                  # px: the fleet's window, all its cards shown
 const TIMELINE_H := 196.0               # px: the timeline's window, under the map (its four lanes)
 const MEMORY := "user://desk.cfg"
-const LAYOUT_VERSION := 4            # (2: the fleet's window; 3: the alerts'; 4: the timeline)
+const LAYOUT_VERSION := 5            # (2: the fleet's window; 3: the alerts'; 4: the timeline; 5: the SAR's, the LiDAR's)
 const BACK := Color("0e1013")
 const STRIP := Color("07080a")
 const LINE := Color("30343b")
@@ -60,12 +60,13 @@ func work_area() -> Rect2:              # between the two bars
 
 
 ## A window of its own (gcs_window.gd), laid in the desk.
-func add_window(key: String, label: String, win: Control) -> void:
+## over_map: laid over the map's corner (in front of it); on_demand: shown when asked for, not by the layouts.
+func add_window(key: String, label: String, win: Control, over_map := false, on_demand := false) -> void:
 	win.desk = self
 	layer.add_child(win)
 	win.put_away.connect(set_shown.bind(key, false))
 	win.changed.connect(keep)
-	entries.append({key = key, label = label, ctl = win, own = true})
+	entries.append({key = key, label = label, ctl = win, own = true, over_map = over_map, on_demand = on_demand})
 
 
 ## Another window, drawn by itself (the cockpit view): shown and put away by these.
@@ -133,7 +134,8 @@ func other_rects(but: Control) -> Array[Rect2]:   # the shown windows' rects but
 
 
 ## The layout a station starts with: the flight's panel on the left, the map in the middle, the camera on the right
-## and the fleet's cards under it, the alerts under them; the timeline under the map.
+## and the fleet's cards under it, the alerts under them; the timeline under the map; over the map's lower corners the
+## SAR's strip (on the left, tall: her way is up) and the LiDAR's view (on the right, when it is on).
 func standard_rects() -> Dictionary:
 	var a := work_area().grow(-GAP)
 	var side := minf(300.0, a.size.x * 0.24)
@@ -143,7 +145,14 @@ func standard_rects() -> Dictionary:
 	var rest := a.size.y - cam_h - GAP          # (under the camera: the fleet's cards, as tall as they need, then the alerts)
 	var fleet_h := minf(FLEET_H, rest * 0.75)
 	var tl_h := minf(TIMELINE_H, a.size.y * 0.25)
+	var map := Rect2(map_x, a.position.y, a.end.x - cam_w - GAP - map_x, a.size.y - tl_h - GAP)
+	var sar_w := clampf(map.size.x * 0.32, 260.0, 420.0)
+	var sar_h := clampf(map.size.y * 0.55, 160.0, sar_w * 1.3)
+	var lid_w := clampf(map.size.x * 0.45, 260.0, 560.0)
+	var lid_h := minf(lid_w * 0.5625 + GcsWindow.TITLE, map.size.y * 0.6)
 	return {
+		sar = Rect2(map.position.x + GAP, map.end.y - sar_h - GAP, sar_w, sar_h),
+		lidar = Rect2(map.end.x - lid_w - GAP, map.end.y - lid_h - GAP, lid_w, lid_h),
 		flight = Rect2(a.position, Vector2(side, a.size.y)),
 		map = Rect2(map_x, a.position.y, a.end.x - cam_w - GAP - map_x, a.size.y - tl_h - GAP),
 		timeline = Rect2(map_x, a.end.y - tl_h, a.end.x - cam_w - GAP - map_x, tl_h),
@@ -161,12 +170,11 @@ func lay_standard() -> void:
 		if e.own:
 			e.ctl.maxed = false
 			e.ctl.set_rect(r[e.key])
-			e.ctl.visible = true
+			if not e.get("on_demand", false):
+				e.ctl.visible = true
 		else:
 			(e.put as Callable).call(r[e.key])
-	var map := entry("map")
-	if not map.is_empty():
-		raise(map.ctl)
+	_raise_map()
 	_laid = true
 	keep()
 	queue_redraw()
@@ -200,10 +208,17 @@ func recall() -> bool:
 				e.ctl.set_maxed(true)
 			e.ctl.visible = bool(cfg.get_value(e.key, "shown", true))
 	_laid = true
+	_raise_map()
+	return true
+
+
+func _raise_map() -> void:              # the map in front of the windows round it; those over it in front of it
 	var map := entry("map")
 	if not map.is_empty() and map.ctl.visible:
 		raise(map.ctl)
-	return true
+	for e in entries:
+		if e.get("over_map", false) and e.ctl.visible:
+			raise(e.ctl)
 
 
 func keep() -> void:

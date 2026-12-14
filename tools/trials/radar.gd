@@ -270,7 +270,7 @@ func village_near() -> void:            # nearer still: the speckle's points
 func camera() -> void:                  # the Mother's 360 camera: the ground as her radar has it (scanned or black)
 	var c: Control = game.cockpit
 	says("the camera has the radar", c.radar != null)
-	says("her camera in real light at first (L: the radar's picture)", not c.radar_wanted)
+	says("her camera in real light at first (I: the radar's picture)", not c.radar_wanted)
 	var g: Object = game.glider
 	g.x = 3000.0
 	g.y = -14000.0
@@ -283,7 +283,7 @@ func camera() -> void:                  # the Mother's 360 camera: the ground as
 	c.look_yaw = 0.0
 	c.look_pitch = deg_to_rad(-30.0)
 	game.refresh()
-	key(KEY_L)                          # (the camera's next kind: her radar's picture)
+	key(KEY_I)                          # (her camera: her radar's picture)
 	wait = 30
 
 

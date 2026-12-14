@@ -334,8 +334,9 @@ func start(game: Node) -> void:
 	game.refresh()
 	c.set_lidar(true)
 	game.refresh()
-	says("and in the LiDAR, meeting the whole surface", c.fine_square().z > 900.0
-			and c._fine.material_override == c.lidar.fine_material and c._fine_mesh.w == 2)
+	says("and in the LiDAR's own (its window), meeting the whole surface", c.fine_square().z > 900.0
+			and c._fine_l != null and c._fine_l.visible and c._fine_l.material_override == c.lidar.fine_material
+			and c._fine.material_override != c.lidar.fine_material)
 	c.set_lidar(false)
 	game._reset(false)
 

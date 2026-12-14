@@ -96,8 +96,9 @@ func tick(_game: Node, _delta: float) -> bool:
 	return false
 
 
-func view_middle() -> Vector2:
-	return c.position + Vector2(c.size.x / 2.0, c.TITLE + (c.size.y - c.TITLE) / 2.0)
+func view_middle() -> Vector2:          # (the LiDAR's window, in front: dragged, the eye it shares turns)
+	var f: Control = game.lidar_feed
+	return f.global_position + f.size / 2.0
 
 
 func painted() -> void:
@@ -153,12 +154,26 @@ func painted() -> void:
 
 func lidar_on() -> void:
 	key(KEY_L)
-	says("L: the LiDAR view, calm", c.lidar_on and c.lidar.loaded and c.lidar.calm and game.lidar_box.button_pressed
-			and c.lidar.ground_material.get_shader_parameter("calm") == 1.0 and c._env.sky == c._calm_sky)
-	says("the ground drawn by its points, not the land's picture",
-			c._ground.all(func(m: MeshInstance3D) -> bool: return m.material_override == c.lidar.ground_material))
-	says("beyond the scanned land: nothing; the strip as its outline; the 20 m ground's colours gone",
-			not c._beyond.visible and not c._strip.visible and c._strip_lines.visible and not c._near.visible)
+	var f: Control = game.lidar_feed
+	says("L: the LiDAR's own window, calm", c.lidar_on and c.lidar.loaded and c.lidar.calm and game.lidar_box.button_pressed
+			and game.lidar_win.visible and c.lidar.ground_material.get_shader_parameter("calm") == 1.0)
+	steps.push_front(func() -> void:
+		says("drawn from the camera's eye, in the same world, under the LiDAR's own sky",
+				f.live() and f.sub.find_world_3d() == c.sub.find_world_3d() and f.camera.global_transform == c.camera.global_transform
+				and f.env.sky == c._calm_sky and not f.env.fog_enabled
+				and f.sub.render_target_update_mode == SubViewport.UPDATE_ALWAYS))
+	var lidar_layer: int = c.Lidar.LAYER
+	var its_own: Array = c._ground_l.filter(func(m: MeshInstance3D) -> bool:
+		return m.material_override == c.lidar.ground_material and m.layers == lidar_layer and m.visible)
+	says("its ground: the same surface by its points, on its own layer", c._ground_l.size() == c._ground.size()
+			and its_own.size() == c._ground.size())
+	says("the camera's picture as it was: the land's picture, the land beyond, the strip, the 20 m ground",
+			c._beyond.visible and c._strip.visible and c._near.visible and c.camera.cull_mask & lidar_layer == 0
+			and range(c._ground.size()).all(func(k: int) -> bool:
+				return c._ground[k].material_override == c._painted[k]))
+	says("the strip's outline the LiDAR's alone", c._strip_lines.layers == lidar_layer
+			and f.camera.cull_mask & 1 == 0)
+	game.lidar_win.set_maxed(true)      # (the pictures: the LiDAR's window over the desk)
 	steps.push_front(func() -> void:
 		var l: Node3D = c.lidar
 		says("the chunks near the strip drawn: their trees and buildings", l.chunks_shown > 0 and l.trees_shown > 0
@@ -179,8 +194,8 @@ func lidar_on() -> void:
 func looked_round() -> void:
 	var at: Vector2 = c.position
 	drag(view_middle(), Vector2(-300, 0))
-	var want: float = 300.0 * deg_to_rad(c.FOV) / (c.size.y - c.TITLE)
-	says("the view dragged 300 px left: the eye turned right by as much of the view (%.1f degrees)" % rad_to_deg(want),
+	var want: float = 300.0 * deg_to_rad(c.FOV) / game.lidar_feed.size.y
+	says("the LiDAR's view dragged 300 px left: the eye turned right by as much of its view (%.1f degrees)" % rad_to_deg(want),
 			absf(c.look_yaw - want) < 0.001, "%.1f degrees" % rad_to_deg(c.look_yaw))
 	says("the window stayed where it was", c.position == at)
 	drag(view_middle(), Vector2(-2000, 0))
@@ -273,8 +288,8 @@ func vivid() -> void:
 				chunk_calm.append(m.material_override.get_shader_parameter("calm"))
 	says("L again: the vivid style, every chunk's trees and buildings too", c.lidar_on and not l.calm
 			and l.ground_material.get_shader_parameter("calm") == 0.0 and chunk_calm.size() > 0
-			and chunk_calm.all(func(v: Variant) -> bool: return v == 0.0) and c._env.background_mode == Environment.BG_COLOR,
-			"%d chunks" % chunk_calm.size())
+			and chunk_calm.all(func(v: Variant) -> bool: return v == 0.0)
+			and game.lidar_feed.env.background_mode == Environment.BG_COLOR, "%d chunks" % chunk_calm.size())
 	shot("lidar_8_village_vivid", 8)
 
 
@@ -365,11 +380,16 @@ func lidar_off() -> void:
 	c.look_yaw = 0.0
 	c.look_pitch = 0.0
 	key(KEY_L)
-	says("L a third time: the land's picture back, the far land, the strip", not c.lidar_on and not c.lidar.visible
+	says("L a third time: the LiDAR's window put away, drawn no more; the camera's picture as it was", not c.lidar_on
+			and not c.lidar.visible and not game.lidar_win.visible and not game.lidar_feed.live()
+			and c._ground_l.all(func(m: MeshInstance3D) -> bool: return not m.visible)
 			and c._beyond.visible and c._strip.visible and c._near.visible and not game.lidar_box.button_pressed
 			and range(c._ground.size()).all(func(k: int) -> bool:
 				return c._ground[k].material_override == c._painted[k] and c._painted[k] != c.lidar.ground_material)
 			and c._env.sky == c._sky and c._env.fog_enabled)
+	steps.push_front(func() -> void:
+		says("its view not drawn while it is put away",
+				game.lidar_feed.sub.render_target_update_mode == SubViewport.UPDATE_DISABLED))
 	var laid: Array = c._painted.filter(func(m: Material) -> bool:
 		return m is ShaderMaterial and int(m.get_shader_parameter("pieces")) > 0)
 	says("the map's painting laid on the land's picture", laid.size() == c._painted.size(),

@@ -3076,6 +3076,34 @@ lawn"). Circling a quadcopter with it to the inside of her turn, it lights a rin
 ground right under it; the quadcopter's LiDAR is what sees there. The 3D view's SAR follows the same mask (black under
 her way until another pass covers it).
 
+## The SAR and the LiDAR in windows of their own (14 Dec 2026)
+
+Adrian: "make separate windows for the SAR and the LiDAR". Till now the camera's window was the only 3D view, and L
+turned it from one sensor to the next (the land's picture, her SAR, the LiDAR calm, vivid). A station shows its feeds
+side by side, so each sensor now has its own window, and the camera stays a camera.
+
+- **SAR** (over the map's lower left): a strip map, the way an operator reads a side-looking radar. The ground from
+  straight above, her way up, her place near the top, the strip she has scanned trailing below her. The picture is
+  the radar's (the same reading as her 3D SAR camera: the map's frame, the scanned mask, the radar's shadow), so it
+  needed no new data: a shader works out each pixel's place on the ground from her place and heading. On it the
+  lit ground now, its edges ahead, her track (dark: the nadir gap), the ground range in km, the quadcopter. It is
+  there whatever is flown: flying a quadcopter in the fog, the Mother's strip goes on growing in its corner.
+- **LiDAR** (L; over the map's lower right): its 3D view in its own window, from the camera's eye, at the same time
+  as the camera's picture. One world, two eyes: the LiDAR's ground, trees and buildings were swapped in for the
+  land's picture before (the same meshes, their materials changed); now they are copies of the same meshes on a
+  layer of their own, which only the LiDAR's eye draws. Nothing is loaded twice. The 2 m ground had one global value
+  for which coarse ground it meets at its edge (the 20 m one or the whole surface): with both drawn at once it is now
+  each shader's own.
+- **Keys**: L the LiDAR's window (calm, vivid, put away); I the Mother's camera to her SAR picture and back (it was in
+  L's round). Dragging the LiDAR's window looks round too (the eye is shared).
+
+The cost: when the LiDAR's window is open the graphics card draws the land twice. On Adrian's laptop (Intel UHD) that
+may matter. It draws only while open, at its window's size, and at the camera's reduced share when the camera has had
+to drop its pixels; if it stutters, the next step is to draw it every other frame.
+
+The picture: the quadcopter 250 m over Zarnesti, in the sea of fog. The camera sees white; the LiDAR beside it sees
+the village; the SAR shows the Mother's strip 3 km away with the quadcopter in it.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4239,3 +4267,6 @@ communication windows (the station sees an area only while it passes over); the 
   on the map's ground (its outline, its middle and how far), 5 times a second; a trial (`seen.gd`).
 - **The radar's swath** (Adrian: "draw the radar's swath on the map"): the radar now side-looking, 20 to 60 degrees
   off straight down (a nadir gap under her), O for the side; on the map the ground lit now, its edges ahead, its range.
+- **The SAR and the LiDAR in windows of their own** (Adrian: "make separate windows for the SAR and the LiDAR"): the
+  SAR's a strip map (track up, what she has scanned), the LiDAR's its 3D view from the camera's eye, both beside the
+  camera's picture; L the LiDAR's window, I the Mother's SAR camera; a trial (`feeds.gd`).

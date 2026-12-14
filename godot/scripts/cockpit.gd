@@ -128,6 +128,7 @@ const FOG_LOW := 35.0               # m under its mean top: its swells never low
                                     # is not drawn: its top hides it; Adrian: "two worlds drawn apart")
 const FOG_NEAR_LOW := 60.0          # m: so, for the ground round the eye (its 20 m and 2 m crests over the 40 m one's)
 const ALL_LAYERS := 1048575         # (the camera's: all it draws)
+const CAMERA_LAYERS := ALL_LAYERS & ~Lidar.LAYER   # (the camera's own: not the LiDAR's world, which its window draws)
 const FOG_DEEP := 20.0              # m: going down into it, the view goes white over so much
 const FOG_SEEN := [300.0, 0.5]      # m: how far is seen at its top, and deep in it (Adrian: "visibility 1 m, or none")
 const FOG_WHITE := Color(0.9, 0.91, 0.92)
@@ -225,6 +226,11 @@ var radar_view := false             # the ground as her radar has it (radar_view
 var land_textures: Array = []      # the land's pictures from above, by rows and columns (the map lays them beyond itself)
 var _land_low: Array = []           # their smaller copies (LAND_LOW), for their colours round about
 var _lidar_set := false             # its ground told the surface's heights
+var _ground_l: Array[MeshInstance3D] = []   # the LiDAR's ground: the surface's pieces in its look, on its layer
+var _fine_l: MeshInstance3D         # (and the ground at 2 m: its outer mesh, its core)
+var _fine_core_l: MeshInstance3D
+var _canvas: Control                # what the sensors' marks are drawn on now (the view's overlay, the LiDAR's)
+var _cam: Camera3D                  # and the eye they are drawn for
 var _view: TextureRect
 var _static: ColorRect              # the radio link's static over the view, while it is weak (link_static.gdshader)
 var quad_name := "QUAD-1"            # the quadcopter out, as the fleet names it (QUAD-2 once the first is lost)
@@ -367,6 +373,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	camera.fov = FOV
 	camera.near = NEAR
 	camera.far = FAR
+	camera.cull_mask = CAMERA_LAYERS
 	sub.add_child(camera)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR   # (lights the glider alone: the rest is unshaded)
 	env.ambient_light_color = Color(0.78, 0.84, 0.92)
@@ -389,7 +396,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	shell.roughness = 0.35
 	shell.cull_mode = BaseMaterial3D.CULL_DISABLED
 	model = _add_mesh(_glider_mesh(), shell)
-	model.layers = SEEN
+	model.layers = SEEN | Lidar.LAYER   # (seen by the LiDAR too)
 	model.visible = false
 
 	var painted := StandardMaterial3D.new()     # the land's picture as it is: its light is painted in it
@@ -422,12 +429,13 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	if not scene.strip.is_empty():
 		_strip = _add_mesh(_strip_mesh(), plain)
 		_strip_lines = _add_mesh(_strip_outline(), _bright_lines(plain))
-		_strip_lines.visible = false
+		_strip_lines.layers = Lidar.LAYER   # (the LiDAR's alone)
 	var lines: StandardMaterial3D = plain.duplicate()   # a thermal: a column of hoops, their colour kept however far
 	lines.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lines.disable_fog = true
 	for t in scene.thermals:
 		thermals_3d.append(_add_mesh(_thermal_hoops(t), lines))
+		thermals_3d[-1].layers = 1 | Lidar.LAYER
 
 	_view = TextureRect.new()
 	_view.texture = sub.get_texture()
@@ -547,8 +555,7 @@ func lay_map(pieces: Array, info: Dictionary, tint: Color) -> void:
 				else land.get_shader_parameter("land"))
 		paint.call(m)
 		_painted[k] = m
-		if not lidar_on:
-			_ground[k].material_override = m
+		_ground[k].material_override = m
 	_lay_near(paint)
 
 
@@ -653,9 +660,9 @@ func _lay_near(paint: Callable) -> void:
 						float(piece.nx), float(piece.ny)))
 		paint.call(mat)
 	_near.material_override = m
-	_near.visible = not lidar_on
+	_near.visible = true
 	_near_at = Vector2i(-1, -1)
-	if _fine != null and not lidar_on:
+	if _fine != null:
 		_fine.material_override = _fine_painted
 		_fine_core.material_override = _fine_painted
 
@@ -803,10 +810,16 @@ func _move_fine(eye: Vector3) -> void:
 			var lo := _fine_win * t
 			at = Vector2i(clampi(at.x, (lo.x + k - 1) / k * k, (lo.x + FINE_WIN * t - 1 - span) / k * k),
 					clampi(at.y, (lo.y + k - 1) / k * k, (lo.y + FINE_WIN * t - 1 - span) / k * k))
-	var on := _fine_any and _fine.material_override != null and (lidar_on or (_near != null and _near.visible))
-	_fine.visible = on
-	_fine_core.visible = on
-	var mesh := Vector4i(at.x, at.y, FINE_N if on else 0, STEP if lidar_on else 1)
+	var painted := _fine_any and _fine.material_override != null and _near != null and _near.visible
+	var sensed := _fine_any and lidar_on and _fine_l != null
+	var on := painted or sensed
+	_fine.visible = painted
+	_fine_core.visible = painted
+	if _fine_l != null:
+		_fine_l.visible = sensed
+		_fine_core_l.visible = sensed
+	var mesh := Vector4i(at.x, at.y, FINE_N if on else 0, 1)   # (its edge: land_near's every corner; the LiDAR's
+	# shaders meet their whole surface, every STEP-th: FINE_EDGE)
 	if mesh != _fine_mesh:
 		_fine_mesh = mesh
 		RenderingServer.global_shader_parameter_set("fine_mesh", mesh)
@@ -988,7 +1001,6 @@ func _pixels() -> float:                # the view's pixels on the screen
 func _draw_at_quality() -> void:
 	sub.msaa_3d = QUALITY[quality][0]
 	sub.size = Vector2i(((size - Vector2(0, TITLE)) * _ui * QUALITY[quality][1]).round()).max(Vector2i(2, 2))
-	lidar.set_resolution(sub.size.y)
 	_timed = 0.0                        # (a change makes a slow frame or two: the timing starts again)
 	_frames = 0
 	_fast_for = 0.0
@@ -1060,6 +1072,7 @@ func set_target(where: Variant) -> void:
 		plain.vertex_color_is_srgb = true
 		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_target_3d = _add_mesh(_target_mesh(where), _bright_lines(plain))
+		_target_3d.layers = 1 | Lidar.LAYER
 	_overlay.queue_redraw()
 	_frame.queue_redraw()
 
@@ -1267,9 +1280,7 @@ func _draw_frame() -> void:             # the title bar (its name, what it shows
 	_frame.draw_rect(Rect2(10, TITLE / 2.0 - 4.0, 8, 8), TITLE_DIM, false, 1.0)
 	var title := (quad_name + "  ·  CAMERA") if other != null else "MOTHER  ·  EO 360"
 	var modes: Array[String] = []
-	if lidar_on:
-		modes.append("LIDAR, CALM" if lidar.calm else "LIDAR, VIVID")
-	elif radar_view:
+	if radar_view:
 		modes.append("SAR: WHAT SHE HAS SCANNED")
 	if aim_on:
 		modes.append("FLOWN BY THE MOUSE")
@@ -1396,7 +1407,7 @@ func _radar_shadow_done() -> void:
 
 
 func _radar_view_now() -> void:
-	var on := radar_wanted and radar != null and other == null and not lidar_on
+	var on := radar_wanted and radar != null and other == null
 	if on != radar_view:
 		radar_view = on
 		RenderingServer.global_shader_parameter_set("radar_view", Vector4(1.0 if on else 0.0, 0.0, 0.0, 0.0))
@@ -1413,26 +1424,35 @@ func set_lidar(on: bool, calm := true) -> bool:
 			low = minf(low, z)
 			high = maxf(high, z)
 		lidar.set_ground(scene.g_x0, scene.g_y1, scene.g_cell, low, high)
-		lidar.set_resolution(sub.size.y)
+		for g in _ground:               # (the LiDAR's own ground: the same meshes, its look, on its layer)
+			var m := _add_mesh(g.mesh, lidar.ground_material)
+			m.layers = Lidar.LAYER
+			_ground_l.append(m)
+		if _fine != null:
+			_fine_l = _add_mesh(_fine.mesh, lidar.fine_material)
+			_fine_core_l = _add_mesh(_fine_core.mesh, lidar.fine_material)
+			for m: MeshInstance3D in [_fine_l, _fine_core_l]:
+				m.custom_aabb = _fine.custom_aabb
+				m.layers = Lidar.LAYER
+				m.visible = false
 	lidar_on = on
 	if on:
 		lidar.set_calm(calm)
 		if people.walkers.is_empty():
 			people.start(scene, lidar.roads())
-	for k in _ground.size():
-		_ground[k].material_override = lidar.ground_material if on else _painted[k]
-	if _fine != null:
-		_fine.material_override = lidar.fine_material if on else _fine_painted
-		_fine_core.material_override = _fine.material_override
-	_beyond.visible = not on            # (beyond the scanned land: nothing)
-	if _near != null:
-		_near.visible = not on and _near.material_override != null
-	_sky_sun.visible = not on
-	if _strip != null:
-		_strip.visible = not on
-		_strip_lines.visible = on
+	for m in _ground_l:
+		m.visible = on
+	if _fine_l != null and not on:
+		_fine_l.visible = false
+		_fine_core_l.visible = false
 	lidar.visible = on
-	if on and calm and _calm_sky == null:
+	_frame.queue_redraw()
+	return true
+
+
+## The LiDAR's sky, for its window (lidar_feed.gd): calm, muted, paling to its haze; vivid, the dark.
+func lidar_environment(env: Environment) -> void:
+	if lidar.calm and _calm_sky == null:
 		var look := ProceduralSkyMaterial.new()
 		look.sky_top_color = Lidar.CALM_SKY.linear_to_srgb()    # (the shader's haze is in linear light: the sky's
 		look.sky_horizon_color = Lidar.CALM_HAZE.linear_to_srgb()   # colours are taken as sRGB; so they meet)
@@ -1440,19 +1460,18 @@ func set_lidar(on: bool, calm := true) -> bool:
 		look.ground_horizon_color = look.sky_horizon_color
 		look.ground_bottom_color = look.sky_horizon_color
 		look.sun_angle_max = 0.0
+		look.sun_curve = 0.0
 		_calm_sky = Sky.new()
 		_calm_sky.sky_material = look
-	_env.background_mode = Environment.BG_COLOR if on and not calm else Environment.BG_SKY
-	_env.background_color = Lidar.SKY
-	_env.sky = _calm_sky if on and calm else _sky
-	_env.fog_enabled = not on
-	_show_which()
-	return true
+	env.background_mode = Environment.BG_SKY if lidar.calm else Environment.BG_COLOR
+	env.background_color = Lidar.SKY
+	env.sky = _calm_sky
+	env.fog_enabled = false
 
 
 ## The eye brought to where the glider is and turned as it is turned, then as it looks round.
 func refresh(show_thermals: bool) -> void:
-	if not visible or not ready_to_show:
+	if not ready_to_show or not (visible or lidar_on):   # (the LiDAR's window looks from the camera's eye)
 		return
 	if aim_on:
 		_aim_camera()
@@ -1887,14 +1906,12 @@ func _fog_at(eye: Vector3) -> void:
 	if _fog == null:
 		return
 	_fog_t = fog_clock if fog_clock >= 0.0 else Time.get_ticks_msec() / 1000.0
-	var clear := lidar_on or radar_view     # (the LiDAR and the radar see through the fog)
+	var clear := radar_view                 # (the radar sees through the fog; the LiDAR's window has none)
 	RenderingServer.global_shader_parameter_set("fog_sea", Vector4(FOG_TOP, _fog_t, 0.0 if clear else 1.0, 0.0))
 	fog_deep = fog_top_at(eye.x, eye.y) - eye.z
 	var deep := fog_deep
 	_fog.visible = not clear and deep < FOG_DEEP
 	_fog.position = Vector3(eye.x, fog_base(eye.x, eye.y), -eye.y)
-	if lidar_on:
-		return
 	if deep > 0.0 and not radar_view:
 		var k := smoothstep(0.0, FOG_DEEP, deep)
 		_env.fog_light_color = _horizon.lerp(fog_inside(deep, eye.z - scene.surface_at(eye.x, eye.y)),
@@ -1928,7 +1945,7 @@ func fog_inside(deep: float, over: float) -> Color:
 func _two_worlds(eye: Vector3) -> void:
 	if _fog == null:
 		return
-	var clear := lidar_on or radar_view
+	var clear := radar_view
 	var over := not clear and fog_deep < 0.0
 	if over != _over_fog:
 		_over_fog = over
@@ -1936,11 +1953,11 @@ func _two_worlds(eye: Vector3) -> void:
 			m.visible = not over
 	if fog_covers:                      # (all of the land under it: over it, none of the painted land drawn; Adrian,
 		if _beyond != null:             # 10 Dec: "our rendering is very limited ... only the fog seen"; each frame:
-			_beyond.visible = not lidar_on and not over   # set_lidar shows them again)
+			_beyond.visible = not over      # shown again under it)
 		if _strip != null:
-			_strip.visible = not lidar_on and not over
-	camera.cull_mask = 0 if not clear and fog_deep >= FOG_DEEP else ALL_LAYERS
-	if _near == null or _near.material_override == null or lidar_on:
+			_strip.visible = not over
+	camera.cull_mask = 0 if not clear and fog_deep >= FOG_DEEP else CAMERA_LAYERS
+	if _near == null or _near.material_override == null:
 		return
 	var low := false
 	if over and fog_covers:
@@ -2953,17 +2970,17 @@ func _draw_target(w: float, h: float, hdg: float, per_deg: float) -> void:
 	if absf(off) < 30.0:
 		var x := w / 2.0 + off * per_deg
 		var tick := PackedVector2Array([Vector2(x, 23), Vector2(x + 4, 28), Vector2(x, 33), Vector2(x - 4, 28)])
-		_overlay.draw_colored_polygon(tick, TARGET)
+		_canvas.draw_colored_polygon(tick, TARGET)
 	var p: Variant = target_on_view()
 	if p != null:                       # on the view: a diamond round it, how far under it
 		var c: Vector2 = p
 		var dia := PackedVector2Array([c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9), c + Vector2(-9, 0), c + Vector2(0, -9)])
-		_overlay.draw_polyline(dia, Color(0, 0, 0, 0.55), 3.5, true)
-		_overlay.draw_polyline(dia, TARGET, 1.8, true)
+		_canvas.draw_polyline(dia, Color(0, 0, 0, 0.55), 3.5, true)
+		_canvas.draw_polyline(dia, TARGET, 1.8, true)
 		_write(c + Vector2(0, 24), how_far, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
 		return
 	# out of the view: an arrow at its edge, the way to turn the eye
-	var l := camera.global_transform.basis.inverse() * (_g(Vector3(target.x, target.y, target.z)) - camera.position)
+	var l := _cam.global_transform.basis.inverse() * (_g(Vector3(target.x, target.y, target.z)) - _cam.position)
 	var dir := Vector2(l.x, -l.y)
 	if dir.length() < 0.001:
 		dir = Vector2(0, 1)
@@ -2972,10 +2989,10 @@ func _draw_target(w: float, h: float, hdg: float, per_deg: float) -> void:
 	var room := mid - Vector2(30, 42)
 	var t := minf(room.x / maxf(absf(dir.x), 1e-4), room.y / maxf(absf(dir.y), 1e-4))
 	var e := mid + dir * t
-	_overlay.draw_set_transform(e, dir.angle(), Vector2.ONE)
+	_canvas.draw_set_transform(e, dir.angle(), Vector2.ONE)
 	var arrow := PackedVector2Array([Vector2(12, 0), Vector2(-7, 8), Vector2(-7, -8)])
-	_overlay.draw_colored_polygon(arrow, TARGET)
-	_overlay.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_canvas.draw_colored_polygon(arrow, TARGET)
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_write(e - dir * 26.0 + Vector2(0, 4), how_far, 11, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
 
 
@@ -2986,18 +3003,24 @@ func _write(at: Vector2, text: String, px := 12, align := HORIZONTAL_ALIGNMENT_C
 		p.x -= w / 2.0
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
 		p.x -= w
-	_overlay.draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 4, Color(0, 0, 0, 0.6))
-	_overlay.draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	_canvas.draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 4, Color(0, 0, 0, 0.6))
+	_canvas.draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 
 func _line(a: Vector2, b: Vector2, col := INK) -> void:
-	_overlay.draw_line(a, b, Color(0, 0, 0, 0.5), 3.5, true)
-	_overlay.draw_line(a, b, col, 1.5, true)
+	_canvas.draw_line(a, b, Color(0, 0, 0, 0.5), 3.5, true)
+	_canvas.draw_line(a, b, col, 1.5, true)
+
+
+func _cam_px() -> Vector2:              # the eye's viewport's pixels (what unproject_position gives)
+	return Vector2(_cam.get_viewport().get_visible_rect().size)
 
 
 func _draw_hud() -> void:
-	var w := _overlay.size.x
-	var h := _overlay.size.y
+	_canvas = _overlay
+	_cam = camera
+	var w := _canvas.size.x
+	var h := _canvas.size.y
 	var g := glider
 	var away := not aim_on and (absf(look_yaw) > 0.01 or absf(look_pitch) > 0.01)
 	# the heading: a tape across the top, 60 degrees of it, the view's own in the middle (the glider's: looking ahead)
@@ -3029,16 +3052,16 @@ func _draw_hud() -> void:
 		var col := LOOK if away or aim_on else INK
 		var r := 0.0                    # (its wings as they lie in the view)
 		if aim_on:
-			var wing := camera.global_transform.basis.transposed() * _g(g.axes()[1])
+			var wing := _cam.global_transform.basis.transposed() * _g(g.axes()[1])
 			r = atan2(-wing.y, wing.x)
 		for seg: Array in [[-26, 0, -9, 0], [9, 0, 26, 0], [-9, 0, 0, 7], [9, 0, 0, 7]]:
 			_line(c + Vector2(seg[0], seg[1]).rotated(r), c + Vector2(seg[2], seg[3]).rotated(r), col)
 	if aim_on:                          # the aim: a ring where it points (in the middle, unless the eye looks round)
-		var at := camera.position + aim_dir() * 1000.0
-		if not camera.is_position_behind(at):
-			var a := camera.unproject_position(at) / Vector2(sub.size) * _overlay.size
-			_overlay.draw_arc(a, 9.0, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 3.5, true)
-			_overlay.draw_arc(a, 9.0, 0.0, TAU, 32, INK, 1.5, true)
+		var at := _cam.position + aim_dir() * 1000.0
+		if not _cam.is_position_behind(at):
+			var a := _cam.unproject_position(at) / _cam_px() * _canvas.size
+			_canvas.draw_arc(a, 9.0, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 3.5, true)
+			_canvas.draw_arc(a, 9.0, 0.0, TAU, 32, INK, 1.5, true)
 	if target != null:
 		_draw_target(w, h, hdg, per_deg)
 	if aim_on:                          # how it is flown, at the foot of the view
@@ -3063,9 +3086,6 @@ func _draw_hud() -> void:
 			where.append("nearly ahead")
 		_write(Vector2(w / 2.0, h - 26), "looking " + ", ".join(where), 12, HORIZONTAL_ALIGNMENT_CENTER, LOOK)
 		_write(Vector2(w / 2.0, h - 11), "double click: ahead", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
-	if lidar_on:                        # the sensor's: the horizon, every 10 degrees off it, in the middle
-		_draw_ladder(w, h)
-		_draw_people()
 	var agl := g.z - scene.surface_at(g.x, g.y)   # (and how high over the ground under it, by the middle)
 	_write(Vector2(w / 2.0, h / 2.0 + 58), "AGL %d m" % roundi(agl), 11, HORIZONTAL_ALIGNMENT_CENTER,
 			DOWN if agl < 15.0 and g.state == Glider.AIR else DIM)
@@ -3087,6 +3107,29 @@ func _draw_hud() -> void:
 				INK if up else DOWN)
 	elif g.state == Glider.CRASHED:
 		_write(Vector2(w / 2.0, h * 0.72), "CRASHED", 15, HORIZONTAL_ALIGNMENT_CENTER, DOWN)
+
+
+## The LiDAR's marks on its window (lidar_feed.gd; on, its overlay; cam, its eye): the horizon and every 10 degrees
+## off it, the people it makes out, the heading, how high over the ground, how fast.
+func draw_sensor(on: Control, cam: Camera3D) -> void:
+	_canvas = on
+	_cam = cam
+	var w := on.size.x
+	var h := on.size.y
+	var g := glider
+	_draw_ladder(w, h)
+	_draw_people()
+	_write(Vector2(w / 2.0, 18), "HDG %03d" % posmod(roundi(view_heading()), 360), 11, HORIZONTAL_ALIGNMENT_CENTER, DIM)
+	var agl := g.z - scene.surface_at(g.x, g.y)
+	_write(Vector2(10, h - 10), "AGL %d m" % roundi(agl), 11, HORIZONTAL_ALIGNMENT_LEFT,
+			DOWN if agl < 15.0 and g.state == Glider.AIR else DIM)
+	_write(Vector2(w - 10, h - 10), "%d km/h" % roundi(g.v * Glider.KMH), 11, HORIZONTAL_ALIGNMENT_RIGHT, DIM)
+	if not lidar.calm or _scan_at >= 0.0 and Time.get_ticks_msec() / 1000.0 - _scan_at < PULSE_EVERY:
+		_write(Vector2(w / 2.0, h - 10), "SWEEP", 11, HORIZONTAL_ALIGNMENT_CENTER, INK)
+	else:
+		_write(Vector2(w / 2.0, h - 10), "B: a sweep", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
+	_canvas = _overlay
+	_cam = camera
 
 
 func _sense_reach() -> float:           # how far the obstacle bars look (the faster, the farther)
@@ -3120,9 +3163,9 @@ func _draw_obstacles(w: float, h: float) -> void:
 			var a := turn + deg_to_rad(-12.0 + 3.0 * s)
 			arc.append(mid + Vector2(sin(a) * ring.x, -cos(a) * ring.y))
 		var thick := 6.0 if d < red else 4.0
-		_overlay.draw_polyline(arc, Color(0.0, 0.0, 0.0, 0.5), thick + 3.0, true)
+		_canvas.draw_polyline(arc, Color(0.0, 0.0, 0.0, 0.5), thick + 3.0, true)
 		var c: Color = colour.call(d)
-		_overlay.draw_polyline(arc, Color(c.r, c.g, c.b, blink if d < SENSE_BLINK else 1.0), thick, true)
+		_canvas.draw_polyline(arc, Color(c.r, c.g, c.b, blink if d < SENSE_BLINK else 1.0), thick, true)
 		var q := posmod(roundi(turn / (PI / 2.0)), 4)
 		if d < nearest[q]:
 			nearest[q] = d
@@ -3140,9 +3183,9 @@ func _draw_obstacles(w: float, h: float) -> void:
 		var y := mid.y + (-32.0 if v == 0 else 32.0)
 		var tip := -6.0 if v == 0 else 6.0
 		var chevron := PackedVector2Array([Vector2(mid.x - 22.0, y), Vector2(mid.x, y + tip), Vector2(mid.x + 22.0, y)])
-		_overlay.draw_polyline(chevron, Color(0.0, 0.0, 0.0, 0.5), 7.0, true)
+		_canvas.draw_polyline(chevron, Color(0.0, 0.0, 0.0, 0.5), 7.0, true)
 		var c: Color = colour.call(d)
-		_overlay.draw_polyline(chevron, Color(c.r, c.g, c.b, blink if d < SENSE_BLINK else 1.0), 4.0, true)
+		_canvas.draw_polyline(chevron, Color(c.r, c.g, c.b, blink if d < SENSE_BLINK else 1.0), 4.0, true)
 		_write(Vector2(mid.x + 30.0, y + 4.0 + tip * 0.5), _gap(d), 12, HORIZONTAL_ALIGNMENT_LEFT, colour.call(d))
 
 
@@ -3157,7 +3200,7 @@ func step_people(dt: float) -> void:
 
 
 func _on_view(p: Vector3) -> Vector2:   # a place of the scene on the view (the overlay's pixels)
-	return camera.unproject_position(_g(p)) / Vector2(sub.size) * _overlay.size
+	return _cam.unproject_position(_g(p)) / _cam_px() * _canvas.size
 
 
 ## The people as the LiDAR's sensors make them out (Adrian, 10 Dec: "the sensor would pick the people out and draw
@@ -3170,15 +3213,15 @@ func _draw_people() -> void:
 	var labels: Array[Rect2] = []       # (the labels written: one over another, not on it)
 	for p: People.Walker in people.walkers:
 		var chest := Vector3(p.pos.x, p.pos.y, p.z + 0.3 * p.h)
-		if not p.in_sight or p.dist == INF or camera.is_position_behind(_g(chest)):
+		if not p.in_sight or p.dist == INF or _cam.is_position_behind(_g(chest)):
 			continue
 		var c := _on_view(chest)
-		if not Rect2(Vector2.ZERO, _overlay.size).grow(40.0).has_point(c):
+		if not Rect2(Vector2.ZERO, _canvas.size).grow(40.0).has_point(c):
 			continue
 		if not people.known(p):         # a return, not yet known for what it is
 			var a := 0.35 + 0.65 * _hash01(tick * 7 + p.id * 131)
-			_overlay.draw_circle(c, 3.5, Color(0, 0, 0, 0.5 * a))
-			_overlay.draw_circle(c, 2.2, Color(PERSON.r, PERSON.g, PERSON.b, a))
+			_canvas.draw_circle(c, 3.5, Color(0, 0, 0, 0.5 * a))
+			_canvas.draw_circle(c, 2.2, Color(PERSON.r, PERSON.g, PERSON.b, a))
 			continue
 		var fig := people.figure(p)
 		var lines: PackedVector3Array = fig.lines
@@ -3199,15 +3242,15 @@ func _draw_people() -> void:
 			for k in range(0, flat.size(), 2):
 				if p.covered and _hash01(tick * 31 + k * 7 + p.id * 131) < 0.45:
 					continue            # (under the trees: what the leaves let through)
-				_overlay.draw_line(flat[k], flat[k + 1], Color(0, 0, 0, 0.55), thick + 2.0, true)
+				_canvas.draw_line(flat[k], flat[k + 1], Color(0, 0, 0, 0.55), thick + 2.0, true)
 			for k in range(0, flat.size(), 2):
 				if p.covered and _hash01(tick * 31 + k * 7 + p.id * 131) < 0.45:
 					continue
-				_overlay.draw_line(flat[k], flat[k + 1], PERSON, thick, true)
-			_overlay.draw_arc(head, hr, 0.0, TAU, 20, Color(0, 0, 0, 0.55), thick + 2.0, true)
-			_overlay.draw_arc(head, hr, 0.0, TAU, 20, PERSON, thick, true)
+				_canvas.draw_line(flat[k], flat[k + 1], PERSON, thick, true)
+			_canvas.draw_arc(head, hr, 0.0, TAU, 20, Color(0, 0, 0, 0.55), thick + 2.0, true)
+			_canvas.draw_arc(head, hr, 0.0, TAU, 20, PERSON, thick, true)
 		else:
-			_overlay.draw_circle(c, 2.5, PERSON)
+			_canvas.draw_circle(c, 2.5, PERSON)
 		var size := Vector2(maxf(box.size.x, tall * 0.45), tall).max(Vector2(14.0, 26.0)) + Vector2(10.0, 10.0)
 		var r := Rect2(box.get_center() - size / 2.0, size)
 		var arm := minf(8.0, size.x * 0.3)
@@ -3246,7 +3289,7 @@ func _gap(d: float) -> String:          # how far, as the bars say it
 ## The LiDAR view's ladder: the horizon and every 10 degrees above and below it (out to 30), across the middle of
 ## the view, as they lie in it (tilted as the eye banks); a gap in the middle for the nose and the aim. Faint.
 func _draw_ladder(w: float, h: float) -> void:
-	var fwd := -camera.global_transform.basis.z
+	var fwd := -_cam.global_transform.basis.z
 	var flat := Vector3(fwd.x, 0.0, fwd.z)
 	if flat.length() < 0.1:             # (looking nearly straight down or up: no horizon to speak of)
 		return
@@ -3255,11 +3298,11 @@ func _draw_ladder(w: float, h: float) -> void:
 	var col := Color(INK.r, INK.g, INK.b, 0.5)
 	var shade := Color(0.0, 0.0, 0.0, 0.3)
 	var to_view := func(dir: Vector3) -> Vector2:
-		return camera.unproject_position(camera.global_position + dir * 1000.0) / Vector2(sub.size) * _overlay.size
+		return _cam.unproject_position(_cam.global_position + dir * 1000.0) / _cam_px() * _canvas.size
 	for p in range(-30, 31, 10):
 		var a := deg_to_rad(p)
 		var dir := flat * cos(a) + Vector3.UP * sin(a)
-		if camera.is_position_behind(camera.global_position + dir * 1000.0):
+		if _cam.is_position_behind(_cam.global_position + dir * 1000.0):
 			continue
 		var s: Vector2 = to_view.call(dir)
 		if absf(s.y - mid.y) > h * 0.32 or absf(s.x - mid.x) > w * 0.32:
@@ -3273,9 +3316,9 @@ func _draw_ladder(w: float, h: float) -> void:
 		for side in [-1.0, 1.0]:
 			var a0: Vector2 = s + across * gap * side
 			var a1: Vector2 = s + across * (gap + long) * side
-			_overlay.draw_line(a0, a1, shade, 3.0, true)
-			_overlay.draw_line(a0, a1, col, 1.2, true)
+			_canvas.draw_line(a0, a1, shade, 3.0, true)
+			_canvas.draw_line(a0, a1, col, 1.2, true)
 			if p != 0:                  # (its ends turned towards the horizon; the number beside)
 				var tip: Vector2 = a1 - up * 6.0 * signf(p)
-				_overlay.draw_line(a1, tip, col, 1.2, true)
+				_canvas.draw_line(a1, tip, col, 1.2, true)
 				_write(a1 + across * 13.0 * side + Vector2(0, 4), "%d" % p, 10, HORIZONTAL_ALIGNMENT_CENTER, col)

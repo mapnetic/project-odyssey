@@ -28,6 +28,8 @@ const Fleet := preload("res://scripts/fleet.gd")
 const Alerts := preload("res://scripts/alerts.gd")
 const Timeline := preload("res://scripts/timeline.gd")
 const GcsWindow := preload("res://scripts/gcs_window.gd")
+const LidarFeed := preload("res://scripts/lidar_feed.gd")
+const SarFeed := preload("res://scripts/sar_feed.gd")
 
 const SCENE_DIR := "res://data/craiului"
 const SIDE := 300.0                 # px: the instruments' panel, beside the map (it hides none of it)
@@ -97,6 +99,11 @@ var fleet: Control
 var alerts_win: GcsWindow           # the alerts' list (alerts.gd; on the right, under the fleet)
 var alerts: Control
 var timeline_win: GcsWindow         # the next 15 minutes (timeline.gd; under the map)
+var sar_win: GcsWindow              # the Mother's radar as a strip map (sar_feed.gd; over the map's lower left)
+var sar_feed: SarFeed
+var lidar_win: GcsWindow            # the LiDAR's view (lidar_feed.gd; over the map's lower right, while it is on)
+var lidar_feed: LidarFeed
+var _lidar_sync := false            # (its window shown or put away by _set_lidar: not again by its signal)
 var timeline: Control
 var quads_lost: Array[String] = []  # why each quadcopter lost was lost, in turn (their cards say it)
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
@@ -179,11 +186,26 @@ func _ready() -> void:
 	timeline = Timeline.new(self, font)
 	timeline_win.body.add_child(timeline)
 	timeline.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sar_win = GcsWindow.new("SAR", "MOTHER")
+	desk.add_window("sar", "SAR", sar_win, true)
+	sar_feed = SarFeed.new(self, font)
+	sar_win.body.add_child(sar_feed)
+	sar_feed.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lidar_win = GcsWindow.new("LIDAR", "")
+	lidar_win.visible = false
+	desk.add_window("lidar", "LIDAR", lidar_win, true, true)
+	lidar_feed = LidarFeed.new()
+	lidar_win.body.add_child(lidar_feed)
+	lidar_feed.setup(cockpit, ui_scale)
+	lidar_win.visibility_changed.connect(_lidar_win_shown)
 	desk.add_other("camera", "CAMERA", cockpit, _set_cockpit,
 			func() -> bool: return show_cockpit and cockpit.visible, cockpit.put)
 	cockpit.place(desk.work_area(), ui_scale)   # (its area known before the layout puts it)
 	if not desk.recall():               # (where the windows were left; at first, the standard layout)
 		desk.lay_standard()
+	_lidar_sync = true                  # (the LiDAR off at a start: its window put away)
+	lidar_win.visible = false
+	_lidar_sync = false
 	move_child(banner, -1)              # (the messages over the windows)
 	console = Console.new()
 	add_child(console)
@@ -329,6 +351,8 @@ func refresh(_delta := 0.016) -> void:
 	_update_hud()
 	cockpit.link = link()
 	cockpit.refresh(show_air)
+	lidar_feed.follow()
+	sar_feed.follow()
 	if Time.get_ticks_msec() >= _seen_next:  # (the camera's view on the map: 5 times a second, its rays cost)
 		_seen_next = Time.get_ticks_msec() + 200
 		show_seen()
@@ -370,22 +394,24 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			_set_air(not show_air)
 		KEY_C:
 			_set_cockpit(not show_cockpit)
-		KEY_L:                          # the camera's kinds in turn (Adrian, 13 Dec 2026: "the normal camera with the
-			# clouds, and when I press L the SAR camera... as till now with the other kinds of camera"): the land's
-			# picture, then (flying the Mother, her radar laid) her radar's picture, then the LiDAR calm, then vivid
-			var sar_next: bool = cockpit.other == null and cockpit.radar != null and not cockpit.radar_wanted
-			if not cockpit.lidar_on and sar_next:
-				cockpit.radar_wanted = true
-				_say("The camera: the Mother's radar (SAR): what she has scanned, black elsewhere.", false)
-				if not show_cockpit:
-					_set_cockpit(true)
-			elif not cockpit.lidar_on:
-				cockpit.radar_wanted = false
+		KEY_L:                          # the LiDAR's window (Adrian, 14 Dec 2026: "make separate windows for the SAR
+			if not cockpit.lidar_on:    # and the LiDAR"): calm, then vivid, then put away
 				_set_lidar(true)
 			elif cockpit.lidar.calm:
 				_set_lidar(true, false)
 			else:
 				_set_lidar(false)
+		KEY_I:                          # the Mother's camera: in real light, or her radar's picture laid on the relief
+			if cockpit.radar == null:   # (Adrian, 13 Dec 2026: "under her with the 360 camera you can see strictly
+				_say("No radar picture: harta.bat renders the radar's tiles.", false)   # what you have scanned")
+			elif cockpit.other != null:
+				_say("Her radar's picture is on the Mother's camera: fly her (the quadcopter has its own camera).", false)
+			else:
+				cockpit.radar_wanted = not cockpit.radar_wanted
+				_say("The Mother's camera: %s." % ("her radar's picture (SAR): what she has scanned, black elsewhere"
+						if cockpit.radar_wanted else "in real light"), false)
+				if not show_cockpit:
+					_set_cockpit(true)
 		KEY_K:                          # the sky: photographed through the day or drawn (Adrian, 12 Dec)
 			cockpit.set_photo(not cockpit.photo)
 			_say("The sky: %s; %s." % ["photographed (Poly Haven)" if cockpit.photo else "drawn", _time_said()], false)
@@ -528,6 +554,8 @@ func _fly(c: Glider) -> void:           # what is flown now: the cockpit view, t
 	cockpit.quad_name = quad_name()
 	flight_win.source = quad_name() if c == quad else "MOTHER"
 	flight_win.queue_redraw()
+	if lidar_win != null and cockpit.lidar_on:     # (its window's source: the one flown)
+		_set_lidar(true, cockpit.lidar.calm)
 
 
 ## The glider on its own while the quadcopter flies: round it, ORBIT wide, to the right, at the height it had; the
@@ -597,9 +625,23 @@ func _set_cockpit(on: bool) -> void:
 func _set_lidar(on: bool, calm := true) -> void:
 	if on and not (cockpit.ready_to_show and cockpit.lidar.ready_to_show):
 		_say("There is no LiDAR data for this scene yet: tools/export_lidar.py makes it (the README).", false)
-	elif cockpit.set_lidar(on, calm) and on and not show_cockpit:
-		_set_cockpit(true)              # (asked for: shown)
+	else:
+		cockpit.set_lidar(on, calm)
 	lidar_box.set_pressed_no_signal(cockpit.lidar_on)
+	if lidar_win != null and lidar_win.visible != cockpit.lidar_on:
+		_lidar_sync = true
+		desk.set_shown("lidar", cockpit.lidar_on)
+		_lidar_sync = false
+	if lidar_win != null:
+		lidar_win.source = (quad_name() if glider == quad else "MOTHER") + "  ·  " + \
+				("CALM" if cockpit.lidar.calm else "VIVID") if cockpit.lidar_on else ""
+		lidar_win.queue_redraw()
+		lidar_feed.follow()
+
+
+func _lidar_win_shown() -> void:        # its window put away (its line), or shown again (the taskbar)
+	if not _lidar_sync and lidar_win.visible != cockpit.lidar_on:
+		_set_lidar(lidar_win.visible)
 
 
 func _open_map_from_console() -> void:  # the flight, the whole map shown
@@ -810,7 +852,7 @@ func _build_hud() -> void:
 	cockpit_box.toggled.connect(_set_cockpit)
 	box.add_child(cockpit_box)
 	lidar_box = CheckBox.new()
-	lidar_box.text = "LiDAR view (L)"
+	lidar_box.text = "LiDAR window (L)"
 	lidar_box.disabled = not (cockpit.ready_to_show and cockpit.lidar.ready_to_show)
 	lidar_box.focus_mode = Control.FOCUS_NONE
 	lidar_box.toggled.connect(_set_lidar)
@@ -867,7 +909,8 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["M", "the whole map; again: back to it"], ["H", "the radar: hidden, shown"], ["O", "the radar's side: her right, her left"],
 			["Click", "the target; right click: none"],
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
-			["L", "the camera's kinds in turn: the Mother's radar (SAR: what she scanned), the LiDAR calm, vivid, off"],
+			["L", "the LiDAR's window: calm, vivid, put away (it looks from the camera's eye)"],
+			["I", "the Mother's camera: her radar's picture (what she scanned), in real light"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],
 			["N", "the time of day: an hour later (Shift+N: earlier; Ctrl+N: the real hour again); it is the real one, the computer's clock"],
 			["K", "the sky: photographed through the day (Poly Haven's) or drawn"],

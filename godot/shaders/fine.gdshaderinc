@@ -6,7 +6,7 @@
 // The cockpit (cockpit.gd) sets these global uniforms as the eye moves.
 // The fine grid: ten points to the ground's cell, its point (0, 0) the ground's first corner, rows to the south.
 // The fine mesh, in two: the outer at every 2nd point (4 m), over fine_mesh.z points each way from its first
-// (fine_mesh.xy, on the fine grid: none when z is 0); at its edge the coarse surface round it (fine_mesh.w: the
+// (fine_mesh.xy, on the fine grid: none when z is 0); at its edge the coarse surface round it (FINE_EDGE: the
 // ground's every corner, 1, as land_near draws it; or every 2nd, 2, the whole surface), turning into the fine over
 // fine_morph (m in from the edge): its outermost ring of coarse squares wholly the coarse surface, which goes on
 // under it there (two meshes meeting edge to edge leave pixels uncovered). Inside it, round the eye, the core at
@@ -26,6 +26,11 @@ global uniform ivec4 fine_core;
 global uniform vec2 fine_morph;
 
 const int FINE_PER = 10;
+// the coarse surface the fine mesh meets at its edge: every corner (1: land_near, the camera's) or every 2nd (2: the
+// whole surface, the LiDAR's: lidar_common defines it); both drawn at once, in their own windows
+#ifndef FINE_EDGE
+#define FINE_EDGE 1
+#endif
 const vec2 FINE_CORE_MORPH = vec2(8.0, 40.0);   // m in from the core's edge: from the outer's surface to its own
 
 float ground_corner(ivec2 g) {
@@ -93,7 +98,7 @@ float fine_ground(ivec2 p) {
 	if (w >= 1.0) {
 		return fine4(p);
 	}
-	float c = ground_tri(p, fine_mesh.w);
+	float c = ground_tri(p, FINE_EDGE);
 	return w <= 0.0 ? c : mix(c, fine4(p), w);
 }
 
@@ -148,6 +153,6 @@ bool fine_sunk(vec2 at) {
 	}
 	float c = ground_grid.z / float(FINE_PER);
 	vec2 l = vec2(at.x - ground_grid.x, ground_grid.y - at.y) / c - vec2(fine_mesh.xy);
-	float ring = float(FINE_PER * fine_mesh.w) + 0.5;      // (the corners on the ring's inner side stay)
+	float ring = float(FINE_PER * FINE_EDGE) + 0.5;      // (the corners on the ring's inner side stay)
 	return all(greaterThan(l, vec2(ring))) && all(lessThan(l, vec2(float(fine_mesh.z - 1) - ring)));
 }
