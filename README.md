@@ -177,7 +177,17 @@ camera; dropped with the two kinds.)
   charged). A condition raises its alert once and keeps its numbers current while it holds; when it passes it says
   CLEARED (a little past the threshold, so a wavering value does not raise it again and again). Not acknowledged:
   its triangle filled (a warning's blinking), ACK on the right; a click acknowledges it, ACK ALL every one; a click on
-  one acknowledged puts the map on its drone. The window's title says how many wait. R empties it. `AIR := false`: the air (the thermals, the wind on the slopes)
+  one acknowledged puts the map on its drone. The window's title says how many wait. R empties it. A caution too
+  when the quadcopter is at its BINGO (below).
+- `scripts/timeline.gd`: **the timeline's window** (TIMELINE, under the map): the next 15 minutes, as things go now,
+  on one axis (NOW, +5, +10, +15 and their UTC times), a lane each: the **Mother** (her fuel at a quarter, a tenth,
+  empty; gliding or the engine off: none used), the **quadcopter in use** (out: its **BINGO**, the last moment it can
+  turn back and still reach the Mother with a tenth left, then 25%, 10%, empty; aboard: charged), the **AI's
+  products** being computed (READY), the **light** (the sun's height through the 15 minutes: day, low sun, night;
+  SUNSET, DUSK, DAWN, SUNRISE). Grey while all is well, amber and red as the alerts'. What falls beyond 15 minutes is
+  written at the lane's end ("empty in 32 min", "sunset in 7 h 29 min"). A click on a lane: the map on its drone.
+  The BINGO (`main.gd` `quad_bingo()`): the battery to fly back to within half of DOCK of her, full ahead and climbing
+  at once (5 m/s), the longer of the two, at full ahead's draining, plus a tenth. `AIR := false`: the air (the thermals, the wind on the slopes)
   left out for now; the scene still has it, `true` brings it back.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a window on the desk (upper right) with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
@@ -532,7 +542,9 @@ off and a dive, never a stall nor past the never-exceed, a turn about, a landing
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
 the cockpit view's window with a mouse that is not there (where the standard layout puts it, moved, resized,
 filled, put away; dragged by its view it
-stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `alerts.gd` raises, clears and acknowledges the
+stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `timeline.gd` reads the timeline's lanes (on the strip,
+near sunset, a quadcopter out and its BINGO, 4 km under the Mother past it, the Mother under power, an AI product
+computing, a click on a lane). `alerts.gd` raises, clears and acknowledges the
 alerts (a battery low then critical, its numbers kept, charged again, the link lost 30 km off, ACK ALL, a quadcopter
 lost, the Mother's fuel, the newest first, R). `fleet.gd` clicks the fleet's cards (its place on
 the desk, the seven cards, LAUNCH and RECOVER, the map on a drone, a battery low amber then red, a quadcopter lost

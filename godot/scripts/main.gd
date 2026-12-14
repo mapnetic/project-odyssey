@@ -26,6 +26,7 @@ const Console := preload("res://scripts/console.gd")
 const Desk := preload("res://scripts/desk.gd")
 const Fleet := preload("res://scripts/fleet.gd")
 const Alerts := preload("res://scripts/alerts.gd")
+const Timeline := preload("res://scripts/timeline.gd")
 const GcsWindow := preload("res://scripts/gcs_window.gd")
 
 const SCENE_DIR := "res://data/craiului"
@@ -89,6 +90,8 @@ var fleet_win: GcsWindow            # the fleet's cards (fleet.gd; on the right,
 var fleet: Control
 var alerts_win: GcsWindow           # the alerts' list (alerts.gd; on the right, under the fleet)
 var alerts: Control
+var timeline_win: GcsWindow         # the next 15 minutes (timeline.gd; under the map)
+var timeline: Control
 var quads_lost: Array[String] = []  # why each quadcopter lost was lost, in turn (their cards say it)
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
 var vario_bar: Control
@@ -165,6 +168,11 @@ func _ready() -> void:
 	alerts.win = alerts_win
 	alerts_win.body.add_child(alerts)
 	alerts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	timeline_win = GcsWindow.new("TIMELINE", "NEXT 15 MIN")
+	desk.add_window("timeline", "TIMELINE", timeline_win)
+	timeline = Timeline.new(self, font)
+	timeline_win.body.add_child(timeline)
+	timeline.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	desk.add_other("camera", "CAMERA", cockpit, _set_cockpit,
 			func() -> bool: return show_cockpit and cockpit.visible, cockpit.put)
 	cockpit.place(desk.work_area(), ui_scale)   # (its area known before the layout puts it)
@@ -442,6 +450,15 @@ func _lose_quad(why: String) -> void:   # crashed, or down with its battery empt
 	if cockpit.aim_on != _mouse_before:
 		_set_mouse_flight(_mouse_before)
 	_say("The quadcopter is lost: %s. %d left aboard." % [why, quads], true)
+
+
+## The battery (%) the quadcopter needs to reach the Mother from where it is and be taken aboard (within DOCK of
+## her: across, and under her), a tenth kept: flown full ahead and climbing at once, the longer of the two.
+func quad_bingo() -> float:
+	var across := maxf(0.0, Vector2(quad.x - plane.x, quad.y - plane.y).length() - DOCK.x * 0.5)
+	var up := maxf(0.0, plane.z - DOCK.y * 0.5 - quad.z)
+	var minutes := maxf(across / Quad.Q_V_AHEAD, up / Quad.Q_UP) / 60.0
+	return 10.0 + minutes * 100.0 / Quad.Q_MINUTES * 1.33
 
 
 func quad_name() -> String:             # the quadcopter in use, as the fleet's cards name it

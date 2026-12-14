@@ -108,6 +108,9 @@ func check() -> void:
 			"BATTERY CRITICAL · %d%% · RECOVER NOW" % roundi(q.fuel))
 	_hold("quad_batt_low", out and bat < 0.25 and bat >= 0.10, not out or bat > 0.27 or bat < 0.10, CAUTION_, qn, qk,
 			"BATTERY LOW · %d%%" % roundi(q.fuel))
+	var bingo: float = game.quad_bingo() if out else 0.0
+	_hold("quad_bingo", out and q.fuel <= bingo and bat >= 0.10, not out or q.fuel > bingo + 2.0 or bat < 0.10,
+			CAUTION_, qn, qk, "BINGO · TURN BACK: %d%% LEFT, %d%% TO REACH THE MOTHER" % [roundi(q.fuel), roundi(bingo)])
 	_hold("quad_link_lost", out and link < 0.15, not out or link > 0.25, WARNING_, qn, qk,
 			"LINK LOST TO THE MOTHER · %s" % _why_link(q, p))
 	_hold("quad_link_weak", out and link < 0.5 and link >= 0.15, not out or link > 0.6 or link < 0.15, CAUTION_, qn, qk,

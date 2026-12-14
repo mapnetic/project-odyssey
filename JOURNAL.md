@@ -3001,6 +3001,26 @@ My view: the list is only as good as what raises it. Later the AI's products rea
 going, a person seen in the LiDAR, a quadcopter near the trees could raise theirs; each should be added only when the
 game has something for the player to do about it.
 
+## The timeline, the next 15 minutes (14 Dec 2026)
+
+Adrian: "make the timeline for the next 15 minutes". A TIMELINE window under the map, as the research's point 6:
+what is coming, as things go now, a lane each, from NOW to +15 minutes (with their UTC times):
+
+- **MOTHER**: her fuel at a quarter, a tenth, empty; gliding or the engine off, none used (written instead).
+- **QUAD-n**: out, its **BINGO** ("turn back now"), 25%, 10%, empty; aboard, when it is charged.
+- **AI PRODUCTS**: each one being computed, when it is READY.
+- **LIGHT**: the sun's height across the 15 minutes (day, low sun, night) and SUNSET, DUSK, DAWN, SUNRISE.
+- Grey while all is well, amber and red as the alerts'; beyond 15 minutes, the next thing written at the lane's end.
+
+The BINGO is new: the battery the quadcopter needs to reach the Mother and be taken aboard (flown full ahead and
+climbing at 5 m/s at once, the longer of the two, plus a tenth). It also raises a caution in the alerts.
+
+What it shows at once, and what I think matters for the design: **the climb back is what decides**. The Mother holds
+her height while the quadcopter is out; a quadcopter dropped 4 km under her needs some 13 minutes to climb back, so
+its BINGO is about 80%: dropped from high, it is nearly a one-way trip. Either that is the game (the Mother must come
+down nearer the fog's top before dropping one, and that costs her), or the Mother should come down to meet it. It is
+a decision for Adrian; the timeline now makes it visible.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4154,3 +4174,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The alerts' list** (Adrian: "make the list of alerts"): an ALERTS window under the fleet, the newest first, red,
   amber, grey; raised by the batteries, the fuel, the link, the ground under the Mother, a drone lost; cleared past
   their thresholds; acknowledged by a click or ACK ALL.
+- **The timeline** (Adrian: "make the timeline for the next 15 minutes"): a TIMELINE window under the map, lanes for
+  the Mother's fuel, the quadcopter's battery and its BINGO, the AI's products, the light; the BINGO also an alert.
+  Found: dropped 4 km under the Mother, a quadcopter's BINGO is about 80% (the climb back).
