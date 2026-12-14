@@ -51,6 +51,9 @@ const LINK_SAMPLES := 64            # points along the line between them, looked
 const DOCK := Vector2(500.0, 150.0) # m: the quadcopter taken back aboard this near the glider, across and down
 const ORBIT := 300.0                # m: the glider circles the quadcopter so wide, meanwhile
 const CHARGE := 6.0                 # % a minute: the quadcopter's battery charged aboard
+const RECOVER_CLEAR := 300.0        # m: the Mother kept so high over the ground at least, coming down to meet it
+const RECOVER_SINK := 11.5          # m/s: the Mother coming down to meet the quadcopter (her airbrakes out; trial
+                                    # recovery.gd measures it), never under her floor over the fog
 
 var scene: SceneData
 var glider: Glider                  # what is flown: the plane (the glider) or its quadcopter
@@ -58,6 +61,8 @@ var plane: Glider
 var quad: Quad
 var quads := QUADS                  # quadcopters left (one may be out)
 var quad_out := false
+var recovering := false             # the Mother coming down to meet the quadcopter, to take it aboard (Adrian, 14 Dec
+                                    # 2026: "make the mother come down after the quad at the recovery")
 var _orbit_z := 0.0                 # the height the glider circles at while the quadcopter is out
 var ridge_top := Vector3.INF        # the highest ground the finest blocks show (the game starts south of it)
 var _start := Vector4.ZERO          # the game's start in the air: x, y (m), START_ALT, the heading (degrees); 0: none
@@ -257,6 +262,8 @@ func tend(dt: float) -> void:
 		quad.fuel = minf(100.0, quad.fuel + CHARGE / 60.0 * dt)
 		return
 	_orbit_step(dt)
+	if recovering and _near_enough():   # (met: taken aboard by itself)
+		_dock_quad()
 	if quad.state == Glider.CRASHED:
 		_lose_quad(quad.why)
 	elif quad.fuel <= 0.0 and quad.state == Glider.GROUND:
@@ -424,25 +431,47 @@ func _launch_quad() -> void:
 
 
 ## D again: the quadcopter taken back aboard, when it is near enough (DOCK); its battery charged there.
+func _near_enough() -> bool:            # within DOCK of the glider, to be taken aboard
+	var across := Vector2(quad.x - plane.x, quad.y - plane.y).length()
+	var under := 0.0 if plane.state == Glider.GROUND else plane.z - quad.z
+	return across <= DOCK.x and absf(under) <= DOCK.y
+
+
+## D again (or RECOVER): near enough, it is taken aboard; farther, in the air, the Mother comes down to meet it (a
+## recovery: taken aboard by itself once they meet); D during one: called off, she climbs back.
 func _dock_quad() -> void:
 	var across := Vector2(quad.x - plane.x, quad.y - plane.y).length()
 	var under := plane.z - quad.z
 	if plane.state == Glider.GROUND:
-		across = Vector2(quad.x - plane.x, quad.y - plane.y).length()
 		under = 0.0
-	if across > DOCK.x or absf(under) > DOCK.y:
+	if not _near_enough() and plane.state == Glider.AIR:
+		if recovering:
+			cancel_recovery()
+		else:
+			recovering = true
+			_say("RECOVERY: the Mother coming down to meet %s, to %d m (it is %d m under her); climb towards her. Taken aboard by itself once they meet. D: called off." % [
+					quad_name(), roundi(recovery_z()), roundi(under)], false)
+		return
+	if not _near_enough():
 		_say("Too far from the glider to be taken back: it is %s away, %d m %s. Come within %d m, %d m under it." % [
 				_far(across), roundi(absf(under)), "up" if under > 0.0 else "down", roundi(DOCK.x), roundi(DOCK.y)], false)
 		return
 	quad_out = false
+	recovering = false
 	_fly(plane)
 	if cockpit.aim_on != _mouse_before:
 		_set_mouse_flight(_mouse_before)
 	_say("The quadcopter back aboard (its battery %d%%, charging). D: out again." % roundi(quad.fuel), false)
 
 
+func cancel_recovery() -> void:         # the recovery called off: she climbs back to where she circled
+	recovering = false
+	_say("Recovery called off: the Mother climbing back to %d m." % roundi(_orbit_z), false)
+
+
 func _lose_quad(why: String) -> void:   # crashed, or down with its battery empty: it stays where it is
 	quads -= 1
+	recovering = false
 	quads_lost.append(why)
 	quad.fuel = 100.0                   # (the next one aboard: charged)
 	quad_out = false
@@ -452,13 +481,24 @@ func _lose_quad(why: String) -> void:   # crashed, or down with its battery empt
 	_say("The quadcopter is lost: %s. %d left aboard." % [why, quads], true)
 
 
-## The battery (%) the quadcopter needs to reach the Mother from where it is and be taken aboard (within DOCK of
-## her: across, and under her), a tenth kept: flown full ahead and climbing at once, the longer of the two.
+## The battery (%) the quadcopter needs to be taken aboard from where it is, a tenth kept, in a recovery: the
+## Mother coming down (RECOVER_SINK, to her floor at most) as it climbs (Q_UP) and flies to her (full ahead), the
+## longer of the two, at full ahead's draining.
 func quad_bingo() -> float:
 	var across := maxf(0.0, Vector2(quad.x - plane.x, quad.y - plane.y).length() - DOCK.x * 0.5)
-	var up := maxf(0.0, plane.z - DOCK.y * 0.5 - quad.z)
-	var minutes := maxf(across / Quad.Q_V_AHEAD, up / Quad.Q_UP) / 60.0
+	var minutes := maxf(across / Quad.Q_V_AHEAD, meet_s()) / 60.0
 	return 10.0 + minutes * 100.0 / Quad.Q_MINUTES * 1.33
+
+
+func meet_s() -> float:                 # s: the quadcopter climbing and the Mother coming down, till they meet
+	var gap := plane.z - DOCK.y * 0.5 - quad.z
+	if gap <= 0.0:
+		return 0.0
+	var t := gap / (Quad.Q_UP + RECOVER_SINK)
+	var low := maxf(plane.floor_z(), scene.surface_at(plane.x, plane.y) + RECOVER_CLEAR)
+	if plane.z - RECOVER_SINK * t < low:    # (she stops at her floor: it climbs the rest)
+		t = maxf((low - DOCK.y * 0.5 - quad.z) / Quad.Q_UP, (plane.z - low) / RECOVER_SINK)
+	return t
 
 
 func quad_name() -> String:             # the quadcopter in use, as the fleet's cards name it
@@ -483,12 +523,23 @@ func _fly(c: Glider) -> void:           # what is flown now: the cockpit view, t
 ## The glider on its own while the quadcopter flies: round it, ORBIT wide, to the right, at the height it had; the
 ## throttle as the height asks.
 func _orbit_step(dt: float) -> void:
-	_circle_step(dt, Vector2(quad.x, quad.y), ORBIT, _orbit_z)
+	if recovering:                      # (down to meet it: to just over it, no lower than her floor; the airbrakes out
+		var to := recovery_z()          # while she is well above it)
+		_circle_step(dt, Vector2(quad.x, quad.y), ORBIT, to, plane.z > to + 60.0)
+	else:
+		_circle_step(dt, Vector2(quad.x, quad.y), ORBIT, _orbit_z)
+
+
+## The height the Mother comes down to, to meet the quadcopter: half of DOCK's height over it, no lower than her
+## floor over the fog, nor than RECOVER_CLEAR over the ground under her or under it.
+func recovery_z() -> float:
+	var ground := maxf(scene.surface_at(plane.x, plane.y), scene.surface_at(quad.x, quad.y))
+	return maxf(maxf(quad.z + DOCK.y * 0.5, plane.floor_z()), ground + RECOVER_CLEAR)
 
 
 ## The glider flown by itself round a place (its middle), so wide, to the right (from farther off, in to it), at a
 ## height (held, or the throttle as it asks).
-func _circle_step(dt: float, middle: Vector2, radius: float, height: float) -> void:
+func _circle_step(dt: float, middle: Vector2, radius: float, height: float, brakes := false) -> void:
 	if plane.state != Glider.AIR:
 		return
 	var out := Vector2(plane.x - middle.x, plane.y - middle.y)
@@ -496,7 +547,10 @@ func _circle_step(dt: float, middle: Vector2, radius: float, height: float) -> v
 	out /= d
 	var way := Vector2(out.y, -out.x) - out * clampf(1.5 * (d - radius) / radius, -1.0, 1.0)
 	var c_throttle := 1 if plane.z < height - 3.0 else (-1 if plane.z > height + 3.0 else 0)
-	plane.step_aim(dt, c_throttle, atan2(way.x, way.y), clampf((height - plane.z) * 0.01, -0.1, 0.1), false)
+	if plane.z <= height + 3.0 and plane.v < 26.0:     # (held level, at her floor too: the engine keeps her speed)
+		c_throttle = 1
+	var steep := 0.25 if brakes else 0.1   # (rad: the path aimed down at most; steeper with the airbrakes out)
+	plane.step_aim(dt, c_throttle, atan2(way.x, way.y), clampf((height - plane.z) * 0.01, -steep, 0.1), brakes)
 
 
 ## The game's start: south of the ridge's top (the highest ground the finest blocks show), as far as the map's camera
@@ -598,6 +652,7 @@ func _far(metres: float) -> String:
 ## charged.
 func _reset(in_air: bool) -> void:
 	quad_out = false
+	recovering = false
 	quads = QUADS
 	quads_lost.clear()
 	quad.fuel = 100.0
@@ -789,7 +844,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 	var m := glider == quad
 	var own := [["W S", "ahead (to 65 km/h); X: none"], ["↑ ↓", "up, down; neither: it holds its height"],
 			["← →", "turn (where it stands, too)"], ["Space", "stop; falling: its rotors on now (by themselves %d m over the ground)" % roundi(Quad.Q_HOVER_AT)],
-			["D", "back aboard (within %d m of the glider, %d m under it)" % [roundi(DOCK.x), roundi(DOCK.y)]]] if m else [
+			["D", "back aboard (within %d m of the glider, %d m under it); farther: the Mother comes down to meet it (D again: called off)" % [roundi(DOCK.x), roundi(DOCK.y)]]] if m else [
 			["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
 			["← →", "bank (it stays banked and circles); the other arrow levels it"],
 			["Space", "airbrakes; on the ground, the brake"],

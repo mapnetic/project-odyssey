@@ -117,9 +117,14 @@ func check() -> void:
 			"LINK WEAK · %d%%" % roundi(link * 100.0))
 	# the events: launched, recovered, lost, charged
 	var lost: int = game.quads_lost.size()
+	var rec: bool = game.recovering
 	if _was.is_empty():
-		_was = {out = out, lost = lost, charged = bat >= 0.995}
+		_was = {out = out, lost = lost, charged = bat >= 0.995, rec = rec}
 		return
+	if rec and not _was.rec:
+		raise(ADVISORY, "MOTHER", "mother", "RECOVERY · COMING DOWN TO %d m TO MEET %s" % [roundi(game.recovery_z()), qn])
+	elif not rec and _was.rec and out:
+		raise(ADVISORY, "MOTHER", "mother", "RECOVERY CALLED OFF · CLIMBING BACK")
 	if lost > _was.lost:
 		var n := "QUAD-%d" % lost
 		raise(WARNING_, n, "quad%d" % lost, "LOST · %s" % (game.quads_lost[lost - 1] as String).to_upper())
@@ -130,7 +135,7 @@ func check() -> void:
 	var charged := bat >= 0.995
 	if not out and charged and not _was.charged and lost == _was.lost:
 		raise(ADVISORY, qn, qk, "CHARGED · READY TO LAUNCH")
-	_was = {out = out, lost = lost, charged = charged}
+	_was = {out = out, lost = lost, charged = charged, rec = rec}
 
 
 func _why_link(q: Glider, p: Glider) -> String:

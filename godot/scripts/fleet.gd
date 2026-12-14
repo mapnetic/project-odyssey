@@ -60,6 +60,8 @@ func vehicles() -> Array[Dictionary]:
 		m_level = 2
 	elif p.state == Glider.GROUND:
 		m_mode = "ON THE STRIP"
+	elif game.recovering:
+		m_mode = "AUTO · RECOVERY ↓ %d m" % roundi(game.recovery_z())
 	elif game.quad_out:
 		m_mode = "AUTO · ORBIT"
 	var rate: float = p.power() * p.FUEL_L / p.FUEL_FULL_MIN        # L a minute, as it flies now
@@ -91,8 +93,10 @@ func vehicles() -> Array[Dictionary]:
 				c.bars = [["BATT", b, "%d%% · %s" % [roundi(q.fuel), _lasts(q.fuel / d) if d > 0.001 else "idle"], _low(b)],
 						["LINK", link, "%d%% · %s from MOTHER" % [roundi(link * 100.0), game._far(
 						Vector2(q.x - p.x, q.y - p.y).length())], 2 if link < 0.15 else (1 if link < 0.5 else 0)]]
-				c.button = "RECOVER"
-				c.act = game._dock_quad
+				c.button = "CANCEL" if game.recovering else "RECOVER"
+				c.act = game._dock_quad         # (D's: taken aboard when near; else the Mother comes down to it; called off)
+				if game.recovering:
+					c.mode = "RECOVERY"
 			else:
 				c.mode = "DOCKED · READY" if q.fuel >= 99.5 else "DOCKED · CHARGING"
 				c.rows = [["", "ABOARD THE MOTHER", 0]]

@@ -3021,6 +3021,25 @@ its BINGO is about 80%: dropped from high, it is nearly a one-way trip. Either t
 down nearer the fog's top before dropping one, and that costs her), or the Mother should come down to meet it. It is
 a decision for Adrian; the timeline now makes it visible.
 
+## The Mother comes down for the recovery (14 Dec 2026)
+
+Adrian, after the timeline showed that a quadcopter dropped 4 km under the Mother needs about 80% of its battery
+to climb back: "make the mother come down after the quad at the recovery".
+
+- RECOVER on the quadcopter's card (or D) when it is too far to be taken aboard: a **recovery**. The Mother comes
+  down to meet it, circling it with her airbrakes out (measured: 11.7 m/s), to 75 m over it, never under her floor
+  over the fog (150 m over its top) nor under 300 m over the ground; the quadcopter climbs to her; when they meet
+  (DOCK) it is taken aboard by itself. D again or CANCEL: called off, she climbs back to where she circled.
+- The card says AUTO · RECOVERY ↓ to the height; the timeline puts a MEETS mark on her lane; the alerts record it.
+- The BINGO now counts on her coming down: 2 km under her, it fell from about 57% to about 20%.
+- Found while trying it: held level at her floor she had the engine off and lost her speed, then flew straight off;
+  the circle now keeps her speed with the engine. And with no fog under her (the trials) she would have come down
+  to the ground for a quadcopter low in a valley: the 300 m over the ground is now a floor too.
+
+What it means for the game: the fog is now the real limit. A quadcopter under the fog must climb to its top by
+itself (the Mother never goes in); the deeper it goes, the more of its battery the way home takes, and the timeline
+shows it.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4177,3 +4196,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The timeline** (Adrian: "make the timeline for the next 15 minutes"): a TIMELINE window under the map, lanes for
   the Mother's fuel, the quadcopter's battery and its BINGO, the AI's products, the light; the BINGO also an alert.
   Found: dropped 4 km under the Mother, a quadcopter's BINGO is about 80% (the climb back).
+- **The Mother comes down for the recovery** (Adrian: "make the mother come down after the quad at the recovery"):
+  RECOVER or D far off: she descends to meet the quadcopter, to her floor over the fog at most, and takes it aboard
+  when they meet; the card, the timeline, the alerts and the BINGO follow it. A trial (`recovery.gd`).

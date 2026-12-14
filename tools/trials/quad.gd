@@ -5,7 +5,7 @@ extends RefCounted
 ## and down by the keys (its height held when neither asks), full ahead (65 km/h), Space to a stop, a turn where it
 ## stands; by the mouse (D: the mouse flight on); set down beside the strip and up again; unbroken on a slope flown
 ## into (for now), up again; its
-## battery (25 minutes hovering) and, empty, down where it is (lost, twice: none left); D far from the glider: not taken back; near
+## battery (25 minutes hovering) and, empty, down where it is (lost, twice: none left); D far from the glider: not taken back but a recovery begun (D again: called off); near
 ## it: aboard, charging; R: two again. Among the trees (trees.gd): those near a place found as all the records say;
 ## flown into a tree, it bounces off, gently, never into it; sunk onto one, it stays on it; its obstacle sensors (the
 ## cockpit's bars): a tree ahead, a crown over it, the ground rising beside it; none for the glider. It prints the lines, then quits (exit code 1 when something is off). With
@@ -177,10 +177,13 @@ func start(a: Node) -> void:
 	aimed(4.0, q.hdg, 0.0)
 	check("level: its height held", absf(q.vz), 0.0, 0.1, "m/s")
 
-	print("D far from the glider: not taken back")
+	print("D far from the glider: not taken back, the Mother coming down to meet it (a recovery)")
 	q.x = p.x + 2000.0
 	key(KEY_D)
-	says("2 km away: still out, and told why", a.quad_out and a.glider == q and "Too far" in a._banner_text, a._banner_text)
+	says("2 km away: still out, a recovery begun, told so", a.quad_out and a.glider == q and a.recovering
+			and "RECOVERY" in a._banner_text, a._banner_text)
+	key(KEY_D)
+	says("D again: the recovery called off", a.quad_out and not a.recovering and "called off" in a._banner_text, a._banner_text)
 
 	print("set down anywhere, and up again")
 	var st: Dictionary = sc.strip

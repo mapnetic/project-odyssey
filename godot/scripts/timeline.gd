@@ -56,7 +56,8 @@ func lanes() -> Array[Dictionary]:
 	var q: Glider = game.quad
 	# the Mother: her fuel as she flies now
 	var m := {key = "mother", name = "MOTHER", flown = game.glider == p, segs = [], marks = [], note = "",
-			state = "ORBIT" if game.quad_out else ("ON THE STRIP" if p.state == Glider.GROUND else "FLYING")}
+			state = "RECOVERY" if game.recovering else ("ORBIT" if game.quad_out else
+			("ON THE STRIP" if p.state == Glider.GROUND else "FLYING"))}
 	if p.state == Glider.CRASHED:
 		m.state = "LOST"
 		m.note = "lost"
@@ -66,6 +67,13 @@ func lanes() -> Array[Dictionary]:
 			m.note = "gliding: no fuel used" if p.state == Glider.AIR else "engine off: no fuel used"
 		else:
 			_drain(m, p.fuel / p.FUEL_L * 100.0, rate / p.FUEL_L * 100.0, -1.0, "FUEL")
+	if game.recovering:                 # (coming down to meet the quadcopter: when they meet, the height)
+		var meet: float = game.meet_s() / 60.0
+		m.segs = [[0.0, minf(meet, SPAN), DUSK]] + m.segs
+		if meet <= SPAN:
+			m.marks.push_front([meet, "MEETS %s · %d m" % [game.quad_name(), roundi(game.recovery_z())], 0])
+		else:
+			m.note = "meets %s in %s" % [game.quad_name(), _minutes(meet)]
 	out.append(m)
 	# the quadcopter in use
 	var lost: int = game.quads_lost.size()

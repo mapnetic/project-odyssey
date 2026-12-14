@@ -145,7 +145,12 @@ camera; dropped with the two kinds.)
   view) on a gimbal, held level, and the glider seen in it. Its battery lasts about 25 minutes hovering, less flying
   fast; empty, it comes down where it is, lost. It sets down anywhere not too steep (the last 15 m eased) and rises
   again. D again within 500 m of the glider (and 150 m under it): back aboard,
-  its battery charged there (6% a minute). R: back to the strip, two again. The same fields and steps as the glider
+  its battery charged there (6% a minute). **Farther, in the air: a recovery** (Adrian, 14 Dec 2026: "make the mother
+  come down after the quad at the recovery"): the Mother comes down to meet it, circling it with her airbrakes out
+  (some 11.5 m/s, `RECOVER_SINK`), to 75 m over it, never under her floor over the fog nor under 300 m over the ground
+  (`RECOVER_CLEAR`); the quadcopter climbs to her; once they meet it is taken aboard by itself. D again (or CANCEL on
+  its card): called off, she climbs back to where she circled. The fleet's card says AUTO · RECOVERY, the timeline
+  when they meet, the alerts that it began and was called off; the BINGO counts on it (the two closing at once). R: back to the strip, two again. The same fields and steps as the glider
   (it extends `glider.gd`), so the panel, the map and the cockpit view take either. The panel says "falling",
   "rotors starting", "stopping its fall", "hovering".
 - `scripts/main.gd`: the flight: the keys, the mouse (V), the instruments' panel, the banner, the console and the

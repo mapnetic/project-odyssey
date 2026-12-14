@@ -151,6 +151,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
     picture on the relief; black where not scanned yet).
     Both sights are hers, switched by the player (L, among the camera's kinds): the camera first, then the SAR; in the SAR, the slopes her radar
     cannot see are dark (radar shadow).
+  - *Taking a quadcopter back (Adrian, 14 Dec 2026):* the Mother comes down after it at the recovery: she descends
+    to meet it, as low as her floor over the sea of fog (never into it), and the quadcopter climbs the rest; so a
+    quadcopter sent deep under the fog must still climb from the fog's floor to its top to come home.
 - **The Mother Drone's fleet: 6 specialised micro-drones (`2 + 2 + 2`, each with clear limits and its own part in
   rendering the map):**
   - **2 aeroplane drones (the fast cartographer: Layer 1, relief and forests):**
