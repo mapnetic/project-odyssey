@@ -2926,6 +2926,24 @@ wide area, hundreds of MB on a laptop's shared memory; it is now at most 8 milli
 not drawn, so all the land under it is, much more than in her camera. The camera being the first sight again, the
 game should run as it did before; to be checked on his laptop, the SAR on and off.
 
+## The ground station, from zero (14 Dec 2026)
+
+Adrian wanted a flight simulator's HUD with buttons and three switchable displays; then "a squarer design, like
+Windows... corporate, colder, calculated"; then "how would the display of a pilot flying one drone, or several, look?
+Do an investigation... rooted in reality... everything is on a remote desktop, so the windows can be interactive,
+move... do it all from zero... practical and cool". Two mockups (a fighter-style HUD over three MFDs; the same, flat and
+grey) gave way to a third, from the research: `docs/ground_station/` (the findings, the sources, `mockup_v1.png`).
+
+What the real stations share: the map in the middle, where everything is drawn (the aircraft, their sensors'
+footprints, the routes); the video feeds in windows beside it with their data in the corners; a card per vehicle; with
+several vehicles, a timeline of each one's next minutes; grey by default and colour only for what is wrong. The
+mockup: a remote session's bar, a taskbar with layouts, square windows (tactical map, fleet, alerts, timeline, the
+Mother's EO 360 and SAR, the quadcopter's LiDAR).
+
+Claude's view: this is the station the game's loop needs (scan, decide on the map, send a quadcopter under the fog,
+bring it back before its battery runs out), so the interface and the game come together. The cost on Intel graphics:
+the 3D feeds in small windows at 10 to 15 frames a second.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4067,3 +4085,6 @@ communication windows (the station sees an area only while it passes over); the 
   more", "do the radar shadow on the slopes too", "when I move the camera it stutters"): her camera in real light
   first, **L** her SAR next among the camera's kinds (then the LiDAR, as before); dark radar shadow on the slopes the ridges hide from her and those the map's view does
   not see; the 3D view's radar mosaic at most 8 million px (the game's own work measured at 2 to 3 ms a frame).
+- **The ground station, researched** (Adrian: "do it all from zero... rooted in reality... on a remote desktop, the
+  windows can move"): `docs/ground_station/GROUND_STATION.md` (MQ-9 Block 50, AFRL's Vigilant Spirit, MIT's multi-UAV
+  studies, QGroundControl, DJI FlightHub 2, Skydio, MISB 0601, ISA-101) and `mockup_v1.png`; nothing in the game yet.
