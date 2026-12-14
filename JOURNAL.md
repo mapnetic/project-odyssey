@@ -2983,6 +2983,24 @@ Two things found on the way: the next quadcopter launched after one was lost kep
 object stands for both): it is now charged; and the camera's window always said QUAD-1: it says which one is out.
 One limit kept: flown by the mouse, the pointer is held by the flight, so the cards need V first (as the map did).
 
+## The alerts' list (14 Dec 2026)
+
+Adrian: "make the list of alerts". An ALERTS window under the fleet's cards, as the research found it (point 7):
+one list for the whole fleet, the newest first, a time, the drone, words; red a warning, amber a caution, grey an
+advisory; acknowledged with a click.
+
+- What raises one now: the batteries and the fuel (a quarter: a caution; a tenth: a warning, "RECOVER NOW"), the
+  quadcopter's link to the Mother (weak; lost, with why: the ground between, or so many km apart), the Mother sinking
+  under 150 m over the ground, a drone lost (and why); advisories for a quadcopter launched, recovered, charged.
+- A condition raises one alert and keeps its numbers current while it holds; passed, it says CLEARED. It must go a
+  little past its threshold to clear (25% raises, 27% clears), so a value wavering on it does not flood the list.
+- Not acknowledged: a filled triangle (a warning's blinks) and ACK; a click acknowledges; ACK ALL; a click on an
+  acknowledged one puts the map on its drone. The window's title says how many wait to be acknowledged.
+
+My view: the list is only as good as what raises it. Later the AI's products ready, the fog's ceiling, the light
+going, a person seen in the LiDAR, a quadcopter near the trees could raise theirs; each should be added only when the
+game has something for the player to do about it.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4133,3 +4151,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The fleet's cards** (Adrian: "make the cards for each drone"): a FLEET window, a card per drone (the Mother,
   QUAD-1, QUAD-2, the four places not aboard yet), their mode, height, speed, battery or fuel and time left, link,
   grey / amber / red; LAUNCH and RECOVER on the card; a click puts the map on the drone.
+- **The alerts' list** (Adrian: "make the list of alerts"): an ALERTS window under the fleet, the newest first, red,
+  amber, grey; raised by the batteries, the fuel, the link, the ground under the Mother, a drone lost; cleared past
+  their thresholds; acknowledged by a click or ACK ALL.

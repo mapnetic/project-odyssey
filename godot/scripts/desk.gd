@@ -11,8 +11,9 @@ const GcsWindow := preload("res://scripts/gcs_window.gd")
 const BAR := 24.0                       # px: the remote session's bar
 const TASK := 32.0                      # px: the taskbar
 const GAP := 6.0                        # px: between the windows laid out
+const FLEET_H := 476.0                  # px: the fleet's window, all its cards shown
 const MEMORY := "user://desk.cfg"
-const LAYOUT_VERSION := 2            # (2: the fleet's window)
+const LAYOUT_VERSION := 3            # (2: the fleet's window; 3: the alerts')
 const BACK := Color("0e1013")
 const STRIP := Color("07080a")
 const LINE := Color("30343b")
@@ -131,18 +132,21 @@ func other_rects(but: Control) -> Array[Rect2]:   # the shown windows' rects but
 
 
 ## The layout a station starts with: the flight's panel on the left, the map in the middle, the camera on the right
-## and the fleet's cards under it.
+## and the fleet's cards under it, the alerts under them.
 func standard_rects() -> Dictionary:
 	var a := work_area().grow(-GAP)
 	var side := minf(300.0, a.size.x * 0.24)
 	var cam_w := clampf(a.size.x * 0.3, 300.0, 620.0)
 	var cam_h := minf(cam_w * 0.5625 + GcsWindow.TITLE, a.size.y)
 	var map_x := a.position.x + side + GAP
+	var rest := a.size.y - cam_h - GAP          # (under the camera: the fleet's cards, as tall as they need, then the alerts)
+	var fleet_h := minf(FLEET_H, rest * 0.68)
 	return {
 		flight = Rect2(a.position, Vector2(side, a.size.y)),
 		map = Rect2(map_x, a.position.y, a.end.x - cam_w - GAP - map_x, a.size.y),
 		camera = Rect2(a.end.x - cam_w, a.position.y, cam_w, cam_h),
-		fleet = Rect2(a.end.x - cam_w, a.position.y + cam_h + GAP, cam_w, a.size.y - cam_h - GAP),
+		fleet = Rect2(a.end.x - cam_w, a.position.y + cam_h + GAP, cam_w, fleet_h),
+		alerts = Rect2(a.end.x - cam_w, a.position.y + cam_h + fleet_h + 2.0 * GAP, cam_w, rest - fleet_h - GAP),
 	}
 
 

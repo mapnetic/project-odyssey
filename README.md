@@ -169,7 +169,15 @@ camera; dropped with the two kinds.)
   Grey while all is well, amber a caution (a battery under a quarter, a weak link, 30 m over the ground), red a
   warning (under a tenth, the link lost, lost); the one in control marked blue. A click on a card: the map on that
   drone (on the one flown: following it again); LAUNCH and RECOVER on the quadcopter's card are D's. (Flown by the
-  mouse the pointer is held: V lets it go.) The camera's and the panel's windows say which quadcopter is out. `AIR := false`: the air (the thermals, the wind on the slopes)
+  mouse the pointer is held: V lets it go.) The camera's and the panel's windows say which quadcopter is out.
+- `scripts/alerts.gd`: **the alerts' window** (ALERTS, under the fleet's): one list for the whole fleet, the newest
+  first, each with its time (UTC), its drone and words. Red a warning (a battery or the fuel under a tenth, the
+  quadcopter's link lost and why: the ground between or how far apart, a drone lost and why), amber a caution (under
+  a quarter, a weak link, the Mother sinking under 150 m over the ground), grey an advisory (launched, recovered,
+  charged). A condition raises its alert once and keeps its numbers current while it holds; when it passes it says
+  CLEARED (a little past the threshold, so a wavering value does not raise it again and again). Not acknowledged:
+  its triangle filled (a warning's blinking), ACK on the right; a click acknowledges it, ACK ALL every one; a click on
+  one acknowledged puts the map on its drone. The window's title says how many wait. R empties it. `AIR := false`: the air (the thermals, the wind on the slopes)
   left out for now; the scene still has it, `true` brings it back.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a window on the desk (upper right) with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
@@ -524,7 +532,9 @@ off and a dive, never a stall nor past the never-exceed, a turn about, a landing
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
 the cockpit view's window with a mouse that is not there (where the standard layout puts it, moved, resized,
 filled, put away; dragged by its view it
-stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `fleet.gd` clicks the fleet's cards (its place on
+stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `alerts.gd` raises, clears and acknowledges the
+alerts (a battery low then critical, its numbers kept, charged again, the link lost 30 km off, ACK ALL, a quadcopter
+lost, the Mother's fuel, the newest first, R). `fleet.gd` clicks the fleet's cards (its place on
 the desk, the seven cards, LAUNCH and RECOVER, the map on a drone, a battery low amber then red, a quadcopter lost
 and the spare next). `console.gd` goes through the station's start, the login, the
 console and back and forth to the flight. `radar.gd` (with `--harta <the map tool's data folder>`) checks the radar on the map: its tiles laid, all of one

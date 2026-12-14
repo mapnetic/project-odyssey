@@ -25,6 +25,7 @@ const RtsMap := preload("res://scripts/rts_map.gd")
 const Console := preload("res://scripts/console.gd")
 const Desk := preload("res://scripts/desk.gd")
 const Fleet := preload("res://scripts/fleet.gd")
+const Alerts := preload("res://scripts/alerts.gd")
 const GcsWindow := preload("res://scripts/gcs_window.gd")
 
 const SCENE_DIR := "res://data/craiului"
@@ -86,6 +87,8 @@ var map_win: GcsWindow              # the tactical map's window (in the middle)
 var flight_win: GcsWindow           # the flight's panel's window (on the left)
 var fleet_win: GcsWindow            # the fleet's cards (fleet.gd; on the right, under the camera)
 var fleet: Control
+var alerts_win: GcsWindow           # the alerts' list (alerts.gd; on the right, under the fleet)
+var alerts: Control
 var quads_lost: Array[String] = []  # why each quadcopter lost was lost, in turn (their cards say it)
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
 var vario_bar: Control
@@ -156,6 +159,12 @@ func _ready() -> void:
 	fleet = Fleet.new(self, font)
 	fleet_win.body.add_child(fleet)
 	fleet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	alerts_win = GcsWindow.new("ALERTS", "")
+	desk.add_window("alerts", "ALERTS", alerts_win)
+	alerts = Alerts.new(self, font)
+	alerts.win = alerts_win
+	alerts_win.body.add_child(alerts)
+	alerts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	desk.add_other("camera", "CAMERA", cockpit, _set_cockpit,
 			func() -> bool: return show_cockpit and cockpit.visible, cockpit.put)
 	cockpit.place(desk.work_area(), ui_scale)   # (its area known before the layout puts it)
@@ -575,6 +584,8 @@ func _reset(in_air: bool) -> void:
 	quads = QUADS
 	quads_lost.clear()
 	quad.fuel = 100.0
+	if alerts != null:
+		alerts.clear_all()
 	if glider != plane:
 		_fly(plane)
 		if cockpit.aim_on != _mouse_before:
