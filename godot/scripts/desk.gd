@@ -141,7 +141,7 @@ func standard_rects() -> Dictionary:
 	var cam_h := minf(cam_w * 0.5625 + GcsWindow.TITLE, a.size.y)
 	var map_x := a.position.x + side + GAP
 	var rest := a.size.y - cam_h - GAP          # (under the camera: the fleet's cards, as tall as they need, then the alerts)
-	var fleet_h := minf(FLEET_H, rest * 0.68)
+	var fleet_h := minf(FLEET_H, rest * 0.75)
 	var tl_h := minf(TIMELINE_H, a.size.y * 0.25)
 	return {
 		flight = Rect2(a.position, Vector2(side, a.size.y)),
