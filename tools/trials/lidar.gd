@@ -161,7 +161,7 @@ func lidar_on() -> void:
 		says("drawn from the camera's eye, in the same world, under the LiDAR's own sky",
 				f.live() and f.sub.find_world_3d() == c.sub.find_world_3d() and f.camera.global_transform == c.camera.global_transform
 				and f.env.sky == c._calm_sky and not f.env.fog_enabled
-				and f.sub.render_target_update_mode == SubViewport.UPDATE_ALWAYS))
+				and f.draws > 0))
 	var lidar_layer: int = c.Lidar.LAYER
 	var its_own: Array = c._ground_l.filter(func(m: MeshInstance3D) -> bool:
 		return m.material_override == c.lidar.ground_material and m.layers == lidar_layer and m.visible)

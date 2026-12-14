@@ -5,7 +5,9 @@ extends Control
 ## (cockpit.gd's SubViewport: its world_3d shared, nothing loaded twice), another eye: its own SubViewport and camera,
 ## which draws the LiDAR's layer (lidar.gd LAYER: its ground, trees, buildings, the strip's outline) and what both
 ## see (the glider, the target, the thermals), under the LiDAR's sky (calm or vivid), no fog. Drawn only while it is
-## shown and the LiDAR is on; at the window's pixels (fewer when the camera's view is drawn at fewer). Its eye is
+## shown and the LiDAR is on; at the window's pixels (fewer when the camera's view is drawn at fewer); and only every
+## EVERY-th frame (Adrian, 14 Dec 2026: "make the LiDAR draw every second frame"): the land drawn twice in a frame was
+## too much for a laptop's graphics; between, its last picture stays (its marks with it). Its eye is
 ## the camera's: dragged, it looks round (both turn); a double click, ahead again; the wheel, zoom.
 
 const Cockpit := preload("res://scripts/cockpit.gd")
@@ -20,6 +22,10 @@ var _view: TextureRect
 var _overlay: Control
 var _calm := -1                         # (the sky it was given: 1 calm, 0 vivid)
 var _looking := false
+var draws := 0                          # (the pictures drawn: for the trials)
+var _drawn_at := -1000                  # (the frame its last picture was drawn at)
+
+const EVERY := 2                        # frames: a picture every so many
 
 
 func setup(a_cockpit: Cockpit, a_ui: float) -> void:
@@ -61,19 +67,26 @@ func follow() -> void:
 	if sub == null:
 		return
 	var on := live()
-	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 	if not on:
+		sub.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_drawn_at = -1000               # (shown again: drawn at once)
 		return
+	var c := cockpit.lidar.calm
+	if int(c) != _calm:
+		_calm = int(c)
+		cockpit.lidar_environment(env)
+	var now := Engine.get_process_frames()
+	if now - _drawn_at < EVERY:         # (between: its last picture stays)
+		return
+	_drawn_at = now
+	draws += 1
+	sub.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var share: float = Cockpit.QUALITY[cockpit.quality][1]
 	var px := Vector2i((size * ui * share).round()).max(Vector2i(2, 2))
 	if px != sub.size:
 		sub.size = px
 		cockpit.lidar.set_resolution(px.y)
 	sub.msaa_3d = cockpit.sub.msaa_3d
-	var c := cockpit.lidar.calm
-	if int(c) != _calm:
-		_calm = int(c)
-		cockpit.lidar_environment(env)
 	camera.global_transform = cockpit.camera.global_transform
 	camera.fov = cockpit.camera.fov
 	camera.near = cockpit.camera.near

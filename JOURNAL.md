@@ -3104,6 +3104,15 @@ to drop its pixels; if it stutters, the next step is to draw it every other fram
 The picture: the quadcopter 250 m over Zarnesti, in the sea of fog. The camera sees white; the LiDAR beside it sees
 the village; the SAR shows the Mother's strip 3 km away with the quadcopter in it.
 
+## The LiDAR every second frame (14 Dec 2026)
+
+Adrian: "make the LiDAR draw every second frame". With its window open the land was drawn twice in each frame (the
+camera's picture, the LiDAR's); now the LiDAR's picture is drawn only in every other frame (`lidar_feed.gd` `EVERY`),
+its last picture staying between, its marks (the ladder, the people) with it, so they never slip off the picture. At
+60 frames a second that is 30 for the LiDAR, enough for a sensor's feed; the camera's picture, the one he flies by,
+keeps every frame. Shown again after being put away, it is drawn at once. A check in `feeds.gd`: one picture in two
+frames.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4270,3 +4279,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The SAR and the LiDAR in windows of their own** (Adrian: "make separate windows for the SAR and the LiDAR"): the
   SAR's a strip map (track up, what she has scanned), the LiDAR's its 3D view from the camera's eye, both beside the
   camera's picture; L the LiDAR's window, I the Mother's SAR camera; a trial (`feeds.gd`).
+- **The LiDAR every second frame** (Adrian: "make the LiDAR draw every second frame"): its picture drawn in every
+  other frame, the last one kept between; the camera's every frame.

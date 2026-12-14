@@ -225,7 +225,9 @@ camera; dropped with the two kinds.)
   camera's draws all but that layer (`cockpit.gd` `CAMERA_LAYERS`). Its sky its own (calm, vivid: the camera's
   `environment`), no fog. On it: the horizon's ladder, the people it makes out, the heading, AGL, the speed, "B: a
   sweep". Dragged it looks round (the eye is the camera's: both turn), a double click ahead, the wheel zooms. Drawn
-  only while it is shown and the LiDAR is on, at the window's pixels (fewer when the camera's are). The 2 m ground
+  only while it is shown and the LiDAR is on, at the window's pixels (fewer when the camera's are), and **every
+  second frame** (`EVERY`; Adrian, 14 Dec 2026: "make the LiDAR draw every second frame"): between, its last picture
+  stays, so the land is drawn twice only in every other frame. The 2 m ground
   meets the 20 m ground in the camera's, the whole surface in the LiDAR's, both at once: its edge's step is each
   shader's own (`fine.gdshaderinc` `FINE_EDGE`: 1, or 2 in `lidar_common`), no longer the global `fine_mesh.w`.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a window on the desk (upper right) with what the glider sees
@@ -608,8 +610,8 @@ behind a crest, beyond the detailed map, the whole land). `feeds.gd` (with `--ha
 the SAR's over the map's lower left and in front of it, the LiDAR's put away at the start, the Mother flown east
 10 km, the SAR's source (her side, her swath), her track near its left edge, its picture the radar's 3.5 km to her
 right behind her and dark under her track and ahead, its scale, O (her left, her track on its right), L (the LiDAR's
-window shown and drawn, its eye the camera's, the camera's own picture the land's), the quadcopter on the strip where
-it is, the SAR's window put away, L twice more. `lidar.gd` turns the LiDAR's window on and off and
+window shown and drawn, its eye the camera's, the camera's own picture the land's, drawn once in two frames), the
+quadcopter on the strip where it is, the SAR's window put away, L twice more. `lidar.gd` turns the LiDAR's window on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
 over a forest and over Zarnesti, finds the roads where they are (a main road, the railway, a gravel street, a track,
 a path, none in a field), the shaders told where the drone is (its obstacles), the sweep by itself in vivid and on

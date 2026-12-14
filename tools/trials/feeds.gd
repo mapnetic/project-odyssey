@@ -13,6 +13,7 @@ var frames := 0
 var out := ""
 var f: Control                          # the SAR's
 var l: Control                          # the LiDAR's
+var draws_then := 0
 
 
 func says(what: String, ok: bool, detail := "") -> void:
@@ -137,8 +138,7 @@ func tick(_game: Node, _delta: float) -> bool:
 	if frames == 112:
 		var c: Control = game.cockpit
 		says("L: the LiDAR's window shown, drawn, its eye the camera's", game.lidar_win.visible and l.live()
-				and l.sub.render_target_update_mode == SubViewport.UPDATE_ALWAYS
-				and l.camera.global_transform == c.camera.global_transform)
+				and l.draws > 0 and l.camera.global_transform == c.camera.global_transform)
 		says("its source: the quadcopter flown, calm", game.lidar_win.source == "QUAD-1  ·  CALM", game.lidar_win.source)
 		says("the camera's own picture: the land's, not the LiDAR's", c.camera.cull_mask & c.Lidar.LAYER == 0
 				and not c.radar_view and c._ground[0].material_override != c.lidar.ground_material)
@@ -150,8 +150,11 @@ func tick(_game: Node, _delta: float) -> bool:
 		if out != "":
 			screen().save_png(out.path_join("feeds_1_both.png"))
 		game.desk.set_shown("sar", false)
+		draws_then = l.draws
 		return false
 	if frames == 115:
+		says("the LiDAR drawn every second frame: once in the two frames since", l.draws - draws_then == 1,
+				"%d pictures" % (l.draws - draws_then))
 		says("the SAR's window put away: not drawn, nothing broken", not game.sar_win.visible
 				and not f.is_visible_in_tree())
 		game.desk.set_shown("sar", true)
