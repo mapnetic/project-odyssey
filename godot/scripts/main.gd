@@ -23,6 +23,8 @@ const Quad := preload("res://scripts/quad.gd")
 const Cockpit := preload("res://scripts/cockpit.gd")
 const RtsMap := preload("res://scripts/rts_map.gd")
 const Console := preload("res://scripts/console.gd")
+const Desk := preload("res://scripts/desk.gd")
+const GcsWindow := preload("res://scripts/gcs_window.gd")
 
 const SCENE_DIR := "res://data/craiului"
 const SIDE := 300.0                 # px: the instruments' panel, beside the map (it hides none of it)
@@ -78,6 +80,9 @@ var lidar_box: CheckBox
 var mouse_box: CheckBox
 var help_grid: GridContainer        # the keys, as what is flown takes them
 var rts_map: RtsMap                 # the land as a whole, the glider on it: the flight's view
+var desk: Desk                      # the ground station's desk: its windows, the session's bar, the taskbar
+var map_win: GcsWindow              # the tactical map's window (in the middle)
+var flight_win: GcsWindow           # the flight's panel's window (on the left)
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
 var vario_bar: Control
 var panel: PanelContainer           # the instruments
@@ -110,19 +115,27 @@ func _ready() -> void:
 	quad.said.connect(_say)
 	glider = plane
 
+	desk = Desk.new()                   # (Adrian, 14 Dec 2026: the ground station, windows on a remote desktop)
+	add_child(desk)
+	desk.setup(font, ui_scale)
+	desk.remember = args.find("--trial") < 0
+	map_win = GcsWindow.new("TACTICAL MAP", scene.title.to_upper())
+	desk.add_window("map", "TACTICAL MAP", map_win)
 	rts_map = RtsMap.new()
-	add_child(rts_map)
+	map_win.body.add_child(rts_map)
+	rts_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rts_map.setup(SCENE_DIR, font, ui_scale, scene.title)
 	if not rts_map.ready_to_show:
 		_stop("There is no map yet: tools/map_render.py makes it (the repository's README).")
 		return
-	rts_map.offset_left = SIDE
+	map_win.changed.connect(func() -> void: rts_map.edge_scroll = map_win.maxed)   # (in a window its edge is the
+	rts_map.edge_scroll = false                                                    # window's: only filling the desk)
 	rts_map.target_set.connect(_set_target)
 	cockpit = Cockpit.new()
 	cockpit.remember = args.find("--trial") < 0     # (a trial leaves the window's remembered place alone)
 	cockpit.adaptive = args.find("--trial") < 0     # (and its frames, flown by script, are not the game's pace)
 	cockpit.day_flow = args.find("--trial") < 0     # (and its hours are set by it: the hour the real one in the game)
-	add_child(cockpit)
+	desk.layer.add_child(cockpit)       # (among the desk's windows)
 	cockpit.setup(scene, glider, font)
 	if plane.start_alt > 0.0:           # (the game: the mother never into the fog; the trials fly as before)
 		plane.floor_at = cockpit.fog_top_at
@@ -134,8 +147,12 @@ func _ready() -> void:
 			"the area as it was, rendered from the data gathered before the event"])
 	_find_start()
 	_build_hud()
-	move_child(cockpit, -1)             # (the cockpit view's window and the messages over the map and the panel)
-	move_child(banner, -1)
+	desk.add_other("camera", "CAMERA", cockpit, _set_cockpit,
+			func() -> bool: return show_cockpit and cockpit.visible, cockpit.put)
+	cockpit.place(desk.work_area(), ui_scale)   # (its area known before the layout puts it)
+	if not desk.recall():               # (where the windows were left; at first, the standard layout)
+		desk.lay_standard()
+	move_child(banner, -1)              # (the messages over the windows)
 	console = Console.new()
 	add_child(console)
 	console.setup(self)
@@ -294,12 +311,12 @@ func link() -> float:
 	return smoothstep(-40.0, 10.0, worst) * (1.0 - smoothstep(0.75 * LINK_RANGE, LINK_RANGE, a.distance_to(b)))
 
 
-func _area() -> Rect2:                  # where the map shows: the window beside the panel
-	return Rect2(SIDE, 0.0, maxf(size.x - SIDE, 50.0), maxf(size.y, 50.0))
+func _area() -> Rect2:                  # where the map shows: its window's inside
+	return Rect2(rts_map.global_position, rts_map.size.max(Vector2(50.0, 50.0)))
 
 
 func _on_resized() -> void:
-	cockpit.place(_area(), ui_scale)
+	cockpit.place(desk.work_area(), ui_scale)
 
 
 func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own first: F, M, Home, + -)
@@ -417,6 +434,8 @@ func _fly(c: Glider) -> void:           # what is flown now: the cockpit view, t
 	rts_map.set_follow(true, true)
 	_name_rows()
 	_fill_help()
+	flight_win.source = "QUAD-1" if c == quad else "MOTHER"
+	flight_win.queue_redraw()
 
 
 ## The glider on its own while the quadcopter flies: round it, ORBIT wide, to the right, at the height it had; the
@@ -489,6 +508,7 @@ func _open_feed() -> void:
 
 func _view_cockpit() -> void:           # the map and the cockpit view drawn while the flight is on the screen (not
 	rts_map.visible = not console.visible                    # under the console)
+	desk.visible = not console.visible
 	cockpit.show_view(show_cockpit and not console.visible)
 
 
@@ -584,11 +604,12 @@ func _bar(col: Color) -> ProgressBar:
 
 
 func _build_hud() -> void:
+	flight_win = GcsWindow.new("FLIGHT", "MOTHER")
+	desk.add_window("flight", "FLIGHT", flight_win)
 	panel = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _flat(Color("0e1418"), 0, 14.0))
-	panel.anchor_bottom = 1.0
-	panel.offset_right = SIDE
-	add_child(panel)
+	panel.add_theme_stylebox_override("panel", _flat(Color("17191d"), 0, 12.0))
+	flight_win.body.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var scroll := ScrollContainer.new()     # a short window: the panel scrolls, nothing of it is lost
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
@@ -886,7 +907,7 @@ func _update_hud() -> void:
 			banner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 			banner_label.custom_minimum_size.x = (wide - 20.0) if wrap else 0.0
 		banner.reset_size()
-		banner.position = Vector2(a.position.x + (a.size.x - banner.size.x) / 2.0, 12.0)
+		banner.position = Vector2(a.position.x + (a.size.x - banner.size.x) / 2.0, a.position.y + 12.0)
 		if cockpit.visible and cockpit.full:                 # filling the picture: under its heading's tape
 			banner.position.y = cockpit.position.y + Cockpit.TITLE + 46.0
 		elif cockpit.visible and cockpit.get_rect().intersects(banner.get_rect()):   # not over the cockpit view's top

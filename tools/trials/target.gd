@@ -53,7 +53,7 @@ func button(at: Vector2, pressed: bool, which := MOUSE_BUTTON_LEFT) -> void:
 
 
 func on_map(local: Vector2) -> Vector2:  # a point of the map's part of the window, as the window's
-	return m.position + local
+	return m.global_position + local
 
 
 func click(at: Vector2, which := MOUSE_BUTTON_LEFT) -> void:
@@ -121,7 +121,7 @@ func opened() -> void:
 	put(4300.0, 900.0, 650.0, 70.0)     # over the valley west of Zarnesti, towards the strip
 	game.time_x = 4.0                   # (four times as fast: the way flown grows)
 	says("the map shown: the flight's view", m.visible)
-	says("the cockpit view's window over it", c.visible and c.get_index() > m.get_index())
+	says("the cockpit view's window shown", c.visible)
 	was = Vector3(game.glider.x, game.glider.y, game.glider.z)
 	wait = 60
 

@@ -149,9 +149,19 @@ camera; dropped with the two kinds.)
   (it extends `glider.gd`), so the panel, the map and the cockpit view take either. The panel says "falling",
   "rotors starting", "stopping its fall", "hovering".
 - `scripts/main.gd`: the flight: the keys, the mouse (V), the instruments' panel, the banner, the console and the
-  cockpit view round the map (which draws the flight). `AIR := false`: the air (the thermals, the wind on the slopes)
+  cockpit view round the map (which draws the flight), all laid on the ground station's desk.
+- `scripts/desk.gd` and `scripts/gcs_window.gd`: **the ground station's desk**, as a pilot's remote session to the
+  station would show it (`docs/ground_station/GROUND_STATION.md`): a bar on top (REMOTE SESSION, the host, the
+  link's round trip, the frames, the operator, local time and UTC) and a taskbar below (LAYOUT: STANDARD, MAP ONLY,
+  then a button per window: shown and in front, in front already: put away). Between them the windows, square,
+  grey, the one in front marked by a blue line: **TACTICAL MAP** in the middle, **FLIGHT** (the instruments'
+  panel) on the left, the camera (**MOTHER · EO 360**, or **QUAD-1 · CAMERA**) on the upper right. Each is moved
+  by its title, resized by its edges and corners, snaps to the desk's edges and to the other windows' (within 10 px),
+  fills the desk by a double click on its title or its square button, and is put away to the taskbar by its
+  line button. Where they were is kept in `user://desk.cfg` for the next start (not in the trials). The map scrolls
+  at its edges only when its window fills the desk. `AIR := false`: the air (the thermals, the wind on the slopes)
   left out for now; the scene still has it, `true` brings it back.
-- `scripts/cockpit.gd`: **the cockpit view** (C), a small window in the map's corner with what the glider sees
+- `scripts/cockpit.gd`: **the cockpit view** (C), a window on the desk (upper right) with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
   (every 40 m, every 2nd of the ground's heights; **round the eye, 4 km each way, at every one of them, 20 m**:
   the crests sharp; a grid of 401 x 401 corners moved with the eye in steps of 40 m, its heights read in its shader
@@ -351,8 +361,8 @@ camera; dropped with the two kinds.)
   textures). Its data is read the first time L is pressed (some 0.12 s; the trees' records are the scene's, read as
 it opens).
   The window is handled as a desktop's windows are: drag it by its title, pull its edges and corners to resize it,
-  double click its title (or its square button) to fill the map's part of the window and back, its cross closes it (C opens it
-  again). Where it was left is remembered for the next start.
+  double click its title (or its square button) to fill the desk and back (over the other windows), its line
+  button puts it away (C, or its button on the taskbar, brings it back). Where it was left is remembered for the next start.
   On a weak graphics card (a laptop's own, Intel UHD) it keeps the game fluid by itself: when its frames come
   slower than 36 a second (it was 45: a camera's view is fluid at 36, and its sharpness counts more) it is drawn
   a step plainer (its edges smoothed less, then at 0.8, 0.65 or 0.5 of its pixels, stretched over the window: then
@@ -502,13 +512,14 @@ for it and none for the glider). `mouse.gd` checks the flight by the mouse: V, t
 degrees of the heading and 25 of the path, pulled round as the glider turns), its right button and wheel through the game's own input, then the glider flown at an aim (the take-off and climb-out, a turn, a pull straight up with the engine
 off and a dive, never a stall nor past the never-exceed, a turn about, a landing aimed at the strip, G to the
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
-the cockpit view's window with a mouse that is not there (moved, resized, filled, closed; dragged by its view it
+the cockpit view's window with a mouse that is not there (where the standard layout puts it, moved, resized,
+filled, put away; dragged by its view it
 stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `console.gd` goes through the station's start, the login, the
 console and back and forth to the flight. `radar.gd` (with `--harta <the map tool's data folder>`) checks the radar on the map: its tiles laid, all of one
 size and touching, scanned under the Mother and not 10 km away, a long way flown scanned along it (4 km beside it
 too, 8 km not), black where not scanned, the AI's menu (the roads and railways read, ordered, computing, computed,
 its confidence, its cover), H, and the full tiles read when near. `map.gd` handles the flight's view, the map, the same way (following the
-glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the small map, the glider
+glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the map's window in the desk's middle, the small map, the glider
 behind a crest, beyond the detailed map, the whole land). `lidar.gd` turns the LiDAR view on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
 over a forest and over Zarnesti, finds the roads where they are (a main road, the railway, a gravel street, a track,

@@ -59,15 +59,16 @@ func tick(_game: Node, _delta: float) -> bool:
 	if frames < 3:                      # (the window laid out first)
 		return false
 	var c: Control = game.cockpit
-	var area: Rect2 = game._area()
+	var area: Rect2 = game.desk.work_area()
 	var near := func(a: Vector2, b: Vector2) -> bool: return a.distance_to(b) < 1.5
-	print("the cockpit view's window, by the mouse (the map's part of the window: %s)" % area)
+	print("the cockpit view's window, by the mouse (the desk's room for windows: %s)" % area)
 	var r := Rect2(c.position, c.size)
-	says("it starts in the map's lower right corner", near.call(r.end, area.end - Vector2(12, 12)), str(r))
+	says("it starts where the standard layout puts it: the desk's upper right", near.call(r.position,
+			game.desk.standard_rects().camera.position) and near.call(r.size, game.desk.standard_rects().camera.size), str(r))
 
-	drag(r.position + Vector2(120, 11), Vector2(-300, -200))
-	says("dragged by its title 300 left and 200 up: it went there, its size kept",
-			near.call(c.position, r.position + Vector2(-300, -200)) and near.call(c.size, r.size), str(Rect2(c.position, c.size)))
+	drag(r.position + Vector2(120, 11), Vector2(-300, 200))
+	says("dragged by its title 300 left and 200 down: it went there, its size kept",
+			near.call(c.position, r.position + Vector2(-300, 200)) and near.call(c.size, r.size), str(Rect2(c.position, c.size)))
 	r = Rect2(c.position, c.size)
 	drag(r.position + r.size / 2.0, Vector2(40, 30))
 	says("dragged by its view: it stays, the eye turns instead", near.call(c.position, r.position) and c.look_yaw < 0.0,
@@ -89,15 +90,15 @@ func tick(_game: Node, _delta: float) -> bool:
 	says("the view is drawn at the window's own size",
 			near.call(Vector2(c.sub.size), (c.size - Vector2(0, c.TITLE)) * game.ui_scale), str(c.sub.size))
 	drag(c.position + Vector2(60, 11), Vector2(-5000, -5000))
-	says("dragged out of the map: it stays inside it", near.call(c.position, area.position), str(c.position))
+	says("dragged off the desk: it stays on it", near.call(c.position, area.position), str(c.position))
 	drag(c.position + c.size - Vector2(2, 2), Vector2(300, 200))
 	r = Rect2(c.position, c.size)
 
 	button(r.position + Vector2(60, 11), true, true)
 	button(r.position + Vector2(60, 11), false)
-	says("a double click on its title: it fills the map", c.full and near.call(c.size, area.size), str(c.size))
-	button(Vector2(area.end.x - 39, area.position.y + 11), true)
-	button(Vector2(area.end.x - 39, area.position.y + 11), false)
+	says("a double click on its title: it fills the desk", c.full and near.call(c.size, area.size), str(c.size))
+	button(Vector2(area.end.x - 45, area.position.y + 11), true)
+	button(Vector2(area.end.x - 45, area.position.y + 11), false)
 	says("its square button: back where it was", not c.full and near.call(c.position, r.position) and near.call(c.size, r.size),
 			str(Rect2(c.position, c.size)))
 
@@ -111,7 +112,8 @@ func tick(_game: Node, _delta: float) -> bool:
 	c.zoom_by(-30.0)
 	c.view_fov = c.FOV
 	c.camera.fov = c.FOV
-	wheel(Vector2(area.end.x - 30, area.end.y - 30))
+	var map_area: Rect2 = game._area()
+	wheel(map_area.get_center())
 	says("the wheel beside it zooms the map", game.rts_map.view_s > zoom * 1.05, "%.3f -> %.3f" % [zoom, game.rts_map.view_s])
 
 	# the steps that keep the game fluid on a weak graphics card (the frames' times given here by hand)
@@ -137,15 +139,15 @@ func tick(_game: Node, _delta: float) -> bool:
 	says("10 s more: the finest again", c.quality == 0 and c.sub.msaa_3d == Viewport.MSAA_4X
 			and near.call(Vector2(c.sub.size), (c.size - Vector2(0, c.TITLE)) * game.ui_scale), steps.call())
 	c.set_full(true)
-	says("filling the map again: at once the step that was fluid there", c.quality == 3, steps.call())
+	says("filling the desk again: at once the step that was fluid there", c.quality == 3, steps.call())
 	c.set_full(false)
 
-	button(Vector2(c.position.x + c.size.x - 16, c.position.y + 11), true)
-	button(Vector2(c.position.x + c.size.x - 16, c.position.y + 11), false)
-	says("its cross: it is closed, the panel's box unticked", not c.visible and not game.show_cockpit and not game.cockpit_box.button_pressed,
+	button(Vector2(c.position.x + c.size.x - 15, c.position.y + 11), true)
+	button(Vector2(c.position.x + c.size.x - 15, c.position.y + 11), false)
+	says("its put-away button: it is put away, the panel's box unticked", not c.visible and not game.show_cockpit and not game.cockpit_box.button_pressed,
 			"shown %s, the game's %s, the box %s" % [c.visible, game.show_cockpit, game.cockpit_box.button_pressed])
 	game._set_cockpit(true)
-	says("C opens it again where it was", c.visible and near.call(c.position, r.position) and near.call(c.size, r.size))
+	says("C brings it back where it was", c.visible and near.call(c.position, r.position) and near.call(c.size, r.size))
 
 	print("the trial: %s" % ("all as it should be" if bad == 0 else "%d off" % bad))
 	game.get_tree().quit(1 if bad > 0 else 0)

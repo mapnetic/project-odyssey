@@ -99,6 +99,7 @@ var title := ""
 var font: Font
 var world: Node2D               # the land beyond the map, and the map's pieces over it
 var top: Node2D                 # the flight, the small map, over them
+var edge_scroll := true             # the pointer at its edge moves the view (main.gd: only when it fills the desk)
 var mouse_in := true            # the pointer in the window (out of it, its edge does not move the view)
 var scene: SceneData            # the flight: its ground, its strip, its thermals, the sun; the glider
 var glider: Glider                  # what is flown (its trail, its height, followed)
@@ -598,7 +599,7 @@ func _process(delta: float) -> void:
 		_drag = false
 		_mini_drag = false
 	var d := Vector2.ZERO               # (the arrows and W S fly the glider: the view moves by the edges and the hand)
-	if get_window().has_focus() and not (_drag or _mini_drag):
+	if edge_scroll and get_window().has_focus() and not (_drag or _mini_drag):
 		d = edge_push(get_local_mouse_position())
 	if d != Vector2.ZERO:
 		follow = false

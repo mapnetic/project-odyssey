@@ -38,7 +38,7 @@ const People := preload("res://scripts/people.gd")
 
 const EARTH_R := 6.371e6           # m: the earth's radius (the horizon's dip from high up)
 const WIDE := 480.0                 # px: the window's width at first (at most 0.6 of the picture's), 16:10
-const TITLE := 22.0                 # px: its title bar
+const TITLE := 24.0                 # px: its title bar (as the ground station's windows: gcs_window.gd)
 const GRIP := 7.0                   # px: this near an edge, a drag resizes
 const SMALLEST := Vector2(220.0, 160.0)
 const MEMORY := "user://cockpit_window.cfg"
@@ -145,8 +145,10 @@ const STRIP := [Color(0.76, 0.83, 0.54), Color(0.70, 0.78, 0.49)]   # mown in ba
 const THERMAL := Color(1.0, 0.9, 0.4)
 const INK := Color(0.95, 0.97, 0.98)
 const DOWN := Color(1.0, 0.62, 0.48)
-const FRAME := Color(0.63, 0.78, 0.86, 0.45)
-const BAR := Color(0.055, 0.078, 0.094)
+const FRAME := Color("3d424a")        # (the ground station's windows' frame and title bar: gcs_window.gd)
+const BAR := Color("202328")
+const TITLE_INK := Color("d9dce0")
+const TITLE_DIM := Color("8a919b")
 const DIM := Color(0.62, 0.69, 0.72)
 const LOOK := Color(0.55, 0.85, 1.0)  # the marks of the glider's own way, while the eye looks away
 const QUALITY := [                  # the view's steps, finest first: its edges smoothed (MSAA), the share of the
@@ -956,6 +958,16 @@ func place(area: Rect2, ui: float) -> void:
 		_set_rect(Rect2(area.end - s - Vector2(12, 12), s))
 
 
+## Put there by the desk's layout (desk.gd), as if by hand.
+func put(r: Rect2) -> void:
+	if not ready_to_show:
+		return
+	full = false
+	_placed = true
+	_set_rect(r)
+	_remember()
+
+
 func _set_rect(r: Rect2) -> void:       # inside the picture, on whole screen pixels; the view drawn at that size
 	var s := r.size.clamp(SMALLEST.min(_area.size), _area.size)
 	var p := r.position.clamp(_area.position, _area.end - s)
@@ -1015,6 +1027,7 @@ func set_full(on: bool) -> void:
 	if on:
 		_before = Rect2(position, size)
 		_set_rect(_area)
+		move_to_front()                 # (filling the desk: over the other windows)
 	else:
 		_placed = true
 		_set_rect(_before)
@@ -1159,9 +1172,9 @@ func _edges_at(p: Vector2) -> int:      # the edges a press here would pull
 func _button_at(p: Vector2) -> String:  # the title bar's buttons: "close", "full" or ""
 	if p.y > TITLE or p.y < GRIP * 0.6:
 		return ""
-	if p.x > size.x - 26.0 and p.x < size.x - GRIP:
+	if p.x > size.x - 30.0 and p.x < size.x - 2.0:
 		return "close"
-	if p.x > size.x - 50.0 and p.x <= size.x - 26.0:
+	if p.x > size.x - 60.0 and p.x <= size.x - 30.0:
 		return "full"
 	return ""
 
@@ -1245,30 +1258,39 @@ func _gui_input(e: InputEvent) -> void:
 		accept_event()
 
 
-func _draw_frame() -> void:             # the title bar with its two buttons, the line round the window
-	var w := size.x
+func _draw_frame() -> void:             # the title bar (its name, what it shows) and its two buttons: as the ground
+	var w := size.x                     # station's windows (gcs_window.gd): fill, put away to the taskbar
 	_frame.draw_rect(Rect2(0, 0, w, TITLE), BAR)
-	var title := "Cockpit view"
-	if aim_on:
-		title += "  ·  flown by the mouse"
+	_frame.draw_line(Vector2(0, TITLE - 0.5), Vector2(w, TITLE - 0.5), Color("30343b"), 1.0)
+	_frame.draw_rect(Rect2(10, TITLE / 2.0 - 4.0, 8, 8), TITLE_DIM, false, 1.0)
+	var title := "QUAD-1  ·  CAMERA" if other != null else "MOTHER  ·  EO 360"
+	var modes: Array[String] = []
 	if lidar_on:
-		title += "  ·  LiDAR, calm" if lidar.calm else "  ·  LiDAR, vivid"
+		modes.append("LIDAR, CALM" if lidar.calm else "LIDAR, VIVID")
 	elif radar_view:
-		title += "  ·  SAR: what she has scanned"
+		modes.append("SAR: WHAT SHE HAS SCANNED")
+	if aim_on:
+		modes.append("FLOWN BY THE MOUSE")
 	if locked:
-		title += "  ·  on the target"
-	_frame.draw_string(font, Vector2(9, 15.5), title,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DIM)
-	var c := Vector2(w - 16.0, TITLE / 2.0)                 # the cross: close
-	_frame.draw_line(c + Vector2(-4, -4), c + Vector2(4, 4), DIM, 1.5, true)
-	_frame.draw_line(c + Vector2(-4, 4), c + Vector2(4, -4), DIM, 1.5, true)
-	var m := Vector2(w - 39.0, TITLE / 2.0)                 # the square: fill the picture, or back
-	if full:
-		_frame.draw_rect(Rect2(m + Vector2(-4.5, -2.5), Vector2(7, 7)), DIM, false, 1.5)
-		_frame.draw_line(m + Vector2(-2, -4.5), m + Vector2(4.5, -4.5), DIM, 1.5)
-		_frame.draw_line(m + Vector2(4.5, -4.5), m + Vector2(4.5, 2), DIM, 1.5)
-	else:
-		_frame.draw_rect(Rect2(m + Vector2(-4.5, -4.5), Vector2(9, 9)), DIM, false, 1.5)
+		modes.append("ON THE TARGET")
+	_frame.draw_string(font, Vector2(26, TITLE / 2.0 + 4.5), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TITLE_INK)
+	var x := 26.0 + font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
+	var room := w - 60.0 - x - 8.0
+	if not modes.is_empty() and room > 30.0:
+		_frame.draw_string(font, Vector2(x, TITLE / 2.0 + 4.5), "  ·  ".join(modes), HORIZONTAL_ALIGNMENT_LEFT, room, 11,
+				TITLE_DIM)
+	for k in 2:
+		var bx := w - 30.0 * (2 - k)
+		_frame.draw_line(Vector2(bx + 0.5, 0), Vector2(bx + 0.5, TITLE - 1), Color("30343b"), 1.0)
+		var c := Vector2(bx + 15.0, TITLE / 2.0)
+		if k == 1:                      # put away
+			_frame.draw_line(c + Vector2(-5, 0.5), c + Vector2(5, 0.5), TITLE_DIM, 1.0)
+		elif full:                      # back
+			_frame.draw_rect(Rect2(c + Vector2(-5, -2), Vector2(7, 7)), TITLE_DIM, false, 1.0)
+			_frame.draw_polyline(PackedVector2Array([c + Vector2(-2, -2), c + Vector2(-2, -5), c + Vector2(5, -5),
+					c + Vector2(5, 2), c + Vector2(2, 2)]), TITLE_DIM, 1.0)
+		else:                           # fill
+			_frame.draw_rect(Rect2(c + Vector2(-5, -5), Vector2(10, 10)), TITLE_DIM, false, 1.0)
 	_frame.draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2(1, 1)), FRAME, false, 1.0)
 
 

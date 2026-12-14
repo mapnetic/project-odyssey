@@ -2944,6 +2944,27 @@ Claude's view: this is the station the game's loop needs (scan, decide on the ma
 bring it back before its battery runs out), so the interface and the game come together. The cost on Intel graphics:
 the 3D feeds in small windows at 10 to 15 frames a second.
 
+## The desk: windows, and the map in the middle (14 Dec 2026)
+
+Adrian: "do the window system and the map in the centre". The first step from the research
+(`docs/ground_station/GROUND_STATION.md`): the game's screen becomes the ground station's desk as the pilot sees it
+over a remote session.
+
+- **On top, the remote session's bar**: the session's name (MOTHER-GCS-01), the host, the link's round trip (it
+  wanders between 30 and 50 ms), the frames a second, the operator (the computer's user name), local time, UTC.
+- **Below, the taskbar**: LAYOUT: STANDARD (flight left, map in the middle, camera upper right), MAP ONLY, and a
+  button per window. A press shows it and brings it in front; in front already, it is put away.
+- **The windows**: square, flat grey, a 24 px title bar, the one in front marked by a thin blue line; moved by
+  the title, resized by the edges and corners, snapped to the desk's edges and to each other, filled by a double
+  click or the square button, put away by the line button. Where they were is remembered (`user://desk.cfg`).
+- The map now lives in its own window; it scrolls at its edges only when that window fills the desk (otherwise the
+  pointer passing to another window would push it). The camera's window (the cockpit view) is one of them; filling
+  the desk it comes over the others.
+
+My view: this is the frame; it is not yet the game. The next steps that make it a station are the ones the research
+points to: one card per vehicle, the alerts in one place, the timeline of the next minutes, the sensors' footprints
+and the radar's swath drawn on the map, and the SAR and LiDAR as windows of their own at a low frame rate.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4088,3 +4109,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The ground station, researched** (Adrian: "do it all from zero... rooted in reality... on a remote desktop, the
   windows can move"): `docs/ground_station/GROUND_STATION.md` (MQ-9 Block 50, AFRL's Vigilant Spirit, MIT's multi-UAV
   studies, QGroundControl, DJI FlightHub 2, Skydio, MISB 0601, ISA-101) and `mockup_v1.png`; nothing in the game yet.
+- **The desk** (Adrian: "do the window system and the map in the centre"): the screen as the ground station's
+  remote desktop, a session bar on top, a taskbar below, the map's window in the middle, the flight's on the left,
+  the camera's upper right; moved, resized, snapped, filled, put away, remembered.

@@ -46,7 +46,7 @@ func button(at: Vector2, pressed: bool) -> void:   # (at: the map's own point; s
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = pressed
 	e.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
-	e.position = m.position + at
+	e.position = m.global_position + at
 	send(e)
 
 
@@ -56,7 +56,7 @@ func drag(from: Vector2, by: Vector2) -> void:
 		var e := InputEventMouseMotion.new()
 		e.relative = by / 8.0 * game.ui_scale
 		e.button_mask = MOUSE_BUTTON_MASK_LEFT
-		e.position = m.position + from + by * k / 8.0
+		e.position = m.global_position + from + by * k / 8.0
 		send(e)
 	button(from + by, false)
 
@@ -66,7 +66,7 @@ func wheel(at: Vector2, up := true) -> void:   # a notch: pressed and let go, as
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
 		e.pressed = pressed
-		e.position = m.position + at
+		e.position = m.global_position + at
 		send(e)
 
 
@@ -127,9 +127,12 @@ func shown() -> void:
 	print("the flight's view (the window %s, the detailed map %s px in %d blocks, its part %s)" % [str(game.size),
 			str(m.detail), m.blocks.size(), str(m.size)])
 	says("the map read, shown", m.ready_to_show and m.visible)
-	says("beside the panel: its part of the window the panel's neighbour", is_equal_approx(m.position.x, game.SIDE)
-			and game.panel.visible and is_equal_approx(m.size.x, game.size.x - game.SIDE))
-	says("the cockpit view's window over it", game.cockpit.visible and game.cockpit.get_index() > m.get_index())
+	var r: Dictionary = game.desk.standard_rects()
+	says("in its window in the desk's middle: the flight's window left of it, the camera's right",
+			game.map_win.visible and game.flight_win.visible and game.map_win.position.x > game.flight_win.position.x
+			and game.map_win.position.x + game.map_win.size.x < game.cockpit.position.x + 1.0
+			and is_equal_approx(game.map_win.position.x, r.map.position.x), str(Rect2(game.map_win.position, game.map_win.size)))
+	says("the cockpit view's window shown", game.cockpit.visible)
 	var g: Object = game.glider
 	says("on the strip: the glider in the view's middle, following it", m.follow
 			and near(on_screen(m.probe_px()), m.size / 2.0, 2.0), str(on_screen(m.probe_px())))
@@ -188,8 +191,10 @@ func zoomed() -> void:
 
 func whole() -> void:
 	key(KEY_M)
+	var whole_on := Rect2(on_screen(m.detail.position), m.detail.size * m.view_s)    # (as near the middle as the land allows)
 	says("M: the whole map, in the middle, not following", is_equal_approx(m.view_s, m.fit) and not m.follow
-			and near(on_screen(m.detail.get_center()), m.size / 2.0, 1.0))
+			and absf(whole_on.get_center().x - m.size.x / 2.0) < 1.0 and Rect2(Vector2.ZERO, m.size).grow(1.0).encloses(whole_on),
+			str(whole_on))
 	key(KEY_M)
 	says("M again: back to the glider, following it", m.follow and is_equal_approx(m.view_s, m.follow_zoom)
 			and near(on_screen(m.probe_px()), m.size / 2.0, 2.0))
