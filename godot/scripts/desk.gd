@@ -12,7 +12,7 @@ const BAR := 24.0                       # px: the remote session's bar
 const TASK := 32.0                      # px: the taskbar
 const GAP := 6.0                        # px: between the windows laid out
 const MEMORY := "user://desk.cfg"
-const LAYOUT_VERSION := 1
+const LAYOUT_VERSION := 2            # (2: the fleet's window)
 const BACK := Color("0e1013")
 const STRIP := Color("07080a")
 const LINE := Color("30343b")
@@ -130,7 +130,8 @@ func other_rects(but: Control) -> Array[Rect2]:   # the shown windows' rects but
 	return out
 
 
-## The layout a station starts with: the flight's panel on the left, the map in the middle, the camera on the right.
+## The layout a station starts with: the flight's panel on the left, the map in the middle, the camera on the right
+## and the fleet's cards under it.
 func standard_rects() -> Dictionary:
 	var a := work_area().grow(-GAP)
 	var side := minf(300.0, a.size.x * 0.24)
@@ -141,6 +142,7 @@ func standard_rects() -> Dictionary:
 		flight = Rect2(a.position, Vector2(side, a.size.y)),
 		map = Rect2(map_x, a.position.y, a.end.x - cam_w - GAP - map_x, a.size.y),
 		camera = Rect2(a.end.x - cam_w, a.position.y, cam_w, cam_h),
+		fleet = Rect2(a.end.x - cam_w, a.position.y + cam_h + GAP, cam_w, a.size.y - cam_h - GAP),
 	}
 
 

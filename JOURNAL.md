@@ -2965,6 +2965,24 @@ My view: this is the frame; it is not yet the game. The next steps that make it 
 points to: one card per vehicle, the alerts in one place, the timeline of the next minutes, the sensors' footprints
 and the radar's swath drawn on the map, and the SAR and LiDAR as windows of their own at a low frame rate.
 
+## The fleet's cards (14 Dec 2026)
+
+Adrian: "make the cards for each drone". A FLEET window on the desk, on the right under the camera, a card per
+drone as the research found them on the multi-vehicle stations (Vigilant Spirit, FlightHub):
+
+- **The Mother**: SOLAR GLIDER, her mode (ON THE STRIP, MANUAL, AUTO · ORBIT while a quadcopter is out), ALT, AGL,
+  ground speed, heading, climb, her fuel and how long it lasts as she flies now, her link (SATCOM).
+- **QUAD-1, QUAD-2**: DOCKED · READY or CHARGING (full in so many minutes), DROPPING, LANDED, MANUAL; their battery
+  and minutes left, their link to the Mother and how far from her; LAUNCH or RECOVER on the card (D's). A lost one
+  stays, red, with why ("BROKEN ON A CREST"); the next one is then the one in use, charged.
+- **WING-1, WING-2, ROVER-1, ROVER-2**: the rest of DESIGN's 2 + 2 + 2, dim, NOT ABOARD: the places are there.
+- Grey while all is well; amber a caution, red a warning; the one in control marked blue (ISA-101, as decided).
+- A click on a card puts the map on that drone.
+
+Two things found on the way: the next quadcopter launched after one was lost kept the lost one's empty battery (one
+object stands for both): it is now charged; and the camera's window always said QUAD-1: it says which one is out.
+One limit kept: flown by the mouse, the pointer is held by the flight, so the cards need V first (as the map did).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4112,3 +4130,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The desk** (Adrian: "do the window system and the map in the centre"): the screen as the ground station's
   remote desktop, a session bar on top, a taskbar below, the map's window in the middle, the flight's on the left,
   the camera's upper right; moved, resized, snapped, filled, put away, remembered.
+- **The fleet's cards** (Adrian: "make the cards for each drone"): a FLEET window, a card per drone (the Mother,
+  QUAD-1, QUAD-2, the four places not aboard yet), their mode, height, speed, battery or fuel and time left, link,
+  grey / amber / red; LAUNCH and RECOVER on the card; a click puts the map on the drone.

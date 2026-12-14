@@ -159,7 +159,17 @@ camera; dropped with the two kinds.)
   by its title, resized by its edges and corners, snaps to the desk's edges and to the other windows' (within 10 px),
   fills the desk by a double click on its title or its square button, and is put away to the taskbar by its
   line button. Where they were is kept in `user://desk.cfg` for the next start (not in the trials). The map scrolls
-  at its edges only when its window fills the desk. `AIR := false`: the air (the thermals, the wind on the slopes)
+  at its edges only when its window fills the desk.
+- `scripts/fleet.gd`: **the fleet's window** (FLEET, on the right under the camera): a card per drone, as the
+  multi-vehicle stations show them. The Mother's (SOLAR GLIDER: ON THE STRIP, MANUAL, AUTO · ORBIT while a
+  quadcopter is out, LOST), QUAD-1's and QUAD-2's (DOCKED · READY or CHARGING, DROPPING, LANDED, MANUAL, LOST and
+  why), and the fleet's four places not aboard yet, dim (WING-1, WING-2, ROVER-1, ROVER-2: DESIGN's 2 + 2 + 2). On a
+  live card: its height (ALT, AGL), speed, heading, climb; its fuel or battery as a bar and how long it lasts as it
+  flies now (or when it is charged); its link (the Mother's SATCOM; the quadcopter's to her, and how far from her).
+  Grey while all is well, amber a caution (a battery under a quarter, a weak link, 30 m over the ground), red a
+  warning (under a tenth, the link lost, lost); the one in control marked blue. A click on a card: the map on that
+  drone (on the one flown: following it again); LAUNCH and RECOVER on the quadcopter's card are D's. (Flown by the
+  mouse the pointer is held: V lets it go.) The camera's and the panel's windows say which quadcopter is out. `AIR := false`: the air (the thermals, the wind on the slopes)
   left out for now; the scene still has it, `true` brings it back.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a window on the desk (upper right) with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
@@ -514,7 +524,9 @@ off and a dive, never a stall nor past the never-exceed, a turn about, a landing
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
 the cockpit view's window with a mouse that is not there (where the standard layout puts it, moved, resized,
 filled, put away; dragged by its view it
-stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `console.gd` goes through the station's start, the login, the
+stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `fleet.gd` clicks the fleet's cards (its place on
+the desk, the seven cards, LAUNCH and RECOVER, the map on a drone, a battery low amber then red, a quadcopter lost
+and the spare next). `console.gd` goes through the station's start, the login, the
 console and back and forth to the flight. `radar.gd` (with `--harta <the map tool's data folder>`) checks the radar on the map: its tiles laid, all of one
 size and touching, scanned under the Mother and not 10 km away, a long way flown scanned along it (4 km beside it
 too, 8 km not), black where not scanned, the AI's menu (the roads and railways read, ordered, computing, computed,

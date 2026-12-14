@@ -226,6 +226,7 @@ var _land_low: Array = []           # their smaller copies (LAND_LOW), for their
 var _lidar_set := false             # its ground told the surface's heights
 var _view: TextureRect
 var _static: ColorRect              # the radio link's static over the view, while it is weak (link_static.gdshader)
+var quad_name := "QUAD-1"            # the quadcopter out, as the fleet names it (QUAD-2 once the first is lost)
 var link := 1.0                     # the quadcopter's radio link to the mother (main.gd sets it): 1 clear, 0 lost
 var _overlay: Control
 var _frame: Control
@@ -1263,7 +1264,7 @@ func _draw_frame() -> void:             # the title bar (its name, what it shows
 	_frame.draw_rect(Rect2(0, 0, w, TITLE), BAR)
 	_frame.draw_line(Vector2(0, TITLE - 0.5), Vector2(w, TITLE - 0.5), Color("30343b"), 1.0)
 	_frame.draw_rect(Rect2(10, TITLE / 2.0 - 4.0, 8, 8), TITLE_DIM, false, 1.0)
-	var title := "QUAD-1  ·  CAMERA" if other != null else "MOTHER  ·  EO 360"
+	var title := (quad_name + "  ·  CAMERA") if other != null else "MOTHER  ·  EO 360"
 	var modes: Array[String] = []
 	if lidar_on:
 		modes.append("LIDAR, CALM" if lidar.calm else "LIDAR, VIVID")
