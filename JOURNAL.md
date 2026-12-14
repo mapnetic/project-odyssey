@@ -3040,6 +3040,24 @@ What it means for the game: the fog is now the real limit. A quadcopter under th
 itself (the Mother never goes in); the deeper it goes, the more of its battery the way home takes, and the timeline
 shows it.
 
+## The camera's view on the map (14 Dec 2026)
+
+Adrian: "draw on the map the area seen by the cameras". The research's point 3 (the map where the player decides:
+each drone's sensor footprint on it).
+
+- What the camera's window shows is laid on the map's ground: rays from the camera through the picture's edge and
+  middle, followed to where they meet the relief. Its outline bright and faintly filled; where a ray meets no ground
+  (the sky, or beyond 15 km) the edge dashed and faint; the picture's middle a cross, "MOTHER · 2.8 km".
+- It follows everything that moves the camera: the drone, looking round, zooming, the quadcopter's camera when it
+  is flown. Put the camera's window away and it goes.
+- 5 times a second, some 6 ms each (33 rays).
+- One camera only for now, the one the window shows: the game draws one camera. When the SAR and LiDAR get windows
+  of their own, each can lay its own footprint the same way (the SAR's swath, the LiDAR's circle).
+
+One thing that looks odd at first and is right: the map is seen from the south, 35 degrees down. A camera looking
+north 35 degrees down looks exactly along the map's own eye, so on the map its middle lies behind the drone; the
+cross is drawn over the drone for that.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4199,3 +4217,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The Mother comes down for the recovery** (Adrian: "make the mother come down after the quad at the recovery"):
   RECOVER or D far off: she descends to meet the quadcopter, to her floor over the fog at most, and takes it aboard
   when they meet; the card, the timeline, the alerts and the BINGO follow it. A trial (`recovery.gd`).
+- **The camera's view on the map** (Adrian: "draw on the map the area seen by the cameras"): the window's view laid
+  on the map's ground (its outline, its middle and how far), 5 times a second; a trial (`seen.gd`).

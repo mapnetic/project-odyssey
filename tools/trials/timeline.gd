@@ -96,8 +96,11 @@ func tick(_game: Node, _delta: float) -> bool:
 			var l := lane("QUAD-1")
 			says("4 km under the Mother at 50%%: past its BINGO (%d%% needed), red" % roundi(game.quad_bingo()),
 					l.marks[0][1] == "PAST BINGO" and l.marks[0][2] == 2 and l.segs[0][2] == 1, str(marks(l)))
-			var a: Dictionary = game.alerts.list[0]
-			says("and the alert: BINGO, turn back", a.text.begins_with("BINGO · TURN BACK") and a.level == 1, a.text)
+			var a: Dictionary = {}          # (raised with others in the same look, perhaps: found in the list)
+			for x: Dictionary in game.alerts.list:
+				if (x.text as String).begins_with("BINGO · TURN BACK"):
+					a = x
+			says("and the alert: BINGO, turn back", not a.is_empty() and a.level == 1 and a.active, a.get("text", "none"))
 			game.plane.throttle = 0.5
 		15:
 			var m := lane("MOTHER")

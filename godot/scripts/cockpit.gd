@@ -99,6 +99,7 @@ const PHOTO_DAY := [                       # (the sky through the day and the ni
 const PHOTO_START := 7.1                    # the hour a trial starts at (Rocky Ridge's cirrus at sunrise; the game's:
                                             # the real one, live_hour)
 const PHOTO_EXPOSURE := 0.9                 # (Forward+ draws the fog's white a little brighter: as on GL)
+const SEEN_FAR := 15000.0           # m: the view's rays followed so far at most (ground_seen: what it sees, on the map)
 const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
 const LONGITUDE := 25.2             # degrees east: its, for the sun's hour in Romania's time zone (live_hour)
 const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog): the
@@ -2849,6 +2850,67 @@ func _loft(st: SurfaceTool, rings: Array, cols: Array, smooth: bool) -> void:
 
 
 # --- heading, speed, height, climb, over the view --------------------------------------------------------------
+
+## The ground the view sees (Adrian, 14 Dec 2026: "draw on the map the area seen by the cameras"): rays from the
+## camera through its picture's edge (per_side on each side) and through its middle, each followed to where it meets
+## the ground (the scene's heights), SEEN_FAR at most. {from: the camera (the scene's x, y, z), edge: those places in
+## turn round the picture (clockwise from its upper left), far: 1 for each that met no ground (the sky, or beyond
+## SEEN_FAR), centre: where its middle meets the ground (null: none), range: how far that is (m)}. {} while hidden.
+func ground_seen(per_side := 8) -> Dictionary:
+	if not visible or not ready_to_show or camera == null or sub == null:
+		return {}
+	var px := Vector2(sub.size)
+	var o := camera.global_position
+	var from := Vector3(o.x, -o.z, o.y)
+	var at := []
+	for k in per_side:                  # (the top, the right side, the bottom, the left side)
+		at.append(Vector2(px.x * k / per_side, 0.0))
+	for k in per_side:
+		at.append(Vector2(px.x, px.y * k / per_side))
+	for k in per_side:
+		at.append(Vector2(px.x * (per_side - k) / per_side, px.y))
+	for k in per_side:
+		at.append(Vector2(0.0, px.y * (per_side - k) / per_side))
+	var edge := PackedVector3Array()
+	var far := PackedByteArray()
+	for a: Vector2 in at:
+		var hit := _ray_ground(from, _scene_ray(camera.project_ray_normal(a)))
+		edge.append(hit[0])
+		far.append(1 if hit[1] else 0)
+	var mid := _ray_ground(from, _scene_ray(camera.project_ray_normal(px / 2.0)))
+	return {from = from, edge = edge, far = far, centre = null if mid[1] else mid[0],
+			range = from.distance_to(mid[0]) if not mid[1] else INF}
+
+
+func _scene_ray(d: Vector3) -> Vector3:     # Godot's way -> the scene's (east, north, up)
+	return Vector3(d.x, -d.z, d.y)
+
+
+## Along a ray (the scene's) to where it meets the ground: [the place, true when it met none within SEEN_FAR (the
+## place then the ray's end, on the ground under it)]. Steps growing with the way gone, the meeting found by halves.
+func _ray_ground(from: Vector3, d: Vector3) -> Array:
+	var t := 0.0
+	var before := 0.0
+	while t < SEEN_FAR:
+		var step := clampf(t * 0.02, 10.0, 250.0)
+		t = minf(t + step, SEEN_FAR)
+		var p := from + d * t
+		if p.z <= scene.ground_at(p.x, p.y):
+			var lo := before
+			var hi := t
+			for k in 8:
+				var mid := (lo + hi) / 2.0
+				var q := from + d * mid
+				if q.z <= scene.ground_at(q.x, q.y):
+					hi = mid
+				else:
+					lo = mid
+			return [from + d * hi, false]
+		before = t
+	var end := from + d * SEEN_FAR
+	end.z = scene.ground_at(end.x, end.y)
+	return [end, true]
+
 
 ## The view's heading, degrees from the north: where its middle looks (looking straight down, where its top is).
 func view_heading() -> float:

@@ -165,6 +165,16 @@ camera; dropped with the two kinds.)
   fills the desk by a double click on its title or its square button, and is put away to the taskbar by its
   line button. Where they were is kept in `user://desk.cfg` for the next start (not in the trials). The map scrolls
   at its edges only when its window fills the desk.
+- **The camera's view on the map** (Adrian, 14 Dec 2026: "draw on the map the area seen by the cameras";
+  `cockpit.gd` `ground_seen()`, `rts_map.gd` `_draw_seen()`): what the camera's window shows, laid on the ground of
+  the tactical map, as the ground stations draw a sensor's footprint. Rays from the camera through its picture's
+  edge (8 a side) and its middle, each followed to where it meets the ground (steps growing with the way, the
+  meeting found by halves; 15 km at most); the outline drawn bright, faintly filled, dashed and faint where a ray
+  meets no ground (the sky, or beyond 15 km); faint lines from the camera to the picture's corners; the picture's
+  middle a cross with whose camera and how far ("MOTHER · 2.8 km"). Worked out 5 times a second (some 6 ms);
+  none while the camera's window is put away. Seen from the map's own side (from the south, 35 degrees down) a
+  camera looking north 35 degrees down looks along the map's own eye: its middle then lies behind the drone, so the
+  cross is drawn over it.
 - `scripts/fleet.gd`: **the fleet's window** (FLEET, on the right under the camera): a card per drone, as the
   multi-vehicle stations show them. The Mother's (SOLAR GLIDER: ON THE STRIP, MANUAL, AUTO · ORBIT while a
   quadcopter is out, LOST), QUAD-1's and QUAD-2's (DOCKED · READY or CHARGING, DROPPING, LANDED, MANUAL, LOST and
@@ -547,7 +557,10 @@ off and a dive, never a stall nor past the never-exceed, a turn about, a landing
 target), V again and Esc; and that the air is left out. `look.gd` saves pictures of nine moments on the map, and of the cockpit view alone at each. `window.gd` handles
 the cockpit view's window with a mouse that is not there (where the standard layout puts it, moved, resized,
 filled, put away; dragged by its view it
-stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `timeline.gd` reads the timeline's lanes (on the strip,
+stays and the eye turns; the wheel over it zooms its camera, to 8 times) and checks where it ends up. `seen.gd` checks the camera's view on the map (its edge
+on the ground, its middle the way it looks and as far as its height and tilt say, straight down, to the horizon,
+turned right, put away, the quadcopter's). `recovery.gd` flies a recovery (the Mother coming down, how fast, taken
+aboard, her floor, called off, the ground's 300 m). `timeline.gd` reads the timeline's lanes (on the strip,
 near sunset, a quadcopter out and its BINGO, 4 km under the Mother past it, the Mother under power, an AI product
 computing, a click on a lane). `alerts.gd` raises, clears and acknowledges the
 alerts (a battery low then critical, its numbers kept, charged again, the link lost 30 km off, ACK ALL, a quadcopter

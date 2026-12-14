@@ -58,6 +58,7 @@ const INK := Color("e8eef0")
 const DIM := Color("9fb0b8")
 const BACK := Color(0.04, 0.05, 0.06)
 const PROBE := Color("9ad8ff")
+const SEEN := Color("7fe3d0")       # the camera's view on the ground
 const THERMAL := Color(1.0, 0.91, 0.51)
 const TARGET := Color(1.0, 0.45, 0.85)
 const WARN := Color("ffcf5a")
@@ -103,6 +104,8 @@ var edge_scroll := true             # the pointer at its edge moves the view (ma
 var mouse_in := true            # the pointer in the window (out of it, its edge does not move the view)
 var scene: SceneData            # the flight: its ground, its strip, its thermals, the sun; the glider
 var glider: Glider                  # what is flown (its trail, its height, followed)
+var seen := {}                      # the camera's view on the ground (cockpit.gd's ground_seen; main.gd sets it), and
+var seen_name := ""                 # whose camera it is ("MOTHER · EO 360", "QUAD-1")
 var other: Glider = null            # and what else flies (the glider, circling, while its quadcopter is flown)
 var show_air := true            # the thermals shown (T)
 var follow := true              # the view kept on the glider (F)
@@ -894,9 +897,11 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 		var mo: Glider = other if other != null else glider
 		var c := _at(mo.x, mo.y, scene.ground_at(mo.x, mo.y))
 		_ellipse(c, radar.reach_px(float(info.mpp)) * view_s, Color(0.6, 0.85, 1.0, 0.45), 1.5)
+	_draw_seen()
 	if other != null:                   # (the glider circling over its quadcopter)
 		_draw_glider(other, 0.85)
 	_draw_glider(glider, lerpf(0.3, 1.0, seen_part))
+	_draw_seen_centre()
 	if glider.agl() > 3.0:
 		_label(me + Vector2(0, -0.5 * WING_PX - 6.0), "%d m" % roundi(glider.agl()), Color.WHITE)
 	if not Rect2(Vector2.ZERO, size).has_point(me):   # out of the view: an arrow at its edge, its way
@@ -975,6 +980,50 @@ func _draw_wind() -> void:              # the wind, as it lies on the map's grou
 		top.draw_polyline(PackedVector2Array([Vector2(13, -6), Vector2(22, 0), Vector2(13, 6)]), col, w_px, true)
 	top.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_label(at + Vector2(0, 30), "wind %d km/h" % roundi(scene.wind_speed * Glider.KMH), Color.WHITE, 11)
+
+
+## What the camera's window shows, on the ground (Adrian, 14 Dec 2026: "draw on the map the area seen by the
+## cameras"): its outline, faintly filled; where it reaches no ground (the sky, or farther than its rays go) its edge
+## faint and dashed; lines from the camera to its corners' places; its middle's place (where the picture's centre
+## looks) a cross, with whose camera and how far.
+func _draw_seen() -> void:
+	if seen.is_empty():
+		return
+	var edge: PackedVector3Array = seen.edge
+	var far: PackedByteArray = seen.far
+	var pts := PackedVector2Array()
+	for p: Vector3 in edge:
+		pts.append(_at(p.x, p.y, p.z))
+	if not Geometry2D.triangulate_polygon(pts).is_empty():
+		top.draw_colored_polygon(pts, Color(SEEN, 0.14))
+	var n := pts.size()
+	for k in n:
+		var a := pts[k]
+		var b := pts[(k + 1) % n]
+		if far[k] == 1 or far[(k + 1) % n] == 1:
+			top.draw_dashed_line(a, b, Color(SEEN, 0.4), 1.0, 4.0, true, true)
+		else:
+			top.draw_line(a, b, Color(0, 0, 0, 0.45), 3.0, true)
+			top.draw_line(a, b, Color(SEEN, 0.9), 1.5, true)
+	var f: Vector3 = seen.from
+	var eye := _at(f.x, f.y, f.z)
+	var per := n / 4
+	for k in [0, per, 2 * per, 3 * per]:   # (the picture's corners)
+		top.draw_line(eye, pts[k], Color(SEEN, 0.22 if far[k] == 0 else 0.1), 1.0, true)
+
+
+func _draw_seen_centre() -> void:       # (over the drones: seen from the map's side the middle may lie behind one)
+	if seen.is_empty():
+		return
+	if seen.centre != null:
+		var c: Vector3 = seen.centre
+		var m := _at(c.x, c.y, c.z)
+		for d: Vector2 in [Vector2(1, 0), Vector2(0, 1)]:
+			top.draw_line(m - d * 9.0, m + d * 9.0, Color(0, 0, 0, 0.6), 3.0, true)
+			top.draw_line(m - d * 9.0, m + d * 9.0, SEEN, 1.5, true)
+		var r: float = seen.range
+		_label(m + Vector2(0, -14.0), "%s · %s" % [seen_name, ("%d m" % roundi(r)) if r < 1000.0 else "%.1f km" % (r / 1000.0)],
+				SEEN, 11)
 
 
 func _draw_top() -> void:

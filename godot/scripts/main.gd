@@ -61,6 +61,7 @@ var plane: Glider
 var quad: Quad
 var quads := QUADS                  # quadcopters left (one may be out)
 var quad_out := false
+var _seen_next := 0                 # (ms: when the camera's view on the map is worked out again)
 var recovering := false             # the Mother coming down to meet the quadcopter, to take it aboard (Adrian, 14 Dec
                                     # 2026: "make the mother come down after the quad at the recovery")
 var _orbit_z := 0.0                 # the height the glider circles at while the quadcopter is out
@@ -328,6 +329,15 @@ func refresh(_delta := 0.016) -> void:
 	_update_hud()
 	cockpit.link = link()
 	cockpit.refresh(show_air)
+	if Time.get_ticks_msec() >= _seen_next:  # (the camera's view on the map: 5 times a second, its rays cost)
+		_seen_next = Time.get_ticks_msec() + 200
+		show_seen()
+
+
+## The camera's view, as its window shows it, laid on the map (none while the window is put away).
+func show_seen() -> void:
+	rts_map.seen = cockpit.ground_seen() if show_cockpit else {}
+	rts_map.seen_name = (quad_name() if glider == quad else "MOTHER") + (" · LIDAR" if cockpit.lidar_on else "")
 
 
 ## How well the quadcopter hears the mother (1: clear; 0: lost): the line between them over the ground (cut by a
