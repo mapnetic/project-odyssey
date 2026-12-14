@@ -59,6 +59,9 @@ const DIM := Color("9fb0b8")
 const BACK := Color(0.04, 0.05, 0.06)
 const PROBE := Color("9ad8ff")
 const SEEN := Color("7fe3d0")       # the camera's view on the ground
+const SWATH_COL := Color(0.6, 0.85, 1.0)    # the radar's swath
+const SWATH_NOW := 1200.0           # m: the swath's ground lit now, drawn so long along her way
+const SWATH_AHEAD := 5000.0         # m: its edges drawn so far ahead
 const THERMAL := Color(1.0, 0.91, 0.51)
 const TARGET := Color(1.0, 0.45, 0.85)
 const WARN := Color("ffcf5a")
@@ -485,7 +488,7 @@ func note() -> void:
 	var at := Vector3(glider.x, glider.y, glider.z)
 	var mother: Glider = other if other != null else glider   # (the radar is hers: not the quadcopter's)
 	if radar != null:
-		radar.scan(mother.x, mother.y, map_px(mother.x, mother.y, scene.ground_at(mother.x, mother.y)))
+		radar.scan(mother.x, mother.y, mother.z, mother.hdg, mother.state == Glider.AIR)
 	if _last == Vector3.INF or at.distance_to(_last) >= TRAIL_STEP:
 		_last = at
 		trail.append(map_px(at.x, at.y, at.z))
@@ -684,6 +687,10 @@ func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others a
 			zoom(1.0 / STEP, size / 2.0)
 		KEY_F:
 			set_follow(not follow)
+		KEY_O:                          # the radar's side: her right or her left
+			if radar != null and radar.ok:
+				radar.side = -radar.side
+				top.queue_redraw()
 		KEY_H:                          # the Mother's radar over the map, or the map from before alone
 			if radar != null and radar.ok:
 				radar.visible = not radar.visible
@@ -893,10 +900,7 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 	if glider.agl() > 3.0:              # straight down to its place on the ground (upright on the map, as all that is)
 		top.draw_dashed_line(me, under, Color(1, 1, 1, 0.75), 1.5, 5.0, true, true)
 		_ellipse(under, Vector2(6, 3), Color(1, 1, 1, 0.35 if cover(glider.x, glider.y, gz) > 3.0 else 0.9))
-	if radar != null and radar.ok and radar.visible:   # the ground her radar scans round the point under her
-		var mo: Glider = other if other != null else glider
-		var c := _at(mo.x, mo.y, scene.ground_at(mo.x, mo.y))
-		_ellipse(c, radar.reach_px(float(info.mpp)) * view_s, Color(0.6, 0.85, 1.0, 0.45), 1.5)
+	_draw_swath()
 	_draw_seen()
 	if other != null:                   # (the glider circling over its quadcopter)
 		_draw_glider(other, 0.85)
@@ -986,6 +990,46 @@ func _draw_wind() -> void:              # the wind, as it lies on the map's grou
 ## cameras"): its outline, faintly filled; where it reaches no ground (the sky, or farther than its rays go) its edge
 ## faint and dashed; lines from the camera to its corners' places; its middle's place (where the picture's centre
 ## looks) a cross, with whose camera and how far.
+## The Mother's radar's swath (Adrian, 14 Dec 2026: "draw the radar's swath on the map"): the ground it lights
+## now, beside her way from its near edge to its far one, SWATH_NOW m along it, outlined and faintly filled; its
+## edges ahead, SWATH_AHEAD m, dashed (where it goes while she flies on straight); a line across from under her to
+## its near edge (the nadir gap: not seen); "SAR · RIGHT · 1.8–8.7 km". Not while she is not flying, nor with H.
+func _draw_swath() -> void:
+	if radar == null or not radar.ok or not radar.visible or not radar.scanning:
+		return
+	var mo: Glider = other if other != null else glider
+	var r: Vector2 = radar.swath(mo.z - scene.ground_at(mo.x, mo.y))
+	if r.y <= r.x:
+		return
+	var o := Vector2(mo.x, mo.y)
+	var ahead := Vector2(sin(mo.hdg), cos(mo.hdg))
+	var across: Vector2 = radar.aside(mo.hdg)
+	var on := func(a: float, d: float) -> Vector2:     # (along her way, across it) -> the screen, on the ground
+		var p := o + ahead * a + across * d
+		return _at(p.x, p.y, scene.ground_at(p.x, p.y))
+	var n := 12
+	var lit := PackedVector2Array()     # the ground lit now: its near edge forward, its far edge back
+	for k in n + 1:
+		lit.append(on.call(lerpf(-SWATH_NOW / 2.0, SWATH_NOW / 2.0, float(k) / n), r.x))
+	for k in n + 1:
+		lit.append(on.call(lerpf(SWATH_NOW / 2.0, -SWATH_NOW / 2.0, float(k) / n), r.y))
+	if not Geometry2D.triangulate_polygon(lit).is_empty():
+		top.draw_colored_polygon(lit, Color(SWATH_COL, 0.16))
+	var closed := lit.duplicate()
+	closed.append(lit[0])
+	top.draw_polyline(closed, Color(0, 0, 0, 0.45), 3.0, true)
+	top.draw_polyline(closed, Color(SWATH_COL, 0.9), 1.5, true)
+	for d: float in [r.x, r.y]:         # its edges ahead
+		var line := PackedVector2Array()
+		for k in 13:
+			line.append(on.call(SWATH_NOW / 2.0 + SWATH_AHEAD * k / 12.0, d))
+		for k in range(0, line.size() - 1, 2):
+			top.draw_line(line[k], line[k + 1], Color(SWATH_COL, 0.55), 1.2, true)
+	top.draw_dashed_line(on.call(0.0, 0.0), on.call(0.0, r.x), Color(SWATH_COL, 0.4), 1.0, 3.0, true, true)
+	_label(on.call(0.0, (r.x + r.y) / 2.0) + Vector2(0, 4.0), "SAR · %s · %.1f–%.1f km" % [
+			"RIGHT" if radar.side > 0.0 else "LEFT", r.x / 1000.0, r.y / 1000.0], SWATH_COL, 11)
+
+
 func _draw_seen() -> void:
 	if seen.is_empty():
 		return

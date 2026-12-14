@@ -3058,6 +3058,24 @@ One thing that looks odd at first and is right: the map is seen from the south, 
 north 35 degrees down looks exactly along the map's own eye, so on the map its middle lies behind the drone; the
 cross is drawn over the drone for that.
 
+## The radar's swath (14 Dec 2026)
+
+Adrian: "draw the radar's swath on the map". Until now the radar scanned a disc 6 km round the point under the
+Mother. A synthetic-aperture radar cannot do that: it forms its picture from its own motion and looks to one side.
+So the scan itself changed, and the map shows it:
+
+- **The swath**: beside her way, from 20 to 60 degrees off straight down (9 km at most): at 4000 m over the ground,
+  1.5 to 6.9 km to her side. Not under her (the nadir gap), not on her other side. Her right at first; **O** turns it
+  to her left. Only while she flies; a stretch painted every 100 m (some 3 ms).
+- **On the map**: the ground lit now (1.2 km along her way) outlined and faintly filled, its edges ahead dashed for
+  5 km, a dashed line across the gap, "SAR · RIGHT · 1.5–6.9 km".
+
+What it changes in play: to map a valley she flies beside it, not over it; a line flown leaves a strip with a dark
+gap under it, so the next line is flown about 5 km over to close it (the way survey flights are planned: "mowing the
+lawn"). Circling a quadcopter with it to the inside of her turn, it lights a ring round the quadcopter, not the
+ground right under it; the quadcopter's LiDAR is what sees there. The 3D view's SAR follows the same mask (black under
+her way until another pass covers it).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4219,3 +4237,5 @@ communication windows (the station sees an area only while it passes over); the 
   when they meet; the card, the timeline, the alerts and the BINGO follow it. A trial (`recovery.gd`).
 - **The camera's view on the map** (Adrian: "draw on the map the area seen by the cameras"): the window's view laid
   on the map's ground (its outline, its middle and how far), 5 times a second; a trial (`seen.gd`).
+- **The radar's swath** (Adrian: "draw the radar's swath on the map"): the radar now side-looking, 20 to 60 degrees
+  off straight down (a nadir gap under her), O for the side; on the map the ground lit now, its edges ahead, its range.

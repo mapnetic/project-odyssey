@@ -93,13 +93,13 @@ func laid() -> void:
 			joined = absf(t.rect.position.x - a.rect.end.x) < 0.01 and absf(t.rect.position.y - a.rect.position.y) < 0.01
 	says("a tile's neighbour to the east starts where it ends", joined)
 	var g: Object = game.glider
-	says("at the start: scanned under the Mother", scanned(g.x, g.y) > 0.9, "%.2f" % scanned(g.x, g.y))
-	says("and not 10 km away", scanned(g.x + 10000.0, g.y) < 0.05, "%.2f" % scanned(g.x + 10000.0, g.y))
+	says("on the strip: nothing scanned (the radar scans as she flies)", not r.scanning
+			and scanned(g.x + 3000.0, g.y) < 0.05 and scanned(g.x - 3000.0, g.y) < 0.05)
 
 
 func flown() -> void:                   # a long way, west to east and back to the north: a swath along it
 	var g: Object = game.glider
-	var pts := [Vector2(-6000, -8000), Vector2(12000, -6000), Vector2(14000, 4000), Vector2(0, 6000)]
+	var pts := [Vector2(-6000, -7000), Vector2(12000, -7000), Vector2(14000, 4000), Vector2(0, 6000)]
 	for k in range(pts.size() - 1):
 		var a: Vector2 = pts[k]
 		var b: Vector2 = pts[k + 1]
@@ -110,15 +110,29 @@ func flown() -> void:                   # a long way, west to east and back to t
 			g.y = p.y
 			g.z = game.scene.ground_at(p.x, p.y) + 3000.0
 			g.hdg = atan2(b.x - a.x, b.y - a.y)
+			g.state = 1                 # (flying: the radar scans only so)
+			g.v = 30.0
 			game.refresh()
 			path.append(p)
-	var on := 0
+	var t0 := Time.get_ticks_usec()     # (a stretch painted: how long it takes)
+	r._last = Vector2.INF
+	r.scan(g.x, g.y, g.z, g.hdg, true)
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	says("a stretch of the swath painted quickly (each 100 m flown)", ms < 25.0, "%.1f ms" % ms)
+	# the first leg, east at 3000 m over the ground: her right the south; from 1.1 to 5.2 km beside her way
+	var under := 0
+	var leg := 0
 	for p in path:
-		if scanned(p.x, p.y) > 0.9:
-			on += 1
-	says("the way flown all scanned (%d of %d points)" % [on, path.size()], on == path.size())
-	says("4 km beside it too", scanned(3000.0, -7000.0 + 4000.0) > 0.9, "%.2f" % scanned(3000.0, -3000.0))
-	says("8 km beside it not", scanned(3000.0, -7000.0 - 8000.0) < 0.05, "%.2f" % scanned(3000.0, -15000.0))
+		if p.x < 9000.0 and p.y < -6500.0:
+			leg += 1
+			if scanned(p.x, p.y) > 0.5:
+				under += 1
+	var r3: Vector2 = r.swath(3000.0)
+	says("a side-looking radar: under her way not scanned (the nadir gap; %d of %d points)" % [under, leg], under <= leg / 10)
+	says("3 km to her right (the south): scanned", scanned(3000.0, -7000.0 - 3000.0) > 0.9, "%.2f" % scanned(3000.0, -10000.0))
+	says("3 km to her left: not", scanned(3000.0, -7000.0 + 3000.0) < 0.05, "%.2f" % scanned(3000.0, -4000.0))
+	says("8 km to her right: not (beyond the far edge, %.1f km)" % (r3.y / 1000.0), scanned(3000.0, -15000.0) < 0.05,
+			"%.2f" % scanned(3000.0, -15000.0))
 	m.follow = false
 	m.view_s = m.fit_all
 	m.centre_on(m.detail.get_center())
@@ -170,7 +184,7 @@ func ai_done() -> void:
 	says("the forest computed, drawn (%s)" % ai.forest.ui.state.text, ai.forest.state == "done" and ai._forest.visible)
 	says("the minor contours only near (%.3f screen px a map's: %s)" % [m.view_s, "shown" if ai._minor.visible else "not"],
 			ai._minor.visible == (m.view_s >= ai.MINOR_AT))
-	var p := Vector2(3000.0, -7000.0)
+	var p := Vector2(3000.0, -10000.0)   # (3 km to the right of the first leg: in its swath)
 	var q: Vector2 = m.map_px(p.x, p.y, game.scene.ground_at(p.x, p.y))
 	var c := Vector2i(((q - r.seen_at.position) / r.CELL).floor())
 	says("they cover the ground scanned then", ai.roads.cover.get_pixelv(c).r > 0.9
@@ -179,6 +193,8 @@ func ai_done() -> void:
 
 func whole() -> void:
 	says("the radar shown, its line in the caption", r.visible)
+	game._seen_next = Time.get_ticks_msec() + 3600000     # (the camera's view not laid over the land looked at)
+	m.seen = {}
 	var far: Vector2 = m.map_px(-9000.0, 9000.0, game.scene.ground_at(-9000.0, 9000.0))   # never scanned
 	var px: Color = Color.WHITE
 	steps.push_front(func() -> void:

@@ -1,8 +1,11 @@
 extends Node2D
 ## The Mother's radar on the map (Adrian, 13 Dec 2026: "put the radar tiles in the game"): the tiles harta.bat
 ## renders (tools/harta: the radar layer, on the game's fixed grid, rrr-ccc.jpg and their 1/8 copies rrr-ccc_s.jpg),
-## laid on the map where the ground truly is, and shown only where the Mother has scanned: SWATH m round the ground
-## under her, as she flies (DESIGN.md: the Mother maps the sector from zero with her radar). What she has scanned
+## laid on the map where the ground truly is, and shown only where the Mother has scanned, as she flies (DESIGN.md:
+## the Mother maps the sector from zero with her radar). A synthetic-aperture radar looks to one side (Adrian, 14 Dec
+## 2026: "draw the radar's swath on the map"): it scans a swath beside her way, from LOOK_NEAR to LOOK_FAR degrees
+## off straight down (FAR_MOST at most), so neither the ground under her (the nadir gap) nor the other side; O turns
+## it to the other side. Only while she flies. What she has scanned
 ## stays: a mask over the land (white: scanned), kept between games (user://radar_<scene>.png). Where she has not
 ## scanned the land is black (Adrian, 13 Dec 2026: "yes, the unscanned zone black"): no data, the map from before
 ## hidden under it (H hides the radar: the map from before alone, to compare).
@@ -18,8 +21,10 @@ const ORIGIN := Vector2(45.5, 25.4)     # the grid's origin (lat, lon): geo.ORIG
 const PITCH := 35.0                     # geo.PITCH
 const OFF := 400000.0                   # geo.OFF
 const ROW_4KM := 2294.0                 # geo.ROW_4KM
-const SWATH := 6000.0                   # m: the ground the Mother's radar scans round the point under her
-const SOFT := 0.3                       # its edge: this share of it fades
+const LOOK_NEAR := 20.0                 # degrees off straight down: the swath's near edge (nearer: the nadir gap)
+const LOOK_FAR := 60.0                  # and its far edge
+const FAR_MOST := 9000.0                # m: the far edge no farther than this over the ground (the radar's power)
+const SOFT := 0.08                      # the swath's edges: this share of its width fades
 const CELL := 20.0                      # the map's px in a cell of the scanned mask
 const PAINT_EVERY := 100.0              # m flown between two paints of the mask
 const SAVE_EVERY := 20.0                # s: the mask kept on disk so often (when it changed)
@@ -42,7 +47,8 @@ var why := ""                           # why there is no radar (no tiles found 
 var sx := 1.0                           # the grid's metres from the scene's: x_grid = sx x + ox, y_grid = y + oy
 var ox := 0.0
 var oy := 0.0
-var _brush: Image
+var side := 1.0                         # the side she looks to: 1 her right, -1 her left (O)
+var scanning := false                   # scanning now (in the air)
 var _last := Vector2.INF                # where the mask was last painted (the scene's x, y)
 var _dirty := false
 var _save_in := SAVE_EVERY
@@ -95,7 +101,6 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 		seen = Image.create(w, h, false, Image.FORMAT_RGBA8)
 		seen.fill(Color(0, 0, 0, 1))
 	seen_tex = ImageTexture.create_from_image(seen)
-	_make_brush(mpp)
 	var names := DirAccess.get_files_at(folder)
 	var smalls: Array[Dictionary] = []     # (for the one picture: each img, rect)
 	for f in names:
@@ -218,35 +223,54 @@ func _show(s: Sprite2D, tex: Texture2D, rect: Rect2) -> void:   # a texture on t
 	s.scale = rect.size / Vector2(tex.get_width(), tex.get_height())
 
 
-## The brush the mask is painted with: the ground SWATH m round a point, as the map shows it (narrower in height by
-## the camera's sine), white, its edge fading.
-func _make_brush(mpp: float) -> void:
-	var rx := SWATH / mpp / CELL
-	var ry := rx * sin(deg_to_rad(PITCH))
-	var w := ceili(rx) * 2 + 3
-	var h := ceili(ry) * 2 + 3
-	_brush = Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var mid := Vector2(w, h) / 2.0
-	for j in h:
-		for i in w:
-			var d := Vector2((i + 0.5 - mid.x) / rx, (j + 0.5 - mid.y) / ry).length()
-			_brush.set_pixel(i, j, Color(1, 1, 1, 1.0 - smoothstep(1.0 - SOFT, 1.0, d)))
+## The swath at a height over the ground (m): its near and far edges' distances, sideways from under her (m);
+## none (0, 0) too low.
+func swath(agl: float) -> Vector2:
+	if agl < 50.0:
+		return Vector2.ZERO
+	return Vector2(agl * tan(deg_to_rad(LOOK_NEAR)), minf(agl * tan(deg_to_rad(LOOK_FAR)), FAR_MOST))
 
 
-## The Mother at the scene's (x, y), the ground under her at the map's px (at): the ground round it scanned.
-func scan(x: float, y: float, at: Vector2) -> void:
-	if not ok or (_last != Vector2.INF and Vector2(x, y).distance_to(_last) < PAINT_EVERY):
+## Sideways from her way (the scene's x, y), on the side she looks to: hdg her heading (radians from the north).
+func aside(hdg: float) -> Vector2:
+	return Vector2(cos(hdg), -sin(hdg)) * side
+
+
+## The Mother at the scene's (x, y, z), heading hdg, flying or not: the ground in her swath scanned, a stretch of it
+## each PAINT_EVERY m she flies (as long as that, a little more, so the stretches meet).
+func scan(x: float, y: float, z: float, hdg: float, flying: bool) -> void:
+	scanning = ok and flying
+	if not scanning or (_last != Vector2.INF and Vector2(x, y).distance_to(_last) < PAINT_EVERY):
 		return
+	var from := Vector2(x, y) if _last == Vector2.INF or Vector2(x, y).distance_to(_last) > 4.0 * PAINT_EVERY else _last
 	_last = Vector2(x, y)
-	var c := ((at - seen_at.position) / CELL).round()
-	var half := Vector2i(_brush.get_width() / 2, _brush.get_height() / 2)
-	seen.blend_rect(_brush, Rect2i(Vector2i.ZERO, _brush.get_size()), Vector2i(c) - half)
+	var r := swath(z - _map.scene.ground_at(x, y))
+	if r.y <= r.x:
+		return
+	var ahead := Vector2(sin(hdg), cos(hdg))
+	var across := aside(hdg)
+	var mpp: float = float(_map.info.mpp)
+	var step := CELL * mpp * 0.5        # m: half a cell of the mask
+	var back := from.distance_to(Vector2(x, y)) + PAINT_EVERY * 0.25
+	var soft := (r.y - r.x) * SOFT
+	var w := seen.get_width()
+	var h := seen.get_height()
+	var a := -back
+	while a <= PAINT_EVERY * 0.25:
+		var d := r.x
+		while d <= r.y:
+			var p := Vector2(x, y) + ahead * a + across * d
+			var at: Vector2 = _map.map_px(p.x, p.y, _map.scene.ground_at(p.x, p.y))
+			var c := Vector2i(((at - seen_at.position) / CELL).floor())
+			if c.x >= 0 and c.y >= 0 and c.x < w and c.y < h:
+				var v := minf(smoothstep(r.x, r.x + soft, d), 1.0 - smoothstep(r.y - soft, r.y, d))
+				var old := seen.get_pixelv(c)
+				if v > old.r:
+					seen.set_pixelv(c, Color(v, v, v, 1.0))
+			d += step
+		a += step
 	seen_tex.update(seen)
 	_dirty = true
-
-
-func reach_px(mpp: float) -> Vector2:   # the scanned ground's radius round the point under her (the map's px)
-	return Vector2(SWATH, SWATH * sin(deg_to_rad(PITCH))) / mpp
 
 
 func forget() -> void:                  # nothing scanned (a new sector)

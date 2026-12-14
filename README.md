@@ -463,10 +463,17 @@ it opens).
   beside the game's clone (`harta\tiles\radar\v<newest>\4km_1m\`; `-- --harta <folder>`: another), laid over
   the map where the ground truly is (the grid's local metres and the scene's go one to the other by a scale and a
   shift: both linear in latitude and longitude; checked to 0.1 m), and **shown only where the Mother has scanned**:
-  6 km round the ground under her (`SWATH`), painted on a mask of the land (20 m cells, its edge soft) as she flies,
-  whether she or a quadcopter is flown; **the land she has not scanned is black** (Adrian, 13 Dec 2026: no data
+  a **side-looking swath** (Adrian, 14 Dec 2026: "draw the radar's swath on the map"), as a synthetic-aperture radar
+  scans: beside her way, from 20 to 60 degrees off straight down (`LOOK_NEAR`, `LOOK_FAR`; 9 km at most,
+  `FAR_MOST`), so at 4000 m over the ground from 1.5 to 6.9 km to her side, and neither the ground under her (the
+  nadir gap) nor her other side; to her right at first, **O** turns it to her left and back. Painted on a mask of
+  the land (20 m cells, its edges soft) a stretch every 100 m she flies (some 3 ms), only while she flies, whether
+  she or a quadcopter is flown; **the land she has not scanned is black** (Adrian, 13 Dec 2026: no data
   yet; the small map too, the caption "THE MOTHER'S RADAR"). What she scanned stays, between games too (`user://radar_<scene>.png`;
-  a trial starts with nothing). A faint blue ellipse round her shows the ground her radar is scanning; the caption
+  a trial starts with nothing). **On the map, the swath** (`rts_map.gd` `_draw_swath()`): the ground it lights now,
+  1.2 km of it along her way, outlined in light blue and faintly filled; its two edges ahead, 5 km, dashed (where it
+  goes while she flies on straight); a dashed line across the nadir gap; "SAR · RIGHT · 1.5–6.9 km". Circling (over
+  a quadcopter) to her right with it to her right, it lights a ring round the circle's middle, not the middle. The caption
   says which radar is laid; **H** hides it (the map from before alone, to compare) and shows it again. The small copies (8 m a
   pixel) are laid at first; near (a small copy's pixel 1.5 screen px or more), the full tiles in view (1 m) are read
   in the background and laid instead, at most 12 at once, given back when out of view. Without tiles the caption
