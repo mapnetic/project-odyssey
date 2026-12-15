@@ -29,6 +29,7 @@ const Alerts := preload("res://scripts/alerts.gd")
 const Timeline := preload("res://scripts/timeline.gd")
 const GcsWindow := preload("res://scripts/gcs_window.gd")
 const SarFeed := preload("res://scripts/sar_feed.gd")
+const DroneBar := preload("res://scripts/drone_bar.gd")
 
 const SCENE_DIR := "res://data/craiului"
 const SIDE := 300.0                 # px: the instruments' panel, beside the map (it hides none of it)
@@ -105,6 +106,7 @@ var one_view := true                # one view on the screen at a time (Adrian, 
                                     # the map; never both. Off in the trials (the desk with the camera's window, as
                                     # before), unless a trial turns it on (set_one_view)
 var map_screen := false             # one view: the map on the screen (M), the camera not drawn
+var drone_bar: DroneBar             # one view: the drones' buttons along the top (drone_bar.gd)
 var timeline: Control
 var quads_lost: Array[String] = []  # why each quadcopter lost was lost, in turn (their cards say it)
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
@@ -204,6 +206,9 @@ func _ready() -> void:
 	console.open_feed.connect(_open_feed)
 	console.open_map.connect(_open_map_from_console)
 	console.shut_down.connect(func() -> void: get_tree().quit())
+	drone_bar = DroneBar.new(self, font)
+	add_child(drone_bar)
+	drone_bar.visible = false
 	set_one_view(args.find("--trial") < 0)
 	resized.connect(_on_resized)
 	_on_resized()
@@ -276,7 +281,10 @@ func tend(dt: float) -> void:
 	if not quad_out:
 		quad.fuel = minf(100.0, quad.fuel + CHARGE / 60.0 * dt)
 		return
-	_orbit_step(dt)
+	if glider == plane:                 # (the Mother flown: the quadcopter left to itself, hovering where it is)
+		quad.step(dt, -1, 0, 0, true)
+	else:
+		_orbit_step(dt)
 	if recovering and _near_enough():   # (met: taken aboard by itself)
 		_dock_quad()
 	if quad.state == Glider.CRASHED:
@@ -374,7 +382,13 @@ func _area() -> Rect2:                  # where the map shows: its window's insi
 
 
 func _on_resized() -> void:
-	cockpit.place(desk.whole_area() if one_view else desk.work_area(), ui_scale)
+	cockpit.place(_screen_area() if one_view else desk.work_area(), ui_scale)
+
+
+func _screen_area() -> Rect2:           # one view: the screen under the drones' bar
+	var s := get_viewport_rect().size
+	var top := drone_bar.HEIGHT if drone_bar != null else 0.0
+	return Rect2(0.0, top, maxf(s.x, 100.0), maxf(s.y - top, 100.0))
 
 
 func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own first: F, M, Home, + -)
@@ -519,17 +533,36 @@ func quad_name() -> String:             # the quadcopter in use, as the fleet's 
 	return "QUAD-%d" % mini(quads_lost.size() + 1, QUADS)
 
 
+## A drone's button (drone_bar.gd): that drone flown, its camera on the screen. The quadcopter left to itself
+## hovers where it is; the Mother left to herself circles over it (as ever).
+func fly_drone(key: String) -> void:
+	var c: Glider = plane if key == "mother" else (quad if quad_out and key == "quad%d" % (quads_lost.size() + 1) else null)
+	if c == null or c == glider or c.state == Glider.CRASHED:
+		return
+	if c == plane and recovering:
+		cancel_recovery()
+	if c == quad:                       # (she circles over it at the height she is at)
+		_orbit_z = plane.z
+	_fly(c)
+	_say("%s flown.%s" % ["MOTHER" if c == plane else quad_name(), " %s hovers where it is." % quad_name()
+			if c == plane else " The Mother circles over it."], false)
+	if one_view and map_screen:
+		_set_cockpit(true)
+
+
 func _fly(c: Glider) -> void:           # what is flown now: the cockpit view, the map, the panel follow it
 	glider = c
 	cockpit.glider = c
 	cockpit.other = plane if c == quad else null
 	rts_map.glider = c
 	rts_map.other = plane if c == quad else null
+	rts_map.aside = quad if c == plane and quad_out else null
 	rts_map.clear_trail()
 	rts_map.set_follow(true, true)
 	_name_rows()
 	_fill_help()
 	cockpit.quad_name = quad_name()
+	cockpit._frame.queue_redraw()        # (its title: the drone flown)
 	flight_win.source = quad_name() if c == quad else "MOTHER"
 	flight_win.queue_redraw()
 	if c == plane and cockpit.lidar_on:  # (the LiDAR is the quadcopter's: the Mother has her camera and her SAR)
@@ -615,10 +648,12 @@ func set_one_view(on: bool) -> void:
 			desk.entries = desk.entries.filter(func(e: Dictionary) -> bool: return e.key != "camera")
 			add_child(cockpit)
 			move_child(cockpit, desk.get_index() + 1)
-		cockpit.place(desk.whole_area(), ui_scale)
+		cockpit.place(_screen_area(), ui_scale)
 		cockpit.set_full(true)
 		map_screen = false
 		show_cockpit = true
+		desk.offset_top = drone_bar.HEIGHT  # (under the drones' bar)
+		move_child(drone_bar, cockpit.get_index() + 1)
 		desk.lay_map_only()             # (the map's screen: the map filling it)
 	_view_cockpit()
 	_fill_help()
@@ -667,6 +702,8 @@ func _view_cockpit() -> void:           # the map and the cockpit view drawn whi
 	rts_map.visible = on and (map_screen or not one_view)
 	desk.visible = on and (map_screen or not one_view)
 	cockpit.show_view(show_cockpit and on)
+	if drone_bar != null:
+		drone_bar.visible = one_view and on
 
 
 func _set_target(where: Variant) -> void:   # picked on the map (null: none)
@@ -715,6 +752,7 @@ func _reset(in_air: bool) -> void:
 	quad_out = false
 	recovering = false
 	quads = QUADS
+	rts_map.aside = null
 	quads_lost.clear()
 	quad.fuel = 100.0
 	if alerts != null:
@@ -917,7 +955,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
 			["M", "the map, filling the screen (the camera not drawn); again: the drone's camera. Home: the whole land"
 				if one_view else "the whole map; again: back to it"], ["H", "the radar: hidden, shown"], ["O", "the radar's side: her right, her left"],
-			["Click", "the target; right click: none"],
+			["Click", "the target; right click: none"]] + ([["Drones", "a drone's button along the top: flown, its camera on the screen; the one aboard: LAUNCH"]] if one_view else []) + [
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the other sight and back: the Mother's SAR (what she scanned), the quadcopter's LiDAR (Shift+L: calm, vivid)"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],

@@ -31,6 +31,22 @@ func key(code: Key, shift := false) -> void:
 		game.get_viewport().push_input(e)
 
 
+func click_drone(key_name: String) -> bool:   # a click on a drone's button along the top
+	var bar: Control = game.drone_bar
+	for k: Dictionary in bar.keys:
+		if k.key == key_name:
+			var at: Vector2 = bar.global_position + (k.rect as Rect2).get_center()
+			for pressed: bool in [true, false]:
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.pressed = pressed
+				e.position = at
+				e.global_position = at
+				game.get_viewport().push_input(e)
+			return true
+	return false
+
+
 func shot(name: String) -> void:
 	if out != "":
 		game.get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
@@ -41,7 +57,8 @@ func start(a_game: Node) -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.find("--out") >= 0 and args.find("--out") + 1 < args.size():
 		out = args[args.find("--out") + 1]
-	steps = [camera_screen, sar, back_to_camera, map_screen, camera_again, quad_lidar, vivid, lidar_off, mother_again]
+	steps = [camera_screen, sar, back_to_camera, map_screen, camera_again, launch_by_bar, quad_lidar, vivid, lidar_off,
+			mother_again, quad_again]
 
 
 func tick(_game: Node, _delta: float) -> bool:
@@ -81,9 +98,15 @@ func tick(_game: Node, _delta: float) -> bool:
 
 
 func camera_screen() -> void:
-	var whole: Rect2 = game.desk.whole_area()
-	says("the Mother's camera filling the screen, for good", c.visible and c.full and c.fixed
-			and Rect2(c.position, c.size).is_equal_approx(whole), "%s in %s" % [Rect2(c.position, c.size), whole])
+	var whole: Rect2 = game.get_viewport_rect()
+	var bar: Control = game.drone_bar
+	says("the drones' buttons along the top: the Mother's flown, QUAD-1 to launch, the others dim", bar.visible
+			and bar.position.y == 0.0 and bar.size.x == whole.size.x and bar.keys.size() >= 5 and bar.keys[0].key == "mother"
+			and not (bar.keys[0].act as Callable).is_valid() and bar.keys[1].key == "quad1"
+			and (bar.keys[1].act as Callable).is_valid(), "%d buttons" % bar.keys.size())
+	var under := Rect2(0.0, bar.HEIGHT, whole.size.x, whole.size.y - bar.HEIGHT)
+	says("the Mother's camera filling the screen under them, for good", c.visible and c.full and c.fixed
+			and Rect2(c.position, c.size).is_equal_approx(under), "%s in %s" % [Rect2(c.position, c.size), under])
 	says("the desk and the map hidden: not drawn", not game.desk.visible and not game.desk.is_visible_in_tree()
 			and not game.rts_map.is_visible_in_tree())
 	says("its picture drawn", c.sub.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
@@ -111,8 +134,9 @@ func back_to_camera() -> void:
 
 func map_screen() -> void:
 	key(KEY_M)
-	says("M: the map filling the screen", game.map_screen and game.desk.visible and game.rts_map.is_visible_in_tree()
-			and game.map_win.maxed)
+	says("M: the map filling the screen, under the drones' buttons", game.map_screen and game.desk.visible
+			and game.rts_map.is_visible_in_tree() and game.map_win.maxed and game.drone_bar.visible
+			and game.desk.position.y == game.drone_bar.HEIGHT)
 	says("the camera hidden, not drawn", not c.visible and c.sub.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	steps.push_front(func() -> void:
 		game.show_seen()
@@ -130,8 +154,13 @@ func camera_again() -> void:
 			and c.sub.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
 
 
+func launch_by_bar() -> void:
+	says("QUAD-1's button: LAUNCH", click_drone("quad1"))
+	steps.push_front(func() -> void:
+		says("launched and flown, its camera on the screen", game.quad_out and game.glider == game.quad and c.visible))
+
+
 func quad_lidar() -> void:
-	game._launch_quad()
 	game._set_mouse_flight(false)
 	var q: Object = game.quad
 	q.falling = false
@@ -169,6 +198,28 @@ func lidar_off() -> void:
 	key(KEY_L)                          # (on again: the Mother flown next turns it off)
 
 
+var left_at := Vector3.ZERO
+
+
 func mother_again() -> void:
-	game._fly(game.plane)
-	says("the Mother flown: no LiDAR (hers are the camera and the SAR)", not c.lidar_on)
+	var q: Object = game.quad
+	left_at = Vector3(q.x, q.y, q.z)
+	key(KEY_M)                          # (from the map's screen: the button brings the camera back too)
+	steps.push_front(func() -> void:
+		click_drone("mother")
+		steps.push_front(func() -> void:
+			says("the Mother's button: she is flown, her camera on the screen", game.glider == game.plane
+					and not game.map_screen and c.visible)
+			says("no LiDAR (hers are the camera and the SAR)", not c.lidar_on)
+			says("the quadcopter out still, on the map", game.quad_out and game.rts_map.aside == game.quad)
+			wait = 60))
+
+
+func quad_again() -> void:
+	var q: Object = game.quad
+	says("left to itself, it hovered where it was (a second)", Vector3(q.x, q.y, q.z).distance_to(left_at) < 3.0
+			and q.state == 1, "%.1f m" % Vector3(q.x, q.y, q.z).distance_to(left_at))
+	click_drone("quad1")
+	steps.push_front(func() -> void:
+		says("QUAD-1's button: it is flown again, the Mother circling", game.glider == game.quad and game.rts_map.aside == null)
+		shot("screens_4_bar"))

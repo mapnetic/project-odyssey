@@ -111,6 +111,7 @@ var glider: Glider                  # what is flown (its trail, its height, foll
 var seen := {}                      # the camera's view on the ground (cockpit.gd's ground_seen; main.gd sets it), and
 var seen_name := ""                 # whose camera it is ("MOTHER · EO 360", "QUAD-1")
 var other: Glider = null            # and what else flies (the glider, circling, while its quadcopter is flown)
+var aside: Glider = null            # and the quadcopter left hovering while the Mother is flown
 var show_air := true            # the thermals shown (T)
 var follow := true              # the view kept on the glider (F)
 var target: Variant = null      # the place picked (the scene's x, y, z), or null
@@ -907,6 +908,8 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 	_draw_seen()
 	if other != null:                   # (the glider circling over its quadcopter)
 		_draw_glider(other, 0.85)
+	if aside != null:                   # (the quadcopter hovering where it was left)
+		_draw_glider(aside, 0.85)
 	_draw_glider(glider, lerpf(0.3, 1.0, seen_part))
 	_draw_seen_centre()
 	if glider.agl() > 3.0:

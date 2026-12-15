@@ -3154,6 +3154,20 @@ same black as the unscanned ground, so that ground is not seen at all, only what
 relief). With no horizon left, the horizon's ladder (the LiDAR's) is drawn on it. The window's title also says "SAR"
 again (it was not redrawn when the view changed).
 
+## The drones' buttons along the top (15 Dec 2026)
+
+Adrian: "ok, make the drones' buttons at the top, and maybe each drone has a status, battery and whatever else".
+Step 2 of the four. A bar along the top of the screen, over the camera and over the map: one button per drone, as
+the fleet's cards have them (the same data: one place says what each drone is doing). Each button: the name, the
+mode (MANUAL, AUTO · ORBIT, DOCKED, LAUNCH ▸), the battery as a bar with how long it lasts (the Mother's fuel), the
+height over the ground, the speed and the link to the Mother. The one flown is blue; amber and red as the alerts.
+The places not filled yet (WING-1, WING-2, ROVER-1, ROVER-2), the spare quadcopter and the lost ones are dim.
+
+A click flies it and shows its camera. Till now the Mother could only be flown again by taking the quadcopter
+aboard; now either can be flown while the other waits: the quadcopter left to itself hovers where it is (its battery
+still going down, as it would), the Mother left to herself circles over it. The quadcopter aboard: its button says
+LAUNCH, and a click drops it. The camera's title also says which drone it is again (it was not redrawn on a switch).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4327,3 +4341,6 @@ communication windows (the station sees an area only while it passes over); the 
   camera not drawn; the LiDAR's window taken out; a trial (`screens.gd`).
 - **The SAR: no sky, no sun** (Adrian: "is it realistic that the sun and the sky are seen like that?"): the SAR's
   view on a black of its own, the unscanned ground's; the horizon's ladder on it.
+- **The drones' buttons along the top** (Adrian: "make the drones' buttons at the top, and maybe each drone has a
+  status, battery and whatever else"): one per drone, its mode, battery, height, speed, link; a click flies it (the
+  quadcopter left to itself hovers); the one aboard: LAUNCH.

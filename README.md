@@ -163,6 +163,16 @@ camera; dropped with the two kinds.)
   (each live view is a whole render more; a laptop's graphics feel it). The camera's window is fixed then (no edges,
   no filling, not put away: `cockpit.gd` `fixed`), outside the desk; the map's own M (its whole land) is Home there.
   The trials run with it off: the desk and the camera's window as before (`tools/trials/screens.gd` turns it on).
+- `scripts/drone_bar.gd`: **the drones' buttons along the top** (Adrian, 15 Dec 2026: "at the top of the screen we
+  have a button for each drone, we click a drone's button and it switches to it, each drone has its own HUD"; "and
+  maybe each drone has a status, battery and whatever else"), over the camera's screen and the map's (one view at a
+  time). One button per drone, from the fleet's cards (`fleet.gd` `vehicles()`): its name and mode, its battery (the
+  Mother's fuel) as a bar with how much and how long it lasts, its height over the ground, its speed, its link to
+  the Mother; the one flown in blue, amber a caution, red a warning. A click flies it (`main.gd` `fly_drone()`) and
+  shows its camera (from the map's screen too): the Mother, or the quadcopter out; the quadcopter aboard: LAUNCH.
+  The spare, the lost ones and the places not filled yet (WING, ROVER) are dim. Flying the Mother with a quadcopter
+  out, it is left to itself: it hovers where it is (its battery going down), drawn on the map (`rts_map.gd`
+  `aside`); flying it again, she circles over it at her height.
 - `scripts/desk.gd` and `scripts/gcs_window.gd`: **the ground station's desk**, as a pilot's remote session to the
   station would show it (`docs/ground_station/GROUND_STATION.md`): a bar on top (REMOTE SESSION, the host, the
   link's round trip, the frames, the operator, local time and UTC) and a taskbar below (LAYOUT: STANDARD, MAP ONLY,
@@ -613,8 +623,9 @@ the SAR's over the map's lower left and in front of it, the Mother flown east
 right behind her and dark under her track and ahead, its scale, O (her left, her track on its right), the
 quadcopter on the strip where it is, the SAR's window put away. `screens.gd` (with `--harta`) checks one view at a
 time: the Mother's camera filling the screen, the desk hidden; L her SAR (no sky, no haze) and back; M the map filling the screen, the
-camera not drawn, its eye still on the map; M back; a quadcopter out, L its LiDAR in its camera's view (the LiDAR's
-layer alone), Shift+L vivid, L back; the Mother flown again, no LiDAR. `lidar.gd` turns the LiDAR on and off and
+camera not drawn, its eye still on the map; M back; the drones' buttons (the Mother's flown, QUAD-1 to launch; its button launches it), L its LiDAR in its
+camera's view (the LiDAR's layer alone), Shift+L vivid, L back; the Mother's button from the map's screen (her camera,
+no LiDAR, the quadcopter on the map, hovering where it was left); QUAD-1's button, flown again. `lidar.gd` turns the LiDAR on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
 over a forest and over Zarnesti, finds the roads where they are (a main road, the railway, a gravel street, a track,
 a path, none in a field), the shaders told where the drone is (its obstacles), the sweep by itself in vivid and on
