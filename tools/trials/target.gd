@@ -228,14 +228,11 @@ func still_locked() -> void:
 
 
 func lidar() -> void:
-	key(KEY_L)
-	says("the LiDAR's window, its eye the camera's, still on the target", c.lidar_on and c.locked
-			and game.lidar_win.visible)
-	game.lidar_win.set_maxed(true)
+	game._set_lidar(true)              # (the Mother's eye: L is her SAR now)
+	says("the LiDAR view, still on the target", c.lidar_on and c.locked)
 	wait = 10
 	steps.push_front(func() -> void:
-		key(KEY_L)
-		key(KEY_L)
+		game._set_lidar(false)
 		c.set_full(false))
 	steps.push_front(func() -> void: shot("target_4_lidar"))
 

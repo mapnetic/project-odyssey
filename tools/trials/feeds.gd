@@ -1,10 +1,9 @@
 extends RefCounted
-## A trial of the sensors' own windows (Adrian, 14 Dec 2026: "make separate windows for the SAR and the LiDAR"):
+## A trial of the SAR's own window (Adrian, 14 Dec 2026: "make separate windows for the SAR and the LiDAR"):
 ## the SAR's (sar_feed.gd) laid over the map's lower left, in front of it, its way up; the Mother flown east at 4000 m
 ## over the ground, its picture the radar's where she has scanned (3 km to her right, behind her) and dark under her
-## track (the nadir gap); its source her side and swath; O: her left, her track on its right; the LiDAR's window
-## (lidar_feed.gd) put away at the start, L: shown, its eye the camera's, the camera's picture its own (the land's);
-## the quadcopter on the SAR's strip where it is; the SAR's window put away: not drawn. Needs the radar's tiles.
+## track (the nadir gap); its source her side and swath; O: her left, her track on its right; the quadcopter on the
+## SAR's strip where it is; the SAR's window put away: not drawn. Needs the radar's tiles.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> --harta <folder> [--out <folder>]
 
 var bad := 0
@@ -12,8 +11,6 @@ var game: Node
 var frames := 0
 var out := ""
 var f: Control                          # the SAR's
-var l: Control                          # the LiDAR's
-var draws_then := 0
 
 
 func says(what: String, ok: bool, detail := "") -> void:
@@ -70,16 +67,13 @@ func tick(_game: Node, _delta: float) -> bool:
 		return false
 	if frames == 3:
 		f = game.sar_feed
-		l = game.lidar_feed
-		print("the sensors' own windows")
+		print("the SAR's own window")
 		var map: Control = game.map_win
 		var sw: Control = game.sar_win
 		var r := Rect2(sw.position, sw.size)
 		says("the SAR's window over the map's lower left, in front of it", sw.visible
 				and Rect2(map.position, map.size).encloses(r) and r.get_center().x < map.position.x + map.size.x / 2.0
 				and r.get_center().y > map.position.y + map.size.y / 2.0 and sw.get_index() > map.get_index())
-		says("the LiDAR's put away at the start, not drawn", not game.lidar_win.visible and not game.cockpit.lidar_on
-				and (l.sub == null or l.sub.render_target_update_mode == SubViewport.UPDATE_DISABLED))
 		says("the radar's picture there (its tiles)", f.ok(), "" if f.ok() else str(game.rts_map.radar.why))
 		game.rts_map.radar.forget()
 		g.x = -2500.0
@@ -132,16 +126,8 @@ func tick(_game: Node, _delta: float) -> bool:
 		q.z = game.scene.ground_at(q.x, q.y) + 250.0
 		q.v = 0.0
 		q.vz = 0.0
-		game.cockpit.show_view(true)
-		key(KEY_L)
 		return false
 	if frames == 112:
-		var c: Control = game.cockpit
-		says("L: the LiDAR's window shown, drawn, its eye the camera's", game.lidar_win.visible and l.live()
-				and l.draws > 0 and l.camera.global_transform == c.camera.global_transform)
-		says("its source: the quadcopter flown, calm", game.lidar_win.source == "QUAD-1  ·  CALM", game.lidar_win.source)
-		says("the camera's own picture: the land's, not the LiDAR's", c.camera.cull_mask & c.Lidar.LAYER == 0
-				and not c.radar_view and c._ground[0].material_override != c.lidar.ground_material)
 		var q: Object = game.quad
 		var p: Vector2 = f.to_view(q.x, q.y)
 		says("the quadcopter on the SAR's strip where it is (1 km behind her, 3 km to her right)",
@@ -150,19 +136,11 @@ func tick(_game: Node, _delta: float) -> bool:
 		if out != "":
 			screen().save_png(out.path_join("feeds_1_both.png"))
 		game.desk.set_shown("sar", false)
-		draws_then = l.draws
 		return false
 	if frames == 115:
-		says("the LiDAR drawn every second frame: once in the two frames since", l.draws - draws_then == 1,
-				"%d pictures" % (l.draws - draws_then))
 		says("the SAR's window put away: not drawn, nothing broken", not game.sar_win.visible
 				and not f.is_visible_in_tree())
 		game.desk.set_shown("sar", true)
-		key(KEY_L)
-		key(KEY_L)
-		return false
-	if frames == 118:
-		says("L twice more: the LiDAR's window put away", not game.lidar_win.visible and not game.cockpit.lidar_on)
 		print("the trial: %s" % ("all as it should be" if bad == 0 else "%d off" % bad))
 		game.get_tree().quit(1 if bad else 0)
 		return true

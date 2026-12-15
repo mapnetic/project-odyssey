@@ -54,6 +54,11 @@ func setup(a_font: Font, a_ui: float) -> void:
 	resized.connect(_refit)
 
 
+func whole_area() -> Rect2:             # the whole screen, the bars too (the drone's camera filling it)
+	var s := size if size.x > 1.0 else get_parent_area_size()
+	return Rect2(Vector2.ZERO, s.max(Vector2(100.0, 100.0)))
+
+
 func work_area() -> Rect2:              # between the two bars
 	var s := size if size.x > 1.0 else get_parent_area_size()
 	return Rect2(0.0, BAR, maxf(s.x, 100.0), maxf(s.y - BAR - TASK, 100.0))

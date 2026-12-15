@@ -90,8 +90,7 @@ func set_walking() -> void:
 	c.set_full(true)
 	key(KEY_D)                          # (the quadcopter out: the one flown)
 	says("none before the LiDAR is first on", c.people.walkers.is_empty())
-	game._set_lidar(true, true)         # (its own window, over the desk: the pictures)
-	game.lidar_win.set_maxed(true)
+	c.set_lidar(true, true)
 	P = c.people
 	var mid := Vector2(game.scene.strip.x, game.scene.strip.y)
 	var near := 0

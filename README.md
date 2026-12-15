@@ -26,7 +26,7 @@ time zone; in summer the summer time's hour taken off, so its noon is about the 
 sun's own hour at the scene, some 19 minutes behind the clock: shown as "by the sun"), moved every 10 s; so when
 it is night for the player it is night in the game too. Over remote desktop it is the clock of the computer the
 game runs on: the player's own hour when the connection passes on their time zone (Windows: time zone redirection).
-**N** an hour on (Shift+N back, Ctrl+N the real hour again), **K** the drawn sky instead and back; **I**, flying the Mother, her camera shows her radar's picture (SAR) and back; **L** the LiDAR's own window. **The sun follows the
+**N** an hour on (Shift+N back, Ctrl+N the real hour again), **K** the drawn sky instead and back; **L** the drone's other sight and back: flying the Mother, her camera shows her radar's picture (SAR); flying a quadcopter, its LiDAR (Shift+L calm or vivid); **M** the map filling the screen and back to the drone's camera (one view at a time, below). **The sun follows the
 real date too**: its path is the day's (in mid December noon 21° up, sunrise about 7:40 by the sun (7:59 by the
 clock), sunset 16:20 (16:39); at midsummer noon 68° up, the night short); the photographed skies follow the sun's height, not
 the hour (each is placed by mid October's sun; `_october_hour`). **At night a full moon**, opposite the
@@ -155,6 +155,14 @@ camera; dropped with the two kinds.)
   "rotors starting", "stopping its fall", "hovering".
 - `scripts/main.gd`: the flight: the keys, the mouse (V), the instruments' panel, the banner, the console and the
   cockpit view round the map (which draws the flight), all laid on the ground station's desk.
+- **One view at a time** (Adrian, 15 Dec 2026: "so that only one rendering appears on the screen at once"; `main.gd`
+  `set_one_view()`): the drone's camera **fills the screen**, with its HUD, and the desk (the map and its windows)
+  is hidden and not drawn; **L** turns the camera to the drone's other sight in the same view (the Mother's SAR, the
+  quadcopter's LiDAR); **M** shows the map filling the screen (the desk, its windows on it) and the camera is not
+  drawn (its eye still laid on the map: what it sees); M again, the camera. So one 3D picture is drawn at a time
+  (each live view is a whole render more; a laptop's graphics feel it). The camera's window is fixed then (no edges,
+  no filling, not put away: `cockpit.gd` `fixed`), outside the desk; the map's own M (its whole land) is Home there.
+  The trials run with it off: the desk and the camera's window as before (`tools/trials/screens.gd` turns it on).
 - `scripts/desk.gd` and `scripts/gcs_window.gd`: **the ground station's desk**, as a pilot's remote session to the
   station would show it (`docs/ground_station/GROUND_STATION.md`): a bar on top (REMOTE SESSION, the host, the
   link's round trip, the frames, the operator, local time and UTC) and a taskbar below (LAYOUT: STANDARD, MAP ONLY,
@@ -215,21 +223,12 @@ camera; dropped with the two kinds.)
   is out; "SCANNING · RIGHT · 1.5–6.9 km" (or not scanning: on the ground, too low). Its reach across follows her
   swath (her height over the ground). O turns it to her left: her track then near its right edge. The title's source:
   "MOTHER · RIGHT · 1.5–6.9 km".
-- `scripts/lidar_feed.gd`: **the LiDAR's window** (L; over the map's lower right, in front of it; put away at a
-  start): the LiDAR's view in its own window, **at the same time as the camera's picture** (before, L turned the
-  camera into the LiDAR; now the camera stays a camera: in the fog it sees white, the LiDAR beside it sees the land).
-  The same world as the camera's (its SubViewport's own world, `find_world_3d`: nothing loaded twice), another eye:
-  its own SubViewport and camera, where the camera's is, drawing the **LiDAR's layer** (`lidar.gd` `LAYER`, the
-  third): the LiDAR's own copies of the ground's pieces and of the 2 m ground (the same meshes, its materials), its
-  trees, buildings and lines, the strip's outline; and what both see (the glider, the target, the thermals). The
-  camera's draws all but that layer (`cockpit.gd` `CAMERA_LAYERS`). Its sky its own (calm, vivid: the camera's
-  `environment`), no fog. On it: the horizon's ladder, the people it makes out, the heading, AGL, the speed, "B: a
-  sweep". Dragged it looks round (the eye is the camera's: both turn), a double click ahead, the wheel zooms. Drawn
-  only while it is shown and the LiDAR is on, at the window's pixels (fewer when the camera's are), and **every
-  second frame** (`EVERY`; Adrian, 14 Dec 2026: "make the LiDAR draw every second frame"): between, its last picture
-  stays, so the land is drawn twice only in every other frame. The 2 m ground
-  meets the 20 m ground in the camera's, the whole surface in the LiDAR's, both at once: its edge's step is each
-  shader's own (`fine.gdshaderinc` `FINE_EDGE`: 1, or 2 in `lidar_common`), no longer the global `fine_mesh.w`.
+- (`scripts/lidar_feed.gd`, the LiDAR's own window beside the camera, 14 Dec 2026, drawn every second frame:
+  taken out on 15 Dec for one view at a time; the LiDAR is the quadcopter camera's other sight again, L.)
+  The LiDAR's world is on its own layer (`lidar.gd` `LAYER`, the third): its own copies of the ground's pieces and of
+  the 2 m ground (the same meshes, its materials), its trees, buildings and lines, the strip's outline; the camera
+  draws all but that layer (`cockpit.gd` `CAMERA_LAYERS`), and with the LiDAR on only it and what both see
+  (`LIDAR_LAYERS`: the glider), under the LiDAR's own sky (calm, vivid), no fog.
 - `scripts/cockpit.gd`: **the cockpit view** (C), a window on the desk (upper right) with what the glider sees
   from its seat, as it flies. The world in it is the scene's own: the ground's heights as a smooth surface
   (every 40 m, every 2nd of the ground's heights; **round the eye, 4 km each way, at every one of them, 20 m**:
@@ -377,7 +376,7 @@ camera; dropped with the two kinds.)
   motor glider; tried, and the seat's view kept.) The right button held looks all round while the aim stays; the wheel zooms (to 8 times); the arrows move the aim too; G turns the aim to the
   target and keeps it there (the height the player's), a move sideways lets it go; W S the throttle, Space the
   airbrakes. V again (or Esc, the console) gives the mouse back and the map.
-  **L: the LiDAR view** (`scripts/lidar.gd`; in its own window since 14 Dec 2026: `lidar_feed.gd` above), the world
+  **L: the LiDAR view** (`scripts/lidar.gd`; the quadcopter's; in its own window on 14 Dec 2026, back in the camera's view on 15 Dec), the world
   as the probe's sensors see it, no sun, no shadows, in two styles: L once, **calm** (easy on the eyes for long: the ground a solid surface in muted slate greys, paler up
   high, shaded by its slopes as a relief map is; no forests painted on it (under them the LiDAR sees the
   ground all the same: the trees are only their own points, in 3D); into a grey haze far off under a
@@ -475,8 +474,8 @@ it opens).
   the camera in real light, where the clouds and the sun are seen, and the SAR; so under her, with the 360 camera,
   you see strictly what you have scanned"; then "the camera with the clouds and the sun is not seen any more": both,
   then, "the normal camera with the clouds, and when I press L the SAR camera... as till now with the other kinds of
-  camera"; `shaders/radar_view.gdshaderinc`): her camera in real light at first; **I** turns it to her SAR (the title
-  says "SAR") and back (14 Dec 2026: L is the LiDAR's own window now; the SAR has its own window too, `sar_feed.gd`
+  camera"; `shaders/radar_view.gdshaderinc`): her camera in real light at first; **L** turns it to her SAR (the title
+  says "SAR") and back (I on 14 Dec, L again since 15 Dec; the SAR has its own window on the map too, `sar_feed.gd`
   above, the strip map). In the SAR, while she is flown (not a quadcopter) and radar tiles are laid,
   the 3D ground is **her radar picture draped on the relief**
   (a mosaic of the small 8 m copies), **black where she has not scanned**; the sky, the sun and the clouds stay as
@@ -606,12 +605,14 @@ size and touching, nothing scanned on the strip, a stretch painted in under 25 m
 under it dark (the nadir gap), 3 km to her right scanned, 3 km to her left and 8 km to her right not, black where not scanned, the AI's menu (the roads and railways read, ordered, computing, computed,
 its confidence, its cover), H, and the full tiles read when near. `map.gd` handles the flight's view, the map, the same way (following the
 glider on the strip and in the air, the wheel, M, dragging, its edges, the window's edges, the map's window in the desk's middle, the small map, the glider
-behind a crest, beyond the detailed map, the whole land). `feeds.gd` (with `--harta`) checks the sensors' own windows:
-the SAR's over the map's lower left and in front of it, the LiDAR's put away at the start, the Mother flown east
+behind a crest, beyond the detailed map, the whole land). `feeds.gd` (with `--harta`) checks the SAR's own window:
+the SAR's over the map's lower left and in front of it, the Mother flown east
 10 km, the SAR's source (her side, her swath), her track near its left edge, its picture the radar's 3.5 km to her
-right behind her and dark under her track and ahead, its scale, O (her left, her track on its right), L (the LiDAR's
-window shown and drawn, its eye the camera's, the camera's own picture the land's, drawn once in two frames), the
-quadcopter on the strip where it is, the SAR's window put away, L twice more. `lidar.gd` turns the LiDAR's window on and off and
+right behind her and dark under her track and ahead, its scale, O (her left, her track on its right), the
+quadcopter on the strip where it is, the SAR's window put away. `screens.gd` (with `--harta`) checks one view at a
+time: the Mother's camera filling the screen, the desk hidden; L her SAR and back; M the map filling the screen, the
+camera not drawn, its eye still on the map; M back; a quadcopter out, L its LiDAR in its camera's view (the LiDAR's
+layer alone), Shift+L vivid, L back; the Mother flown again, no LiDAR. `lidar.gd` turns the LiDAR on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,
 over a forest and over Zarnesti, finds the roads where they are (a main road, the railway, a gravel street, a track,
 a path, none in a field), the shaders told where the drone is (its obstacles), the sweep by itself in vivid and on
@@ -619,8 +620,8 @@ B in calm, the radio link cut by the ridge (static) and clear over it, the quadc
 would hit drawn as lines, the tree before it among them; none set down, none for the glider), and finds the map's painting laid back on the ground after (and the one from the
 north, when `maps_north` is there); and the 20 m ground
 round the eye (its square round the eye, the whole surface leaving it out, the eye's height over it); the LiDAR's
-window drawn from the camera's eye in the same world, under its own sky, its own ground on its own layer, the
-camera's picture as it was, put away and not drawn. `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
+picture the camera's (its layer alone, under its own sky, no fog), its own ground on its own layer, then the land's
+picture back. `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
 its way flown, F letting it go and following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
 nearer the eye hides it), locks the cockpit view on it with G (within a degree, still as the glider turns), frees
 it, clears it. `people.gd` checks the people near the strip: none before the LiDAR is first on, then six on its

@@ -156,6 +156,11 @@ The design plays to the engine's strengths without forcing the integrated graphi
   - *Each sensor its own window (Adrian, 14 Dec 2026):* the SAR and the LiDAR each have a window of their own on the
     station's desk, seen at the same time as the camera: the SAR's as a strip map (her way up, what she has scanned),
     whatever is flown; the LiDAR's as its 3D view from the camera's eye.
+  - *One view at a time (Adrian, 15 Dec 2026):* "so that only one rendering appears on the screen at once". The
+    drone's camera fills the screen with its HUD; one key (L) switches it to the drone's other sight and back (the
+    Mother: her SAR; a quadcopter: its LiDAR). M: the 2.5D map, full screen, live, with its layers (SAR, forest,
+    water...) and the final render; nothing else rendered while it is open. At the top, a button per drone: a click
+    switches to it, each with its own HUD. (This replaces the LiDAR's own window; the SAR's strip map stays on the map.)
   - *Taking a quadcopter back (Adrian, 14 Dec 2026):* the Mother comes down after it at the recovery: she descends
     to meet it, as low as her floor over the sea of fog (never into it), and the quadcopter climbs the rest; so a
     quadcopter sent deep under the fog must still climb from the fog's floor to its top to come home.

@@ -225,8 +225,7 @@ func put(at: Vector3, look: Vector3, lidar: bool) -> void:   # (the quadcopter t
 	c.aim_yaw = atan2(d.x, d.y)
 	c.aim_pitch = atan2(d.z, Vector2(d.x, d.y).length())
 	q.hdg = c.aim_yaw
-	game._set_lidar(lidar, true)        # (its own window, over the desk: the pictures)
-	game.lidar_win.set_maxed(lidar)
+	c.set_lidar(lidar, true)
 	game.refresh()
 	wait = 12
 
@@ -372,11 +371,10 @@ func halfway() -> void:
 func deep_lidar() -> void:
 	print("there, the LiDAR on:")
 	var img := picture("fog_5_lidar")
-	var f: Control = game.lidar_feed
-	says("its window drawn, under no fog (the LiDAR sees through it)", f.live() and not f.env.fog_enabled
-			and f.camera.cull_mask & c.Lidar.LAYER != 0)
+	says("its top not drawn", not c._fog.visible)
+	says("the camera on the LiDAR's world, under no fog (the LiDAR sees through it)", c.camera.cull_mask == c.LIDAR_LAYERS
+			and not c.camera.environment.fog_enabled)
 	says("all its land drawn", c._ground_l.all(func(m: MeshInstance3D) -> bool: return m.visible))
-	says("the camera's picture still deep in the fog", c.camera.cull_mask == 0)
 	var all := share(img, 0.05, 0.95)
 	check("white", all.white, 0.0, 0.1)
 	check("dark (the LiDAR's)", all.light, 0.0, 0.5)

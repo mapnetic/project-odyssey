@@ -103,6 +103,7 @@ var title := ""
 var font: Font
 var world: Node2D               # the land beyond the map, and the map's pieces over it
 var top: Node2D                 # the flight, the small map, over them
+var m_whole := true                     # M: the whole map and back (false: M is main.gd's, the map's screen)
 var edge_scroll := true             # the pointer at its edge moves the view (main.gd: only when it fills the desk)
 var mouse_in := true            # the pointer in the window (out of it, its edge does not move the view)
 var scene: SceneData            # the flight: its ground, its strip, its thermals, the sun; the glider
@@ -674,7 +675,9 @@ func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others a
 	if not visible or not (e is InputEventKey) or not e.pressed or e.echo or glider == null:
 		return
 	match e.keycode:
-		KEY_M:                          # the whole detailed map; again, back to the glider
+		KEY_M:                          # the whole detailed map; again, back to the glider (one view: the map's
+			if not m_whole:             # screen's key, main.gd's)
+				return
 			if not follow and view_s <= fit * 1.01:
 				set_follow(true, true)
 			else:

@@ -128,7 +128,8 @@ const FOG_LOW := 35.0               # m under its mean top: its swells never low
                                     # is not drawn: its top hides it; Adrian: "two worlds drawn apart")
 const FOG_NEAR_LOW := 60.0          # m: so, for the ground round the eye (its 20 m and 2 m crests over the 40 m one's)
 const ALL_LAYERS := 1048575         # (the camera's: all it draws)
-const CAMERA_LAYERS := ALL_LAYERS & ~Lidar.LAYER   # (the camera's own: not the LiDAR's world, which its window draws)
+const CAMERA_LAYERS := ALL_LAYERS & ~Lidar.LAYER   # (the camera's picture: all but the LiDAR's world)
+const LIDAR_LAYERS := Lidar.LAYER | SEEN          # (the LiDAR's view: its world, the glider, what both see)
 const FOG_DEEP := 20.0              # m: going down into it, the view goes white over so much
 const FOG_SEEN := [300.0, 0.5]      # m: how far is seen at its top, and deep in it (Adrian: "visibility 1 m, or none")
 const FOG_WHITE := Color(0.9, 0.91, 0.92)
@@ -229,8 +230,11 @@ var _lidar_set := false             # its ground told the surface's heights
 var _ground_l: Array[MeshInstance3D] = []   # the LiDAR's ground: the surface's pieces in its look, on its layer
 var _fine_l: MeshInstance3D         # (and the ground at 2 m: its outer mesh, its core)
 var _fine_core_l: MeshInstance3D
-var _canvas: Control                # what the sensors' marks are drawn on now (the view's overlay, the LiDAR's)
+var _canvas: Control                # what the marks are drawn on (the view's overlay)
 var _cam: Camera3D                  # and the eye they are drawn for
+var _lidar_env: Environment         # the LiDAR's sky (calm, vivid), no fog: the camera's while it shows the LiDAR
+var fixed := false                  # filling the screen for good (one view at a time: main.gd one_view): not moved,
+                                    # resized nor made small; its cross goes to the map
 var _view: TextureRect
 var _static: ColorRect              # the radio link's static over the view, while it is weak (link_static.gdshader)
 var quad_name := "QUAD-1"            # the quadcopter out, as the fleet names it (QUAD-2 once the first is lost)
@@ -1001,6 +1005,7 @@ func _pixels() -> float:                # the view's pixels on the screen
 func _draw_at_quality() -> void:
 	sub.msaa_3d = QUALITY[quality][0]
 	sub.size = Vector2i(((size - Vector2(0, TITLE)) * _ui * QUALITY[quality][1]).round()).max(Vector2i(2, 2))
+	lidar.set_resolution(sub.size.y)
 	_timed = 0.0                        # (a change makes a slow frame or two: the timing starts again)
 	_frames = 0
 	_fast_for = 0.0
@@ -1170,7 +1175,7 @@ func _remember() -> void:
 # --- the window in the hand: moved, resized, filled, closed --------------------------------------------------------
 
 func _edges_at(p: Vector2) -> int:      # the edges a press here would pull
-	if full:
+	if full or fixed:
 		return 0
 	var e := 0
 	if p.x < GRIP:
@@ -1189,7 +1194,7 @@ func _button_at(p: Vector2) -> String:  # the title bar's buttons: "close", "ful
 		return ""
 	if p.x > size.x - 30.0 and p.x < size.x - 2.0:
 		return "close"
-	if p.x > size.x - 60.0 and p.x <= size.x - 30.0:
+	if p.x > size.x - 60.0 and p.x <= size.x - 30.0 and not fixed:
 		return "full"
 	return ""
 
@@ -1210,7 +1215,7 @@ func _gui_input(e: InputEvent) -> void:
 			mouse_default_cursor_shape = Control.CURSOR_ARROW
 		elif _button_at(e.position) == "close":
 			closed.emit()
-		elif _button_at(e.position) == "full" or (e.double_click and e.position.y <= TITLE):
+		elif _button_at(e.position) == "full" or (e.double_click and e.position.y <= TITLE and not fixed):
 			set_full(not full)
 		elif _edges_at(e.position) != 0:
 			_grab = _edges_at(e.position)
@@ -1280,7 +1285,9 @@ func _draw_frame() -> void:             # the title bar (its name, what it shows
 	_frame.draw_rect(Rect2(10, TITLE / 2.0 - 4.0, 8, 8), TITLE_DIM, false, 1.0)
 	var title := (quad_name + "  ·  CAMERA") if other != null else "MOTHER  ·  EO 360"
 	var modes: Array[String] = []
-	if radar_view:
+	if lidar_on:
+		modes.append("LIDAR, CALM" if lidar.calm else "LIDAR, VIVID")
+	elif radar_view:
 		modes.append("SAR: WHAT SHE HAS SCANNED")
 	if aim_on:
 		modes.append("FLOWN BY THE MOUSE")
@@ -1293,6 +1300,8 @@ func _draw_frame() -> void:             # the title bar (its name, what it shows
 		_frame.draw_string(font, Vector2(x, TITLE / 2.0 + 4.5), "  ·  ".join(modes), HORIZONTAL_ALIGNMENT_LEFT, room, 11,
 				TITLE_DIM)
 	for k in 2:
+		if fixed and k == 0:            # (filling the screen for good: no square; its line goes to the map)
+			continue
 		var bx := w - 30.0 * (2 - k)
 		_frame.draw_line(Vector2(bx + 0.5, 0), Vector2(bx + 0.5, TITLE - 1), Color("30343b"), 1.0)
 		var c := Vector2(bx + 15.0, TITLE / 2.0)
@@ -1407,7 +1416,7 @@ func _radar_shadow_done() -> void:
 
 
 func _radar_view_now() -> void:
-	var on := radar_wanted and radar != null and other == null
+	var on := radar_wanted and radar != null and other == null and not lidar_on
 	if on != radar_view:
 		radar_view = on
 		RenderingServer.global_shader_parameter_set("radar_view", Vector4(1.0 if on else 0.0, 0.0, 0.0, 0.0))
@@ -1446,11 +1455,19 @@ func set_lidar(on: bool, calm := true) -> bool:
 		_fine_l.visible = false
 		_fine_core_l.visible = false
 	lidar.visible = on
+	if on:                              # (the camera shows the LiDAR's world, under its sky: one view drawn, not two)
+		if _lidar_env == null:
+			_lidar_env = Environment.new()
+		lidar_environment(_lidar_env)
+		lidar.set_resolution(sub.size.y)
+	camera.environment = _lidar_env if on else null
+	camera.cull_mask = LIDAR_LAYERS if on else CAMERA_LAYERS
 	_frame.queue_redraw()
+	_overlay.queue_redraw()
 	return true
 
 
-## The LiDAR's sky, for its window (lidar_feed.gd): calm, muted, paling to its haze; vivid, the dark.
+## The LiDAR's sky: calm, muted, paling to its haze; vivid, the dark.
 func lidar_environment(env: Environment) -> void:
 	if lidar.calm and _calm_sky == null:
 		var look := ProceduralSkyMaterial.new()
@@ -1471,12 +1488,14 @@ func lidar_environment(env: Environment) -> void:
 
 ## The eye brought to where the glider is and turned as it is turned, then as it looks round.
 func refresh(show_thermals: bool) -> void:
-	if not ready_to_show or not (visible or lidar_on):   # (the LiDAR's window looks from the camera's eye)
+	if not ready_to_show:
 		return
 	if aim_on:
 		_aim_camera()
 	else:
 		_seat_camera()
+	if not visible:                     # (hidden: its eye still where it is, for its view on the map; nothing drawn)
+		return
 	if not BEHIND:                      # the glider seen from its quadcopter, where it circles
 		model.visible = other != null
 		if other != null:
@@ -1906,7 +1925,7 @@ func _fog_at(eye: Vector3) -> void:
 	if _fog == null:
 		return
 	_fog_t = fog_clock if fog_clock >= 0.0 else Time.get_ticks_msec() / 1000.0
-	var clear := radar_view                 # (the radar sees through the fog; the LiDAR's window has none)
+	var clear := radar_view or lidar_on     # (the radar and the LiDAR see through the fog)
 	RenderingServer.global_shader_parameter_set("fog_sea", Vector4(FOG_TOP, _fog_t, 0.0 if clear else 1.0, 0.0))
 	fog_deep = fog_top_at(eye.x, eye.y) - eye.z
 	var deep := fog_deep
@@ -1956,7 +1975,10 @@ func _two_worlds(eye: Vector3) -> void:
 			_beyond.visible = not over      # shown again under it)
 		if _strip != null:
 			_strip.visible = not over
-	camera.cull_mask = 0 if not clear and fog_deep >= FOG_DEEP else CAMERA_LAYERS
+	if lidar_on:                        # (the LiDAR sees through the fog: its world only)
+		camera.cull_mask = LIDAR_LAYERS
+	else:
+		camera.cull_mask = 0 if not clear and fog_deep >= FOG_DEEP else CAMERA_LAYERS
 	if _near == null or _near.material_override == null:
 		return
 	var low := false
@@ -2874,7 +2896,7 @@ func _loft(st: SurfaceTool, rings: Array, cols: Array, smooth: bool) -> void:
 ## turn round the picture (clockwise from its upper left), far: 1 for each that met no ground (the sky, or beyond
 ## SEEN_FAR), centre: where its middle meets the ground (null: none), range: how far that is (m)}. {} while hidden.
 func ground_seen(per_side := 8) -> Dictionary:
-	if not visible or not ready_to_show or camera == null or sub == null:
+	if not ready_to_show or camera == null or sub == null:
 		return {}
 	var px := Vector2(sub.size)
 	var o := camera.global_position
@@ -3086,6 +3108,9 @@ func _draw_hud() -> void:
 			where.append("nearly ahead")
 		_write(Vector2(w / 2.0, h - 26), "looking " + ", ".join(where), 12, HORIZONTAL_ALIGNMENT_CENTER, LOOK)
 		_write(Vector2(w / 2.0, h - 11), "double click: ahead", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
+	if lidar_on:                        # the sensor's: the horizon, every 10 degrees off it, in the middle
+		_draw_ladder(w, h)
+		_draw_people()
 	var agl := g.z - scene.surface_at(g.x, g.y)   # (and how high over the ground under it, by the middle)
 	_write(Vector2(w / 2.0, h / 2.0 + 58), "AGL %d m" % roundi(agl), 11, HORIZONTAL_ALIGNMENT_CENTER,
 			DOWN if agl < 15.0 and g.state == Glider.AIR else DIM)
@@ -3107,29 +3132,6 @@ func _draw_hud() -> void:
 				INK if up else DOWN)
 	elif g.state == Glider.CRASHED:
 		_write(Vector2(w / 2.0, h * 0.72), "CRASHED", 15, HORIZONTAL_ALIGNMENT_CENTER, DOWN)
-
-
-## The LiDAR's marks on its window (lidar_feed.gd; on, its overlay; cam, its eye): the horizon and every 10 degrees
-## off it, the people it makes out, the heading, how high over the ground, how fast.
-func draw_sensor(on: Control, cam: Camera3D) -> void:
-	_canvas = on
-	_cam = cam
-	var w := on.size.x
-	var h := on.size.y
-	var g := glider
-	_draw_ladder(w, h)
-	_draw_people()
-	_write(Vector2(w / 2.0, 18), "HDG %03d" % posmod(roundi(view_heading()), 360), 11, HORIZONTAL_ALIGNMENT_CENTER, DIM)
-	var agl := g.z - scene.surface_at(g.x, g.y)
-	_write(Vector2(10, h - 10), "AGL %d m" % roundi(agl), 11, HORIZONTAL_ALIGNMENT_LEFT,
-			DOWN if agl < 15.0 and g.state == Glider.AIR else DIM)
-	_write(Vector2(w - 10, h - 10), "%d km/h" % roundi(g.v * Glider.KMH), 11, HORIZONTAL_ALIGNMENT_RIGHT, DIM)
-	if not lidar.calm or _scan_at >= 0.0 and Time.get_ticks_msec() / 1000.0 - _scan_at < PULSE_EVERY:
-		_write(Vector2(w / 2.0, h - 10), "SWEEP", 11, HORIZONTAL_ALIGNMENT_CENTER, INK)
-	else:
-		_write(Vector2(w / 2.0, h - 10), "B: a sweep", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
-	_canvas = _overlay
-	_cam = camera
 
 
 func _sense_reach() -> float:           # how far the obstacle bars look (the faster, the farther)

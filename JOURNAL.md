@@ -3113,6 +3113,36 @@ its last picture staying between, its marks (the ladder, the people) with it, so
 keeps every frame. Shown again after being put away, it is drawn at once. A check in `feeds.gd`: one picture in two
 frames.
 
+## One view at a time (15 Dec 2026)
+
+Adrian asked whether several live cameras on the screen stutter. They can: each live 3D view is a whole render more,
+and on a laptop's graphics (Intel UHD) that is felt. His answer was to make it simpler: "let's do it this way: we
+start with the Mother drone: she has the ordinary camera and the SAR, on the whole screen; the ordinary camera is
+seen, and with a key we just switch to the SAR and back. Then with M the 2.5D map appears with its layers (SAR,
+forest, water, etc.) and at the end that beautiful final render; the map is live, but we render absolutely nothing
+other than it when we open it... it is full screen; at the top of the screen we have a button for each drone, we
+click a drone's button and it switches to it, each drone has its own HUD, and that way only one rendering appears on
+the screen at once." And: "before, full screen worked without stuttering, with the LiDAR view and the clouds view,
+at 4K, as my monitor is."
+
+I think he is right, and it suits the story too: an operator looks through one drone's eyes at a time, or at the map.
+The plan in four steps: (1) the drone's camera filling the screen, L its other sight, M the map; (2) a button per
+drone at the top; (3) M the map with its layers, the fleet, the alerts and the timeline as panels on it; (4) a
+logger of the slow frames, to see on his laptop what costs.
+
+Step 1, done:
+- **The camera fills the screen**, with its HUD; the desk (the map and its windows) is hidden and not drawn. The
+  camera's window is fixed there: no edges, no filling, not put away.
+- **L**: the drone's other sight in the same view. The Mother: her camera to her SAR and back. A quadcopter: its
+  LiDAR (Shift+L calm or vivid) and back. The LiDAR's own window of yesterday is gone; its layer stays (its own
+  copies of the ground on the third layer), so the LiDAR is now only a change of what the camera draws (its layer
+  alone, its sky, no fog), nothing rebuilt. Flying the Mother again turns the LiDAR off: it is the quadcopters'.
+- **M**: the map filling the screen, the camera not drawn; its eye is still laid on the map (what it would see). M
+  again: the camera.
+- The SAR's strip-map window stays on the map's screen, in its corner (a 2D picture: no 3D render).
+- The trials keep the old desk (the camera's window among the others); `screens.gd` turns one view at a time on and
+  checks it.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4281,3 +4311,6 @@ communication windows (the station sees an area only while it passes over); the 
   camera's picture; L the LiDAR's window, I the Mother's SAR camera; a trial (`feeds.gd`).
 - **The LiDAR every second frame** (Adrian: "make the LiDAR draw every second frame"): its picture drawn in every
   other frame, the last one kept between; the camera's every frame.
+- **One view at a time** (Adrian: "so that only one rendering appears on the screen at once"): the drone's camera
+  fills the screen; L its other sight (the Mother's SAR, the quadcopter's LiDAR); M the map filling the screen, the
+  camera not drawn; the LiDAR's window taken out; a trial (`screens.gd`).

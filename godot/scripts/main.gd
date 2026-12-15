@@ -28,7 +28,6 @@ const Fleet := preload("res://scripts/fleet.gd")
 const Alerts := preload("res://scripts/alerts.gd")
 const Timeline := preload("res://scripts/timeline.gd")
 const GcsWindow := preload("res://scripts/gcs_window.gd")
-const LidarFeed := preload("res://scripts/lidar_feed.gd")
 const SarFeed := preload("res://scripts/sar_feed.gd")
 
 const SCENE_DIR := "res://data/craiului"
@@ -101,9 +100,11 @@ var alerts: Control
 var timeline_win: GcsWindow         # the next 15 minutes (timeline.gd; under the map)
 var sar_win: GcsWindow              # the Mother's radar as a strip map (sar_feed.gd; over the map's lower left)
 var sar_feed: SarFeed
-var lidar_win: GcsWindow            # the LiDAR's view (lidar_feed.gd; over the map's lower right, while it is on)
-var lidar_feed: LidarFeed
-var _lidar_sync := false            # (its window shown or put away by _set_lidar: not again by its signal)
+var one_view := true                # one view on the screen at a time (Adrian, 15 Dec 2026: "so that only one rendering
+                                    # appears on the screen at once"): the drone's camera filling the screen, or (M)
+                                    # the map; never both. Off in the trials (the desk with the camera's window, as
+                                    # before), unless a trial turns it on (set_one_view)
+var map_screen := false             # one view: the map on the screen (M), the camera not drawn
 var timeline: Control
 var quads_lost: Array[String] = []  # why each quadcopter lost was lost, in turn (their cards say it)
 var console: Console                # the station's console: the start, and the hub (Esc), over everything
@@ -191,21 +192,11 @@ func _ready() -> void:
 	sar_feed = SarFeed.new(self, font)
 	sar_win.body.add_child(sar_feed)
 	sar_feed.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	lidar_win = GcsWindow.new("LIDAR", "")
-	lidar_win.visible = false
-	desk.add_window("lidar", "LIDAR", lidar_win, true, true)
-	lidar_feed = LidarFeed.new()
-	lidar_win.body.add_child(lidar_feed)
-	lidar_feed.setup(cockpit, ui_scale)
-	lidar_win.visibility_changed.connect(_lidar_win_shown)
 	desk.add_other("camera", "CAMERA", cockpit, _set_cockpit,
 			func() -> bool: return show_cockpit and cockpit.visible, cockpit.put)
 	cockpit.place(desk.work_area(), ui_scale)   # (its area known before the layout puts it)
 	if not desk.recall():               # (where the windows were left; at first, the standard layout)
 		desk.lay_standard()
-	_lidar_sync = true                  # (the LiDAR off at a start: its window put away)
-	lidar_win.visible = false
-	_lidar_sync = false
 	move_child(banner, -1)              # (the messages over the windows)
 	console = Console.new()
 	add_child(console)
@@ -213,6 +204,7 @@ func _ready() -> void:
 	console.open_feed.connect(_open_feed)
 	console.open_map.connect(_open_map_from_console)
 	console.shut_down.connect(func() -> void: get_tree().quit())
+	set_one_view(args.find("--trial") < 0)
 	resized.connect(_on_resized)
 	_on_resized()
 	_reset(plane.start_alt > 0.0)       # (the game: in the air, high; a trial: on the strip)
@@ -351,7 +343,6 @@ func refresh(_delta := 0.016) -> void:
 	_update_hud()
 	cockpit.link = link()
 	cockpit.refresh(show_air)
-	lidar_feed.follow()
 	sar_feed.follow()
 	if Time.get_ticks_msec() >= _seen_next:  # (the camera's view on the map: 5 times a second, its rays cost)
 		_seen_next = Time.get_ticks_msec() + 200
@@ -360,7 +351,7 @@ func refresh(_delta := 0.016) -> void:
 
 ## The camera's view, as its window shows it, laid on the map (none while the window is put away).
 func show_seen() -> void:
-	rts_map.seen = cockpit.ground_seen() if show_cockpit else {}
+	rts_map.seen = cockpit.ground_seen() if show_cockpit or one_view else {}
 	rts_map.seen_name = (quad_name() if glider == quad else "MOTHER") + (" · LIDAR" if cockpit.lidar_on else "")
 
 
@@ -383,7 +374,7 @@ func _area() -> Rect2:                  # where the map shows: its window's insi
 
 
 func _on_resized() -> void:
-	cockpit.place(desk.work_area(), ui_scale)
+	cockpit.place(desk.whole_area() if one_view else desk.work_area(), ui_scale)
 
 
 func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own first: F, M, Home, + -)
@@ -394,24 +385,11 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			_set_air(not show_air)
 		KEY_C:
 			_set_cockpit(not show_cockpit)
-		KEY_L:                          # the LiDAR's window (Adrian, 14 Dec 2026: "make separate windows for the SAR
-			if not cockpit.lidar_on:    # and the LiDAR"): calm, then vivid, then put away
-				_set_lidar(true)
-			elif cockpit.lidar.calm:
-				_set_lidar(true, false)
-			else:
-				_set_lidar(false)
-		KEY_I:                          # the Mother's camera: in real light, or her radar's picture laid on the relief
-			if cockpit.radar == null:   # (Adrian, 13 Dec 2026: "under her with the 360 camera you can see strictly
-				_say("No radar picture: harta.bat renders the radar's tiles.", false)   # what you have scanned")
-			elif cockpit.other != null:
-				_say("Her radar's picture is on the Mother's camera: fly her (the quadcopter has its own camera).", false)
-			else:
-				cockpit.radar_wanted = not cockpit.radar_wanted
-				_say("The Mother's camera: %s." % ("her radar's picture (SAR): what she has scanned, black elsewhere"
-						if cockpit.radar_wanted else "in real light"), false)
-				if not show_cockpit:
-					_set_cockpit(true)
+		KEY_M:                          # one view: the map's screen and back to the drone's (the map's own M when off)
+			if one_view:
+				_set_cockpit(map_screen)
+		KEY_L:                          # the drone's other sight and back (Adrian, 15 Dec 2026: "with a key we just
+			_switch_sight(e.shift_pressed)   # switch to the SAR and back"): the Mother's SAR, the quadcopter's LiDAR
 		KEY_K:                          # the sky: photographed through the day or drawn (Adrian, 12 Dec)
 			cockpit.set_photo(not cockpit.photo)
 			_say("The sky: %s; %s." % ["photographed (Poly Haven)" if cockpit.photo else "drawn", _time_said()], false)
@@ -554,8 +532,8 @@ func _fly(c: Glider) -> void:           # what is flown now: the cockpit view, t
 	cockpit.quad_name = quad_name()
 	flight_win.source = quad_name() if c == quad else "MOTHER"
 	flight_win.queue_redraw()
-	if lidar_win != null and cockpit.lidar_on:     # (its window's source: the one flown)
-		_set_lidar(true, cockpit.lidar.calm)
+	if c == plane and cockpit.lidar_on:  # (the LiDAR is the quadcopter's: the Mother has her camera and her SAR)
+		_set_lidar(false)
 
 
 ## The glider on its own while the quadcopter flies: round it, ORBIT wide, to the right, at the height it had; the
@@ -617,34 +595,64 @@ func _set_air(on: bool) -> void:
 func _set_cockpit(on: bool) -> void:
 	if not on and cockpit.aim_on:
 		_set_mouse_flight(false)
-	show_cockpit = on and cockpit.ready_to_show
+	if one_view:                        # (one view: the camera, or the map instead)
+		map_screen = not (on and cockpit.ready_to_show)
+		show_cockpit = not map_screen
+	else:
+		show_cockpit = on and cockpit.ready_to_show
 	_view_cockpit()
 	cockpit_box.set_pressed_no_signal(show_cockpit)
+
+
+## One view on the screen at a time, or (off: the trials) the desk with the camera's window as before.
+func set_one_view(on: bool) -> void:
+	one_view = on and cockpit.ready_to_show
+	rts_map.m_whole = not one_view      # (one view: M is the map's screen, Home its whole land)
+	cockpit.fixed = one_view
+	if one_view:
+		if cockpit.get_parent() == desk.layer:   # (out of the desk: the desk is hidden while it fills the screen)
+			desk.layer.remove_child(cockpit)
+			desk.entries = desk.entries.filter(func(e: Dictionary) -> bool: return e.key != "camera")
+			add_child(cockpit)
+			move_child(cockpit, desk.get_index() + 1)
+		cockpit.place(desk.whole_area(), ui_scale)
+		cockpit.set_full(true)
+		map_screen = false
+		show_cockpit = true
+		desk.lay_map_only()             # (the map's screen: the map filling it)
+	_view_cockpit()
+	_fill_help()
+
+
+## The drone's other sight (L): the Mother's camera to her radar's picture (SAR) and back; the quadcopter's to its
+## LiDAR and back (Shift+L in it: calm or vivid). In the camera's own view: one picture drawn.
+func _switch_sight(style := false) -> void:
+	if glider == quad:
+		if cockpit.lidar_on and style:
+			_set_lidar(true, not cockpit.lidar.calm)
+		else:
+			_set_lidar(not cockpit.lidar_on, cockpit.lidar.calm if cockpit.lidar.loaded else true)
+	elif cockpit.radar == null:
+		_say("No radar picture: harta.bat renders the radar's tiles.", false)
+	else:                               # (Adrian, 13 Dec 2026: "under her with the 360 camera you can see strictly
+		cockpit.radar_wanted = not cockpit.radar_wanted   # what you have scanned")
+		_say("The Mother's camera: %s." % ("her radar's picture (SAR): what she has scanned, black elsewhere"
+				if cockpit.radar_wanted else "in real light"), false)
+	if not show_cockpit:
+		_set_cockpit(true)
 
 
 func _set_lidar(on: bool, calm := true) -> void:
 	if on and not (cockpit.ready_to_show and cockpit.lidar.ready_to_show):
 		_say("There is no LiDAR data for this scene yet: tools/export_lidar.py makes it (the README).", false)
-	else:
-		cockpit.set_lidar(on, calm)
+	elif cockpit.set_lidar(on, calm) and on and not show_cockpit:
+		_set_cockpit(true)              # (asked for: shown)
 	lidar_box.set_pressed_no_signal(cockpit.lidar_on)
-	if lidar_win != null and lidar_win.visible != cockpit.lidar_on:
-		_lidar_sync = true
-		desk.set_shown("lidar", cockpit.lidar_on)
-		_lidar_sync = false
-	if lidar_win != null:
-		lidar_win.source = (quad_name() if glider == quad else "MOTHER") + "  ·  " + \
-				("CALM" if cockpit.lidar.calm else "VIVID") if cockpit.lidar_on else ""
-		lidar_win.queue_redraw()
-		lidar_feed.follow()
-
-
-func _lidar_win_shown() -> void:        # its window put away (its line), or shown again (the taskbar)
-	if not _lidar_sync and lidar_win.visible != cockpit.lidar_on:
-		_set_lidar(lidar_win.visible)
 
 
 func _open_map_from_console() -> void:  # the flight, the whole map shown
+	if one_view:
+		_set_cockpit(false)
 	_open_feed()
 	rts_map.show_whole()
 
@@ -655,9 +663,10 @@ func _open_feed() -> void:
 
 
 func _view_cockpit() -> void:           # the map and the cockpit view drawn while the flight is on the screen (not
-	rts_map.visible = not console.visible                    # under the console)
-	desk.visible = not console.visible
-	cockpit.show_view(show_cockpit and not console.visible)
+	var on := not console.visible       # under the console); one view: the one or the other
+	rts_map.visible = on and (map_screen or not one_view)
+	desk.visible = on and (map_screen or not one_view)
+	cockpit.show_view(show_cockpit and on)
 
 
 func _set_target(where: Variant) -> void:   # picked on the map (null: none)
@@ -852,7 +861,7 @@ func _build_hud() -> void:
 	cockpit_box.toggled.connect(_set_cockpit)
 	box.add_child(cockpit_box)
 	lidar_box = CheckBox.new()
-	lidar_box.text = "LiDAR window (L)"
+	lidar_box.text = "LiDAR view (L)"
 	lidar_box.disabled = not (cockpit.ready_to_show and cockpit.lidar.ready_to_show)
 	lidar_box.focus_mode = Control.FOCUS_NONE
 	lidar_box.toggled.connect(_set_lidar)
@@ -906,16 +915,17 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 	for item: Array in [["V", flown]] + own + [["R  A", "back to the start: in the air (%d m, south of the ridge); never into the fog" % roundi(START_ALT)],
 			["PgUp PgDn", "debug: the glider taken 500 m higher, lower (also E, Q), then flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
-			["M", "the whole map; again: back to it"], ["H", "the radar: hidden, shown"], ["O", "the radar's side: her right, her left"],
+			["M", "the map, filling the screen (the camera not drawn); again: the drone's camera. Home: the whole land"
+				if one_view else "the whole map; again: back to it"], ["H", "the radar: hidden, shown"], ["O", "the radar's side: her right, her left"],
 			["Click", "the target; right click: none"],
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
-			["L", "the LiDAR's window: calm, vivid, put away (it looks from the camera's eye)"],
-			["I", "the Mother's camera: her radar's picture (what she scanned), in real light"],
+			["L", "the other sight and back: the Mother's SAR (what she scanned), the quadcopter's LiDAR (Shift+L: calm, vivid)"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],
 			["N", "the time of day: an hour later (Shift+N: earlier; Ctrl+N: the real hour again); it is the real one, the computer's clock"],
 			["K", "the sky: photographed through the day (Poly Haven's) or drawn"],
 			["View", "drag it: look round; double click it: ahead; the wheel over it: zoom (x8 at most)"],
-			["Window", "the cockpit view: drag its title; pull its edges; double click its title: large"]]:
+			["Window", "the camera fills the screen; its line (top right): the map" if one_view else
+				"the cockpit view: drag its title; pull its edges; double click its title: large"]]:
 		help_grid.add_child(_label(item[0], INK, 12))
 		var d := _label(item[1], DIM, 12)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
