@@ -383,6 +383,8 @@ func _area() -> Rect2:                  # where the map shows: its window's insi
 
 func _on_resized() -> void:
 	cockpit.place(_screen_area() if one_view else desk.work_area(), ui_scale)
+	if one_view:                        # (the map's screen laid again for the new size)
+		desk.lay_map_screen.call_deferred()
 
 
 func _screen_area() -> Rect2:           # one view: the screen under the drones' bar
@@ -654,7 +656,10 @@ func set_one_view(on: bool) -> void:
 		show_cockpit = true
 		desk.offset_top = drone_bar.HEIGHT  # (under the drones' bar)
 		move_child(drone_bar, cockpit.get_index() + 1)
-		desk.lay_map_only()             # (the map's screen: the map filling it)
+		desk.bare = true                # (the map's screen: no remote session's bar; its panels over the map)
+		desk.remember = false           # (the old desk's layout kept as it was)
+		desk.lay_map_screen()
+		rts_map.inset_right = (desk.map_screen_rects().fleet as Rect2).size.x + desk.GAP
 	_view_cockpit()
 	_fill_help()
 

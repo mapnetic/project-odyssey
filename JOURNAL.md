@@ -3168,6 +3168,20 @@ aboard; now either can be flown while the other waits: the quadcopter left to it
 still going down, as it would), the Mother left to herself circles over it. The quadcopter aboard: its button says
 LAUNCH, and a click drops it. The camera's title also says which drone it is again (it was not redrawn on a switch).
 
+## The map's screen, with its layers (15 Dec 2026)
+
+Adrian: "ok, make the map full screen with the layers". Step 3. M now shows the map filling the screen under the
+drones' bar: the remote session's bar is gone from it, the taskbar stays (its panels put away and back). The panels
+the desk had round the map are laid over it: on the right the fleet's cards, the SAR's strip under them, the
+alerts; the timeline along the bottom; the flight's panel put away (the drones' bar says what it said). The camera
+is not drawn meanwhile (step 1).
+
+On the map's left, **the layers**: its ground first, SAR (what the Mother has scanned, black elsewhere, with the share
+of the land) or FINAL RENDER (the map from before, the beautiful render), H switching them; then the AI's products
+(roads and railways, contours, water, forest, settlements), each with its tick (shown or not) and its Compute.
+Before, the products were drawn over the SAR only, and the menu hid with it; now they lie over either ground: the
+roads the AI found are as useful over the render of before as over the radar.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4344,3 +4358,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The drones' buttons along the top** (Adrian: "make the drones' buttons at the top, and maybe each drone has a
   status, battery and whatever else"): one per drone, its mode, battery, height, speed, link; a click flies it (the
   quadcopter left to itself hovers); the one aboard: LAUNCH.
+- **The map's screen** (Adrian: "make the map full screen with the layers"): M, the map filling the screen, the
+  fleet, the SAR's strip, the alerts and the timeline over it; the layers on its left (SAR or the final render, the
+  AI's products over either).

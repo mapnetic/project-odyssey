@@ -26,6 +26,7 @@ const HOST := "10.40.2.17"
 
 var ui := 1.0                           # the game's scale (the screen's px in one of the desk's)
 var remember := true
+var bare := false                       # one view (the map's screen): no remote session's bar (the drones' bar is over it)
 var layer: Control                      # the windows, in their order (the last in front)
 var entries: Array[Dictionary] = []     # {key, label, ctl, own: a GcsWindow, show: Callable(bool), shown: Callable}
 var operator := "OPERATOR"
@@ -61,7 +62,8 @@ func whole_area() -> Rect2:             # the whole screen, the bars too (the dr
 
 func work_area() -> Rect2:              # between the two bars
 	var s := size if size.x > 1.0 else get_parent_area_size()
-	return Rect2(0.0, BAR, maxf(s.x, 100.0), maxf(s.y - BAR - TASK, 100.0))
+	var top := 0.0 if bare else BAR
+	return Rect2(0.0, top, maxf(s.x, 100.0), maxf(s.y - top - TASK, 100.0))
 
 
 ## A window of its own (gcs_window.gd), laid in the desk.
@@ -182,6 +184,50 @@ func lay_standard() -> void:
 	_raise_map()
 	_laid = true
 	keep()
+	queue_redraw()
+
+
+## The map's screen (one view; Adrian, 15 Dec 2026: M, the map full screen): the map filling it, the panels over it:
+## on the right the fleet's cards, the SAR's strip, the alerts; the timeline along the bottom (its layers' panel on
+## the map's own left, ai_layer.gd; its small map in the lower left corner). The flight's panel put away (the drones'
+## bar says what it said).
+func map_screen_rects() -> Dictionary:
+	var a := work_area()
+	var top := a.position.y + GcsWindow.TITLE + GAP
+	var low := a.end.y - GAP
+	var right_w := clampf(a.size.x * 0.2, 300.0, 380.0)
+	var room := low - top
+	var fleet_h := minf(FLEET_H, room * 0.46)
+	var sar_h := minf(right_w * 0.95, room * 0.34)
+	var tl_h := minf(TIMELINE_H, a.size.y * 0.22)
+	var rx := a.end.x - right_w - GAP
+	return {
+		map = a,
+		fleet = Rect2(rx, top, right_w, fleet_h),
+		sar = Rect2(rx, top + fleet_h + GAP, right_w, sar_h),
+		alerts = Rect2(rx, top + fleet_h + sar_h + 2.0 * GAP, right_w, low - top - fleet_h - sar_h - 2.0 * GAP),
+		timeline = Rect2(a.position.x + 290.0, low - tl_h, rx - GAP - a.position.x - 290.0, tl_h),
+	}
+
+
+func lay_map_screen() -> void:
+	var r := map_screen_rects()
+	for e in entries:
+		if not e.own:
+			continue
+		if e.key == "map":
+			e.ctl.maxed = false
+			e.ctl.set_rect(r.map)
+			e.ctl.set_maxed(true)
+			e.ctl.visible = true
+		elif r.has(e.key):
+			e.over_map = true
+			e.ctl.maxed = false
+			e.ctl.set_rect(r[e.key])
+			e.ctl.visible = true
+		else:
+			e.ctl.visible = false
+	_raise_map()
 	queue_redraw()
 
 
@@ -306,6 +352,9 @@ func _pair(x: float, y: float, label: String, value: String, room := 0.0) -> flo
 func _draw() -> void:
 	_buttons.clear()
 	draw_rect(Rect2(Vector2.ZERO, size), BACK)
+	if bare:
+		_draw_taskbar()
+		return
 	# the remote session
 	draw_rect(Rect2(0, 0, size.x, BAR), STRIP)
 	draw_line(Vector2(0, BAR - 0.5), Vector2(size.x, BAR - 0.5), LINE, 1.0)
@@ -327,11 +376,14 @@ func _draw() -> void:
 		draw_line(Vector2(x + 0.5, 4.0), Vector2(x + 0.5, BAR - 4.0), LINE, 1.0)
 		for r: Array in right:
 			x = _pair(x, y, r[0], r[1])
-	# the taskbar
+	_draw_taskbar()
+
+
+func _draw_taskbar() -> void:
 	var t := size.y - TASK
 	draw_rect(Rect2(0, t, size.x, TASK), STRIP)
 	draw_line(Vector2(0, t + 0.5), Vector2(size.x, t + 0.5), LINE, 1.0)
-	y = t + TASK / 2.0 + 4.0
+	var y := t + TASK / 2.0 + 4.0
 	var at := [0.0]                     # (a lambda takes a copy of a number: the place along kept in an array)
 	var cell := func(text: String, on: bool, act: Callable, bold := false) -> void:
 		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
@@ -345,7 +397,10 @@ func _draw() -> void:
 			_buttons.append({rect = r, act = act})
 		at[0] = r.end.x
 	cell.call("GCS", false, Callable(), true)
-	cell.call("LAYOUT: STANDARD", false, lay_standard)
+	if bare:                            # (the map's screen: its own layout, or the map alone)
+		cell.call("LAYOUT: PANELS", false, lay_map_screen)
+	else:
+		cell.call("LAYOUT: STANDARD", false, lay_standard)
 	cell.call("MAP ONLY", false, lay_map_only)
 	at[0] += 18.0
 	draw_line(Vector2(at[0] - 0.5, t + 1.0), Vector2(at[0] - 0.5, t + TASK), LINE, 1.0)

@@ -111,6 +111,7 @@ var glider: Glider                  # what is flown (its trail, its height, foll
 var seen := {}                      # the camera's view on the ground (cockpit.gd's ground_seen; main.gd sets it), and
 var seen_name := ""                 # whose camera it is ("MOTHER · EO 360", "QUAD-1")
 var other: Glider = null            # and what else flies (the glider, circling, while its quadcopter is flown)
+var inset_right := 0.0              # px: the map's right side under panels (one view: the fleet's); the wind left of it
 var aside: Glider = null            # and the quadcopter left hovering while the Mother is flown
 var show_air := true            # the thermals shown (T)
 var follow := true              # the view kept on the glider (F)
@@ -697,8 +698,7 @@ func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others a
 				top.queue_redraw()
 		KEY_H:                          # the Mother's radar over the map, or the map from before alone
 			if radar != null and radar.ok:
-				radar.visible = not radar.visible
-				top.queue_redraw()
+				set_radar_shown(not radar.visible)
 		_:
 			return
 	get_viewport().set_input_as_handled()
@@ -947,6 +947,16 @@ func _draw_target(from: Variant) -> void:   # a pin on its place; a faint line t
 	_label(head + Vector2(0, -12), "target  ·  " + _far(d), TARGET)
 
 
+## The map's ground (the layers' panel, H): the Mother's SAR, or the final render (the map from before).
+func set_radar_shown(on: bool) -> void:
+	if radar == null or not radar.ok:
+		return
+	radar.visible = on
+	top.queue_redraw()
+	if ai != null:
+		ai._refresh_panel()
+
+
 func radar_on() -> bool:                # the Mother's radar shown over the map
 	return radar != null and radar.ok and radar.visible
 
@@ -981,7 +991,7 @@ func _draw_wind() -> void:              # the wind, as it lies on the map's grou
 	var g := Vector3(glider.x, glider.y, scene.ground_at(glider.x, glider.y))
 	var q0 := map_px(g.x, g.y, g.z)
 	var q1 := map_px(g.x - sin(w) * 800.0, g.y - cos(w) * 800.0, g.z)
-	var at := Vector2(size.x - 64.0, 52.0)
+	var at := Vector2(size.x - 64.0 - inset_right, 52.0)
 	top.draw_set_transform(at, (q1 - q0).angle(), Vector2.ONE)
 	for pass_n in 2:
 		var col := Color.WHITE if pass_n == 1 else Color(0, 0, 0, 0.55)

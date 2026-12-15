@@ -79,6 +79,10 @@ var levels: Array[Dictionary] = []      # the contours: each z, major, pts (the 
 var _major: Node2D                      # the contours drawn on the map's frame: the major ones, the others
 var _minor: Node2D
 var _panel: PanelContainer
+var panel_top := 150.0                  # px: the layers' panel this far down the map (under its caption)
+var _ground_keys: Array[Node] = []      # SAR, FINAL RENDER
+var _ground_note: Label
+var _since := 0.0
 var _scene_dir := ""
 
 
@@ -417,6 +421,10 @@ func compute(p: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	_since += delta
+	if _since >= 3.0 and map.is_visible_in_tree():   # (the share scanned, on the layers' panel)
+		_since = 0.0
+		_refresh_panel()
 	var busy := false
 	for p in products:
 		if p.state != "computing":
@@ -436,8 +444,8 @@ func _process(delta: float) -> void:
 			_settled.queue_redraw()
 	if busy:
 		_refresh_panel()
-	var on: bool = map.radar_on()
-	_panel.visible = on
+	var on := true                      # (the products over either ground: the SAR's, the final render's)
+	_panel.visible = true
 	visible = on and roads.shown and roads.state == "done"
 	var c_on: bool = on and contours.shown and contours.state == "done"
 	_major.visible = c_on
@@ -543,69 +551,109 @@ func _draw_contours(major: bool) -> void:   # on the map's frame, 1 px lines (dr
 
 # --- the menu ------------------------------------------------------------------------------------------------------
 
+## The map's layers (Adrian, 15 Dec 2026: "with M the 2.5D map appears with its layers: SAR, forest, water, etc., and
+## at the end that beautiful final render"): its ground, the Mother's SAR (what she has scanned, black elsewhere) or
+## the final render (the map from before), H; then the AI's products, each shown or not once computed, each computed
+## (again) from what the radar has scanned. On the map's left, under its caption.
 func _make_panel() -> void:
 	_panel = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.03, 0.04, 0.82)
+	sb.bg_color = Color(0.02, 0.03, 0.04, 0.86)
 	sb.border_color = Color(0.6, 0.85, 1.0, 0.35)
 	sb.set_border_width_all(1)
 	sb.set_content_margin_all(10)
 	_panel.add_theme_stylebox_override("panel", sb)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 5)
+	box.add_theme_constant_override("separation", 4)
 	_panel.add_child(box)
-	var head := Label.new()
-	head.text = "CORPORATE AI  ·  ANALYSIS  (from the radar)"
-	head.add_theme_font_size_override("font_size", 12)
-	head.add_theme_color_override("font_color", Color("9ad8ff"))
-	box.add_child(head)
+	box.add_child(_head("LAYERS"))
+	var ground := HBoxContainer.new()   # the ground: the SAR's or the final render's (H)
+	ground.add_theme_constant_override("separation", 4)
+	box.add_child(ground)
+	var group := ButtonGroup.new()
+	for k in 2:
+		var b := Button.new()
+		b.text = ["SAR", "FINAL RENDER"][k]
+		b.toggle_mode = true
+		b.button_group = group
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 12)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = ["the Mother's radar: what she has scanned, black elsewhere (H)",
+				"the map from before: the area as it was, rendered (H)"][k]
+		b.pressed.connect(func() -> void: map.set_radar_shown(k == 0))
+		ground.add_child(b)
+	_ground_keys = ground.get_children()
+	var note := Label.new()
+	note.add_theme_font_size_override("font_size", 10)
+	note.add_theme_color_override("font_color", Color("9fb0b8"))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = PANEL_W - 20.0
+	box.add_child(note)
+	_ground_note = note
+	box.add_child(HSeparator.new())
+	box.add_child(_head("CORPORATE AI  ·  from the radar"))
 	for p in products:
-		box.add_child(HSeparator.new())
-		var name_l := Label.new()
-		name_l.text = p.title
-		name_l.add_theme_font_size_override("font_size", 12)
-		box.add_child(name_l)
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		var show := CheckBox.new()      # (its name: shown or not, once computed)
+		show.text = p.title
+		show.button_pressed = true
+		show.focus_mode = Control.FOCUS_NONE
+		show.add_theme_font_size_override("font_size", 12)
+		show.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		show.clip_text = true
+		show.toggled.connect(func(on: bool) -> void: p.shown = on)
+		row.add_child(show)
+		var do := Button.new()
+		do.focus_mode = Control.FOCUS_NONE
+		do.add_theme_font_size_override("font_size", 11)
+		do.pressed.connect(compute.bind(p))
+		row.add_child(do)
 		var state := Label.new()
-		state.add_theme_font_size_override("font_size", 11)
+		state.add_theme_font_size_override("font_size", 10)
 		state.add_theme_color_override("font_color", Color("9fb0b8"))
 		state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		state.custom_minimum_size.x = PANEL_W - 20.0
 		box.add_child(state)
 		var bar := ProgressBar.new()
 		bar.show_percentage = false
-		bar.custom_minimum_size.y = 6
+		bar.custom_minimum_size.y = 5
 		box.add_child(bar)
-		var row := HBoxContainer.new()
-		box.add_child(row)
-		var do := Button.new()
-		do.focus_mode = Control.FOCUS_NONE
-		do.add_theme_font_size_override("font_size", 13)
-		do.pressed.connect(compute.bind(p))
-		row.add_child(do)
-		var show := CheckBox.new()
-		show.text = "shown"
-		show.button_pressed = true
-		show.focus_mode = Control.FOCUS_NONE
-		show.add_theme_font_size_override("font_size", 13)
-		show.toggled.connect(func(on: bool) -> void: p.shown = on)
-		row.add_child(show)
 		p.ui = {state = state, bar = bar, do = do, show = show}
 	map.add_child(_panel)
 	_panel.custom_minimum_size.x = PANEL_W
-	var place := func() -> void: _panel.position = Vector2(map.size.x - PANEL_W - 14.0, 100.0)
+	var place := func() -> void: _panel.position = Vector2(14.0, panel_top)
 	place.call()
 	map.resized.connect(place)
 
 
+func _head(text: String) -> Label:
+	var head := Label.new()
+	head.text = text
+	head.add_theme_font_size_override("font_size", 12)
+	head.add_theme_color_override("font_color", Color("9ad8ff"))
+	return head
+
+
 func _refresh_panel() -> void:
+	if not _ground_keys.is_empty():
+		var sar: bool = map.radar_on()
+		(_ground_keys[0] as Button).set_pressed_no_signal(sar)
+		(_ground_keys[1] as Button).set_pressed_no_signal(not sar)
+		(_ground_keys[0] as Button).disabled = radar == null or not radar.ok
+		_ground_note.text = ("what she has scanned, black elsewhere  ·  %d%% of the land" % roundi(scanned_share() * 100.0)
+				if sar else ("the area as it was, rendered before the event" if radar != null and radar.ok
+				else "no radar: " + (radar.why if radar != null else "none")))
 	for p in products:
 		var ui: Dictionary = p.ui
 		if ui.is_empty():
 			continue
 		(ui.bar as ProgressBar).visible = p.state == "computing"
 		(ui.bar as ProgressBar).value = p.progress * 100.0
-		(ui.show as CheckBox).visible = p.state == "done"
+		(ui.show as CheckBox).disabled = p.state != "done"
+		(ui.show as CheckBox).set_pressed_no_signal(p.shown and p.state == "done")
 		(ui.do as Button).visible = p.ok
 		(ui.do as Button).disabled = p.state == "computing"
 		var text := ""

@@ -138,6 +138,22 @@ func map_screen() -> void:
 			and game.rts_map.is_visible_in_tree() and game.map_win.maxed and game.drone_bar.visible
 			and game.desk.position.y == game.drone_bar.HEIGHT)
 	says("the camera hidden, not drawn", not c.visible and c.sub.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	var map: Control = game.map_win
+	var on_it := func(win: Control) -> bool:
+		return win.visible and Rect2(map.position, map.size).encloses(Rect2(win.position, win.size)) \
+				and win.get_index() > map.get_index()
+	says("its panels over it: the fleet, the alerts, the timeline, the SAR's strip; the flight's put away",
+			on_it.call(game.fleet_win) and on_it.call(game.alerts_win) and on_it.call(game.timeline_win)
+			and on_it.call(game.sar_win) and not game.flight_win.visible and not game.desk.is_shown("flight"))
+	var ai: Node = game.rts_map.ai
+	if ai != null:
+		var keys: Array = ai._ground_keys
+		says("the layers' panel on its left: SAR or the final render, the AI's products", ai._panel.visible
+				and ai._panel.position.x < 50.0 and keys.size() == 2 and ai.products.size() == 5)
+		(keys[1] as Button).pressed.emit()
+		says("FINAL RENDER: the map from before", not game.rts_map.radar_on() and (keys[1] as Button).button_pressed)
+		(keys[0] as Button).pressed.emit()
+		says("SAR: the Mother's radar", game.rts_map.radar_on() and (keys[0] as Button).button_pressed)
 	steps.push_front(func() -> void:
 		game.show_seen()
 		says("its eye still laid on the map", not game.rts_map.seen.is_empty())
