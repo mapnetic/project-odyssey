@@ -181,6 +181,9 @@ func _ready() -> void:
 	alerts_win = GcsWindow.new("ALERTS", "")
 	desk.add_window("alerts", "ALERTS", alerts_win)
 	alerts = Alerts.new(self, font)
+	alerts.raised.connect(func(level: int, who: String, text: String) -> void:
+		if one_view:                    # (no alerts' window: the caution or warning said on the banner)
+			_say("%s  ·  %s" % [who, text], level == alerts.WARNING_))
 	alerts.win = alerts_win
 	alerts_win.body.add_child(alerts)
 	alerts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -656,10 +659,15 @@ func set_one_view(on: bool) -> void:
 		show_cockpit = true
 		desk.offset_top = drone_bar.HEIGHT  # (under the drones' bar)
 		move_child(drone_bar, cockpit.get_index() + 1)
-		desk.bare = true                # (the map's screen: no remote session's bar; its panels over the map)
+		desk.bare = true                # (the map's screen: no bars; the map alone, its SAR's strip)
 		desk.remember = false           # (the old desk's layout kept as it was)
+		map_win.fixed = true
 		desk.lay_map_screen()
-		rts_map.inset_right = (desk.map_screen_rects().fleet as Rect2).size.x + desk.GAP
+		rts_map.inset_right = 0.0
+		if rts_map.ai != null:          # (the SAR's strip shown or not from the layers' panel)
+			rts_map.ai.strip_set = func(on: bool) -> void: desk.set_shown("sar", on)
+			rts_map.ai.strip_shown = func() -> bool: return sar_win.visible
+			rts_map.ai._refresh_panel()
 	_view_cockpit()
 	_fill_help()
 

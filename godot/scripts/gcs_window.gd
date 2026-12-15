@@ -32,6 +32,7 @@ var source := ""
 var body: Control                       # what it shows
 var desk: Control                       # (its area, the others to snap to)
 var maxed := false                      # filling the desk
+var fixed := false                      # where it is for good (the map's screen's map): no buttons, not filled, not moved
 var active := false                     # the one in front: its title bar marked
 var font: Font
 var _before := Rect2()                  # where it was before it filled the desk
@@ -98,10 +99,12 @@ func _draw() -> void:
 	x += 16.0
 	draw_string(font, Vector2(x, TITLE / 2.0 + 4.5), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 	x += font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
-	var room := w - 2.0 * BUTTON - x - 8.0
+	var room := w - (0.0 if fixed else 2.0 * BUTTON) - x - 8.0
 	if source != "" and room > 30.0:
 		draw_string(font, Vector2(x, TITLE / 2.0 + 4.5), source, HORIZONTAL_ALIGNMENT_LEFT, room, 11, DIM)
 	for k in 2:                         # the buttons: fill (or back), put away
+		if fixed:
+			break
 		var bx := w - BUTTON * (2 - k)
 		var which: String = ["fill", "away"][k]
 		if _hover == which:
@@ -139,7 +142,7 @@ func _edges_at(p: Vector2) -> int:
 
 
 func _button_at(p: Vector2) -> String:
-	if p.y > TITLE or p.y < 3.0:
+	if fixed or p.y > TITLE or p.y < 3.0:
 		return ""
 	if p.x > size.x - BUTTON:
 		return "away"
@@ -156,7 +159,7 @@ func _gui_input(e: InputEvent) -> void:
 				changed.emit()
 		elif _button_at(e.position) == "away":
 			put_away.emit()
-		elif _button_at(e.position) == "fill" or (e.double_click and e.position.y <= TITLE):
+		elif _button_at(e.position) == "fill" or (e.double_click and e.position.y <= TITLE and not fixed):
 			set_maxed(not maxed)
 		elif _edges_at(e.position) != 0:
 			_grab = _edges_at(e.position)

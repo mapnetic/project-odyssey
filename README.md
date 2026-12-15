@@ -165,14 +165,16 @@ camera; dropped with the two kinds.)
   The trials run with it off: the desk and the camera's window as before (`tools/trials/screens.gd` turns it on).
 - **The map's screen** (M; Adrian, 15 Dec 2026: "with M the 2.5D map appears with its layers: SAR, forest, water,
   etc., and at the end that beautiful final render; the map is live, but we render absolutely nothing other than it
-  when we open it... it is full screen"; `desk.gd` `lay_map_screen()`): the map fills the screen under the drones'
-  bar, no remote session's bar over it (`bare`), the taskbar kept (LAYOUT: PANELS lays it again; each panel put
-  away and back). Its panels over it: on the right the fleet's cards, the SAR's strip, the alerts; along the bottom
-  the timeline; the flight's panel put away. On its left **the layers** (`ai_layer.gd`): its ground, **SAR** (the
-  Mother's radar: what she has scanned, black elsewhere; the share of the land scanned) or **FINAL RENDER** (the map
-  from before: the area as it was, rendered); H switches them. Under them the AI's products (roads and railways,
-  contours, water, forest, settlements), each shown or not and computed (again) there, drawn over either ground.
-  Laid again when the game's window changes size; not kept between starts (the old desk's layout is).
+  when we open it... it is full screen"; then "we don't do the buttons below any more; take out the alerts, the
+  timeline, the fleet (it shows at the top now), the flight and the layout panels, as there will be no more panels...
+  make the game lighter"; `desk.gd` `lay_map_screen()`): the map alone fills the screen under the drones' bar: no
+  bars (`bare`), no other windows; its window fixed (no buttons: `gcs_window.gd` `fixed`). On its left **the layers**
+  (`ai_layer.gd`): its ground, **SAR** (the Mother's radar: what she has scanned, black elsewhere; the share of the
+  land scanned) or **FINAL RENDER** (the map from before: the area as it was, rendered), H switching them; **SAR
+  STRIP**, the SAR's strip map in the lower right corner, shown or not; then the AI's products (roads and railways,
+  contours, water, forest, settlements), each shown or not and computed (again) there, drawn over either ground. Its
+  small map in the lower left corner. The cautions and warnings (no alerts' window) are said on the banner
+  (`alerts.gd` `raised`). Laid again when the game's window changes size.
 - `scripts/drone_bar.gd`: **the drones' buttons along the top** (Adrian, 15 Dec 2026: "at the top of the screen we
   have a button for each drone, we click a drone's button and it switches to it, each drone has its own HUD"; "and
   maybe each drone has a status, battery and whatever else"), over the camera's screen and the map's (one view at a
@@ -633,8 +635,8 @@ the SAR's over the map's lower left and in front of it, the Mother flown east
 right behind her and dark under her track and ahead, its scale, O (her left, her track on its right), the
 quadcopter on the strip where it is, the SAR's window put away. `screens.gd` (with `--harta`) checks one view at a
 time: the Mother's camera filling the screen, the desk hidden; L her SAR (no sky, no haze) and back; M the map filling the screen, the
-camera not drawn, its panels over it (the fleet, the alerts, the timeline, the SAR's strip; the flight's put away),
-the layers' panel (SAR, FINAL RENDER, the AI's products), its eye still on the map; M back; the drones' buttons (the Mother's flown, QUAD-1 to launch; its button launches it), L its LiDAR in its
+camera not drawn, the map alone with the SAR's strip (no bars, no fleet, alerts, timeline, flight),
+the layers' panel (SAR, FINAL RENDER, the strip off and on, the AI's products), its eye still on the map; M back; the drones' buttons (the Mother's flown, QUAD-1 to launch; its button launches it), L its LiDAR in its
 camera's view (the LiDAR's layer alone), Shift+L vivid, L back; the Mother's button from the map's screen (her camera,
 no LiDAR, the quadcopter on the map, hovering where it was left); QUAD-1's button, flown again. `lidar.gd` turns the LiDAR on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,

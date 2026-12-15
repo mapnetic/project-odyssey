@@ -142,9 +142,10 @@ func map_screen() -> void:
 	var on_it := func(win: Control) -> bool:
 		return win.visible and Rect2(map.position, map.size).encloses(Rect2(win.position, win.size)) \
 				and win.get_index() > map.get_index()
-	says("its panels over it: the fleet, the alerts, the timeline, the SAR's strip; the flight's put away",
-			on_it.call(game.fleet_win) and on_it.call(game.alerts_win) and on_it.call(game.timeline_win)
-			and on_it.call(game.sar_win) and not game.flight_win.visible and not game.desk.is_shown("flight"))
+	says("the map alone, fixed, no bars (the drones' bar is over it); on it only the SAR's strip; no fleet, alerts, \
+timeline, flight", on_it.call(game.sar_win) and map.fixed and game.desk.bare
+			and is_equal_approx(game.desk.work_area().end.y, game.desk.size.y) and not game.fleet_win.visible
+			and not game.alerts_win.visible and not game.timeline_win.visible and not game.flight_win.visible)
 	var ai: Node = game.rts_map.ai
 	if ai != null:
 		var keys: Array = ai._ground_keys
@@ -154,6 +155,12 @@ func map_screen() -> void:
 		says("FINAL RENDER: the map from before", not game.rts_map.radar_on() and (keys[1] as Button).button_pressed)
 		(keys[0] as Button).pressed.emit()
 		says("SAR: the Mother's radar", game.rts_map.radar_on() and (keys[0] as Button).button_pressed)
+		ai._refresh_panel()
+		var box: CheckBox = ai._strip_box
+		box.button_pressed = false
+		says("SAR STRIP off in the layers: the strip put away", box.visible and not game.sar_win.visible)
+		box.button_pressed = true
+		says("and on again", game.sar_win.visible)
 	steps.push_front(func() -> void:
 		game.show_seen()
 		says("its eye still laid on the map", not game.rts_map.seen.is_empty())

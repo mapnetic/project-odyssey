@@ -3182,6 +3182,24 @@ of the land) or FINAL RENDER (the map from before, the beautiful render), H swit
 Before, the products were drawn over the SAR only, and the menu hid with it; now they lie over either ground: the
 roads the AI found are as useful over the render of before as over the radar.
 
+## The map alone: no panels, no bars (15 Dec 2026)
+
+Adrian, on a picture of the map's screen: "we don't do the buttons below any more... take out the alerts, the
+timeline; the fleet shows at the top now, so you can take it out; take out the flight and the layout panels too, as
+there will be no more panels... make the game lighter. What do you think?"
+
+I agree: the drones' bar already says what the fleet's cards said (mode, battery, height, speed, link), and a desk
+of windows was the old idea (a remote desktop); with one view at a time it only got in the way. So the map's screen
+is now the map alone under the drones' bar: no taskbar, no remote session's bar, no fleet, alerts, timeline or
+flight windows (they are not drawn; the code stays for the trials' old desk). What I kept, and why:
+- **The layers' panel** on the map's left: it is the map's own (SAR or the final render, the AI's products).
+- **The SAR's strip** in the lower right corner, as it is the radar's own picture (her way up, what she scans now);
+  a tick in the layers' panel puts it away and back.
+- **The alerts** have no window now, so a caution or a warning (a battery low, the link weak, a quadcopter lost) is
+  said on the banner as it comes; the drones' buttons turn amber and red as well.
+- The timeline's one useful line, the bingo (when the quadcopter must turn back), is not shown anywhere now; it could
+  go on the quadcopter's button.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4361,3 +4379,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The map's screen** (Adrian: "make the map full screen with the layers"): M, the map filling the screen, the
   fleet, the SAR's strip, the alerts and the timeline over it; the layers on its left (SAR or the final render, the
   AI's products over either).
+- **The map alone** (Adrian: "take out the alerts, the timeline, the fleet, the flight and the layout panels... make
+  the game lighter"): no bars, no windows on the map's screen but the SAR's strip (a tick in the layers); the
+  cautions and warnings on the banner.

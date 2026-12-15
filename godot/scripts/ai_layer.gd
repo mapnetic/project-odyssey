@@ -83,6 +83,9 @@ var panel_top := 150.0                  # px: the layers' panel this far down th
 var _ground_keys: Array[Node] = []      # SAR, FINAL RENDER
 var _ground_note: Label
 var _since := 0.0
+var strip_set := Callable()             # one view: the SAR's strip (sar_feed.gd) shown or not (main.gd sets them)
+var strip_shown := Callable()
+var _strip_box: CheckBox
 var _scene_dir := ""
 
 
@@ -592,6 +595,15 @@ func _make_panel() -> void:
 	note.custom_minimum_size.x = PANEL_W - 20.0
 	box.add_child(note)
 	_ground_note = note
+	_strip_box = CheckBox.new()         # (one view: the SAR's strip map in the map's corner)
+	_strip_box.text = "SAR STRIP (her way up)"
+	_strip_box.focus_mode = Control.FOCUS_NONE
+	_strip_box.add_theme_font_size_override("font_size", 12)
+	_strip_box.visible = false
+	_strip_box.toggled.connect(func(on: bool) -> void:
+		if strip_set.is_valid():
+			strip_set.call(on))
+	box.add_child(_strip_box)
 	box.add_child(HSeparator.new())
 	box.add_child(_head("CORPORATE AI  ·  from the radar"))
 	for p in products:
@@ -638,6 +650,10 @@ func _head(text: String) -> Label:
 
 
 func _refresh_panel() -> void:
+	if _strip_box != null:
+		_strip_box.visible = strip_set.is_valid()
+		if strip_shown.is_valid():
+			_strip_box.set_pressed_no_signal(bool(strip_shown.call()))
 	if not _ground_keys.is_empty():
 		var sar: bool = map.radar_on()
 		(_ground_keys[0] as Button).set_pressed_no_signal(sar)

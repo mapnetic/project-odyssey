@@ -161,6 +161,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
     Mother: her SAR; a quadcopter: its LiDAR). M: the 2.5D map, full screen, live, with its layers (SAR, forest,
     water...) and the final render; nothing else rendered while it is open. At the top, a button per drone: a click
     switches to it, each with its own HUD. (This replaces the LiDAR's own window; the SAR's strip map stays on the map.)
+  - *No panels (Adrian, 15 Dec 2026):* "we don't do the buttons below any more... there will be no more panels...
+    make the game lighter". The map's screen is the map alone, with its layers; the drones' bar says each drone's
+    state.
   - *Taking a quadcopter back (Adrian, 14 Dec 2026):* the Mother comes down after it at the recovery: she descends
     to meet it, as low as her floor over the sea of fog (never into it), and the quadcopter climbs the rest; so a
     quadcopter sent deep under the fog must still climb from the fog's floor to its top to come home.

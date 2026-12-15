@@ -8,6 +8,8 @@ extends Control
 ## The conditions are looked at 4 times a second (check()): the battery and the fuel, the link, the ground under
 ## the Mother, a drone lost; the advisories are the quadcopters launched, recovered, charged.
 
+signal raised(level: int, who: String, text: String)   # a caution or a warning, as it comes
+
 const Glider := preload("res://scripts/glider.gd")
 
 const ROW := 24.0
@@ -157,6 +159,8 @@ func _hold(key: String, on: bool, off: bool, level: int, who: String, vehicle: S
 
 
 func raise(level: int, who: String, vehicle: String, text: String, active := false) -> Dictionary:
+	if level != ADVISORY:               # (one view: no alerts' window; main.gd says it on the banner)
+		raised.emit(level, who, text)
 	var a := {level = level, who = who, vehicle = vehicle, text = text, active = active, acked = level == ADVISORY,
 			time = Time.get_time_string_from_system(true)}
 	list.push_front(a)
