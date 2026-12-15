@@ -478,8 +478,10 @@ it opens).
   says "SAR") and back (I on 14 Dec, L again since 15 Dec; the SAR has its own window on the map too, `sar_feed.gd`
   above, the strip map). In the SAR, while she is flown (not a quadcopter) and radar tiles are laid,
   the 3D ground is **her radar picture draped on the relief**
-  (a mosaic of the small 8 m copies), **black where she has not scanned**; the sky, the sun and the clouds stay as
-  they are; the sea of fog is not drawn (the radar sees through it). **Radar shadow** (Adrian: "do the radar shadow on
+  (a mosaic of the small 8 m copies), **black where she has not scanned**; no sky, no sun, no haze (15 Dec 2026, Adrian:
+  "is it realistic that the sun and the sky are seen like that?"; the radar sees only its echoes): the background is
+  the unscanned ground's own black (`cockpit.gd` `_radar_env`), so the land not scanned is not seen at all, and the
+  horizon's ladder shows where level is; the sea of fog is not drawn (the radar sees through it). **Radar shadow** (Adrian: "do the radar shadow on
   the slopes too"): no echo comes back from the ground the ridges hide from her (she looks from the west, 40° up), so
   it is dark; nor from the steep slopes the map's slanting view (from the south, 35° down) does not see, where the
   picture would be the ridge's in front, stretched. Worked out once from the relief (20 m), in the background, when
@@ -610,7 +612,7 @@ the SAR's over the map's lower left and in front of it, the Mother flown east
 10 km, the SAR's source (her side, her swath), her track near its left edge, its picture the radar's 3.5 km to her
 right behind her and dark under her track and ahead, its scale, O (her left, her track on its right), the
 quadcopter on the strip where it is, the SAR's window put away. `screens.gd` (with `--harta`) checks one view at a
-time: the Mother's camera filling the screen, the desk hidden; L her SAR and back; M the map filling the screen, the
+time: the Mother's camera filling the screen, the desk hidden; L her SAR (no sky, no haze) and back; M the map filling the screen, the
 camera not drawn, its eye still on the map; M back; a quadcopter out, L its LiDAR in its camera's view (the LiDAR's
 layer alone), Shift+L vivid, L back; the Mother flown again, no LiDAR. `lidar.gd` turns the LiDAR on and off and
 looks round in it (dragged, all the way round, down to its limit, a double click ahead), on the strip, in the air,

@@ -96,13 +96,17 @@ func sar() -> void:
 		var c_ := c
 		says("L: her SAR picture, in the same view", c_.radar_wanted and c_.radar_view,
 				"wanted %s, view %s, radar %s" % [c_.radar_wanted, c_.radar_view, c_.radar != null])
+		says("no sky, no sun, no haze: the background the unscanned ground's own colour (it is not seen)",
+				c_.camera.environment == c_._radar_env and c_._radar_env.background_mode == Environment.BG_COLOR
+				and not c_._radar_env.fog_enabled)
 		shot("screens_1_sar"))
 
 
 func back_to_camera() -> void:
 	key(KEY_L)
 	steps.push_front(func() -> void:
-		says("L again: her camera in real light", not c.radar_wanted and not c.radar_view))
+		says("L again: her camera in real light, under the sky", not c.radar_wanted and not c.radar_view
+				and c.camera.environment == null))
 
 
 func map_screen() -> void:

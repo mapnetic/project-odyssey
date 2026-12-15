@@ -232,6 +232,8 @@ var _fine_l: MeshInstance3D         # (and the ground at 2 m: its outer mesh, it
 var _fine_core_l: MeshInstance3D
 var _canvas: Control                # what the marks are drawn on (the view's overlay)
 var _cam: Camera3D                  # and the eye they are drawn for
+var _radar_env: Environment         # the SAR's: no sky, no sun, no haze (Adrian, 15 Dec 2026: "is it realistic that
+                                    # the sun and the sky are seen like that?"): the radar sees only its echoes
 var _lidar_env: Environment         # the LiDAR's sky (calm, vivid), no fog: the camera's while it shows the LiDAR
 var fixed := false                  # filling the screen for good (one view at a time: main.gd one_view): not moved,
                                     # resized nor made small; its cross goes to the map
@@ -1420,6 +1422,14 @@ func _radar_view_now() -> void:
 	if on != radar_view:
 		radar_view = on
 		RenderingServer.global_shader_parameter_set("radar_view", Vector4(1.0 if on else 0.0, 0.0, 0.0, 0.0))
+		if on and _radar_env == null:   # (the land not scanned the background's own colour: not seen at all; Adrian:
+			_radar_env = Environment.new()  # "those black mountains should not be seen")
+			_radar_env.background_mode = Environment.BG_COLOR
+			_radar_env.background_color = Color(0.015, 0.02, 0.025).srgb_to_linear()   # (radar_layer.gd NODATA, as the
+											# ground shows it)
+			_radar_env.fog_enabled = false
+		camera.environment = _radar_env if on else (_lidar_env if lidar_on else null)
+		_frame.queue_redraw()
 
 
 func set_lidar(on: bool, calm := true) -> bool:
@@ -3108,8 +3118,9 @@ func _draw_hud() -> void:
 			where.append("nearly ahead")
 		_write(Vector2(w / 2.0, h - 26), "looking " + ", ".join(where), 12, HORIZONTAL_ALIGNMENT_CENTER, LOOK)
 		_write(Vector2(w / 2.0, h - 11), "double click: ahead", 10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
-	if lidar_on:                        # the sensor's: the horizon, every 10 degrees off it, in the middle
+	if lidar_on or radar_view:          # the sensor's: the horizon, every 10 degrees off it, in the middle
 		_draw_ladder(w, h)
+	if lidar_on:
 		_draw_people()
 	var agl := g.z - scene.surface_at(g.x, g.y)   # (and how high over the ground under it, by the middle)
 	_write(Vector2(w / 2.0, h / 2.0 + 58), "AGL %d m" % roundi(agl), 11, HORIZONTAL_ALIGNMENT_CENTER,

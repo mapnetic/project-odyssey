@@ -3143,6 +3143,17 @@ Step 1, done:
 - The trials keep the old desk (the camera's window among the others); `screens.gd` turns one view at a time on and
   checks it.
 
+## The SAR: no sky, no sun (15 Dec 2026)
+
+Adrian, on a picture of the Mother's SAR at sunset: "it's ok... but those black mountains I don't think should be
+seen; likewise in SAR, is it realistic that the sun and the sky are seen like that?" No, it is not: a SAR is a radar,
+it sends its own pulses and draws only what echoes back; it has no sky and sees no sun. The ground she had not
+scanned was drawn black, as it should be, but the camera's haze and sky were still on it, so the haze outlined
+the black mountains against a sunset sky. Now the SAR view has its own background: no sky, no sun, no haze, the
+same black as the unscanned ground, so that ground is not seen at all, only what she has scanned (draped on the
+relief). With no horizon left, the horizon's ladder (the LiDAR's) is drawn on it. The window's title also says "SAR"
+again (it was not redrawn when the view changed).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4314,3 +4325,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **One view at a time** (Adrian: "so that only one rendering appears on the screen at once"): the drone's camera
   fills the screen; L its other sight (the Mother's SAR, the quadcopter's LiDAR); M the map filling the screen, the
   camera not drawn; the LiDAR's window taken out; a trial (`screens.gd`).
+- **The SAR: no sky, no sun** (Adrian: "is it realistic that the sun and the sky are seen like that?"): the SAR's
+  view on a black of its own, the unscanned ground's; the horizon's ladder on it.
