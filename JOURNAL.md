@@ -3216,10 +3216,11 @@ same id: the meadows, the forest's edges and the valley fall in the same places.
 So "Render the final map" first cuts out every tile the blocks cover; a tile only the 4 m block covers is a draft
 (amber on the map), shown but still due; the others are rendered one by one by painted-map's Blender, a block
 exactly over the tile, from a painted-map project whose data hold its ground. Here now: 25 tiles round Piatra
-Craiului and Zarnesti (2 whole at 1 m, 23 drafts), and tile 101-097 rendered as a test of the second way.
+Craiului and Zarnesti (2 whole at 1 m, 23 drafts), and tile 101-097 rendered as a test of the second way: 21 minutes, and it joins its
+neighbour (cut out of a block) with no seam to see, the road going on across the edge.
 
 My view: the look is right for the map (the Craiului's ridge, the fields round Zarnesti); the cost is the issue. A
-4 km tile at 1 m is about half an hour of Blender on 4 cores: the first area's 130 tiles about three days here, and
+4 km tile at 1 m is about 21 minutes of Blender on 4 cores: the first area's 130 tiles about two days here, and
 it needs painted-map projects over all of it (today only Piatra Craiului's, 14 x 15 km). On Adrian's laptop it
 needs painted-map beside project-odyssey and Blender's Python module.
 

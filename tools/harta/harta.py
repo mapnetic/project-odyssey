@@ -143,7 +143,7 @@ class Tool:
 
     def _run_final(self, layer, todo, tile_m, mpp):
         """the final layer: first every tile the renders made already cover (cut out: seconds), then the others one by
-        one, each a render of its own (painted-map's Blender: about half an hour a 4 km tile at 1 m)"""
+        one, each a render of its own (painted-map's Blender: some 20 min a 4 km tile at 1 m)"""
         j = self.job
         try:
             bl = final.blocks(self.pm, self._log)

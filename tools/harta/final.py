@@ -13,7 +13,7 @@ again. Two ways to a tile:
    the finest block drawn last. A tile is kept only if the blocks cover all of it; <id>.json beside it says which
    blocks and at what metres a pixel (a tile from a 4 m block is a draft: blurred at 1 m).
 2. render_tile(): a new block exactly over the tile (map_render.py with --window), from a painted-map project whose
-   data cover the tile's ground; then cut as above. Slow: about half an hour a 4 km tile at 1 m on 4 cores.
+   data cover the tile's ground; then cut as above. Slow: 21 min a 4 km tile at 1 m on 4 cores (101-097).
 
     python tools/harta/final.py <data> <painted-map> cut [--tile_m 4000] [--mpp 1]
     python tools/harta/final.py <data> <painted-map> render <id> [--source glider_craiului]

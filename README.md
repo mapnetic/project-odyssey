@@ -1133,14 +1133,15 @@ ways:
   affine map, 0.9993 across, a shift of 4.4 km south), the finest block over the coarser ones. A tile only a
   coarser render covers (the 24 km block at 4 m) is a **draft**: shown, amber and dashed on the map, but rendered
   still; a whole one is gold. `<id>.json` beside each says which blocks it came from;
-- **rendered** (about half an hour a 4 km tile at 1 m on 4 cores): a block exactly over the tile, from a
+- **rendered** (21 min a 4 km tile at 1 m on 4 cores, 101-097): a block exactly over the tile, from a
   painted-map project whose area holds the tile's ground (`final.source_for`), then cut out as above. A tile no
   project covers is skipped and said so: its area needs a painted-map project first (`panorama.py area`, `lock`,
   `prepare`). "Stop" ends Blender's render at once (the squares done are kept by `map_render.py`).
 painted-map's folder is looked for beside project-odyssey (`--painted-map <folder>`: another). The tiles:
 `harta/tiles/final/v1/4km_1m/<id>.jpg` (and `_s.jpg`). By hand: `python tools/harta/final.py <data> <painted-map>
 where|cut|render <id>...`. Here, now: the four RTS blocks round Piatra Craiului and Zarnesti give 25 tiles (2 whole
-at 1 m, 23 drafts).
+at 1 m, 23 drafts), and 101-097 was rendered whole as a test of the second way: 21 min (3.5 the preparation,
+17.5 Blender's square), joining its neighbour cut out of a block with no seam.
 
 Next: the next AI product (forest and open ground); painted-map projects over the whole first area, and the final
 layer rendered on Adrian's computer (Blender's Python module, `bpy`, beside painted-map).
