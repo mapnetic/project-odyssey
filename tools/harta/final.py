@@ -314,9 +314,14 @@ def window_size(tile_m, mpp, frame):
     return math.ceil(max(T * frame.a, R / sp) / mpp + 4) * mpp
 
 
+PIECE_M = 2000.0           # m: what one Blender renders (a 4 km tile in four: 16 GB of memory crashed on one whole,
+#                            Adrian, 16 Dec 2026; a 4 km tile is exactly four 2 km ones of the grid, pixel for pixel)
+
+
 def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp, sun='09:30', season='summer',
-              spp=16):
-    """the tiles (r, c) rendered through painted-map's ortho.py and cut out; prints one line a tile made:
+              spp=16, piece_m=PIECE_M):
+    """the tiles (r, c) rendered through painted-map's ortho.py, each in pieces of piece_m (the grid's own smaller
+    tiles: a window of its own each, a Blender each), cut out and joined; prints one line a tile made:
     "  <id>: cut from ..." (harta.py counts them)"""
     proj = project_name(map_slug)
     od = pm / 'map3d' / 'diorama'
@@ -328,6 +333,7 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
     if any(not hasattr(ortho, n) for n in need):     # (painted-map's main changed under us: said, not guessed)
         raise SystemExit('stopped: painted-map\'s ortho.py is not as the tool knows it (missing: ' +
                          ', '.join(n for n in need if not hasattr(ortho, n)) + '): the tool needs updating for it')
+    piece_m = min(piece_m, tile_m)
     pdir = pm / 'projects' / proj
     if not any((pdir / d / 'state.json').exists() for d in ('maptiles', 'ortho')):
         s, w, n, e = rect
@@ -336,57 +342,104 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
         f = Frame(geo.Local(0.5 * (s + n), 0.5 * (w + e)))
         cmd = [sys.executable, str(od / 'ortho.py'), 'new', proj, '--name', f'{map_name} (the game\'s grid)',
                '--rect', f'{s:.5f},{w:.5f},{n:.5f},{e:.5f}', '--mpp', repr(mpp),
-               '--tile', repr(window_size(tile_m, mpp, f)), '--sun', sun, '--season', season, '--spp', str(spp),
+               '--tile', repr(window_size(piece_m, mpp, f)), '--sun', sun, '--season', season, '--spp', str(spp),
                '--pitch', repr(geo.PITCH), '--heading', '0', '--no-schematic', '--layers', json.dumps(LAYER_FULL)]
         print('  > ' + ' '.join(cmd[1:]), flush=True)
         if subprocess.run(cmd).returncode:
             raise SystemExit('stopped: painted-map could not make the project (above)')
     st = ortho.load(proj)
     frame = Frame(local_of(pm, proj)[0])
-    S = float(st['settings']['tile_m'])
     sp = math.sin(math.radians(geo.PITCH))
+    cp = math.cos(math.radians(geo.PITCH))
+    a = st['area']
+    S = float(st['settings']['tile_m'])
+    if S > window_size(piece_m, mpp, frame) + 1:     # (a project made for whole tiles: to pieces, if none is done)
+        done_ = any(t[l_].get('state') == 'done' for t in st['tiles'].values() for l_ in st['settings']['layers'])
+        if done_:
+            piece_m = tile_m
+            print(f'  {proj}: rendered in whole tiles before, kept so', flush=True)
+        else:
+            S = float(window_size(piece_m, mpp, frame))
+            kc = max(1, int((ortho.CHUNK_MAX - 2 * ortho.CHUNK_PAD) // S))
+            kr = max(1, int((ortho.CHUNK_MAX - 2 * ortho.CHUNK_PAD - (a['zmax'] - a['zmin']) * cp / sp) // S))
 
-    def tile_window(st_, r_, c_):                # (ours, from ortho's row: RO - r)
-        u0, u1, v0, v1 = frame.window(RO - r_, c_, tile_m)
+            def fn0(s_):
+                s_['settings']['tile_m'] = S
+                s_['chunk_rows'], s_['chunk_cols'] = kr, kc
+                s_['tiles'] = {}
+                s_['queue'] = []
+                s_['chunks'] = {}                   # (their numbers mean other ground now)
+            st = ortho.update(proj, fn0)
+            print(f'  {proj}: rendered in pieces of {piece_m / 1000:g} km from now on', flush=True)
+    n = int(round(tile_m / piece_m))
+    ro = RO if n == 1 else 9999                       # (ortho's rows count down from the top: its row ro - ours)
+    kr, kc = st.get('chunk_rows', 1), st.get('chunk_cols', 1)
+    if n > 1 and (kr % n or kc % n) and not any(v.get('state') == 'done' for v in st.get('chunks', {}).values()):
+        # (a tile's pieces in one chunk: chunks a whole number of tiles, so ro - rp of a tile's rows share one)
+        def fn1(s_):
+            s_['chunk_rows'], s_['chunk_cols'] = max(n, kr // n * n), max(n, kc // n * n)
+            s_['chunks'] = {}
+        st = ortho.update(proj, fn1)
+
+    def tile_window(st_, r_, c_):                    # (a piece of ours, from ortho's row)
+        u0, u1, v0, v1 = frame.window(ro - r_, c_, piece_m)
         ua = 0.5 * (u0 + u1) - 0.5 * S
         vt = v1 + mpp
         return ua, vt - S * sp, ua + S, vt
     ortho.tile_window = tile_window
     ortho.overview_paste = lambda *a_, **k_: None          # (the tool has its own view)
     ortho.CHILD_PID[0] = str(ortho.odir(proj) / 'child.pid')
-    a = st['area']
-    want = [(r, c) for r, c in tiles]
+
+    def pieces(r, c):                                  # (top row first, west first)
+        return [(r * n + n - 1 - i, c * n + j) for i in range(n) for j in range(n)]
 
     def fn(s_):
-        s_['picture'] = dict(U0=s_['picture']['U0'], V1=s_['picture']['V1'], rows=RO + 1, cols=RO + 1)
-        for r, c in want:
-            s_['tiles'].setdefault(ortho.key(RO - r, c), {l_: dict(state='todo') for l_ in s_['settings']['layers']})
+        s_['picture'] = dict(U0=s_['picture']['U0'], V1=s_['picture']['V1'], rows=ro + 1, cols=ro + 1)
+        for r, c in tiles:
+            for rp, cp_ in pieces(r, c):
+                s_['tiles'].setdefault(ortho.key(ro - rp, cp_), {l_: dict(state='todo')
+                                                               for l_ in s_['settings']['layers']})
         for k, t in s_['tiles'].items():                    # (a tile cut off half done: done again)
             for l_ in s_['settings']['layers']:
                 if t[l_]['state'] == 'rendering':
                     t[l_]['state'] = 'todo'
     st = ortho.update(proj, fn)
     out = tile_dir(data, tile_m, mpp)
-    for r, c in want:
-        tid, k = geo.tile_id(r, c), ortho.key(RO - r, c)
-        # the tile's ground in the project's area (its chunks are clipped to it)?
-        u0, u1, v0, v1 = frame.window(r, c, tile_m)
+    T, R, _, _ = geo.grid(tile_m)
+    W, H = int(round(T / mpp)), int(round(R / mpp))
+    Tp, Rp, _, _ = geo.grid(piece_m)
+    Wp, Hp = int(round(Tp / mpp)), int(round(Rp / mpp))
+    for r, c in tiles:
+        tid = geo.tile_id(r, c)
+        u0, u1, v0, v1 = frame.window(r, c, tile_m)        # (the tile's ground in the project's area?)
         zlo, zhi = a.get('zmin', 0.0), a.get('zmax', 2500.0)
-        cp = math.cos(math.radians(geo.PITCH))
         ylo, yhi = (v0 - zhi * cp) / sp, (v1 - zlo * cp) / sp
         if u0 < a['x0'] - 1000 or u1 > a['x1'] + 1000 or ylo < a['y0'] - 1000 or yhi > a['y1'] + 1000:
             print(f'  {tid}: its ground is outside the painted-map project {proj} (the map grown since: delete '
                   f'projects\\{proj} to make it again for the whole map)', flush=True)
             continue
-        f = ortho.tile_file(proj, st, 'full', k)
-        if not (st['tiles'][k]['full'].get('state') == 'done' and f.exists()):
-            print(f'  {tid}: rendering (painted-map {proj}, tile {k})', flush=True)
-            st = ortho.render_tile(proj, st, RO - r, c, ['full'])
-            st = ortho.load(proj)
-        ua, va, ub, vb = tile_window(st, RO - r, c)
-        P, Ph = ortho.tile_px(st), ortho.tile_rows_px(st)
-        b = dict(name=f'{proj}:{k}', png=f, frame=frame, u0=ua, mpp=(ub - ua) / P, W=P, H=Ph, vtop=vb)
-        cut(data, pm, [(r, c)], tile_m, mpp, bl=[b], log=lambda m: print(m, flush=True), redo=True)
+        big = np.zeros((H, W, 3), np.uint8)
+        names = []
+        for i, (rp, cq) in enumerate(pieces(r, c)):
+            k = ortho.key(ro - rp, cq)
+            f = ortho.tile_file(proj, st, 'full', k)
+            if not (st['tiles'][k]['full'].get('state') == 'done' and f.exists()):
+                print(f'  {tid}: rendering' + (f' (piece {i + 1} of {n * n}, painted-map {proj} tile {k})' if n > 1
+                                               else f' (painted-map {proj} tile {k})'), flush=True)
+                st = ortho.render_tile(proj, st, ro - rp, cq, ['full'])
+                st = ortho.load(proj)
+            ua, va, ub, vb = tile_window(st, ro - rp, cq)
+            P, Ph = ortho.tile_px(st), ortho.tile_rows_px(st)
+            b = dict(name=f'{proj}:{k}', png=f, frame=frame, u0=ua, mpp=(ub - ua) / P, W=P, H=Ph, vtop=vb)
+            got = compose([b], rp, cq, piece_m, mpp)
+            if got is None:
+                raise RuntimeError(f'{tid}: the render of {k} does not cover its piece')
+            y0, x0 = (r * n + n - 1 - rp) * Hp, (cq - c * n) * Wp
+            big[y0:y0 + Hp, x0:x0 + Wp] = got[0]
+            names.append(b['name'])
+        save(big, out / f'{tid}.jpg', dict(id=tid, tile_m=tile_m, mpp=mpp, from_blocks=[
+            dict(block=nm, mpp=mpp) for nm in names], coarsest_mpp=mpp, draft=False, pieces_m=piece_m))
+        print(f'  {tid}: cut from {", ".join(names)}', flush=True)
     return out
 
 

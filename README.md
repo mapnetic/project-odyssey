@@ -1151,7 +1151,17 @@ where|cut|render <id>...`. Here, now: the four RTS blocks round Piatra Craiului 
 at 1 m, 23 drafts), and 101-097 was rendered whole as a test of the second way: 21 min (3.5 the preparation,
 17.5 Blender's square), joining its neighbour cut out of a block with no seam.
 
-Before each render painted-map is brought to the latest main, as `studio.bat` does (Adrian, 16 Dec 2026: "make it
+Open (16 Dec 2026): painted-map's main stops a map's **second chunk** in its preparation, `fixstats.py`
+("cannot reshape array of size 3 into shape ()"): two medians on one line of `fields.py` (3821) share one key, and
+the first chunk kept the 3-colour one where the second asks the single one; a fix of one line in painted-map
+(`fixstats._wrap`: the value kept only when its size is the one asked), not made from here.
+
+Each 4 km tile is rendered in **four pieces of 2 km** (`final.PIECE_M`; the grid's own 2 km tiles, exactly a quarter
+each, pixel for pixel), a Blender each, then joined: a whole 4 km tile took 13 GB of memory here (Blender crashed
+on Adrian's 16 GB laptop, 16 Dec 2026, exit 0xC0000409), a 2 km piece 6-9 GB (its chunk's ground whole in it), about 6.5 min a piece here: 26 min the tile, 101-097, with no
+seam to see where its pieces meet. A tile's pieces share one chunk (the
+chunks a whole number of tiles). A project made before for whole tiles is turned to pieces when none of its tiles is
+done. Before each render painted-map is brought to the latest main, as `studio.bat` does (Adrian, 16 Dec 2026: "make it
 update itself"; `harta.pm_update`): fetched, then `checkout -B main origin/main`; a version of another branch (a
 test, `studio.bat <its name>`) is left as it is, and so is the code when GitHub does not answer; the page shows the
 version used. Tried on a clone of painted-map's main (16 Dec 2026): the project 3.5 min (a tile's ground), its chunk 9 min,

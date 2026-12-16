@@ -3239,6 +3239,22 @@ the project 3.5 min, the chunk 9 min, the tile 20 min, in the same place as the 
 paths on top of each other); "Stop" ends its Blender too. The first "Render" on his computer will take long: the
 project's data for the whole map first (relief, land cover, trees, houses: the downloads and their preparation).
 
+## The final map's tiles in four pieces (16 Dec 2026)
+
+Adrian's screenshot: Blender stopped on tile 097-094, exit 3221226505 (0xC0000409, Windows' "stopped at once"),
+then: "it has 16 GB of RAM; if I render 2 km squares instead of 4, it should be safer, shouldn't it?" Yes: measured
+here, one whole 4 km tile took Blender to 13 GB; a 2 km piece to 6-9 GB (the chunk's ground stays whole in it, so
+not a quarter). So the tool renders each 4 km tile as the grid's own four 2 km tiles, a Blender each, and joins
+them (exactly a quarter each, pixel for pixel: no seam to see where they meet, checked on 101-097); 26 min the tile
+here against 20 whole. A tile's pieces share one chunk (the chunks a whole number of tiles).
+
+Found on the way, in painted-map's main, not ours: the preparation of a map's second chunk stops in `fixstats.py`
+("cannot reshape array of size 3 into shape ()"): two medians on one line of `fields.py` share one statistic's key;
+the first chunk kept the 3-colour one (its single one had too few values to count), the second asks the single
+one. A one-line fix in painted-map (keep the first chunk's value only when its size is the one asked); it is
+painted-map's, so not pushed from here: asked Adrian. Until then a map of the tool renders the tiles of its first
+chunk only (some 12 x 8 km).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4433,3 +4449,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **painted-map updated before each render** (Adrian: "yes, make it update itself", to my question whether the
   render runs on painted-map's latest main: it ran on whatever studio.bat last fetched): the tool fetches and moves
   it to the latest main as studio.bat does; another branch (a test) is left alone; the page shows the version.
+- **The final tiles in four pieces of 2 km** (Adrian: "16 GB of RAM; 2 km squares instead of 4 should be safer"):
+  13 GB a whole tile, 6-9 GB a piece; joined with no seam. Open: painted-map's fixstats stops a second chunk.
