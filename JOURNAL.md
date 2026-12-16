@@ -4451,3 +4451,5 @@ communication windows (the station sees an area only while it passes over); the 
   it to the latest main as studio.bat does; another branch (a test) is left alone; the page shows the version.
 - **The final tiles in four pieces of 2 km** (Adrian: "16 GB of RAM; 2 km squares instead of 4 should be safer"):
   13 GB a whole tile, 6-9 GB a piece; joined with no seam. Open: painted-map's fixstats stops a second chunk.
+- **painted-map's fixstats fixed on its main** (Adrian: "yes, put the fix on painted-map's main"): 2057933, the
+  first chunk's statistic used only when of the size asked; a second chunk prepares again (tried here).

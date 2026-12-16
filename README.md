@@ -1151,10 +1151,9 @@ where|cut|render <id>...`. Here, now: the four RTS blocks round Piatra Craiului 
 at 1 m, 23 drafts), and 101-097 was rendered whole as a test of the second way: 21 min (3.5 the preparation,
 17.5 Blender's square), joining its neighbour cut out of a block with no seam.
 
-Open (16 Dec 2026): painted-map's main stops a map's **second chunk** in its preparation, `fixstats.py`
-("cannot reshape array of size 3 into shape ()"): two medians on one line of `fields.py` (3821) share one key, and
-the first chunk kept the 3-colour one where the second asks the single one; a fix of one line in painted-map
-(`fixstats._wrap`: the value kept only when its size is the one asked), not made from here.
+Fixed in painted-map's main (16 Dec 2026, 2057933, asked by Adrian): its `fixstats.py` stopped a map's second
+chunk ("cannot reshape array of size 3 into shape ()": two medians on one line of `fields.py` sharing one key); the
+first chunk's value is now used only when its size is the one asked.
 
 Each 4 km tile is rendered in **four pieces of 2 km** (`final.PIECE_M`; the grid's own 2 km tiles, exactly a quarter
 each, pixel for pixel), a Blender each, then joined: a whole 4 km tile took 13 GB of memory here (Blender crashed
