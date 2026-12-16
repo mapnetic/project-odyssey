@@ -281,16 +281,123 @@ def render_tile(data: Path, pm: Path, r, c, tile_m, mpp, source=None, samples='1
     return made[0] if made else None
 
 
+# --- painted-map's main branch: its "Map tiles" (map3d/diorama/ortho.py), the game's view among its own (35 degrees
+# down, looking north: the same parallel camera). A painted-map project of its own for a map of the tool (the map's
+# tiles' ground: its relief, land cover, trees, houses; ortho.py new), prepared chunk by chunk as its tiles need
+# (one Sentinel-2 gain, one sun, one levels for all), each tile a Blender of its own. Its tiles are laid on the
+# project's own grid; ours are fixed for good: so each of ours is rendered as a window of its own (ortho.tile_window
+# replaced), a few metres larger than the tile (the project's metres across are 0.9993 of the grid's), and cut out.
+LAYER_FULL = dict(full=dict(kind='blender', el=['buildings', 'trees', 'details']))
+RO = 999                                         # ortho's rows count down from the top: its row RO - ours
+
+
+def engine_of(pm: Path):
+    """how this painted-map renders the game's tiles: 'ortho' (its main branch's Map tiles), 'map_render' (the older
+    branch tools/map_render.py was made for) or None"""
+    o = pm / 'map3d' / 'diorama' / 'ortho.py'
+    if o.is_file() and 'DIORAMA_TILE' in o.read_text(encoding='utf-8', errors='replace'):
+        return 'ortho'
+    pr = pm / 'map3d' / 'diorama' / 'prep.py'
+    if pr.is_file() and 'DIORAMA_TILE' in pr.read_text(encoding='utf-8', errors='replace'):
+        return 'map_render'
+    return None
+
+
+def project_name(map_slug):
+    return 'grid_' + ''.join(ch if ch.isalnum() else '_' for ch in map_slug.lower()).strip('_')
+
+
+def window_size(tile_m, mpp, frame):
+    """the side (m of the project's u) of a tile's render: all the tile in it, a pixel to spare each side"""
+    T, R, _, _ = geo.grid(tile_m)
+    sp = math.sin(math.radians(geo.PITCH))
+    return math.ceil(max(T * frame.a, R / sp) / mpp + 4) * mpp
+
+
+def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp, sun='09:30', season='summer',
+              spp=16):
+    """the tiles (r, c) rendered through painted-map's ortho.py and cut out; prints one line a tile made:
+    "  <id>: cut from ..." (harta.py counts them)"""
+    proj = project_name(map_slug)
+    od = pm / 'map3d' / 'diorama'
+    sys.path.insert(0, str(pm / 'engine'))
+    sys.path.insert(0, str(od))
+    import ortho
+    pdir = pm / 'projects' / proj
+    if not any((pdir / d / 'state.json').exists() for d in ('maptiles', 'ortho')):
+        s, w, n, e = rect
+        print(f'  a painted-map project for the map, {proj}: its data (the relief, the land cover, the trees, the '
+              f'houses of {s:.3f}-{n:.3f} N, {w:.3f}-{e:.3f} E; the first time: many minutes)', flush=True)
+        f = Frame(geo.Local(0.5 * (s + n), 0.5 * (w + e)))
+        cmd = [sys.executable, str(od / 'ortho.py'), 'new', proj, '--name', f'{map_name} (the game\'s grid)',
+               '--rect', f'{s:.5f},{w:.5f},{n:.5f},{e:.5f}', '--mpp', repr(mpp),
+               '--tile', repr(window_size(tile_m, mpp, f)), '--sun', sun, '--season', season, '--spp', str(spp),
+               '--pitch', repr(geo.PITCH), '--heading', '0', '--no-schematic', '--layers', json.dumps(LAYER_FULL)]
+        print('  > ' + ' '.join(cmd[1:]), flush=True)
+        if subprocess.run(cmd).returncode:
+            raise SystemExit('stopped: painted-map could not make the project (above)')
+    st = ortho.load(proj)
+    frame = Frame(local_of(pm, proj)[0])
+    S = float(st['settings']['tile_m'])
+    sp = math.sin(math.radians(geo.PITCH))
+
+    def tile_window(st_, r_, c_):                # (ours, from ortho's row: RO - r)
+        u0, u1, v0, v1 = frame.window(RO - r_, c_, tile_m)
+        ua = 0.5 * (u0 + u1) - 0.5 * S
+        vt = v1 + mpp
+        return ua, vt - S * sp, ua + S, vt
+    ortho.tile_window = tile_window
+    ortho.overview_paste = lambda *a_, **k_: None          # (the tool has its own view)
+    ortho.CHILD_PID[0] = str(ortho.odir(proj) / 'child.pid')
+    a = st['area']
+    want = [(r, c) for r, c in tiles]
+
+    def fn(s_):
+        s_['picture'] = dict(U0=s_['picture']['U0'], V1=s_['picture']['V1'], rows=RO + 1, cols=RO + 1)
+        for r, c in want:
+            s_['tiles'].setdefault(ortho.key(RO - r, c), {l_: dict(state='todo') for l_ in s_['settings']['layers']})
+        for k, t in s_['tiles'].items():                    # (a tile cut off half done: done again)
+            for l_ in s_['settings']['layers']:
+                if t[l_]['state'] == 'rendering':
+                    t[l_]['state'] = 'todo'
+    st = ortho.update(proj, fn)
+    out = tile_dir(data, tile_m, mpp)
+    for r, c in want:
+        tid, k = geo.tile_id(r, c), ortho.key(RO - r, c)
+        # the tile's ground in the project's area (its chunks are clipped to it)?
+        u0, u1, v0, v1 = frame.window(r, c, tile_m)
+        zlo, zhi = a.get('zmin', 0.0), a.get('zmax', 2500.0)
+        cp = math.cos(math.radians(geo.PITCH))
+        ylo, yhi = (v0 - zhi * cp) / sp, (v1 - zlo * cp) / sp
+        if u0 < a['x0'] - 1000 or u1 > a['x1'] + 1000 or ylo < a['y0'] - 1000 or yhi > a['y1'] + 1000:
+            print(f'  {tid}: its ground is outside the painted-map project {proj} (the map grown since: delete '
+                  f'projects\\{proj} to make it again for the whole map)', flush=True)
+            continue
+        f = ortho.tile_file(proj, st, 'full', k)
+        if not (st['tiles'][k]['full'].get('state') == 'done' and f.exists()):
+            print(f'  {tid}: rendering (painted-map {proj}, tile {k})', flush=True)
+            st = ortho.render_tile(proj, st, RO - r, c, ['full'])
+            st = ortho.load(proj)
+        ua, va, ub, vb = tile_window(st, RO - r, c)
+        P, Ph = ortho.tile_px(st), ortho.tile_rows_px(st)
+        b = dict(name=f'{proj}:{k}', png=f, frame=frame, u0=ua, mpp=(ub - ua) / P, W=P, H=Ph, vtop=vb)
+        cut(data, pm, [(r, c)], tile_m, mpp, bl=[b], log=lambda m: print(m, flush=True), redo=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('data')
     ap.add_argument('painted_map')
-    ap.add_argument('what', choices=['cut', 'render', 'where'])
+    ap.add_argument('what', choices=['cut', 'render', 'where', 'ortho'])
     ap.add_argument('ids', nargs='*')
     ap.add_argument('--tile_m', type=float, default=4000.0)
     ap.add_argument('--mpp', type=float, default=1.0)
     ap.add_argument('--source')
     ap.add_argument('--samples', default='16')
+    ap.add_argument('--map', default='odyssey', help='ortho: the tool\'s map (its slug), its painted-map project')
+    ap.add_argument('--name', default='Odyssey')
+    ap.add_argument('--rect', help='ortho: s,w,n,e, the ground of all the map\'s tiles (the project\'s area)')
     a = ap.parse_args()
     data, pm = Path(a.data).resolve(), Path(a.painted_map).resolve()
     rc = [tuple(int(v) for v in i.split('-')) for i in a.ids]
@@ -308,6 +415,10 @@ def main():
             bl = blocks(pm)
             rc = [t for t in rc if any(touches(b, *t, a.tile_m, a.mpp) for b in bl)]
         cut(data, pm, rc, a.tile_m, a.mpp, bl=bl if not a.ids else None)
+        return
+    if a.what == 'ortho':
+        ortho_run(data, pm, a.map, a.name, [float(v) for v in a.rect.split(',')], rc, a.tile_m, a.mpp,
+                  spp=int(a.samples))
         return
     for r, c in rc:
         render_tile(data, pm, r, c, a.tile_m, a.mpp, a.source, a.samples)

@@ -130,6 +130,7 @@ class Tool:
         self.job = dict(running=True, layer=layer, done=0, total=len(todo), current='', msg='reading the data...',
                         log=[], t0=time.time(), per=0, tile_m=g['tile_m'], mpp=g['mpp'])
         run = self._run_final if layer == 'final' else self._run
+        self.plan_now = g
         threading.Thread(target=run, args=(layer, todo, g['tile_m'], g['mpp']), daemon=True).start()
         return dict(ok=True, total=len(todo))
 
@@ -173,6 +174,14 @@ class Tool:
         p = self.proc
         if p is not None and p.poll() is None:     # (a Blender render: stopped now, its finished squares kept)
             p.terminate()
+        f = getattr(self, 'child_pid', None)       # (painted-map's ortho.py: its Blender, a process of its own)
+        try:
+            if f and Path(f).exists():
+                import os
+                import signal
+                os.kill(int(Path(f).read_text().strip()), signal.SIGTERM)
+        except (OSError, ValueError):
+            pass
 
     def _run_final(self, layer, todo, tile_m, mpp):
         """the final layer: first every tile the renders made already cover (cut out: seconds), then the others one by
@@ -183,8 +192,15 @@ class Tool:
             made = set(final.cut(self.data, self.pm, todo, tile_m, mpp, bl=bl, log=self._log, stop=self.stop))
             j['done'] = len(made)
             left = [t for t in todo if geo.tile_id(*t) not in made]
+            eng = final.engine_of(self.pm) if left else None
+            if left and eng is None:
+                self._log(f'  {len(left)} tiles to render, but this painted-map renders none of the game\'s tiles: '
+                          f'update it (studio.bat) and try again')
+            if left and eng == 'ortho':
+                self._ortho(left, tile_m, mpp, len(todo))
+                left = []
             t0 = time.time()
-            for i, (r, c) in enumerate(left):
+            for i, (r, c) in enumerate(left if eng == 'map_render' else []):
                 if self.stop.is_set():
                     break
                 tid = geo.tile_id(r, c)
@@ -196,15 +212,54 @@ class Tool:
             if self.stop.is_set():
                 self._log(f'  stopped: {j["done"]} of {len(todo)} tiles made, the rest waits')
             else:
-                self._log(f'  done: {len(todo)} tiles in {(time.time() - j["t0"]) / 60:.1f} min')
+                self._log(f'  done: {j["done"]} of {len(todo)} tiles made, in {(time.time() - j["t0"]) / 60:.1f} min'
+                          + ('' if j['done'] == len(todo) else ' (the others: the lines above)'))
         except Exception as ex:                    # noqa: BLE001 (the page says it)
             import traceback
             traceback.print_exc()
             self._log(f'  stopped by an error: {type(ex).__name__}: {ex}' if not self.stop.is_set() else
                       f'  stopped: {j["done"]} of {len(todo)} tiles made, the rest waits')
         self.proc = None
+        self.child_pid = None
         j['running'] = False
         j['current'] = ''
+
+    def _ortho(self, left, tile_m, mpp, total):
+        """the tiles through painted-map's Map tiles (final.py ortho, a process of its own: Stop ends it and its
+        Blender); a project of its own for this map, its area the ground of all the map's tiles"""
+        import subprocess
+        j, g = self.job, self.plan_now
+        lo = [q[0] for t in g['tiles'] for q in t['ring']]
+        la = [q[1] for t in g['tiles'] for q in t['ring']]
+        rect = (min(la) - 0.015, min(lo) - 0.02, max(la) + 0.015, max(lo) + 0.02)
+        ms = slug(g['name'])
+        self.child_pid = self.pm / 'projects' / final.project_name(ms) / 'maptiles' / 'child.pid'
+        cmd = [sys.executable, '-u', str(HERE / 'final.py'), str(self.data), str(self.pm), 'ortho',
+               *[geo.tile_id(r, c) for r, c in left], '--map', ms, '--name', g['name'],
+               '--rect', ','.join(f'{v:.5f}' for v in rect), '--tile_m', repr(tile_m), '--mpp', repr(mpp)]
+        self._log(f'  {len(left)} tiles to render through painted-map\'s Map tiles (its project '
+                  f'{final.project_name(ms)})')
+        p = self._popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8',
+                        errors='replace', bufsize=1)
+        tail, t0, n0 = [], time.time(), j['done']
+        keep = ('rendering', 'cut from', 'outside', 'chunk ', 'project', 'stopped', 'Error', 'error', 'Traceback',
+                'downloading', 'the whole area', 'tile ')
+        for line in p.stdout:
+            line = line.rstrip()
+            tail = (tail + [line])[-15:]
+            if ': rendering' in line:
+                j['current'] = line.strip().split(':')[0]
+            if ': cut from' in line:
+                j['done'] += 1
+                j['per'] = (time.time() - t0) / max(1, j['done'] - n0)
+            if any(w in line for w in keep) and 'EGL' not in line and 'EW initialization' not in line:
+                self._log(line[:200])
+        if p.wait() != 0 and not self.stop.is_set():
+            for line in tail:
+                self._log('    | ' + line[:200])
+            raise RuntimeError(f'painted-map\'s render stopped (code {p.returncode}): the lines above, and this '
+                               f'window\'s')
+        self.child_pid = None
 
     def maps(self):
         out = []

@@ -3224,6 +3224,21 @@ My view: the look is right for the map (the Craiului's ridge, the fields round Z
 it needs painted-map projects over all of it (today only Piatra Craiului's, 14 x 15 km). On Adrian's laptop it
 needs painted-map beside project-odyssey and Blender's Python module.
 
+## The final layer on Adrian's painted-map (16 Dec 2026)
+
+Adrian's screenshot: "stopped by an error: RuntimeError: the render of 097-094 failed (map_render.py, code 1)". The
+cause: his painted-map is its main branch (studio.bat's), and `tools/map_render.py` was made for the older branch
+cloned here; main renders the game's view by its own **Map tiles** (`map3d/diorama/ortho.py`, 35 degrees down,
+looking north, a parallel camera: the game's strategy map among its views), and its preparation no longer reads
+the window map_render gave it. So the tool now renders through ortho.py when painted-map has it (`final.engine_of`):
+a painted-map project of its own for the map (`grid_<map>`, made by `ortho.py new` over the ground of all its
+tiles), each of our fixed tiles a window of its own (ortho's grid is the project's; ours is fixed for good, and the
+project's metres across are 0.9993 of the grid's: so the window is a few metres larger and the tile cut out), its
+chunk prepared once for its neighbours, one gain, one sun, one levels. Tried here on a clone of painted-map's main:
+the project 3.5 min, the chunk 9 min, the tile 20 min, in the same place as the older render (the meadows and the
+paths on top of each other); "Stop" ends its Blender too. The first "Render" on his computer will take long: the
+project's data for the whole map first (relief, land cover, trees, houses: the downloads and their preparation).
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4412,3 +4427,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **painted-map found by itself** (Adrian's screenshot: "painted-map is not found (None)"): the tool looked only
   beside project-odyssey; now it looks where studio.bat usually puts it, else the page asks for the folder once and
   keeps it. The renders use painted-map's own Blender (on Windows the portable one), not only bpy.
+- **The final layer through painted-map's Map tiles** (Adrian's error on 097-094: map_render.py was for the older
+  painted-map): on painted-map's main the tiles are rendered by its ortho.py, a project of its own for the map, each
+  tile a window of its own; tried on a clone of main (20 min a tile).

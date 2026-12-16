@@ -1133,10 +1133,15 @@ ways:
   affine map, 0.9993 across, a shift of 4.4 km south), the finest block over the coarser ones. A tile only a
   coarser render covers (the 24 km block at 4 m) is a **draft**: shown, amber and dashed on the map, but rendered
   still; a whole one is gold. `<id>.json` beside each says which blocks it came from;
-- **rendered** (21 min a 4 km tile at 1 m on 4 cores, 101-097): a block exactly over the tile, from a
-  painted-map project whose area holds the tile's ground (`final.source_for`), then cut out as above. A tile no
-  project covers is skipped and said so: its area needs a painted-map project first (`panorama.py area`, `lock`,
-  `prepare`). "Stop" ends Blender's render at once (the squares done are kept by `map_render.py`).
+- **rendered**, by painted-map's own engine as its version has it. On its main branch (`studio.bat`'s, Adrian's):
+  its **Map tiles** (`map3d/diorama/ortho.py`, the game's 35-degree view among its views): the tool makes a
+  painted-map project of its own for the map (`grid_<map>`: `ortho.py new` over the ground of all the map's tiles,
+  its relief, land cover, trees and houses; many minutes the first time), then each tile is rendered as a window
+  of its own (`ortho.tile_window` replaced: the grid's tile, a few metres larger, as the project's metres across
+  are 0.9993 of the grid's), its chunk prepared first when it is new (one Sentinel-2 gain, one sun, one levels for
+  all the tiles), and cut out (`final.py ortho`, a process of its own: "Stop" ends it and its Blender, through
+  ortho's `child.pid`). On the older branch here: `tools/map_render.py` (21 min a 4 km tile at 1 m on 4 cores,
+  101-097), from a painted-map project whose area holds the tile's ground (`final.source_for`).
 painted-map's folder (the one `studio.bat` made) is found by itself where it usually is (beside project-odyssey,
 or one folder down in the home folder, the desktop, the documents, the downloads), else the page asks for it once;
 it is kept in `harta/settings.json` (`--painted-map <folder>`: another). Blender: as painted-map's `diorama.py`, a
@@ -1146,8 +1151,11 @@ where|cut|render <id>...`. Here, now: the four RTS blocks round Piatra Craiului 
 at 1 m, 23 drafts), and 101-097 was rendered whole as a test of the second way: 21 min (3.5 the preparation,
 17.5 Blender's square), joining its neighbour cut out of a block with no seam.
 
-Next: the next AI product (forest and open ground); painted-map projects over the whole first area, and the final
-layer rendered on Adrian's computer (Blender's Python module, `bpy`, beside painted-map).
+Tried on a clone of painted-map's main (16 Dec 2026): the project 3.5 min (a tile's ground), its chunk 9 min,
+tile 101-097 20 min, on the same pixels as the older render. `final.py <data> <painted-map> ortho <ids> --map
+<slug> --rect s,w,n,e`: the same by hand.
+
+Next: the next AI product (forest and open ground); the final layer over the whole first area on Adrian's computer.
 
 ## Notes
 
