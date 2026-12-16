@@ -1122,8 +1122,28 @@ settlement), laid by the radar's camera as tiles like the forest's (`tiles\settl
 localities: city, town, village, hamlet; with their ground and whether a ridge hides them) into `settlements.json`:
 41 for the first area. The game's AI menu draws them (above).
 
-Next: the next AI product (forest and open ground); one Blender tile through
-painted-map's `ortho.py`, and its queue.
+Step 3 (16 Dec 2026): **the final layer** (`tools/harta/final.py`; Adrian: "add the final render to the tool with
+the grid, to see what the final map looks like"): the realistic map, painted-map's look (its Blender, through
+`tools/map_render.py`: the land tree by tree, fields, roads, water, rock; the sun at 09:30, Sentinel-2's gain 8.23
+for one colour everywhere), seen exactly as the radar, on the same tiles. "Render the final map" does it in two
+ways:
+- **cut out** (seconds a tile): the final renders made already (any painted-map project with a `map_<W>px.json`,
+  35 degrees down, looking north: the blocks of the RTS map) cover tiles of the grid; as both cameras are parallel
+  and the same, a tile is a piece of a block, mapped across (the grid's local metres to the block's project's: an
+  affine map, 0.9993 across, a shift of 4.4 km south), the finest block over the coarser ones. A tile only a
+  coarser render covers (the 24 km block at 4 m) is a **draft**: shown, amber and dashed on the map, but rendered
+  still; a whole one is gold. `<id>.json` beside each says which blocks it came from;
+- **rendered** (about half an hour a 4 km tile at 1 m on 4 cores): a block exactly over the tile, from a
+  painted-map project whose area holds the tile's ground (`final.source_for`), then cut out as above. A tile no
+  project covers is skipped and said so: its area needs a painted-map project first (`panorama.py area`, `lock`,
+  `prepare`). "Stop" ends Blender's render at once (the squares done are kept by `map_render.py`).
+painted-map's folder is looked for beside project-odyssey (`--painted-map <folder>`: another). The tiles:
+`harta/tiles/final/v1/4km_1m/<id>.jpg` (and `_s.jpg`). By hand: `python tools/harta/final.py <data> <painted-map>
+where|cut|render <id>...`. Here, now: the four RTS blocks round Piatra Craiului and Zarnesti give 25 tiles (2 whole
+at 1 m, 23 drafts).
+
+Next: the next AI product (forest and open ground); painted-map projects over the whole first area, and the final
+layer rendered on Adrian's computer (Blender's Python module, `bpy`, beside painted-map).
 
 ## Notes
 

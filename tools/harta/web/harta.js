@@ -84,8 +84,15 @@ function show() {
   $('rprog').textContent = job && job.running ? $('rprog').textContent :
     nd === n ? `radar: all ${n} tiles rendered` : `radar: ${nd} of ${n} tiles rendered, ${n - nd} to go`;
   $('rview').href = `view.html?layer=radar&tile_m=${p.tile_m}&mpp=${p.mpp}`;
+  const nf = (p.done.final || []).length, nfd = (p.done.final_draft || []).length;
+  $('fprog').textContent = job && job.running ? $('fprog').textContent :
+    !p.painted_map ? 'painted-map is not found beside project-odyssey: the final look is its Blender\'s' :
+    nf === n ? `final: all ${n} tiles rendered` :
+    `final: ${nf} of ${n} tiles rendered` + (nfd ? `, ${nfd} drafts` : '') + `, ${n - nf} to go`;
+  $('fview').href = `view.html?layer=final&tile_m=${p.tile_m}&mpp=${p.mpp}`;
   map.getSource('tiles').setData({ type: 'FeatureCollection', features: p.tiles.map(t => ({
-    type: 'Feature', properties: { k: t.id, r: t.r, c: t.c, done: (p.done.radar || []).includes(t.id) ? 1 : 0 }, geometry: { type: 'Polygon', coordinates: [t.ring] } })) });
+    type: 'Feature', properties: { k: t.id, r: t.r, c: t.c, done: (p.done.radar || []).includes(t.id) ? 1 : 0,
+    final: (p.done.final || []).includes(t.id) ? 2 : (p.done.final_draft || []).includes(t.id) ? 1 : 0 }, geometry: { type: 'Polygon', coordinates: [t.ring] } })) });
   for (const m of labels) m.remove();
   labels = p.tiles.map(t => { const d = document.createElement('div'); d.className = 'tlabel';
     d.textContent = t.id;
@@ -104,19 +111,28 @@ map.on('mousemove', 'tiles-fill', e => {
   map.setFilter('tiles-hover', ['==', ['get', 'k'], f.properties.k]);
   const tip = $('tip'); tip.style.display = 'block';
   tip.style.left = (e.point.x + 14) + 'px'; tip.style.top = (e.point.y + 10) + 'px';
-  tip.textContent = `tile ${f.properties.k} (row ${f.properties.r}, column ${f.properties.c}): always here`;
+  tip.textContent = `tile ${f.properties.k} (row ${f.properties.r}, column ${f.properties.c}): always here` +
+    (f.properties.final === 2 ? ' · final: rendered' : f.properties.final === 1 ? ' · final: a draft' : '');
 });
 map.on('mouseleave', 'tiles-fill', () => { map.setFilter('tiles-hover', ['==', ['get', 'k'], '']); $('tip').style.display = 'none'; });
 
 // the render: started here, run by the server in the background
 let job = null, lastDone = -1;
-async function renderRadar(again) {
-  const r = await fetch('/api/render', { method: 'POST', body: JSON.stringify({ ...settings(), layer: 'radar', again }) })
+const PROG = { radar: 'rprog', final: 'fprog' };
+async function renderLayer(layer, again) {
+  const r = await fetch('/api/render', { method: 'POST', body: JSON.stringify({ ...settings(), layer, again }) })
     .then(r => r.json());
-  if (r.error) { $('rprog').textContent = r.error; return; }
-  if (r.msg) { $('rprog').textContent = r.msg; return; }
+  if (r.error) { $(PROG[layer]).textContent = r.error; return; }
+  if (r.msg) { $(PROG[layer]).textContent = r.msg; return; }
   poll();
 }
+const renderRadar = again => renderLayer('radar', again);
+$('fdo').addEventListener('click', () => renderLayer('final', false));
+$('fagain').addEventListener('click', () => {
+  if (confirm("Make this map's final tiles again from the start? The ones made now are deleted (Blender's renders "
+    + "stay in painted-map: the tiles they cover are cut out again in seconds).")) renderLayer('final', true);
+});
+$('fstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', body: '{}' }));
 $('rdo').addEventListener('click', () => renderRadar(false));
 $('ragain').addEventListener('click', () => {
   if (confirm("Render this map's radar tiles again from the start? The ones rendered now are deleted.")) renderRadar(true);
@@ -139,10 +155,11 @@ $('rstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', 
 async function poll() {
   job = await fetch('/api/status').then(r => r.json()).catch(() => null);
   if (!job) return;
-  $('rdo').disabled = job.running; $('ragain').disabled = job.running; $('rstop').disabled = !job.running;
+  for (const id of ['rdo', 'ragain', 'fdo', 'fagain']) $(id).disabled = job.running;
+  $('rstop').disabled = !(job.running && job.layer === 'radar'); $('fstop').disabled = !(job.running && job.layer === 'final');
   if (job.running || job.total) {
     const left = job.per ? Math.round((job.total - job.done) * job.per / 60) : null;
-    $('rprog').textContent = job.running
+    $(PROG[job.layer] || 'rprog').textContent = job.running
       ? `${job.layer}: ${job.done} of ${job.total} tiles` + (left !== null ? `, about ${left} min left` : '') + ` · ${job.msg}`
       : job.msg;
   }
@@ -183,6 +200,11 @@ map.on('load', async () => {
   map.addLayer({ id: 'tiles-hover', type: 'fill', source: 'tiles', filter: ['==', ['get', 'k'], ''],
                  paint: { 'fill-color': '#4aa3df', 'fill-opacity': 0.28 } });
   map.addLayer({ id: 'tiles-line', type: 'line', source: 'tiles', paint: { 'line-color': '#ffffff', 'line-opacity': 0.75, 'line-width': 1 } });
+  // the final layer's tiles: a gold frame inside the tile (amber, dashed: a draft, cut from a coarser render)
+  map.addLayer({ id: 'tiles-final', type: 'line', source: 'tiles', filter: ['==', ['get', 'final'], 2],
+                 paint: { 'line-color': '#f2c14e', 'line-width': 3, 'line-offset': 2 } });
+  map.addLayer({ id: 'tiles-draft', type: 'line', source: 'tiles', filter: ['==', ['get', 'final'], 1],
+                 paint: { 'line-color': '#e08a2e', 'line-width': 2, 'line-offset': 2, 'line-dasharray': [2, 2] } });
   map.addLayer({ id: 'rect', type: 'line', source: 'rect', paint: { 'line-color': '#ffffff', 'line-width': 2, 'line-dasharray': [3, 2] } });
   S = await listMaps();
   $('mpp').innerHTML = S.mpp.map(m => `<option value="${m}">${m} m</option>`).join('');

@@ -87,6 +87,16 @@
     scanned, once computed from its menu.</span>
     <div class="row"><button id="pdo" type="button">Prepare the data</button></div>
     <div id="pprog" style="color:var(--dim)"></div></div>
+  <div class="layer"><b>final</b><span>the realistic map: painted-map's look (its Blender: the land tree by tree,
+    fields, roads, water, rock; the sun at 09:30), seen exactly as the radar. A tile is first cut out of the final
+    renders made already (seconds); a tile only a coarser render covers is a draft (amber on the map: shown, but
+    rendered still); the others are rendered one by one, each by Blender (about half an hour a 4 km tile at 1 m),
+    from a painted-map project whose data cover its ground. Needs painted-map's folder beside project-odyssey.</span>
+    <div class="row"><button id="fdo" class="primary" type="button">Render the final map</button>
+      <button id="fstop" type="button" disabled>Stop</button>
+      <button id="fagain" type="button" title="Delete this map's final tiles and make them anew">Again</button>
+      <a id="fview" href="view.html?layer=final" target="_blank" style="color:var(--accent)">View it</a></div>
+    <div id="fprog" style="color:var(--dim)"></div></div>
   <div class="layer"><b>terrain_only</b><span>the aeroplane's: Blender, the land tree by tree, fields, roads,
     water. No houses, fences or wires. (Later.)</span></div>
   <div class="layer"><b>full</b><span>the quadcopter's: Blender, everything, houses included. A tile with no houses

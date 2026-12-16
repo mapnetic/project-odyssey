@@ -8,7 +8,9 @@ are drawn here.
 
 Step 1 (13 Dec): the area on the relief, the fixed grid's tiles it needs in the game's view (geo.py), the plan
 saved. Step 2: the radar layer (radar.py), rendered tile by tile in the background, stopped and resumed at will, into
-<data>/tiles/radar/<size>/<id>.jpg; view.html shows the rendered tiles joined. Its data: a
+<data>/tiles/radar/<size>/<id>.jpg; view.html shows the rendered tiles joined. Step 3 (16 Dec): the final layer
+(final.py): painted-map's realistic look on the same tiles, cut out of the final renders made already, the rest
+rendered by its Blender (--painted-map <folder>; by default beside project-odyssey). Its data: a
 folder outside the game's code (by default "harta" beside the project-odyssey folder): <data>/<map>/plan.json, and
 <data>/cache (the relief's tiles).
 """
@@ -29,6 +31,7 @@ sys.path.insert(0, str(HERE))
 import geo  # noqa: E402
 import radar  # noqa: E402
 import products  # noqa: E402
+import final  # noqa: E402
 
 WEB = HERE / 'web'
 # the first area (Adrian, 12 Dec: "Piatra Craiului, Bucegi, Brasov as the city"): Rucar to Sacele, Busteni and
@@ -44,30 +47,47 @@ def slug(name):
 
 
 class Tool:
-    def __init__(self, data: Path):
+    def __init__(self, data: Path, pm: Path = None):
         self.data = data
+        self.pm = pm                               # painted-map's folder (the final layer's renders), or None
+        self.proc = None
         self.cache = data / 'cache' / 'dem'
         self.lock = threading.Lock()
         self.job = dict(running=False, layer='', done=0, total=0, current='', msg='', log=[], t0=0, per=0)
         self.stop = threading.Event()
 
     # ------------------------------------------------------------------ the layers' tiles
-    def done(self, layer, tile_m, mpp):
-        d = radar.tile_dir(self.data, tile_m, mpp, layer)
-        return sorted(f.stem for f in d.glob('*.jpg') if not f.stem.endswith('_s') and '.tmp' not in f.name) \
+    def tile_dir(self, layer, tile_m, mpp):
+        return final.tile_dir(self.data, tile_m, mpp) if layer == 'final' else radar.tile_dir(self.data, tile_m, mpp,
+                                                                                                layer)
+
+    def tile_url(self, layer, tile_m, mpp):
+        return final.tile_url(tile_m, mpp) if layer == 'final' else radar.tile_url(tile_m, mpp, layer)
+
+    def done(self, layer, tile_m, mpp, drafts=False):
+        """the tiles made; of the final layer, without its drafts (cut from a coarser render: shown, but to be
+        rendered still) unless asked"""
+        d = self.tile_dir(layer, tile_m, mpp)
+        ids = sorted(f.stem for f in d.glob('*.jpg') if not f.stem.endswith('_s') and '.tmp' not in f.name) \
             if d.exists() else []
+        if layer == 'final' and not drafts:
+            ids = [i for i in ids if not final.is_draft(d, i)]
+        return ids
 
     def render(self, q):
         if self.job['running']:
             return dict(error='a render is already running')
         layer = q.get('layer', 'radar')
-        if layer != 'radar':
+        if layer not in ('radar', 'final'):
             return dict(error=f'the layer {layer} is not made yet')
+        if layer == 'final' and not (self.pm and (self.pm / 'projects').is_dir()):
+            return dict(error=f'painted-map is not found ({self.pm}): the final look is its Blender\'s. Put its '
+                              f'folder beside project-odyssey, or start the tool with --painted-map <folder>')
         g = self.plan(q)
         if q.get('again'):                         # (asked: this map's tiles of this layer rendered anew)
-            d = radar.tile_dir(self.data, g['tile_m'], g['mpp'], layer)
+            d = self.tile_dir(layer, g['tile_m'], g['mpp'])
             for t in g['tiles']:
-                for f in (d / f"{t['id']}.jpg", d / f"{t['id']}_s.jpg"):
+                for f in (d / f"{t['id']}.jpg", d / f"{t['id']}_s.jpg", d / f"{t['id']}.json"):
                     f.unlink(missing_ok=True)
         have = set(self.done(layer, g['tile_m'], g['mpp']))
         todo = [(t['r'], t['c']) for t in g['tiles'] if t['id'] not in have]
@@ -76,7 +96,8 @@ class Tool:
         self.stop.clear()
         self.job = dict(running=True, layer=layer, done=0, total=len(todo), current='', msg='reading the data...',
                         log=[], t0=time.time(), per=0, tile_m=g['tile_m'], mpp=g['mpp'])
-        threading.Thread(target=self._run, args=(layer, todo, g['tile_m'], g['mpp']), daemon=True).start()
+        run = self._run_final if layer == 'final' else self._run
+        threading.Thread(target=run, args=(layer, todo, g['tile_m'], g['mpp']), daemon=True).start()
         return dict(ok=True, total=len(todo))
 
     def _log(self, m):
@@ -106,6 +127,49 @@ class Tool:
             import traceback
             traceback.print_exc()
             self._log(f'  stopped by an error: {type(ex).__name__}: {ex}')
+        j['running'] = False
+        j['current'] = ''
+
+    def _popen(self, *a, **k):
+        import subprocess
+        self.proc = subprocess.Popen(*a, **k)
+        return self.proc
+
+    def halt(self):
+        self.stop.set()
+        p = self.proc
+        if p is not None and p.poll() is None:     # (a Blender render: stopped now, its finished squares kept)
+            p.terminate()
+
+    def _run_final(self, layer, todo, tile_m, mpp):
+        """the final layer: first every tile the renders made already cover (cut out: seconds), then the others one by
+        one, each a render of its own (painted-map's Blender: about half an hour a 4 km tile at 1 m)"""
+        j = self.job
+        try:
+            bl = final.blocks(self.pm, self._log)
+            made = set(final.cut(self.data, self.pm, todo, tile_m, mpp, bl=bl, log=self._log, stop=self.stop))
+            j['done'] = len(made)
+            left = [t for t in todo if geo.tile_id(*t) not in made]
+            t0 = time.time()
+            for i, (r, c) in enumerate(left):
+                if self.stop.is_set():
+                    break
+                tid = geo.tile_id(r, c)
+                j['current'] = tid
+                self._log(f'  tile {tid} ({j["done"] + 1} of {len(todo)}): a render of its own')
+                if final.render_tile(self.data, self.pm, r, c, tile_m, mpp, log=self._log, popen=self._popen):
+                    j['done'] += 1
+                j['per'] = (time.time() - t0) / (i + 1)
+            if self.stop.is_set():
+                self._log(f'  stopped: {j["done"]} of {len(todo)} tiles made, the rest waits')
+            else:
+                self._log(f'  done: {len(todo)} tiles in {(time.time() - j["t0"]) / 60:.1f} min')
+        except Exception as ex:                    # noqa: BLE001 (the page says it)
+            import traceback
+            traceback.print_exc()
+            self._log(f'  stopped by an error: {type(ex).__name__}: {ex}' if not self.stop.is_set() else
+                      f'  stopped: {j["done"]} of {len(todo)} tiles made, the rest waits')
+        self.proc = None
         j['running'] = False
         j['current'] = ''
 
@@ -144,8 +208,13 @@ class Tool:
         n = len(g['tiles'])
         g['pixels'] = n * W * H
         g['disk_mb'] = round(n * W * H * 0.35 / 1e6)          # (a JPEG of the realistic look: ~0.35 bytes a pixel)
-        have = set(self.done('radar', g['tile_m'], g['mpp']))
-        g['done'] = {'radar': [t['id'] for t in g['tiles'] if t['id'] in have]}
+        g['done'] = {}
+        for layer in ('radar', 'final'):
+            have = set(self.done(layer, g['tile_m'], g['mpp']))
+            g['done'][layer] = [t['id'] for t in g['tiles'] if t['id'] in have]
+        have = set(self.done('final', g['tile_m'], g['mpp'], drafts=True))
+        g['done']['final_draft'] = [t['id'] for t in g['tiles'] if t['id'] in have and t['id'] not in g['done']['final']]
+        g['painted_map'] = bool(self.pm and (self.pm / 'projects').is_dir())
         return g
 
     def save(self, q):
@@ -194,10 +263,10 @@ class Handler(SimpleHTTPRequestHandler):
             from urllib.parse import parse_qs, urlparse
             a = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
             tm, mpp = float(a.get('tile_m', 4000)), float(a.get('mpp', 1))
-            ids = self.tool.done(a.get('layer', 'radar'), tm, mpp)
+            ids = self.tool.done(a.get('layer', 'radar'), tm, mpp, drafts=True)
             T, R, _, _ = geo.grid(tm)
             return self._json(dict(ids=ids, tile_px=[int(round(T / mpp)), int(round(R / mpp))],
-                                   dir=radar.tile_url(tm, mpp, a.get('layer', 'radar'))))
+                                   dir=self.tool.tile_url(a.get('layer', 'radar'), tm, mpp)))
         if self.path.startswith('/tiles/'):                 # the rendered tiles, from the data folder
             rel = self.path.split('?')[0][len('/tiles/'):]
             f = (self.tool.data / 'tiles' / rel).resolve()
@@ -238,7 +307,7 @@ class Handler(SimpleHTTPRequestHandler):
                     return self._json(dict(ok=True, roads=r, contours=c, water=wt, forest=f, buildings=b,
                                            settlements=st))
             if self.path == '/api/stop':
-                self.tool.stop.set()
+                self.tool.halt()
                 return self._json(dict(ok=True))
         except Exception as ex:                    # (the page says it; the server goes on)
             return self._json(dict(error=f'{type(ex).__name__}: {ex}'), 500)
@@ -260,10 +329,13 @@ def main():
     ap.add_argument('--data', default=str(HERE.parents[2] / 'harta'))
     ap.add_argument('--port', type=int, default=8741)
     ap.add_argument('--no-browser', action='store_true')
+    ap.add_argument('--painted-map', default=str(HERE.parents[2] / 'painted-map'),
+                    help='painted-map\'s folder: the final layer is rendered by its Blender')
     a = ap.parse_args()
     data = Path(a.data).resolve()
     data.mkdir(parents=True, exist_ok=True)
-    Handler.tool = Tool(data)
+    pm = Path(a.painted_map).resolve()
+    Handler.tool = Tool(data, pm if (pm / 'projects').is_dir() else None)
     # a tool already running (an older version, a window left open) is asked to stop, so the page is this one's
     try:
         urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{a.port}/api/quit', data=b'{}'), timeout=2)

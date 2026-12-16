@@ -3200,6 +3200,29 @@ flight windows (they are not drawn; the code stays for the trials' old desk). Wh
 - The timeline's one useful line, the bingo (when the quadcopter must turn back), is not shown anywhere now; it could
   go on the quadcopter's button.
 
+## The final map in the grid's tool (16 Dec 2026)
+
+Adrian: "let's work on the renders... can you add the final render to the tool with the grid? to see what the final
+map looks like."
+
+Done in the map tool (`tools/harta/final.py`, a "final" layer beside the radar). What I found first: painted-map
+had already rendered here four blocks of the RTS map in exactly the grid's view (35 degrees down, looking north,
+a parallel camera): three of 7 km at 1 m a pixel and one of 24 km at 4 m. A parallel camera means a tile of the
+grid is simply a piece of any block that covers it, so those blocks give tiles in seconds, with no Blender. The
+only care: the blocks are in their own project's local metres (round 45.54 N, 25.25 E), the grid's round 45.5 N,
+25.4 E: 0.9993 as wide across and 4.4 km further south, an affine map. Checked against the radar's tile on the
+same id: the meadows, the forest's edges and the valley fall in the same places.
+
+So "Render the final map" first cuts out every tile the blocks cover; a tile only the 4 m block covers is a draft
+(amber on the map), shown but still due; the others are rendered one by one by painted-map's Blender, a block
+exactly over the tile, from a painted-map project whose data hold its ground. Here now: 25 tiles round Piatra
+Craiului and Zarnesti (2 whole at 1 m, 23 drafts), and tile 101-097 rendered as a test of the second way.
+
+My view: the look is right for the map (the Craiului's ridge, the fields round Zarnesti); the cost is the issue. A
+4 km tile at 1 m is about half an hour of Blender on 4 cores: the first area's 130 tiles about three days here, and
+it needs painted-map projects over all of it (today only Piatra Craiului's, 14 x 15 km). On Adrian's laptop it
+needs painted-map beside project-odyssey and Blender's Python module.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4382,3 +4405,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The map alone** (Adrian: "take out the alerts, the timeline, the fleet, the flight and the layout panels... make
   the game lighter"): no bars, no windows on the map's screen but the SAR's strip (a tick in the layers); the
   cautions and warnings on the banner.
+- **The final map in the grid's tool** (Adrian: "add the final render to the tool with the grid, to see what the
+  final map looks like"): a "final" layer; tiles cut out of painted-map's RTS blocks (25 round Piatra Craiului), the
+  rest rendered by its Blender tile by tile.
