@@ -323,6 +323,11 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
     sys.path.insert(0, str(pm / 'engine'))
     sys.path.insert(0, str(od))
     import ortho
+    need = ('tile_window', 'render_tile', 'CHILD_PID', 'key', 'tile_file', 'tile_px', 'tile_rows_px', 'overview_paste',
+            'odir', 'load', 'update')
+    if any(not hasattr(ortho, n) for n in need):     # (painted-map's main changed under us: said, not guessed)
+        raise SystemExit('stopped: painted-map\'s ortho.py is not as the tool knows it (missing: ' +
+                         ', '.join(n for n in need if not hasattr(ortho, n)) + '): the tool needs updating for it')
     pdir = pm / 'projects' / proj
     if not any((pdir / d / 'state.json').exists() for d in ('maptiles', 'ortho')):
         s, w, n, e = rect

@@ -75,6 +75,55 @@ def find_painted_map(data: Path, asked=None):
     return None
 
 
+def _git(pm, *a, timeout=60):
+    import subprocess
+    try:
+        p = subprocess.run(['git', '-C', str(pm), *a], capture_output=True, text=True, encoding='utf-8',
+                           errors='replace', timeout=timeout)
+        return p.returncode, p.stdout.strip(), p.stderr.strip()
+    except (OSError, subprocess.SubprocessError) as ex:
+        return 1, '', str(ex)
+
+
+def pm_version(pm):
+    """painted-map's version: 'main, 1a2b3c4 of 16 Dec 2026 10:30' ('' when it is no git clone)"""
+    if not pm or not (Path(pm) / '.git').exists():
+        return ''
+    rc, br, _ = _git(pm, 'rev-parse', '--abbrev-ref', 'HEAD', timeout=10)
+    rc2, v, _ = _git(pm, 'log', '-1', '--format=%h of %cd', '--date=format:%d %b %Y %H:%M', timeout=10)
+    return f'{br}, {v}' if not rc and not rc2 else ''
+
+
+def pm_update(pm, log):
+    """painted-map brought to the latest main before a render (Adrian, 16 Dec 2026: "make it update itself"), as
+    studio.bat does; a version of another branch (studio.bat <its name>, a test) is left as it is, and so is the
+    code when GitHub does not answer"""
+    if not (Path(pm) / '.git').exists():
+        log(f'  painted-map: not a git clone, used as it is ({pm})')
+        return
+    rc, br, err = _git(pm, 'rev-parse', '--abbrev-ref', 'HEAD', timeout=10)
+    if rc:
+        log(f'  painted-map: its version could not be read ({err[:120]}), used as it is')
+        return
+    if br != 'main':
+        log(f'  painted-map: on the version "{br}" (not main), left as it is: {pm_version(pm)}')
+        return
+    old = pm_version(pm)
+    rc, _, err = _git(pm, 'fetch', '--quiet', 'origin', 'main', timeout=120)
+    if rc:
+        log(f'  painted-map: no answer from GitHub, the version it has: {old}')
+        return
+    rc, n, _ = _git(pm, 'rev-list', '--count', 'HEAD..origin/main', timeout=10)
+    if not rc and n == '0':
+        log(f'  painted-map: the latest main already ({old})')
+        return
+    rc, _, err = _git(pm, 'checkout', '--quiet', '-B', 'main', 'origin/main')
+    if rc:
+        log(f'  painted-map: could not be updated ({err[:160]}), the version it has: {old}')
+        return
+    log(f'  painted-map updated to the latest main: {pm_version(pm)} (was {old})')
+
+
 def slug(name):
     return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or 'map'
 
@@ -192,6 +241,8 @@ class Tool:
             made = set(final.cut(self.data, self.pm, todo, tile_m, mpp, bl=bl, log=self._log, stop=self.stop))
             j['done'] = len(made)
             left = [t for t in todo if geo.tile_id(*t) not in made]
+            if left:
+                pm_update(self.pm, self._log)
             eng = final.engine_of(self.pm) if left else None
             if left and eng is None:
                 self._log(f'  {len(left)} tiles to render, but this painted-map renders none of the game\'s tiles: '
@@ -303,6 +354,7 @@ class Tool:
         have = set(self.done('final', g['tile_m'], g['mpp'], drafts=True))
         g['done']['final_draft'] = [t['id'] for t in g['tiles'] if t['id'] in have and t['id'] not in g['done']['final']]
         g['painted_map'] = str(self.pm) if is_painted_map(self.pm) else ''
+        g['painted_map_version'] = pm_version(self.pm) if g['painted_map'] else ''
         return g
 
     def save(self, q):

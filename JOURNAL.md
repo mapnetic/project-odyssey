@@ -4430,3 +4430,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The final layer through painted-map's Map tiles** (Adrian's error on 097-094: map_render.py was for the older
   painted-map): on painted-map's main the tiles are rendered by its ortho.py, a project of its own for the map, each
   tile a window of its own; tried on a clone of main (20 min a tile).
+- **painted-map updated before each render** (Adrian: "yes, make it update itself", to my question whether the
+  render runs on painted-map's latest main: it ran on whatever studio.bat last fetched): the tool fetches and moves
+  it to the latest main as studio.bat does; another branch (a test) is left alone; the page shows the version.

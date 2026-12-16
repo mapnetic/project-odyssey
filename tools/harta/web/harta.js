@@ -89,7 +89,8 @@ function show() {
     !p.painted_map ? 'the final look is painted-map\'s Blender: show the tool its folder above' :
     nf === n ? `final: all ${n} tiles rendered` :
     `final: ${nf} of ${n} tiles rendered` + (nfd ? `, ${nfd} drafts` : '') + `, ${n - nf} to go`;
-  $('pmpath').textContent = p.painted_map || 'not found: write its folder below (the one studio.bat made)';
+  $('pmpath').textContent = p.painted_map ? p.painted_map + (p.painted_map_version ? ` (${p.painted_map_version}; ` +
+    'brought to the latest main before each render)' : '') : 'not found: write its folder below (the one studio.bat made)';
   $('pmask').style.display = p.painted_map ? 'none' : '';
   $('fview').href = `view.html?layer=final&tile_m=${p.tile_m}&mpp=${p.mpp}`;
   map.getSource('tiles').setData({ type: 'FeatureCollection', features: p.tiles.map(t => ({

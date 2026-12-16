@@ -1151,7 +1151,10 @@ where|cut|render <id>...`. Here, now: the four RTS blocks round Piatra Craiului 
 at 1 m, 23 drafts), and 101-097 was rendered whole as a test of the second way: 21 min (3.5 the preparation,
 17.5 Blender's square), joining its neighbour cut out of a block with no seam.
 
-Tried on a clone of painted-map's main (16 Dec 2026): the project 3.5 min (a tile's ground), its chunk 9 min,
+Before each render painted-map is brought to the latest main, as `studio.bat` does (Adrian, 16 Dec 2026: "make it
+update itself"; `harta.pm_update`): fetched, then `checkout -B main origin/main`; a version of another branch (a
+test, `studio.bat <its name>`) is left as it is, and so is the code when GitHub does not answer; the page shows the
+version used. Tried on a clone of painted-map's main (16 Dec 2026): the project 3.5 min (a tile's ground), its chunk 9 min,
 tile 101-097 20 min, on the same pixels as the older render. `final.py <data> <painted-map> ortho <ids> --map
 <slug> --rect s,w,n,e`: the same by hand.
 
