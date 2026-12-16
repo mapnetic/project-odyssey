@@ -1137,7 +1137,10 @@ ways:
   painted-map project whose area holds the tile's ground (`final.source_for`), then cut out as above. A tile no
   project covers is skipped and said so: its area needs a painted-map project first (`panorama.py area`, `lock`,
   `prepare`). "Stop" ends Blender's render at once (the squares done are kept by `map_render.py`).
-painted-map's folder is looked for beside project-odyssey (`--painted-map <folder>`: another). The tiles:
+painted-map's folder (the one `studio.bat` made) is found by itself where it usually is (beside project-odyssey,
+or one folder down in the home folder, the desktop, the documents, the downloads), else the page asks for it once;
+it is kept in `harta/settings.json` (`--painted-map <folder>`: another). Blender: as painted-map's `diorama.py`, a
+Blender of its own (on Windows the portable one painted-map downloads once), else `bpy` in this Python. The tiles:
 `harta/tiles/final/v1/4km_1m/<id>.jpg` (and `_s.jpg`). By hand: `python tools/harta/final.py <data> <painted-map>
 where|cut|render <id>...`. Here, now: the four RTS blocks round Piatra Craiului and Zarnesti give 25 tiles (2 whole
 at 1 m, 23 drafts), and 101-097 was rendered whole as a test of the second way: 21 min (3.5 the preparation,

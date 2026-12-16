@@ -86,9 +86,11 @@ function show() {
   $('rview').href = `view.html?layer=radar&tile_m=${p.tile_m}&mpp=${p.mpp}`;
   const nf = (p.done.final || []).length, nfd = (p.done.final_draft || []).length;
   $('fprog').textContent = job && job.running ? $('fprog').textContent :
-    !p.painted_map ? 'painted-map is not found beside project-odyssey: the final look is its Blender\'s' :
+    !p.painted_map ? 'the final look is painted-map\'s Blender: show the tool its folder above' :
     nf === n ? `final: all ${n} tiles rendered` :
     `final: ${nf} of ${n} tiles rendered` + (nfd ? `, ${nfd} drafts` : '') + `, ${n - nf} to go`;
+  $('pmpath').textContent = p.painted_map || 'not found: write its folder below (the one studio.bat made)';
+  $('pmask').style.display = p.painted_map ? 'none' : '';
   $('fview').href = `view.html?layer=final&tile_m=${p.tile_m}&mpp=${p.mpp}`;
   map.getSource('tiles').setData({ type: 'FeatureCollection', features: p.tiles.map(t => ({
     type: 'Feature', properties: { k: t.id, r: t.r, c: t.c, done: (p.done.radar || []).includes(t.id) ? 1 : 0,
@@ -131,6 +133,14 @@ $('fdo').addEventListener('click', () => renderLayer('final', false));
 $('fagain').addEventListener('click', () => {
   if (confirm("Make this map's final tiles again from the start? The ones made now are deleted (Blender's renders "
     + "stay in painted-map: the tiles they cover are cut out again in seconds).")) renderLayer('final', true);
+});
+$('pmpath').addEventListener('click', () => { $('pmask').style.display = ''; $('pmin').value = plan && plan.painted_map || ''; });
+$('pmpath').title = 'Click to change it';
+$('pmuse').addEventListener('click', async () => {
+  const r = await fetch('/api/painted_map', { method: 'POST', body: JSON.stringify({ path: $('pmin').value }) })
+    .then(r => r.json()).catch(e => ({ error: String(e) }));
+  if (r.error) { $('fprog').textContent = r.error; return; }
+  $('fprog').textContent = ''; update();
 });
 $('fstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', body: '{}' }));
 $('rdo').addEventListener('click', () => renderRadar(false));

@@ -91,7 +91,10 @@
     fields, roads, water, rock; the sun at 09:30), seen exactly as the radar. A tile is first cut out of the final
     renders made already (seconds); a tile only a coarser render covers is a draft (amber on the map: shown, but
     rendered still); the others are rendered one by one, each by Blender (some 20 min a 4 km tile at 1 m on 4 cores),
-    from a painted-map project whose data cover its ground. Needs painted-map's folder beside project-odyssey.</span>
+    from a painted-map project whose data cover its ground. Needs painted-map (the folder studio.bat made): found by itself, or written here once.</span>
+    <div class="row" style="flex-wrap:wrap"><label>painted-map</label><span id="pmpath" style="color:var(--dim)">…</span></div>
+    <div class="row" id="pmask" style="display:none"><input id="pmin" type="text" style="flex:1;min-width:0"
+      placeholder="e.g. C:\Users\you\Desktop\painted-map"><button id="pmuse" type="button">Use</button></div>
     <div class="row"><button id="fdo" class="primary" type="button">Render the final map</button>
       <button id="fstop" type="button" disabled>Stop</button>
       <button id="fagain" type="button" title="Delete this map's final tiles and make them anew">Again</button>

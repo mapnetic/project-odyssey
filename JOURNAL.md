@@ -4409,3 +4409,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **The final map in the grid's tool** (Adrian: "add the final render to the tool with the grid, to see what the
   final map looks like"): a "final" layer; tiles cut out of painted-map's RTS blocks (25 round Piatra Craiului), the
   rest rendered by its Blender tile by tile.
+- **painted-map found by itself** (Adrian's screenshot: "painted-map is not found (None)"): the tool looked only
+  beside project-odyssey; now it looks where studio.bat usually puts it, else the page asks for the folder once and
+  keeps it. The renders use painted-map's own Blender (on Windows the portable one), not only bpy.

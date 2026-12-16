@@ -42,6 +42,39 @@ MPP = (0.5, 1.0, 2.0)
 TILE_M = geo.TILE_SIZES
 
 
+def is_painted_map(p):
+    return p is not None and (Path(p) / 'engine' / 'panorama.py').is_file()
+
+
+def find_painted_map(data: Path, asked=None):
+    """painted-map's folder: the one asked for, the one found before (<data>/settings.json), else looked for where
+    it usually is: beside project-odyssey, or beside a studio.bat in the home folder, the desktop, the documents or
+    the downloads (one folder down at most)"""
+    if asked and is_painted_map(asked):
+        return Path(asked).resolve()
+    try:
+        saved = json.loads((data / 'settings.json').read_text(encoding='utf-8')).get('painted_map')
+        if is_painted_map(saved):
+            return Path(saved)
+    except (OSError, ValueError):
+        pass
+    home = Path.home()
+    roots = [HERE.parents[2], HERE.parents[3], data.parent, home]
+    for d in ('Desktop', 'Documents', 'Downloads', 'OneDrive/Desktop', 'OneDrive/Documents'):
+        roots.append(home / d)
+    for r in roots:
+        if is_painted_map(r / 'painted-map'):
+            return (r / 'painted-map').resolve()
+    for r in roots[3:]:
+        try:
+            for c in sorted(r.iterdir()):
+                if c.is_dir() and is_painted_map(c / 'painted-map'):
+                    return (c / 'painted-map').resolve()
+        except OSError:
+            pass
+    return None
+
+
 def slug(name):
     return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or 'map'
 
@@ -80,9 +113,9 @@ class Tool:
         layer = q.get('layer', 'radar')
         if layer not in ('radar', 'final'):
             return dict(error=f'the layer {layer} is not made yet')
-        if layer == 'final' and not (self.pm and (self.pm / 'projects').is_dir()):
-            return dict(error=f'painted-map is not found ({self.pm}): the final look is its Blender\'s. Put its '
-                              f'folder beside project-odyssey, or start the tool with --painted-map <folder>')
+        if layer == 'final' and not is_painted_map(self.pm):
+            return dict(error='painted-map\'s folder is not found (the final look is its Blender\'s): write where it '
+                              'is above (the folder studio.bat made, "painted-map") and press "Use"')
         g = self.plan(q)
         if q.get('again'):                         # (asked: this map's tiles of this layer rendered anew)
             d = self.tile_dir(layer, g['tile_m'], g['mpp'])
@@ -214,7 +247,7 @@ class Tool:
             g['done'][layer] = [t['id'] for t in g['tiles'] if t['id'] in have]
         have = set(self.done('final', g['tile_m'], g['mpp'], drafts=True))
         g['done']['final_draft'] = [t['id'] for t in g['tiles'] if t['id'] in have and t['id'] not in g['done']['final']]
-        g['painted_map'] = bool(self.pm and (self.pm / 'projects').is_dir())
+        g['painted_map'] = str(self.pm) if is_painted_map(self.pm) else ''
         return g
 
     def save(self, q):
@@ -306,6 +339,19 @@ class Handler(SimpleHTTPRequestHandler):
                     st = products.settlements(self.tool.data, s['rect'], s['tile_m'])
                     return self._json(dict(ok=True, roads=r, contours=c, water=wt, forest=f, buildings=b,
                                            settlements=st))
+            if self.path == '/api/painted_map':   # (the page: painted-map's folder, written by hand)
+                p = Path(str(q.get('path', '')).strip().strip('"')).expanduser()
+                if not is_painted_map(p):
+                    return self._json(dict(error=f'no painted-map in {p} (its engine\\panorama.py is not there)'))
+                self.tool.pm = p.resolve()
+                f = self.tool.data / 'settings.json'
+                try:
+                    st = json.loads(f.read_text(encoding='utf-8'))
+                except (OSError, ValueError):
+                    st = {}
+                st['painted_map'] = str(self.tool.pm)
+                f.write_text(json.dumps(st, indent=1), encoding='utf-8')
+                return self._json(dict(ok=True, path=str(self.tool.pm)))
             if self.path == '/api/stop':
                 self.tool.halt()
                 return self._json(dict(ok=True))
@@ -329,13 +375,13 @@ def main():
     ap.add_argument('--data', default=str(HERE.parents[2] / 'harta'))
     ap.add_argument('--port', type=int, default=8741)
     ap.add_argument('--no-browser', action='store_true')
-    ap.add_argument('--painted-map', default=str(HERE.parents[2] / 'painted-map'),
-                    help='painted-map\'s folder: the final layer is rendered by its Blender')
+    ap.add_argument('--painted-map', help='painted-map\'s folder (the final layer is rendered by its Blender); by '
+                    'default the one used before, or looked for beside project-odyssey, the desktop, the documents')
     a = ap.parse_args()
     data = Path(a.data).resolve()
     data.mkdir(parents=True, exist_ok=True)
-    pm = Path(a.painted_map).resolve()
-    Handler.tool = Tool(data, pm if (pm / 'projects').is_dir() else None)
+    pm = find_painted_map(data, a.painted_map)
+    Handler.tool = Tool(data, pm)
     # a tool already running (an older version, a window left open) is asked to stop, so the page is this one's
     try:
         urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{a.port}/api/quit', data=b'{}'), timeout=2)
@@ -349,7 +395,8 @@ def main():
               f' harta.bat again.\n', flush=True)
         sys.exit(1)
     url = f'http://127.0.0.1:{a.port}/'
-    print(f'\n  The map tool: {url}\n  Its maps and cache: {data}\n  (close this window to stop it)\n', flush=True)
+    print(f'\n  The map tool: {url}\n  Its maps and cache: {data}\n  painted-map (the final layer): '
+          f'{pm or "not found (the page asks for its folder)"}\n  (close this window to stop it)\n', flush=True)
     if not a.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:

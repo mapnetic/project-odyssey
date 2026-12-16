@@ -308,7 +308,12 @@ def main():
             n, nt = square_project(pdir, sq, keep_fn)
             say(f'MAP {name}: {n} of the map\'s {nt} trees')
             senv = dict(env, DIORAMA_TILE=tile(su0, sv0, Sq))
-            run(pm, [sys.executable, HERE / 'scene.py', sq / 'diorama', str(Wq), a.samples], senv)
+            exe = dio.get_blender()               # (as diorama.py: a Blender of its own, on Windows a portable one
+            if exe:                               # downloaded once into painted-map; else bpy in this Python)
+                run(pm, [exe, '-b', '--factory-startup', '-P', HERE / 'scene.py', '--', sq / 'diorama', str(Wq),
+                         a.samples], senv)
+            else:
+                run(pm, [sys.executable, HERE / 'scene.py', sq / 'diorama', str(Wq), a.samples], senv)
             dio.full_size(sq / 'diorama', str(Wq), False)
             run(pm, [sys.executable, HERE / 'post.py', sq.name, str(Wq)], senv)
             im = Image.open(sq / f'diorama_{Wq}px.png').convert('RGB')
