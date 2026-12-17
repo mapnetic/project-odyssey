@@ -3285,6 +3285,21 @@ meadows a fresh yellow-green, near full's; the chunk 46 s.
 My view: the meadows read as meadows now; the forests came out a little darker and cooler than full's (the fresh
 look's conifers), a step to tune if Adrian finds them too dark.
 
+## The council: should the project go on? (17 Dec 2026)
+
+Adrian: "run the council and let me know if I should continue with this project". Four independent reviewers, each
+reading the repository on its own (game design, scope and progress, technical health, devil's advocate). All four:
+**continue, with changes**. Their common findings: there is no game loop yet (no mission, no choice, no end: "mission"
+is only in the console's greeting); the concept restarted four times in 12 days and the look (fog, sky, renders, the
+map tool) took far more commits than play (about 30 "Game:" commits of 251); the runtime and the trials are sound
+and the pipeline works, but cockpit.gd is 3,337 lines and painted-map is followed unpinned. Their shared advice: two
+weeks with the look, the bible and the renders frozen, one 15-minute mission in sector 01 on the 25 tiles that exist
+(SAR, a quad into the fog, a red figure, Report or log as animal, an end screen), then people who are not Adrian
+play it.
+
+My view: I agree; the world is already beautiful enough to carry a first mission, and only play will say what is
+worth deepening.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4488,3 +4503,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **Light map greener** (Adrian: "a greener palette"): painted-map's fresh colours for the light quality; meadows
   green now, forests a little darker.
 - **Light map's forests kept** (Adrian: "the forest is good as it is"): no tuning of their darker tone.
+- **The council** (Adrian: "should I continue?"): four reviewers, all "continue, with changes": freeze the look,
+  build one playable mission.
