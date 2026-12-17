@@ -3273,6 +3273,18 @@ whether to keep Sentinel-2's colour only (a colour, no shapes) or to give the li
 The relief: GEDTM30 kept (also 30 m, Copernicus' with the ground under the forests), as Copernicus' own surface model
 would lift the trees twice.
 
+## The light map's greener palette (17 Dec 2026)
+
+Adrian chose, of the two: "a greener palette" (not Sentinel-2's colour in the light quality).
+
+Done: the light quality now renders with painted-map's "fresh" colours (look.py: meadow 150,170,78 instead of the
+poster's ochre 184,186,120) and the ground at its full colour (`DIORAMA_LOOK=fresh`, `DIORAMA_GROUND_SAT=1.0` in
+`final.LIGHT_ENV`), both switches painted-map already had, nothing changed there. Rendered 101-097 again: the
+meadows a fresh yellow-green, near full's; the chunk 46 s.
+
+My view: the meadows read as meadows now; the forests came out a little darker and cooler than full's (the fresh
+look's conifers), a step to tune if Adrian finds them too dark.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4473,3 +4485,5 @@ communication windows (the station sees an area only while it passes over); the 
   first chunk's statistic used only when of the size asked; a second chunk prepares again (tried here).
 - **The final map light and full** (Adrian: "two options, the first light: strictly OSM and the 30 m DEM"): light
   3.3 times faster (10 min a tile here); its meadows pale, asked.
+- **Light map greener** (Adrian: "a greener palette"): painted-map's fresh colours for the light quality; meadows
+  green now, forests a little darker.

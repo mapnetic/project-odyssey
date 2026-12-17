@@ -50,7 +50,10 @@ LIGHT_LOOK = dict(DIORAMA_ROCK='1', DIORAMA_MESO='0', DIORAMA_CREST='soft', DIOR
                   DIORAMA_MEADOW='off', DIORAMA_HAYFIELDS='', DIORAMA_FIELDS='', DIORAMA_REALISM='0',
                   DIORAMA_NOISE='0.05', DIORAMA_BOUNCES='least', DIORAMA_META='0')
 LIGHT_ENV = dict(DIORAMA_S2='0', DIORAMA_RELIEF='0', DIORAMA_DETAILS='0', DIORAMA_FENCES='0', DIORAMA_VILLAGE='0',
-                 DIORAMA_HOUSES='simple', DIORAMA_GRASS='0')
+                 DIORAMA_HOUSES='simple', DIORAMA_GRASS='0',
+                 # the greener palette (Adrian, 17 Dec: the poster's ochre meadows read pale cream without the
+                 # satellite's colour): look.py's fresh colours, the ground at its full colour
+                 DIORAMA_LOOK='fresh', DIORAMA_GROUND_SAT='1.0')
 LIGHT_SPP = 8
 
 

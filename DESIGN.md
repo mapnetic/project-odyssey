@@ -470,4 +470,4 @@ habitation appear naturally along the way:
 
 The map tool renders the final map in two qualities: **light**, Cycles but strictly OSM's data and the 30 m relief,
 no other data worked over, only the rocks' colours differing by their kind; and **full**, painted-map's realistic
-look.
+look. Light's meadows in a greener palette of their own, not the satellite's colour (Adrian, 17 Dec 2026).

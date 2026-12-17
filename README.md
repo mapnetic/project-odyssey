@@ -1162,7 +1162,9 @@ of now"), chosen above "Render" (`final.QUALITIES`; layers `final_light` and `fi
 colours (the rock's too), the relief's sharpening and landslides, the villages, yards, fences, details, grass, the
 meadows' bushes and the parcels all off (`LIGHT_LOOK`, `LIGHT_ENV`): OSM's land cover and the relief (GEDTM30, the
 30 m model of the ground) as they are, the trees by the land cover's rules, OSM's houses as boxes, the rocks by their
-kind's colour; Cycles with the fewest bounces, adaptive sampling, 8 samples. Here: the chunk prepared in 54 s
+kind's colour, painted-map's greener "fresh" palette at the ground's full colour (`DIORAMA_LOOK=fresh`,
+`DIORAMA_GROUND_SAT=1.0`: Adrian, 17 Dec 2026, "a greener palette"; the poster's ochre meadows read pale cream
+without the satellite's tint); Cycles with the fewest bounces, adaptive sampling, 8 samples. Here: the chunk prepared in 54 s
 (7 min full), a 2 km piece in 2 min (6.5), the 4 km tile 101-097 in 10 min all told (33 full). **full**: as before.
 
 Each 4 km tile is rendered in **four pieces of 2 km** (`final.PIECE_M`; the grid's own 2 km tiles, exactly a quarter
