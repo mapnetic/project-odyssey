@@ -4487,3 +4487,4 @@ communication windows (the station sees an area only while it passes over); the 
   3.3 times faster (10 min a tile here); its meadows pale, asked.
 - **Light map greener** (Adrian: "a greener palette"): painted-map's fresh colours for the light quality; meadows
   green now, forests a little darker.
+- **Light map's forests kept** (Adrian: "the forest is good as it is"): no tuning of their darker tone.
