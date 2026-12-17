@@ -84,18 +84,19 @@ function show() {
   $('rprog').textContent = job && job.running ? $('rprog').textContent :
     nd === n ? `radar: all ${n} tiles rendered` : `radar: ${nd} of ${n} tiles rendered, ${n - nd} to go`;
   $('rview').href = `view.html?layer=radar&tile_m=${p.tile_m}&mpp=${p.mpp}`;
-  const nf = (p.done.final || []).length, nfd = (p.done.final_draft || []).length;
+  const FL = $('fq').value, nf = (p.done[FL] || []).length, nfd = FL === 'final' ? (p.done.final_draft || []).length : 0;
+  const QN = FL === 'final' ? 'final (full)' : 'final (light)';
   $('fprog').textContent = job && job.running ? $('fprog').textContent :
     !p.painted_map ? 'the final look is painted-map\'s Blender: show the tool its folder above' :
-    nf === n ? `final: all ${n} tiles rendered` :
-    `final: ${nf} of ${n} tiles rendered` + (nfd ? `, ${nfd} drafts` : '') + `, ${n - nf} to go`;
+    nf === n ? `${QN}: all ${n} tiles rendered` :
+    `${QN}: ${nf} of ${n} tiles rendered` + (nfd ? `, ${nfd} drafts` : '') + `, ${n - nf} to go`;
   $('pmpath').textContent = p.painted_map ? p.painted_map + (p.painted_map_version ? ` (${p.painted_map_version}; ` +
     'brought to the latest main before each render)' : '') : 'not found: write its folder below (the one studio.bat made)';
   $('pmask').style.display = p.painted_map ? 'none' : '';
-  $('fview').href = `view.html?layer=final&tile_m=${p.tile_m}&mpp=${p.mpp}`;
+  $('fview').href = `view.html?layer=${FL}&tile_m=${p.tile_m}&mpp=${p.mpp}`;
   map.getSource('tiles').setData({ type: 'FeatureCollection', features: p.tiles.map(t => ({
     type: 'Feature', properties: { k: t.id, r: t.r, c: t.c, done: (p.done.radar || []).includes(t.id) ? 1 : 0,
-    final: (p.done.final || []).includes(t.id) ? 2 : (p.done.final_draft || []).includes(t.id) ? 1 : 0 }, geometry: { type: 'Polygon', coordinates: [t.ring] } })) });
+    final: (p.done[FL] || []).includes(t.id) ? 2 : FL === 'final' && (p.done.final_draft || []).includes(t.id) ? 1 : 0 }, geometry: { type: 'Polygon', coordinates: [t.ring] } })) });
   for (const m of labels) m.remove();
   labels = p.tiles.map(t => { const d = document.createElement('div'); d.className = 'tlabel';
     d.textContent = t.id;
@@ -121,7 +122,9 @@ map.on('mouseleave', 'tiles-fill', () => { map.setFilter('tiles-hover', ['==', [
 
 // the render: started here, run by the server in the background
 let job = null, lastDone = -1;
-const PROG = { radar: 'rprog', final: 'fprog' };
+const PROG = { radar: 'rprog', final: 'fprog', final_light: 'fprog' };
+$('fq').addEventListener('change', () => { try { localStorage.setItem('harta_fq', $('fq').value); } catch (e) {} if (plan) show(); });
+try { const q_ = localStorage.getItem('harta_fq'); if (q_) $('fq').value = q_; } catch (e) {}
 async function renderLayer(layer, again) {
   const r = await fetch('/api/render', { method: 'POST', body: JSON.stringify({ ...settings(), layer, again }) })
     .then(r => r.json());
@@ -130,10 +133,10 @@ async function renderLayer(layer, again) {
   poll();
 }
 const renderRadar = again => renderLayer('radar', again);
-$('fdo').addEventListener('click', () => renderLayer('final', false));
+$('fdo').addEventListener('click', () => renderLayer($('fq').value, false));
 $('fagain').addEventListener('click', () => {
   if (confirm("Make this map's final tiles again from the start? The ones made now are deleted (Blender's renders "
-    + "stay in painted-map: the tiles they cover are cut out again in seconds).")) renderLayer('final', true);
+    + "stay in painted-map: the tiles they cover are cut out again in seconds).")) renderLayer($('fq').value, true);
 });
 $('pmpath').addEventListener('click', () => { $('pmask').style.display = ''; $('pmin').value = plan && plan.painted_map || ''; });
 $('pmpath').title = 'Click to change it';
@@ -167,7 +170,7 @@ async function poll() {
   job = await fetch('/api/status').then(r => r.json()).catch(() => null);
   if (!job) return;
   for (const id of ['rdo', 'ragain', 'fdo', 'fagain']) $(id).disabled = job.running;
-  $('rstop').disabled = !(job.running && job.layer === 'radar'); $('fstop').disabled = !(job.running && job.layer === 'final');
+  $('rstop').disabled = !(job.running && job.layer === 'radar'); $('fstop').disabled = !(job.running && job.layer.startsWith('final'));
   if (job.running || job.total) {
     const left = job.per ? Math.round((job.total - job.done) * job.per / 60) : null;
     $(PROG[job.layer] || 'rprog').textContent = job.running

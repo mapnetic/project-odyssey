@@ -21,6 +21,7 @@ again. Two ways to a tile:
 import argparse
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -37,12 +38,32 @@ VERSION = 1
 LAYER = 'final'
 
 
-def tile_dir(data: Path, tile_m, mpp):
-    return data / 'tiles' / LAYER / f'v{VERSION}' / f'{int(tile_m / 1000)}km_{mpp:g}m'
+# the final layer's qualities (Adrian, 17 Dec 2026: "the final render as light as can be, so it takes less... two
+# options: the first light, Cycles still but strictly OSM's data and the 30 m DEM, no other data worked over, only the
+# rocks' colours differing; the other the one of now"): full, painted-map's realistic diorama (Meta's trees,
+# Sentinel-2's colours, the relief's sharpening, the villages, fences, meadows' bushes, parcels...); light, its
+# land cover (OSM's) and its relief (GEDTM30: Copernicus' 30 m with the ground under the forests) as they are, the
+# trees by the land cover's rules, the houses OSM's boxes, the rocks by their kind's colour, Cycles with fewer
+# bounces and samples. Each its own painted-map project and its own tiles.
+QUALITIES = ('full', 'light')
+LIGHT_LOOK = dict(DIORAMA_ROCK='1', DIORAMA_MESO='0', DIORAMA_CREST='soft', DIORAMA_ROADS='1', DIORAMA_WATER='1',
+                  DIORAMA_MEADOW='off', DIORAMA_HAYFIELDS='', DIORAMA_FIELDS='', DIORAMA_REALISM='0',
+                  DIORAMA_NOISE='0.05', DIORAMA_BOUNCES='least', DIORAMA_META='0')
+LIGHT_ENV = dict(DIORAMA_S2='0', DIORAMA_RELIEF='0', DIORAMA_DETAILS='0', DIORAMA_FENCES='0', DIORAMA_VILLAGE='0',
+                 DIORAMA_HOUSES='simple', DIORAMA_GRASS='0')
+LIGHT_SPP = 8
 
 
-def tile_url(tile_m, mpp):
-    return f'/tiles/{LAYER}/v{VERSION}/{int(tile_m / 1000)}km_{mpp:g}m/'
+def layer_of(quality='full'):
+    return LAYER if quality == 'full' else f'{LAYER}_{quality}'
+
+
+def tile_dir(data: Path, tile_m, mpp, quality='full'):
+    return data / 'tiles' / layer_of(quality) / f'v{VERSION}' / f'{int(tile_m / 1000)}km_{mpp:g}m'
+
+
+def tile_url(tile_m, mpp, quality='full'):
+    return f'/tiles/{layer_of(quality)}/v{VERSION}/{int(tile_m / 1000)}km_{mpp:g}m/'
 
 
 def is_draft(d: Path, tid):
@@ -303,8 +324,9 @@ def engine_of(pm: Path):
     return None
 
 
-def project_name(map_slug):
-    return 'grid_' + ''.join(ch if ch.isalnum() else '_' for ch in map_slug.lower()).strip('_')
+def project_name(map_slug, quality='full'):
+    return 'grid_' + ''.join(ch if ch.isalnum() else '_' for ch in map_slug.lower()).strip('_') + (
+        '' if quality == 'full' else '_' + quality)
 
 
 def window_size(tile_m, mpp, frame):
@@ -319,11 +341,14 @@ PIECE_M = 2000.0           # m: what one Blender renders (a 4 km tile in four: 1
 
 
 def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp, sun='09:30', season='summer',
-              spp=16, piece_m=PIECE_M):
+              spp=16, piece_m=PIECE_M, quality='full'):
     """the tiles (r, c) rendered through painted-map's ortho.py, each in pieces of piece_m (the grid's own smaller
     tiles: a window of its own each, a Blender each), cut out and joined; prints one line a tile made:
     "  <id>: cut from ..." (harta.py counts them)"""
-    proj = project_name(map_slug)
+    proj = project_name(map_slug, quality)
+    if quality == 'light':                           # (its settings outside ortho's look: every step reads them from
+        os.environ.update(LIGHT_ENV)                 #  the environment, ours, each run the same)
+        spp = min(spp, LIGHT_SPP)
     od = pm / 'map3d' / 'diorama'
     sys.path.insert(0, str(pm / 'engine'))
     sys.path.insert(0, str(od))
@@ -344,6 +369,8 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
                '--rect', f'{s:.5f},{w:.5f},{n:.5f},{e:.5f}', '--mpp', repr(mpp),
                '--tile', repr(window_size(piece_m, mpp, f)), '--sun', sun, '--season', season, '--spp', str(spp),
                '--pitch', repr(geo.PITCH), '--heading', '0', '--no-schematic', '--layers', json.dumps(LAYER_FULL)]
+        if quality == 'light':
+            cmd += ['--look', json.dumps(LIGHT_LOOK)]
         print('  > ' + ' '.join(cmd[1:]), flush=True)
         if subprocess.run(cmd).returncode:
             raise SystemExit('stopped: painted-map could not make the project (above)')
@@ -404,7 +431,7 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
                 if t[l_]['state'] == 'rendering':
                     t[l_]['state'] = 'todo'
     st = ortho.update(proj, fn)
-    out = tile_dir(data, tile_m, mpp)
+    out = tile_dir(data, tile_m, mpp, quality)
     T, R, _, _ = geo.grid(tile_m)
     W, H = int(round(T / mpp)), int(round(R / mpp))
     Tp, Rp, _, _ = geo.grid(piece_m)
@@ -455,6 +482,7 @@ def main():
     ap.add_argument('--samples', default='16')
     ap.add_argument('--map', default='odyssey', help='ortho: the tool\'s map (its slug), its painted-map project')
     ap.add_argument('--name', default='Odyssey')
+    ap.add_argument('--quality', default='full', choices=QUALITIES)
     ap.add_argument('--rect', help='ortho: s,w,n,e, the ground of all the map\'s tiles (the project\'s area)')
     a = ap.parse_args()
     data, pm = Path(a.data).resolve(), Path(a.painted_map).resolve()
@@ -476,7 +504,7 @@ def main():
         return
     if a.what == 'ortho':
         ortho_run(data, pm, a.map, a.name, [float(v) for v in a.rect.split(',')], rc, a.tile_m, a.mpp,
-                  spp=int(a.samples))
+                  spp=int(a.samples), quality=a.quality)
         return
     for r, c in rc:
         render_tile(data, pm, r, c, a.tile_m, a.mpp, a.source, a.samples)

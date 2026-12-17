@@ -3255,6 +3255,24 @@ one. A one-line fix in painted-map (keep the first chunk's value only when its s
 painted-map's, so not pushed from here: asked Adrian. Until then a map of the tool renders the tiles of its first
 chunk only (some 12 x 8 km).
 
+## The final map, light and full (17 Dec 2026)
+
+Adrian: "the final render of the map... we will have to make it as light as possible so it takes less... so two
+options in the tool, or more... the first, light: Cycles still, but strictly the data from OSM and the 30 m DEM...
+no other data worked over... except the rocks' colours differing; and the other the one of now."
+
+Done: a quality chosen above "Render the final map": light and full, each its own painted-map project and tiles.
+Light turns off what is not OSM's or the DEM's as it is: Meta's trees (the land cover's rules plant them), Sentinel-2's
+colours, the relief's sharpening and landslides, the villages, yards, fences, details, grass, the meadows' bushes,
+the parcels; the rocks keep their kind's colour; Cycles with fewer bounces and samples. Measured on 101-097: 10 min
+the tile with its chunk (33 full): the chunk 54 s against 7 min, a 2 km piece 2 min against 6.5.
+
+My view: the speed is there, about 3.3 times, and the forests and rocks read well; but the meadows came out pale,
+almost cream (painted-map's own palette under the sun, Sentinel-2's tint being what made them green); asked Adrian
+whether to keep Sentinel-2's colour only (a colour, no shapes) or to give the light look a greener meadow of its own.
+The relief: GEDTM30 kept (also 30 m, Copernicus' with the ground under the forests), as Copernicus' own surface model
+would lift the trees twice.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4453,3 +4471,5 @@ communication windows (the station sees an area only while it passes over); the 
   13 GB a whole tile, 6-9 GB a piece; joined with no seam. Open: painted-map's fixstats stops a second chunk.
 - **painted-map's fixstats fixed on its main** (Adrian: "yes, put the fix on painted-map's main"): 2057933, the
   first chunk's statistic used only when of the size asked; a second chunk prepares again (tried here).
+- **The final map light and full** (Adrian: "two options, the first light: strictly OSM and the 30 m DEM"): light
+  3.3 times faster (10 min a tile here); its meadows pale, asked.

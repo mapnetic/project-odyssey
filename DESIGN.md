@@ -465,3 +465,9 @@ habitation appear naturally along the way:
    - *What appears along the way:* scanning the voids in the limestone leads naturally to **the discovery of the
      caves** (the cave of the hijack scene among them), and the Rover's soil analysis detects **synthetic aerosol
      residues** on the rock: the first scientific proof of the artificial geo-engineering.
+
+## The final map's two qualities (Adrian, 17 Dec 2026)
+
+The map tool renders the final map in two qualities: **light**, Cycles but strictly OSM's data and the 30 m relief,
+no other data worked over, only the rocks' colours differing by their kind; and **full**, painted-map's realistic
+look.

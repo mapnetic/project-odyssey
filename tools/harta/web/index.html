@@ -91,10 +91,17 @@
     fields, roads, water, rock; the sun at 09:30), seen exactly as the radar. A tile is first cut out of the final
     renders made already (seconds); a tile only a coarser render covers is a draft (amber on the map: shown, but
     rendered still); the others are rendered one by one, each by Blender (some 20 min a 4 km tile at 1 m on 4 cores),
-    from a painted-map project whose data cover its ground. Needs painted-map (the folder studio.bat made): found by itself, or written here once.</span>
+    from a painted-map project whose data cover its ground. <i>Light</i>: OSM's land cover and the 30 m relief as they
+    are, the trees by the land cover, the houses OSM's boxes, the rocks by their kind's colour, Cycles with less light
+    (some 9 min a tile here); <i>full</i>: the realistic look (Meta's trees, Sentinel-2's colours, the relief worked
+    over, the villages; some 26 min). Needs painted-map (the folder studio.bat made): found by itself, or written here once.</span>
     <div class="row" style="flex-wrap:wrap"><label>painted-map</label><span id="pmpath" style="color:var(--dim)">…</span></div>
     <div class="row" id="pmask" style="display:none"><input id="pmin" type="text" style="flex:1;min-width:0"
       placeholder="e.g. C:\Users\you\Desktop\painted-map"><button id="pmuse" type="button">Use</button></div>
+    <div class="row"><label>Quality</label><select id="fq" style="flex:1;min-width:0;max-width:100%">
+      <option value="final_light">light: OSM + 30 m relief, ~3x faster</option>
+      <option value="final">full: the realistic look</option>
+    </select></div>
     <div class="row"><button id="fdo" class="primary" type="button">Render the final map</button>
       <button id="fstop" type="button" disabled>Stop</button>
       <button id="fagain" type="button" title="Delete this map's final tiles and make them anew">Again</button>

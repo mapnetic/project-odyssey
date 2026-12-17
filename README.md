@@ -1155,6 +1155,16 @@ Fixed in painted-map's main (16 Dec 2026, 2057933, asked by Adrian): its `fixsta
 chunk ("cannot reshape array of size 3 into shape ()": two medians on one line of `fields.py` sharing one key); the
 first chunk's value is now used only when its size is the one asked.
 
+**Two qualities** (Adrian, 17 Dec 2026: "as light as can be, so it takes less... the first light, Cycles still but
+strictly OSM's data and the 30 m DEM, no other data worked over, only the rocks' colours differing; the other the one
+of now"), chosen above "Render" (`final.QUALITIES`; layers `final_light` and `final`, each its own painted-map project,
+`grid_<map>_light` and `grid_<map>`, and its own tiles): **light**: painted-map's look with Meta's trees, Sentinel-2's
+colours (the rock's too), the relief's sharpening and landslides, the villages, yards, fences, details, grass, the
+meadows' bushes and the parcels all off (`LIGHT_LOOK`, `LIGHT_ENV`): OSM's land cover and the relief (GEDTM30, the
+30 m model of the ground) as they are, the trees by the land cover's rules, OSM's houses as boxes, the rocks by their
+kind's colour; Cycles with the fewest bounces, adaptive sampling, 8 samples. Here: the chunk prepared in 54 s
+(7 min full), a 2 km piece in 2 min (6.5), the 4 km tile 101-097 in 10 min all told (33 full). **full**: as before.
+
 Each 4 km tile is rendered in **four pieces of 2 km** (`final.PIECE_M`; the grid's own 2 km tiles, exactly a quarter
 each, pixel for pixel), a Blender each, then joined: a whole 4 km tile took 13 GB of memory here (Blender crashed
 on Adrian's 16 GB laptop, 16 Dec 2026, exit 0xC0000409), a 2 km piece 6-9 GB (its chunk's ground whole in it), about 6.5 min a piece here: 26 min the tile, 101-097, with no

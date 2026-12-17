@@ -124,6 +124,9 @@ def pm_update(pm, log):
     log(f'  painted-map updated to the latest main: {pm_version(pm)} (was {old})')
 
 
+FINALS = {'final': 'full', 'final_light': 'light'}      # the final layer's qualities (final.QUALITIES)
+
+
 def slug(name):
     return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or 'map'
 
@@ -140,11 +143,12 @@ class Tool:
 
     # ------------------------------------------------------------------ the layers' tiles
     def tile_dir(self, layer, tile_m, mpp):
-        return final.tile_dir(self.data, tile_m, mpp) if layer == 'final' else radar.tile_dir(self.data, tile_m, mpp,
-                                                                                                layer)
+        if layer in FINALS:
+            return final.tile_dir(self.data, tile_m, mpp, FINALS[layer])
+        return radar.tile_dir(self.data, tile_m, mpp, layer)
 
     def tile_url(self, layer, tile_m, mpp):
-        return final.tile_url(tile_m, mpp) if layer == 'final' else radar.tile_url(tile_m, mpp, layer)
+        return final.tile_url(tile_m, mpp, FINALS[layer]) if layer in FINALS else radar.tile_url(tile_m, mpp, layer)
 
     def done(self, layer, tile_m, mpp, drafts=False):
         """the tiles made; of the final layer, without its drafts (cut from a coarser render: shown, but to be
@@ -160,9 +164,9 @@ class Tool:
         if self.job['running']:
             return dict(error='a render is already running')
         layer = q.get('layer', 'radar')
-        if layer not in ('radar', 'final'):
+        if layer not in ('radar', *FINALS):
             return dict(error=f'the layer {layer} is not made yet')
-        if layer == 'final' and not is_painted_map(self.pm):
+        if layer in FINALS and not is_painted_map(self.pm):
             return dict(error='painted-map\'s folder is not found (the final look is its Blender\'s): write where it '
                               'is above (the folder studio.bat made, "painted-map") and press "Use"')
         g = self.plan(q)
@@ -178,7 +182,7 @@ class Tool:
         self.stop.clear()
         self.job = dict(running=True, layer=layer, done=0, total=len(todo), current='', msg='reading the data...',
                         log=[], t0=time.time(), per=0, tile_m=g['tile_m'], mpp=g['mpp'])
-        run = self._run_final if layer == 'final' else self._run
+        run = self._run_final if layer in FINALS else self._run
         self.plan_now = g
         threading.Thread(target=run, args=(layer, todo, g['tile_m'], g['mpp']), daemon=True).start()
         return dict(ok=True, total=len(todo))
@@ -236,9 +240,12 @@ class Tool:
         """the final layer: first every tile the renders made already cover (cut out: seconds), then the others one by
         one, each a render of its own (painted-map's Blender: some 20 min a 4 km tile at 1 m)"""
         j = self.job
+        quality = FINALS[layer]
         try:
-            bl = final.blocks(self.pm, self._log)
-            made = set(final.cut(self.data, self.pm, todo, tile_m, mpp, bl=bl, log=self._log, stop=self.stop))
+            made = set()
+            if quality == 'full':                  # (the final renders made before: the full look's)
+                bl = final.blocks(self.pm, self._log)
+                made = set(final.cut(self.data, self.pm, todo, tile_m, mpp, bl=bl, log=self._log, stop=self.stop))
             j['done'] = len(made)
             left = [t for t in todo if geo.tile_id(*t) not in made]
             if left:
@@ -248,10 +255,10 @@ class Tool:
                 self._log(f'  {len(left)} tiles to render, but this painted-map renders none of the game\'s tiles: '
                           f'update it (studio.bat) and try again')
             if left and eng == 'ortho':
-                self._ortho(left, tile_m, mpp, len(todo))
+                self._ortho(left, tile_m, mpp, len(todo), quality)
                 left = []
             t0 = time.time()
-            for i, (r, c) in enumerate(left if eng == 'map_render' else []):
+            for i, (r, c) in enumerate(left if eng == 'map_render' and quality == 'full' else []):
                 if self.stop.is_set():
                     break
                 tid = geo.tile_id(r, c)
@@ -275,7 +282,7 @@ class Tool:
         j['running'] = False
         j['current'] = ''
 
-    def _ortho(self, left, tile_m, mpp, total):
+    def _ortho(self, left, tile_m, mpp, total, quality='full'):
         """the tiles through painted-map's Map tiles (final.py ortho, a process of its own: Stop ends it and its
         Blender); a project of its own for this map, its area the ground of all the map's tiles"""
         import subprocess
@@ -284,12 +291,13 @@ class Tool:
         la = [q[1] for t in g['tiles'] for q in t['ring']]
         rect = (min(la) - 0.015, min(lo) - 0.02, max(la) + 0.015, max(lo) + 0.02)
         ms = slug(g['name'])
-        self.child_pid = self.pm / 'projects' / final.project_name(ms) / 'maptiles' / 'child.pid'
+        self.child_pid = self.pm / 'projects' / final.project_name(ms, quality) / 'maptiles' / 'child.pid'
         cmd = [sys.executable, '-u', str(HERE / 'final.py'), str(self.data), str(self.pm), 'ortho',
                *[geo.tile_id(r, c) for r, c in left], '--map', ms, '--name', g['name'],
-               '--rect', ','.join(f'{v:.5f}' for v in rect), '--tile_m', repr(tile_m), '--mpp', repr(mpp)]
+               '--rect', ','.join(f'{v:.5f}' for v in rect), '--tile_m', repr(tile_m), '--mpp', repr(mpp),
+               '--quality', quality]
         self._log(f'  {len(left)} tiles to render through painted-map\'s Map tiles (its project '
-                  f'{final.project_name(ms)})')
+                  f'{final.project_name(ms, quality)})')
         p = self._popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8',
                         errors='replace', bufsize=1)
         tail, t0, n0 = [], time.time(), j['done']
@@ -348,7 +356,7 @@ class Tool:
         g['pixels'] = n * W * H
         g['disk_mb'] = round(n * W * H * 0.35 / 1e6)          # (a JPEG of the realistic look: ~0.35 bytes a pixel)
         g['done'] = {}
-        for layer in ('radar', 'final'):
+        for layer in ('radar', *FINALS):
             have = set(self.done(layer, g['tile_m'], g['mpp']))
             g['done'][layer] = [t['id'] for t in g['tiles'] if t['id'] in have]
         have = set(self.done('final', g['tile_m'], g['mpp'], drafts=True))
