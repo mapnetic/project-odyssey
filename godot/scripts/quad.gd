@@ -32,6 +32,8 @@ const Q_YAW := deg_to_rad(90.0)     # a second: the quickest turn
 const Q_YAW_TAU := 0.25             # s: how slowly the turn comes and goes
 const Q_YAW_PER := 4.0              # the turn (rad/s) for each radian the aim is off the heading
 const Q_UP := 5.0                   # m/s: the quickest rise,
+const Q_UP_SPRINT := 15.0           # m/s: SPRINT's quickest rise (Adrian: "it climbs too slowly"),
+const Q_DOWN_SPRINT := 10.0         # and sink
 const Q_DOWN := 4.0                 # and sink
 const Q_VZ_TAU := 0.6               # s: how slowly the rise comes to the one asked
 const Q_AIM_FULL := deg_to_rad(20.0)    # the aim so far up or down: the quickest rise or sink
@@ -138,6 +140,14 @@ func top_speed() -> float:          # m/s: full ahead, in its mode
 	return Q_V_SPRINT if sprint else Q_V_AHEAD
 
 
+func up_speed() -> float:           # m/s: its quickest rise, and sink, in its mode (Adrian, 18 Dec 2026: "make the
+	return Q_UP_SPRINT if sprint else Q_UP  # quad's climb rate bigger in sprint mode... it climbs too slowly")
+
+
+func down_speed() -> float:
+	return Q_DOWN_SPRINT if sprint else Q_DOWN
+
+
 ## Launched from the glider: in the air dropped under it, falling (its speed and heading the glider's); on the
 ## ground set down beside it, still, facing as it faces.
 func launch(from: Object) -> void:          # (from: the glider)
@@ -213,7 +223,7 @@ func step(dt: float, c_throttle: int, c_turn: int, c_nose: int, c_brake: bool) -
 		_fall(dt, c_brake or c_nose < 0)
 		return
 	_controls(dt, c_throttle, c_brake)
-	_move(dt, c_turn * Q_YAW, Q_UP if c_nose < 0 else -Q_DOWN if c_nose > 0 else 0.0)
+	_move(dt, c_turn * Q_YAW, up_speed() if c_nose < 0 else -down_speed() if c_nose > 0 else 0.0)
 
 
 ## By the mouse: turned towards the aim (aim_hdg radians from the north), rising or sinking by how far the aim is
@@ -227,7 +237,7 @@ func step_aim(dt: float, c_throttle: int, aim_hdg: float, aim_path: float, c_bra
 	_controls(dt, c_throttle, c_brake)
 	var up := float(rise)               # (the mouse turns it, where you look; Space, Ctrl: up, down. Adrian, 18 Dec 2026:
 										# "if you turn the mouse, the quad turns the way you look with the mouse")
-	_move(dt, clampf(wrapf(aim_hdg - hdg, -PI, PI) * Q_YAW_PER, -Q_YAW, Q_YAW), up * (Q_UP if up > 0.0 else Q_DOWN))
+	_move(dt, clampf(wrapf(aim_hdg - hdg, -PI, PI) * Q_YAW_PER, -Q_YAW, Q_YAW), up * (up_speed() if up > 0.0 else down_speed()))
 
 
 func auto_begin() -> void:          # sent somewhere new: its way ahead looked at afresh
@@ -257,9 +267,9 @@ func step_auto(dt: float) -> bool:
 	v_want *= clampf(cos(off), 0.0, 1.0) * clampf(1.0 - (auto_z - 1.0 - z) / 5.0, 0.0, 1.0)   # (under: up first)
 	throttle = sqrt(v_want / top_speed())
 	_controls(dt, 0, false)
-	var up := clampf(auto_z - z, -Q_DOWN, Q_UP)
+	var up := clampf(auto_z - z, -down_speed(), up_speed())
 	if state == GROUND:
-		up = Q_UP
+		up = up_speed()
 	_move(dt, clampf(off * Q_YAW_PER, -Q_YAW, Q_YAW), up)
 	_auto_up = _auto_up or (z >= auto_z - 3.0 and not braking)
 	if state == AIR and _auto_up:
@@ -362,10 +372,10 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 	yaw_rate += (turn_want - yaw_rate) * minf(1.0, dt / Q_YAW_TAU)
 	hdg = fposmod(hdg + yaw_rate * dt, TAU)
 	var room := clampf((Q_CEILING[1] - z) / (Q_CEILING[1] - Q_CEILING[0]), 0.0, 1.0)
-	vz_want = minf(vz_want, Q_UP * room)
+	vz_want = minf(vz_want, up_speed() * room)
 	var over := z - scene.surface_at(x, y) - GEAR_M
 	if over < Q_EASE[0]:
-		vz_want = maxf(vz_want, -lerpf(Q_EASE[1], Q_DOWN, clampf(over / Q_EASE[0], 0.0, 1.0)))
+		vz_want = maxf(vz_want, -lerpf(Q_EASE[1], down_speed(), clampf(over / Q_EASE[0], 0.0, 1.0)))
 	if braking:                         # (its fall being stopped: at most Q_BRAKE; by themselves, so as to stop
 		var most := Q_BRAKE             # Q_HOVER_AT over the ground; then flown as ever)
 		if _auto and vz_want == 0.0 and vz < 0.0 and over > Q_HOVER_AT:
