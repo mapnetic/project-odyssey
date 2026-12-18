@@ -3300,6 +3300,20 @@ play it.
 My view: I agree; the world is already beautiful enough to carry a first mission, and only play will say what is
 worth deepening.
 
+## Too much simulation? Flying by a click and by hand (18 Dec 2026)
+
+Adrian: "the game is nice... but I think it's too much simulation... is it too much simulation and not fun?"
+
+My view: yes, as it is now it is a simulation, not yet a game; not because it is realistic, but because there is
+nothing to decide: no pressure, no surprise, nothing to lose. The games nearest his (Iron Lung, Papers, Please,
+Return of the Obra Dinn) have a rich world and very few verbs. Proposed: the realism kept in what is seen (the
+painted map, the fog, the LiDAR, the radar), three verbs (scan, investigate, decide), pressure (the shift's time,
+the battery, the quota), surprise (what the fog hides is not always what the AI said), and the flight by a click.
+
+His decision: both, "the option of a click and the drone moves, but also the manual option, to fly manually"
+(DESIGN, "Flying: by a click, or by hand"). Proposed with it: the autopilot plays safe, flying by hand gets you
+closer at the drone's risk.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4505,3 +4519,4 @@ communication windows (the station sees an area only while it passes over); the 
 - **Light map's forests kept** (Adrian: "the forest is good as it is"): no tuning of their darker tone.
 - **The council** (Adrian: "should I continue?"): four reviewers, all "continue, with changes": freeze the look,
   build one playable mission.
+- **Too much simulation?** (Adrian): yes, nothing to decide yet; flying by a click and by hand, both (his choice).
