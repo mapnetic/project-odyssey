@@ -4747,3 +4747,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   into the ground's grey towards the edge; beyond, the points. In a forest that is some 8000 trees, about 1.6
   million more vertices: Claude's note, to watch on the laptop's Intel graphics; if it stutters, the reach can come
   down (300 m would be less than half).
+- **Smooth on the laptop** (Adrian: "it runs smoothly"): the 450 m reach of BOT-1's lines and solid crowns stays.
