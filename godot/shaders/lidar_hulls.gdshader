@@ -75,9 +75,6 @@ void vertex() {
 			if (walker.w > 0.0) {
 				float f = dot(normalize(at - mid), normalize(walker.xyz - mid));
 				shown = (1.0 - smoothstep(0.7 * walker.w, walker.w, length(at.xz - walker.xz))) * smoothstep(-0.2, 0.5, f);
-				// (the near trees' crowns faded out, within some 20 m: seen from under and beside them their lines
-				// filled the view; their trunks stay; Adrian, 18 Dec 2026: "fade the lines")
-				shown *= smoothstep(12.0, 25.0, length(foot.xz - walker.xz));
 			}
 		}
 	}

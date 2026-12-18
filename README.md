@@ -187,8 +187,7 @@ camera; dropped with the two kinds.)
   Its LiDAR view is its own (Adrian, 18 Dec 2026: "the white lines joining the green points... seen farther than
   the quad's"): every tree round it drawn as white lines (its crown's web and its trunk, the side towards it), not
   only those it would hit as for the quadcopter, out to 130 m (fading from 90 m; the quad's reach at a hover is
-  some 64 m; the crowns of the trees within some 20 m faded out, their trunks kept: seen from under them their
-  lines filled the view); `lidar.gd` `show_hulls(..., walker)`, `lidar_hulls.gdshader` `walker`. The LiDAR keeps 512 trees' lines
+  some 64 m); `lidar.gd` `show_hulls(..., walker)`, `lidar_hulls.gdshader` `walker`. The LiDAR keeps 512 trees' lines
   at most (the nearest). Set down where you like (Adrian: "spawn it at different points of the map"): a place
   clicked on the map (V) while it walks sets it down there at once, facing on from the Mother, and she flies over
   to circle it; a place picked before DEPLOY: set down there rather than under her.

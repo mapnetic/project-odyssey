@@ -4732,6 +4732,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   its lines fill the top of the view; if that is too busy, the nearest few metres can be faded out.
 - **Set down anywhere**: while it walks, a click on the map (V) sets it down there at once, facing on from where the
   Mother is, and she flies over to circle it; with a place picked while aboard, DEPLOY sets it down there.
-- **The near crowns faded** (Adrian: "fade the lines"): BOT-1's lines of the crowns of the trees within some 20 m
-  fade out (from 25 m in to nothing at 12 m), their trunks stay. Fading only what is over its head was tried first
-  and was not enough: beside a big broadleaf the crown's lines at its own height still filled the view.
+- **The near crowns back** (Adrian: "not really ok.... put the crowns back as they were"): the fading of the near
+  trees' crowns undone; BOT-1 sees every tree's lines round it again, near ones too, out to 130 m.
