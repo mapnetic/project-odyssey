@@ -4539,3 +4539,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **Too much simulation?** (Adrian): yes, nothing to decide yet; flying by a click and by hand, both (his choice).
 - **Flying by a click** (Adrian: "the autopilot prudent, by hand more dangerously"): a click sends the drone, it
   flies there well clear and hovers; a key or the mouse takes it by hand.
+- **Drones stay unbreakable** (Adrian: "for now the drones stay indestructible until we get further... so I can play
+  with them"): the risk of flying by hand waits.
