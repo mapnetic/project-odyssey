@@ -3131,6 +3131,9 @@ func _draw_hud() -> void:
 	# speed on the left; height and climb on the right
 	_write(Vector2(12, h / 2.0 + 5), "%d" % roundi(g.v * Glider.KMH), 16, HORIZONTAL_ALIGNMENT_LEFT)
 	_write(Vector2(12, h / 2.0 + 19), "km/h", 10, HORIZONTAL_ALIGNMENT_LEFT)
+	if g.kind() == "quad":        # its mode (Z): SURVEY, the LiDAR scanning; SPRINT, fast, the LiDAR off
+		_write(Vector2(12, h / 2.0 - 16), "SPRINT" if g.get("sprint") else "SURVEY", 11, HORIZONTAL_ALIGNMENT_LEFT,
+				TARGET if g.get("sprint") else DIM)
 	_write(Vector2(w - 12, h / 2.0 + 5), "%d" % roundi(g.z), 16, HORIZONTAL_ALIGNMENT_RIGHT)
 	_write(Vector2(w - 12, h / 2.0 + 19), "m", 10, HORIZONTAL_ALIGNMENT_RIGHT)
 	if view_fov < FOV - 0.5 and not aim_on:     # zoomed (the wheel over the view)

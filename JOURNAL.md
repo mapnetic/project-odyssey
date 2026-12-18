@@ -3381,7 +3381,8 @@ you say". Claude's view: yes, with the second form: **SURVEY** (slow, the LiDAR 
 LiDAR off: the scanner cannot keep up), the battery drawn the same each second, so sprinting is cheaper for each km
 and survey is where the battery goes. It is one choice the player understands at once (get there or look), not a
 second economy; and the autopilot can use it by itself: sprint to the place clicked, survey once there. The battery
-difference waits until the battery is turned back on. Not built yet: waiting for Adrian's answer.
+difference waits until the battery is turned back on. Adrian: "Fa modurile quad" (make the quad's modes): built
+the same day (Z; README, "The quadcopter's two modes").
 
 ## Flying by hand, earned (18 Dec 2026, decided)
 
@@ -4625,3 +4626,6 @@ communication windows (the station sees an area only while it passes over); the 
   drawing's time on the processor 76 ms a frame to 7.5 in the new trial `map_speed.gd`.
 - **Flying by hand, earned** (Adrian): at the start the drones by click; by hand after more missions (DESIGN.md).
   **The quad's two modes** asked: Claude proposed SURVEY (slow, scanning) and SPRINT (fast, no scanning).
+- **The quad's two modes built** (Adrian: "Fa modurile quad"): Z switches SURVEY (65 km/h, LiDAR) and SPRINT (144
+  km/h, no LiDAR, the battery as at SURVEY's full ahead); a click sends it sprinting, SURVEY once there. New trial
+  `modes.gd`.

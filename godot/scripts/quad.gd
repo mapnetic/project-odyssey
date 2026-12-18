@@ -6,7 +6,7 @@ extends "res://scripts/glider.gd"
 ## the way"): it falls with its rotors folded, the glider's speed carried and lost to the air, to some 115 km/h at
 ## most; its rotors start by themselves in time to stop it 30 m over the ground (braking at 1.4 g at most), or
 ## sooner, Space or ↑; then it hovers where it is. Four rotors: it hovers, turns where it
-## stands, goes up to 65 km/h (W held 2.5 s, the speed the square of the throttle: fine when slow; gentle to speed
+## stands, goes up to 65 km/h (SPRINT: 144; W held 2.5 s, the speed the square of the throttle: fine when slow; gentle to speed
 ## up: Adrian, 9 Dec, it was hard to fly in tight places), rises 5 m/s and sinks 4; its camera on a gimbal, held level (the cockpit view is its
 ## camera while it flies). Its battery lasts about 25 minutes hovering, less flying fast; empty, it comes down where
 ## it is. It sets down anywhere not too steep (the last 15 m eased) and rises again; it would break on a slope flown
@@ -18,6 +18,10 @@ extends "res://scripts/glider.gd"
 ## or sinks; level, it holds its height).
 
 const Q_V_AHEAD := 18.0             # m/s: full ahead, 65 km/h
+const Q_V_SPRINT := 40.0            # m/s: SPRINT's full ahead, 144 km/h (Adrian, 18 Dec 2026: "an exploration mode
+                                    # where it moves slowly... and a sport mode where everything goes on speed... at
+                                    # speed it cannot scan"): its LiDAR off, the battery drawn as at SURVEY's full ahead
+const Q_ACC_SPRINT := 4.0           # m/s2: and to a faster speed, so (40 m/s in 10 s)
 const Q_ACC := 2.0                  # m/s2: to a faster speed at most (gentle: flown in tight places),
 const Q_DEC := 5.0                  # to a slower one (it holds still where nothing pushes),
 const Q_STOP := 8.0                 # and Space: to a stop
@@ -59,9 +63,11 @@ const AUTO_GROUND := 40.0           # m: at least so high over the ground, on it
 const AUTO_TREES := 15.0            # and so high over the tallest tree near its way
 const AUTO_NEAR := 25.0             # m: the trees so near its way counted
 const AUTO_LOOK := [0.0, 15.0, 35.0, 60.0, 90.0, 130.0]  # m ahead: where the ground and the trees are looked at
+const AUTO_LOOK_SPRINT := [0.0, 15.0, 35.0, 60.0, 90.0, 130.0, 170.0, 215.0, 260.0, 310.0]   # (SPRINT: farther)
 const AUTO_EVERY := 0.25            # s: its way ahead looked at again so often
 const AUTO_THERE := 6.0             # m: there, within so much across the ground
 
+var sprint := false                 # SPRINT: fast, no LiDAR; else SURVEY (Q_V_AHEAD, the LiDAR scanning)
 var endless := false                # its battery never spent (main.gd: ENDLESS_BATTERY, while Adrian tries the game)
 var yaw_rate := 0.0                 # rad/s: how fast it turns now
 var falling := false                # dropped from the glider, its rotors not yet on
@@ -105,7 +111,11 @@ func fuel_share() -> float:         # the battery, 0 to 1
 func draining() -> float:           # % a minute, flying as it flies now (aboard, on the ground, falling: nothing)
 	if state != AIR or (falling and spinning <= 0.0):
 		return 0.0
-	return 100.0 / Q_MINUTES * (1.0 + 0.33 * pow(v / Q_V_AHEAD, 2.0))
+	return 100.0 / Q_MINUTES * (1.0 + 0.33 * pow(minf(v, Q_V_AHEAD) / Q_V_AHEAD, 2.0))   # (SPRINT: no more)
+
+
+func top_speed() -> float:          # m/s: full ahead, in its mode
+	return Q_V_SPRINT if sprint else Q_V_AHEAD
 
 
 ## Launched from the glider: in the air dropped under it, falling (its speed and heading the glider's); on the
@@ -220,9 +230,9 @@ func step_auto(dt: float) -> bool:
 		_fall(dt, spinning <= 0.0 and z - auto_z <= vz * vz / (2.0 * 0.8 * Q_BRAKE) + maxf(-vz, 0.0) * Q_SPIN)
 		return false
 	var off := wrapf(atan2(way.x, way.y) - hdg, -PI, PI) if far > AUTO_THERE else 0.0
-	var v_want := minf(Q_V_AHEAD, sqrt(2.0 * Q_DEC * 0.5 * maxf(far - AUTO_THERE * 0.5, 0.0)))
+	var v_want := minf(top_speed(), sqrt(2.0 * Q_DEC * 0.5 * maxf(far - AUTO_THERE * 0.5, 0.0)))
 	v_want *= clampf(cos(off), 0.0, 1.0) * clampf(1.0 - (auto_z - 1.0 - z) / 5.0, 0.0, 1.0)   # (under: up first)
-	throttle = sqrt(v_want / Q_V_AHEAD)
+	throttle = sqrt(v_want / top_speed())
 	_controls(dt, 0, false)
 	var up := clampf(auto_z - z, -Q_DOWN, Q_UP)
 	if state == GROUND:
@@ -241,7 +251,7 @@ func _safe_height(way: Vector2, far: float) -> float:
 	var tr := scene.trees
 	var trees_ok: bool = tr != null and tr.ready()
 	var tallest := -INF
-	for d: float in AUTO_LOOK:
+	for d: float in (AUTO_LOOK_SPRINT if sprint else AUTO_LOOK):
 		var a := minf(d, far)
 		var px := x + way.x * a
 		var py := y + way.y * a
@@ -314,8 +324,8 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 			state = AIR
 			flights += 1
 		return
-	var want := 0.0 if brake else power() * power() * Q_V_AHEAD   # (a quarter ahead: 1 m/s; a half: 4.5)
-	var acc := -Q_STOP if brake else clampf((want - v) / Q_TAU, -Q_DEC, Q_ACC)
+	var want := 0.0 if brake else power() * power() * top_speed()   # (a quarter ahead: 1 m/s; a half: 4.5)
+	var acc := -Q_STOP if brake else clampf((want - v) / Q_TAU, -Q_DEC, Q_ACC_SPRINT if sprint else Q_ACC)
 	if absf(want - v) < 0.02 and not brake:
 		acc = (want - v) / maxf(dt, 1e-3)
 	v = maxf(0.0, v + acc * dt)

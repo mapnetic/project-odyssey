@@ -485,6 +485,9 @@ Flying by hand is earned (Adrian, 18 Dec 2026: "at the start the drones' part mo
 more missions you get the possibility of switching to manual"): the first missions fly the drones by click alone;
 flying by hand opens after a few missions done (a licence, a rating from the corporation). For now, while testing,
 both stay open.
+The quadcopter's two modes (Adrian, 18 Dec 2026, on Claude's proposal): SURVEY, slow (65 km/h), its LiDAR scanning;
+SPRINT, fast (144 km/h), no LiDAR; the battery drawn alike each second, so a km sprinted costs less and the looking
+is where it goes. A click sends it sprinting; there, SURVEY.
 
 ## The radar's strip under the Mother (Adrian, 18 Dec 2026)
 

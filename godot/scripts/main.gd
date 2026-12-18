@@ -473,6 +473,11 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			_lift_by(-1)
 		KEY_X:
 			glider.throttle = 0.0
+		KEY_Z:                          # the quadcopter's mode: SURVEY or SPRINT
+			if quad_out and quad.state != Glider.CRASHED:
+				set_sprint(not quad.sprint)
+			else:
+				_say("Z: the quadcopter's mode, SURVEY or SPRINT, once it is out (D: launched).", false)
 		KEY_D:
 			if quad_out:
 				_dock_quad()
@@ -489,6 +494,7 @@ func _launch_quad() -> void:
 		return
 	_mouse_before = cockpit.aim_on      # (the quadcopter flown by the mouse; the glider, back, as it was)
 	quad.goto = null
+	quad.sprint = false
 	quad.launch(plane)
 	quad_out = true
 	_orbit_z = plane.z
@@ -718,7 +724,9 @@ func set_one_view(on: bool) -> void:
 ## LiDAR and back (Shift+L in it: calm or vivid). In the camera's own view: one picture drawn.
 func _switch_sight(style := false) -> void:
 	if glider == quad:
-		if cockpit.lidar_on and style:
+		if quad.sprint and not cockpit.lidar_on:
+			_say("SPRINT: the LiDAR cannot keep up at this speed. Z: SURVEY, and the LiDAR again.", false)
+		elif cockpit.lidar_on and style:
 			_set_lidar(true, not cockpit.lidar.calm)
 		else:
 			_set_lidar(not cockpit.lidar_on, cockpit.lidar.calm if cockpit.lidar.loaded else true)
@@ -782,6 +790,20 @@ func _set_target(where: Variant) -> void:   # picked on the map (null: none): th
 ## Flown by itself (Adrian, 18 Dec 2026: "the option of a click and the drone moves, but also the manual option"):
 ## the drone sent to a place on the ground (the scene's x, y, z), there by itself (the quadcopter: prudent, well
 ## clear of the ground and the trees, hovering over it; the Mother: circling over it at the height she is at).
+## The quadcopter's two modes (Adrian, 18 Dec 2026: "an exploration mode where it moves slowly and uses less battery
+## and a sport mode where everything goes on speed... or the battery used the same but at speed it cannot scan";
+## Claude's proposal, "Fa modurile quad"): SURVEY, 65 km/h at most, its LiDAR scanning; SPRINT, 144 km/h, its LiDAR off
+## (the scanner cannot keep up), the battery drawn as at SURVEY's full ahead (so a km costs less, the looking more).
+## Z switches them; sent somewhere by a click it sprints there by itself, and is put to SURVEY once there.
+func set_sprint(on: bool, quiet := false) -> void:
+	quad.sprint = on
+	if on and glider == quad and cockpit.lidar_on:
+		_set_lidar(false)
+	if not quiet:
+		_say("%s: %s." % [quad_name(), "SPRINT, 144 km/h at most, the LiDAR off (it cannot keep up); Z: SURVEY"
+				if on else "SURVEY, 65 km/h at most, the LiDAR ready (L); Z: SPRINT"], false)
+
+
 func send(c: Glider, where: Vector3) -> void:
 	if c == null or c.state == Glider.CRASHED:
 		return
@@ -790,6 +812,7 @@ func send(c: Glider, where: Vector3) -> void:
 	_hand_px = 0.0
 	if c == quad:
 		quad.auto_begin()
+		set_sprint(true, true)          # (it sprints there; SURVEY once there)
 	else:
 		_auto_z = plane.z
 	_plan_in = 0.0                      # (its way shown at once)
@@ -863,8 +886,11 @@ func _auto_step(c: Glider, dt: float) -> void:
 		cockpit.aim_pitch = c.path
 	if there and not _auto_said:
 		_auto_said = true
+		if c == quad:
+			set_sprint(false, true)
 		_say("%s over the target%s." % [quad_name() if c == quad else "MOTHER",
-				", hovering %d m over the ground; lower, closer: by hand (W S, the arrows)" % roundi(quad.agl()) if c == quad
+				", hovering %d m over the ground, in SURVEY (L: the LiDAR); lower, closer: by hand (W S, the arrows)"
+				% roundi(quad.agl()) if c == quad
 				else ", circling at %d m" % roundi(c.z)], false)
 
 
@@ -902,6 +928,7 @@ func _reset(in_air: bool) -> void:
 	quad_out = false
 	plane.goto = null
 	quad.goto = null
+	quad.sprint = false
 	recovering = false
 	quads = QUADS
 	rts_map.aside = null
@@ -1093,7 +1120,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 	for c in help_grid.get_children():
 		c.queue_free()
 	var m := glider == quad
-	var own := [["W S", "ahead (to 65 km/h); X: none"], ["↑ ↓", "up, down; neither: it holds its height"],
+	var own := [["W S", "ahead (to 65 km/h; SPRINT, Z: 144); X: none"], ["↑ ↓", "up, down; neither: it holds its height"],
 			["← →", "turn (where it stands, too)"], ["Space", "stop; falling: its rotors on now (by themselves %d m over the ground)" % roundi(Quad.Q_HOVER_AT)],
 			["D", "back aboard (within %d m of the glider, %d m under it); farther: the Mother comes down to meet it (D again: called off)" % [roundi(DOCK.x), roundi(DOCK.y)]]] if m else [
 			["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
@@ -1111,6 +1138,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the other sight and back: the Mother's SAR (what she scanned), the quadcopter's LiDAR (Shift+L: calm, vivid)"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],
+			["Z", "the quadcopter's mode: SURVEY (65 km/h, the LiDAR scanning) or SPRINT (144 km/h, no LiDAR); sent by a click it sprints, SURVEY once there"],
 			["N", "the time of day: an hour later (Shift+N: earlier; Ctrl+N: the real hour again); it is the real one, the computer's clock"],
 			["K", "the sky: photographed through the day (Poly Haven's) or drawn"],
 			["View", "drag it: look round; double click it: ahead; the wheel over it: zoom (x8 at most)"],

@@ -127,6 +127,14 @@ camera; dropped with the two kinds.)
   The Mother, sent, circles over the place (300 m round) at the height she had. A flight key (W S, the arrows,
   Space) or the mouse moved 60 px takes it by hand, where it is; a right click on the map: no target, by hand. A
   quadcopter sent goes on by itself while the Mother is flown. The fleet's cards say AUTO · TO TARGET.
+  **The quadcopter's two modes** (Adrian, 18 Dec 2026: "an exploration mode where it moves slowly... and a sport
+  mode where everything goes on speed... at speed it cannot scan"; `quad.gd` `sprint`, `top_speed()`; `main.gd`
+  `set_sprint`): **SURVEY**, 65 km/h at most, its LiDAR ready; **SPRINT**, 144 km/h (40 m/s, reached in 10 s), its
+  LiDAR off and L refused (the scanner cannot keep up), the battery drawn as at SURVEY's full ahead (so a km costs
+  less). **Z** switches them; a click sends it sprinting (its autopilot looking 310 m ahead, not 130), and once
+  there it is put to SURVEY. Its camera's view says SPRINT or SURVEY over the speed, the fleet's card MANUAL ·
+  SPRINT. `tools/trials/modes.gd` checks both speeds, the LiDAR, the battery, and a 2 km trip by a click in 0.7 of
+  SURVEY's time (the climbs the same).
   **Its way shown on the map** (Adrian, 18 Dec 2026: "I want to see the way she will follow to get there, the same
   for the quadcopter"; `main.gd` `show_plans`, `_plan_way`; `rts_map.gd` `_draw_plans`): a ghost of each drone sent
   somewhere (its state copied) is flown ahead by its own autopilot, a point a second, every second, from where it
@@ -691,7 +699,9 @@ it, clears it. `autopilot.gd` flies by a click: the quadcopter dropped, a place 
 it goes there by itself, never under 38 m over the ground nor 12 m over the trees round it, meets no tree, hovers
 over the place 38-80 m up; the mouse moved 20 px leaves it by itself, 70 px takes it by hand, as W does; by hand it
 goes lower; sent again, then the Mother flown: it goes on by itself while she, sent 3 km off, circles there at her
-height; a right click: by hand. `people.gd` checks the people near the strip: none before the LiDAR is first on, then six on its
+height; a right click: by hand. `modes.gd` flies the quadcopter's two modes: SURVEY by hand 65 km/h, the LiDAR on;
+Z: SPRINT, the LiDAR put away, L refused, 144 km/h, the battery as at SURVEY's full ahead; Z: SURVEY again; sent 2 km
+by a click, it sprints (as planned, 0.7 of SURVEY's time) and is put to SURVEY there. `people.gd` checks the people near the strip: none before the LiDAR is first on, then six on its
 tracks and paths, two together; five minutes of their walk (on the roads they walk all along, a foot set down
 never moving and its toe kept as it rolls onto it, the legs always reaching the feet, the knees bent forward, the
 hips rising and falling 1.5 to 6 cm, a step 0.35 to 0.46 of the height, stops and turns, the two still together,

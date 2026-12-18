@@ -89,7 +89,7 @@ func vehicles() -> Array[Dictionary]:
 				c.flown = game.glider == q
 				c.at = Vector3(q.x, q.y, q.z)
 				c.mode = "DROPPING" if q.falling else ("LANDED" if q.state == Glider.GROUND else
-						"AUTO · TO TARGET" if q.goto != null else "MANUAL")
+						("AUTO · TO TARGET" if q.goto != null else "MANUAL") + (" · SPRINT" if q.sprint else " · SURVEY"))
 				c.rows = _flight_rows(q)
 				var d: float = q.draining()
 				var link: float = game.link()
