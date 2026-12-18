@@ -22,6 +22,9 @@ const HOUSE_STEP := 32
 const HOUSE_CORNERS := 42                       # vertices a building (14 triangles: its walls and roof)
 const WALKER_REACH := 130.0                    # m: BOT-1's trees' lines seen so far (fading from 70 %: the quad's reach
                                                # at a hover is some 64 m; Adrian, 18 Dec 2026: "farther than the quad's")
+const WALKER_FAR := 450.0                      # m: BOT-1's view: every tree so far round it drawn as lines and a solid
+											   # crown (Adrian, 18 Dec 2026: "can we make the ones farther off look the
+											   # same?"), by chunks as the points are; fading from 60 % (crowns), 70 % (lines)
 const HULLS_MOST := 512                         # trees drawn as lines at most (the nearest)
 const HULL_STEP := 32                           # (by a shared mesh for a multiple of so many)
 const CROWN_VERTICES := 90                       # vertices a tree's filled crown (lidar_crowns.gdshader's PER)
@@ -67,6 +70,10 @@ var _hulls: MeshInstance3D                      # the trees' lines
 var _hull_material: ShaderMaterial
 var _crowns: MeshInstance3D                     # BOT-1's: the same trees' crowns filled (lidar_crowns.gdshader)
 var _crown_material: ShaderMaterial
+var _crown_chunks: ShaderMaterial               # the same two by chunks (BOT-1's view: all the trees round it)
+var _line_chunks: ShaderMaterial
+var walker_view := false                        # BOT-1 walked, its LiDAR on: its trees by chunks
+var crowns_shown := 0                           # the trees drawn so (counted)
 var _hull_ids: Image                            # their trees' records (RGBA8, a tree a texel), and its texture
 var _hull_tex: ImageTexture
 var _hulls_at := Vector3(INF, INF, INF)         # where the drone was when they were found
@@ -153,6 +160,10 @@ func load_data() -> bool:
 	_crowns.layers = LAYER
 	_crowns.visible = false
 	add_child(_crowns)
+	_crown_chunks = _crown_material.duplicate()
+	_crown_chunks.set_shader_parameter("by_chunk", true)
+	_line_chunks = _hull_material.duplicate()
+	_line_chunks.set_shader_parameter("by_chunk", true)
 	loaded = true
 	set_calm(calm)
 	print("the LiDAR view: %d trees, %d buildings, %d pieces of roads read (%d ms)" % [info.trees.count, info.houses.count,
@@ -225,6 +236,25 @@ func show_hulls(at: Vector3, speed: float, on: bool, walker := false) -> void:
 		if walker:
 			_crowns.mesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, ceili(float(hulls_shown) / HULL_STEP) * HULL_STEP * CROWN_VERTICES)
 			_crowns.custom_aabb = _hulls.custom_aabb
+
+
+## BOT-1's view (on: walked, its LiDAR on; eye: its eye, the scene's): every tree round it as lines and a solid crown,
+## by chunks; the chunks chosen again when it is turned on or off.
+func set_walker(on: bool, eye: Vector3) -> void:
+	if not loaded:
+		return
+	if on != walker_view:
+		walker_view = on
+		_was = Vector3(INF, INF, INF)
+	if not on:
+		return
+	var w := Vector4(eye.x, eye.z, -eye.y, WALKER_FAR)
+	_crown_chunks.set_shader_parameter("walker", w)
+	_line_chunks.set_shader_parameter("walker", w)
+	for c: Dictionary in _chunks.values():
+		for key: String in ["crowns", "lines"]:
+			if c[key] != null:
+				(c[key].material_override as ShaderMaterial).set_shader_parameter("walker", w)
 
 
 ## A parameter of the ground's, on the whole surface's material and on the fine ground's.
@@ -405,8 +435,9 @@ func update(eye: Vector3) -> void:
 			var h: Array = info.chunk.houses[c]
 			var trees := mini(t[1], ceili(t[1] * _share(d)) + 1) if d < TREES_REACH.y and t[1] > 0 else 0
 			var houses: int = h[1] if d < HOUSES_REACH.y and h[1] > 0 else 0
-			if trees > 0 or houses > 0:
-				want[c] = [trees, houses, x0, y1, Vector2(low, high)]
+			var whole: int = t[1] if walker_view and d < WALKER_FAR and t[1] > 0 else 0
+			if trees > 0 or houses > 0 or whole > 0:
+				want[c] = [trees, houses, x0, y1, Vector2(low, high), whole]
 	for c: int in _chunks.keys():
 		if not want.has(c):
 			for m: Variant in _chunks[c].values():
@@ -415,16 +446,22 @@ func update(eye: Vector3) -> void:
 			_chunks.erase(c)
 	trees_shown = 0
 	houses_shown = 0
+	crowns_shown = 0
 	vertices_shown = 0
 	for c: int in want:
 		var w: Array = want[c]
 		if not _chunks.has(c):
-			_chunks[c] = {trees = null, houses = null}
+			_chunks[c] = {trees = null, houses = null, crowns = null, lines = null}
 		var box := AABB(Vector3(w[2] - EDGE, w[4].x, -w[3] - EDGE), Vector3(_size + 2.0 * EDGE, w[4].y - w[4].x, _size + 2.0 * EDGE))
 		_chunks[c].trees = _drawn(_chunks[c].trees, w[0], TREE_STEP, TREE_POINTS, Mesh.PRIMITIVE_POINTS,
 				_tree_material, info.chunk.trees[c], box)
 		_chunks[c].houses = _drawn(_chunks[c].houses, w[1], HOUSE_STEP, HOUSE_CORNERS, Mesh.PRIMITIVE_TRIANGLES,
 				_house_material, info.chunk.houses[c], box)
+		_chunks[c].crowns = _drawn(_chunks[c].crowns, w[5], TREE_STEP, CROWN_VERTICES, Mesh.PRIMITIVE_TRIANGLES,
+				_crown_chunks, info.chunk.trees[c], box)
+		_chunks[c].lines = _drawn(_chunks[c].lines, w[5], TREE_STEP, HULL_VERTICES, Mesh.PRIMITIVE_LINES,
+				_line_chunks, info.chunk.trees[c], box)
+		crowns_shown += w[5]
 		trees_shown += w[0]
 		houses_shown += w[1]
 		for m: Variant in _chunks[c].values():

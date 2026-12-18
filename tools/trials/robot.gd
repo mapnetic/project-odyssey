@@ -166,14 +166,14 @@ func tick(_a: Node, _d: float) -> bool:
 	a._set_lidar(true, true)
 	hold([], 0.3)
 	var lid: Object = a.cockpit.lidar
-	check("its LiDAR: the trees round it as white lines (not only those it would hit)", lid.hulls_shown, 60, lid.HULLS_MOST, "trees")
-	var far := 0.0
-	for k in lid.hulls_shown:
-		var id: int = int(lid._hull_ids.get_pixel(k, 0).r8 + lid._hull_ids.get_pixel(k, 0).g8 * 256 + lid._hull_ids.get_pixel(k, 0).b8 * 65536)
-		var u: PackedFloat32Array = tr.tree(id)
-		far = maxf(far, Vector2(u[0] - r.x, u[1] - r.y).length())
-	check("…seen far (the quad's: some 64 m)", far, 90.0, lid.WALKER_REACH + 5.0, "m")
-	says("…their crowns filled, solid (its view only)", lid._crowns.visible and lid._crowns.mesh != null)
+	var chunked := 0
+	for ch: Dictionary in lid._chunks.values():
+		if ch.crowns != null and ch.lines != null:
+			chunked += 1
+	check("its LiDAR: every tree round it as white lines and a solid crown (not only those it would hit)",
+			lid.crowns_shown, 500, 100000, "trees")
+	says("…by chunks, out to %d m (the quad's lines: some 64 m)" % roundi(lid.WALKER_FAR), lid.walker_view and chunked > 0,
+			"%d chunks" % chunked)
 	a._set_lidar(false)
 	var at3 := Vector3(t[0], t[1], a.scene.surface_at(t[0], t[1]) + 1.0)
 	var from3 := at3 + Vector3(-10.0, 0.0, 0.5)
@@ -195,7 +195,11 @@ func tick(_a: Node, _d: float) -> bool:
 	says("Enter: back aboard, the Mother flown", a.glider == p and not a.bot_out)
 	a._set_lidar(true, true)
 	hold([], 0.3)
-	says("the Mother's LiDAR: no crowns filled", not lid._crowns.visible)
+	var left := 0
+	for ch: Dictionary in lid._chunks.values():
+		if ch.crowns != null:
+			left += 1
+	says("the Mother's LiDAR: no crowns filled", not lid.walker_view and lid.crowns_shown == 0 and left == 0)
 	a._set_lidar(false)
 	var pick2 := Vector3(-3000.0, 2200.0, 0.0)
 	pick2.z = a.scene.surface_at(pick2.x, pick2.y)

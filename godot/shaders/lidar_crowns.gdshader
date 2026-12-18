@@ -13,6 +13,7 @@ render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled;
 
 uniform sampler2D hull_ids : filter_nearest, repeat_disable;
 uniform int hull_count = 0;
+uniform bool by_chunk = false;        // a chunk's trees, all of them (lidar.gd's chunks: BOT-1's view, far off too)
 uniform vec4 walker = vec4(0.0);      // lidar_hulls' walker: BOT-1's eye (Godot's), w its reach
 uniform vec3 fade_to = vec3(0.38, 0.42, 0.45);
 
@@ -28,9 +29,12 @@ void vertex() {
 	int tri = j / 3;
 	int corner = j - tri * 3;
 	VERTEX = vec3(0.0, 0.0, 1.0e6);
-	if (k < hull_count && walker.w > 0.0) {
-		ivec4 n = ivec4(round(texelFetch(hull_ids, ivec2(k, 0), 0) * 255.0));
-		int id = n.r + n.g * 256 + n.b * 65536;
+	if ((by_chunk ? k < count : k < hull_count) && walker.w > 0.0) {
+		int id = first + k;
+		if (!by_chunk) {
+			ivec4 n = ivec4(round(texelFetch(hull_ids, ivec2(k, 0), 0) * 255.0));
+			id = n.r + n.g * 256 + n.b * 65536;
+		}
 		ivec4 b = record(id, 2, 1);
 		vec2 p = record_place(record(id, 2, 0));
 		float h = float(b.x) * 0.25;

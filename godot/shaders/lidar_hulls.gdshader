@@ -20,6 +20,7 @@ render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled, blend_
 uniform sampler2D hull_ids : filter_nearest, repeat_disable;  // RGBA8: a tree's record a texel (r, g, b: its index)
 uniform int hull_count = 0;
 uniform float calm = 0.0;
+uniform bool by_chunk = false;  // BOT-1's: a chunk's trees, all of them (lidar.gd's chunks), not the listed ones
 uniform vec4 walker = vec4(0.0);  // BOT-1 walked (w > 0): its eye (Godot's), and w how far its trees' lines are seen
 								  // (all of them round it, fading out there: not only those it would hit)
 
@@ -37,9 +38,12 @@ void vertex() {
 	int end = j - 2 * line;
 	shown = 0.0;
 	VERTEX = vec3(0.0, 0.0, 1.0e6);     // behind the eye: not drawn
-	if (k < hull_count) {
-		ivec4 n = ivec4(round(texelFetch(hull_ids, ivec2(k, 0), 0) * 255.0));
-		int id = n.r + n.g * 256 + n.b * 65536;
+	if (by_chunk ? k < count : k < hull_count) {
+		int id = first + k;           // (by chunk: its trees; else the listed ones)
+		if (!by_chunk) {
+			ivec4 n = ivec4(round(texelFetch(hull_ids, ivec2(k, 0), 0) * 255.0));
+			id = n.r + n.g * 256 + n.b * 65536;
+		}
 		ivec4 b = record(id, 2, 1);
 		vec2 p = record_place(record(id, 2, 0));
 		float h = float(b.x) * 0.25;

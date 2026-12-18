@@ -185,13 +185,14 @@ camera; dropped with the two kinds.)
   0.35 degrees) to the ground or the tree it meets (400 m at most), a tracer, a flash where it struck, a scar
   there fading in 6 s; each shot kicks the aim up 0.6 degrees. It hits only the ground and the trees for now.
   Its LiDAR view is its own (Adrian, 18 Dec 2026: "the white lines joining the green points... seen farther than
-  the quad's"): every tree round it drawn as white lines (its crown's web and its trunk, the side towards it), not
-  only those it would hit as for the quadcopter, out to 130 m (fading from 90 m; the quad's reach at a hover is
-  some 64 m); `lidar.gd` `show_hulls(..., walker)`, `lidar_hulls.gdshader` `walker`. The LiDAR keeps 512 trees' lines
-  at most (the nearest). In its view only, those trees' crowns are filled too, solid, as the houses are (Adrian:
-  "make the trees' crowns opaque... fill the gaps between the lines"): `lidar_crowns.gdshader` joins each crown's
-  points (where its green points are) into faces across the same web, a muted green-grey shaded from the
-  north-west, a little inside the lines; what is behind a crown is hidden by it. Set down where you like (Adrian: "spawn it at different points of the map"): a place
+  the quad's", then "make the trees' crowns opaque... like the houses", then "can we make the ones farther off look
+  the same?"): every tree within 450 m of it is drawn as white lines (its crown's web and its trunk, the side
+  towards it) and a solid crown, not only those it would hit as for the quadcopter (whose lines reach some 64 m);
+  the crowns fade into the ground's grey from 270 m, the lines from 315 m; beyond, the green points as ever. Drawn
+  by the LiDAR's 500 m chunks as its points are (`lidar.gd` `set_walker`, `WALKER_FAR`; `lidar_hulls.gdshader` and
+  `lidar_crowns.gdshader` with `by_chunk`), some 8000 trees in a forest: the crowns are each crown's points joined
+  into faces across the same web, a muted green-grey shaded from the north-west, a little inside the lines; what
+  is behind a crown is hidden by it. Set down where you like (Adrian: "spawn it at different points of the map"): a place
   clicked on the map (V) while it walks sets it down there at once, facing on from the Mother, and she flies over
   to circle it; a place picked before DEPLOY: set down there rather than under her.
   The trial `tools/trials/robot.gd`.

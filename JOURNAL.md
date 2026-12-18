@@ -4741,3 +4741,9 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   crown is hidden. Not in the quad's or the Mother's LiDAR. A trap met on the way: the faces' shade passed from
   their corners came out black on the big crowns reaching behind the eye (the software renderer's clipping), so
   each face's shade is worked out where it is drawn.
+- **The far trees the same** (Adrian, after a picture of the solid crowns: "it's great like this, but can we make
+  the ones farther off look the same too?"). Done: in BOT-1's view every tree within 450 m is drawn with its lines
+  and its solid crown, by the LiDAR's chunks as the green points are (no list of the nearest any more), fading
+  into the ground's grey towards the edge; beyond, the points. In a forest that is some 8000 trees, about 1.6
+  million more vertices: Claude's note, to watch on the laptop's Intel graphics; if it stutters, the reach can come
+  down (300 m would be less than half).
