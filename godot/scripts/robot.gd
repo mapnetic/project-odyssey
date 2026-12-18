@@ -46,16 +46,6 @@ var look := 0.0                     # rad: where it looks, up from the level (th
 var feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]   # its feet, left and right (the scene's places)
 var swinging: Array[bool] = [false, false]
 var _lifted_at: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]   # where a swung foot left the ground
-## Its practice range (Adrian, 18 Dec 2026: "training targets"): set out ahead of it where it is set down, steel
-## plates on posts, each facing it, knocked flat by a hit and up again after a while.
-const RANGE_AT := [[12.0, -2.5], [20.0, 3.5], [30.0, -5.0], [45.0, 6.0], [65.0, -8.0], [90.0, 9.0]]   # m: ahead, right
-const PLATE := Vector2(0.5, 0.7)      # m: a plate, wide and high
-const PLATE_UP := 1.1                 # m: its middle over the ground
-const FALL_S := 0.25                  # s: knocked flat in so long
-const UP_AFTER := 4.0                 # s: up again after so long (rising in 0.6 s)
-var targets: Array[Dictionary] = []   # {at: its foot (the scene's), face: the way it faces (rad), fall: 0 up .. 1 flat,
-									  #  t: s since it was hit (or -1), hits}
-var hits := 0                         # (counted: its plates knocked down)
 var trigger := false                # the left button held
 var shots: Array[Dictionary] = []   # the shots fired lately: {from, to, hit ("ground", "tree", ""), t: s since}
 var fired := 0                      # (counted)
@@ -98,54 +88,6 @@ func set_down(at: Vector2, facing: float) -> void:
 		feet[i] = Vector3(at2.x, at2.y, scene.surface_at(at2.x, at2.y))
 		swinging[i] = false
 	shots.clear(); trigger = false; recoil = 0.0; _cool = 0.0
-	_set_range()
-
-
-## Its range, set out ahead of it: each plate on open ground (moved aside, out of a tree), facing it.
-func _set_range() -> void:
-	targets.clear()
-	hits = 0
-	var ahead := Vector2(sin(hdg), cos(hdg))
-	var right := Vector2(cos(hdg), -sin(hdg))
-	var tr := scene.trees
-	for r: Array in RANGE_AT:
-		var p := Vector2(x, y) + ahead * float(r[0]) + right * float(r[1])
-		if tr != null and tr.ready():
-			for k in 8:                 # (out of the trees: aside, a little more each time)
-				var clear := true
-				for id in tr.near(p.x, p.y, 1.0):
-					var t := tr.tree(id)
-					var g0 := scene.surface_at(p.x, p.y)
-					if tr.outside(t, tr.foot(id, t), Vector3(p.x, p.y, g0 + PLATE_UP)).w < 0.8 \
-							or tr.outside(t, tr.foot(id, t), Vector3(p.x, p.y, g0 + 0.3)).w < 0.8:
-						clear = false
-				if clear:
-					break
-				p += right * (2.0 + k) * (1.0 if float(r[1]) > 0.0 else -1.0)
-		var to := Vector2(x, y) - p
-		targets.append({at = Vector3(p.x, p.y, scene.surface_at(p.x, p.y)), face = atan2(to.x, to.y), fall = 0.0,
-				t = -1.0, hits = 0})
-
-
-## A plate's middle, and the way it faces (the scene's).
-func plate(i: int) -> Array:
-	var tg: Dictionary = targets[i]
-	var f: float = tg.face
-	return [tg.at + Vector3(0.0, 0.0, PLATE_UP), Vector3(sin(f), cos(f), 0.0)]
-
-
-## Its plates knocked down get up again.
-func _tend_range(dt: float) -> void:
-	for tg in targets:
-		if tg.t < 0.0:
-			continue
-		tg.t += dt
-		if tg.t < UP_AFTER:
-			tg.fall = minf(1.0, tg.fall + dt / FALL_S)
-		else:
-			tg.fall = maxf(0.0, tg.fall - dt / 0.6)
-			if tg.fall <= 0.0:
-				tg.t = -1.0
 
 
 ## Walked by the mouse: turned to the aim (aim_hdg), going as the keys ask (walk, running).
@@ -279,7 +221,6 @@ func muzzle() -> Vector3:
 
 ## The trigger held: a shot each 1/RATE s, from its eye's line (where it looks, a little spread), to what it meets.
 func _fire(dt: float) -> void:
-	_tend_range(dt)
 	for sh in shots:
 		sh.t += dt
 	while not shots.is_empty() and shots[0].t > 6.0:
@@ -295,42 +236,16 @@ func _fire(dt: float) -> void:
 	way3 = (way3 + side * randf_range(-SPREAD, SPREAD) + up3 * randf_range(-SPREAD, SPREAD)).normalized()
 	var hit := shoot(eye, way3)
 	shots.append({from = muzzle(), to = hit[0], hit = hit[1], t = 0.0})
-	if hit[1] == "target":
-		var tg: Dictionary = targets[hit[2]]
-		tg.t = 0.0
-		tg.hits += 1
-		hits += 1
 	fired += 1
 	recoil += KICK
 
 
-## A shot's way from a place (from, the way: the scene's): what it meets first, [where, "ground" | "tree" | "target"
-## | "", which target (or -1)].
+## A shot's way from a place (from, the way: the scene's): what it meets first, [where, "ground" | "tree" | ""].
 func shoot(from: Vector3, dir: Vector3) -> Array:
 	var tr := scene.trees
-	var plate_d := INF                   # (its plates standing: the nearest one it goes through)
-	var which := -1
-	for i in targets.size():
-		if targets[i].fall > 0.3:
-			continue
-		var pl := plate(i)
-		var n: Vector3 = pl[1]
-		var den := dir.dot(n)
-		if den >= -1e-4:                 # (from behind it, or along it)
-			continue
-		var d0: float = (pl[0] - from).dot(n) / den
-		if d0 <= 0.0 or d0 >= plate_d:
-			continue
-		var q: Vector3 = from + dir * d0 - pl[0]
-		var across := Vector3(n.y, -n.x, 0.0)
-		if absf(q.dot(across)) <= PLATE.x * 0.5 and absf(q.z) <= PLATE.y * 0.5:
-			plate_d = d0
-			which = i
 	var step := 0.5
 	var d := step
 	while d <= RANGE:
-		if d >= plate_d:
-			return [from + dir * plate_d, "target", which]
 		var p := from + dir * d
 		var g := scene.surface_at(p.x, p.y)
 		if p.z <= g:                     # (the ground: back to where it crossed it)
@@ -343,18 +258,14 @@ func shoot(from: Vector3, dir: Vector3) -> Array:
 					hi = mid
 				else:
 					lo = mid
-			if plate_d <= hi:
-				return [from + dir * plate_d, "target", which]
-			return [from + dir * hi, "ground", -1]
+			return [from + dir * hi, "ground"]
 		if tr != null and tr.ready():
 			for id in tr.near(p.x, p.y, 0.0):
 				var t := tr.tree(id)
 				if tr.outside(t, tr.foot(id, t), p).w < 0.0:
-					return [p, "tree", -1]
+					return [p, "tree"]
 		d += step if d < 60.0 else 1.0   # (finer near)
-	if plate_d <= RANGE:
-		return [from + dir * plate_d, "target", which]
-	return [from + dir * RANGE, "", -1]
+	return [from + dir * RANGE, ""]
 
 
 func _ground() -> float:

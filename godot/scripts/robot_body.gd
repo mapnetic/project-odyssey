@@ -27,8 +27,6 @@ var _parts := {}                        # name -> MeshInstance3D (its body's)
 var _tracers: Array[MeshInstance3D] = []
 var _flashes: Array[MeshInstance3D] = []
 var _scars: Array[MeshInstance3D] = []
-var _plates: Array[Node3D] = []        # its range's targets: [post and plate], each hinged at the plate's foot
-var _score: Label
 var _kick := 0.0                        # the weapon's way back, kicked (eased away)
 var _last_fired := 0
 
@@ -60,50 +58,6 @@ func _init(a_cockpit: Node, a_sub: SubViewport, under: Control) -> void:
 	_build_body()
 	_build_shots()
 	_build_hands(under)
-	_score = Label.new()
-	_score.add_theme_font_size_override("font_size", 15)
-	_score.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8, 0.9))
-	_score.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_score.add_theme_constant_override("outline_size", 4)
-	_score.position = Vector2(24.0, 70.0)
-	hands_view.add_child(_score)
-
-
-## Its range's targets, as many as robot.gd sets out: a post, and a plate on a hinge at its foot (orange, a white
-## ring on it), knocked flat backwards when hit.
-func _plates_for(n: int) -> void:
-	while _plates.size() < n:
-		var root := Node3D.new()
-		sub.add_child(root)
-		var l := SEEN | LAYER
-		var post := _mesh(root, _rod(0.03), _dark, l)
-		_place_rod(post, Vector3.ZERO, Vector3(0.0, 0.74, 0.0))
-		var hinge := Node3D.new()
-		hinge.name = "hinge"
-		hinge.position = Vector3(0.0, 0.75, 0.0)
-		root.add_child(hinge)
-		var face := StandardMaterial3D.new()
-		face.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		face.albedo_color = Color(0.95, 0.42, 0.08)
-		face.disable_fog = true
-		var pl := _mesh(hinge, _box(Vector3(0.5, 0.7, 0.03)), face, l)
-		pl.name = "plate"
-		pl.position = Vector3(0.0, 0.35, 0.0)
-		var ring_m := StandardMaterial3D.new()
-		ring_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		ring_m.albedo_color = Color(0.95, 0.95, 0.9)
-		ring_m.disable_fog = true
-		var ring := CylinderMesh.new()
-		ring.top_radius = 0.12
-		ring.bottom_radius = 0.12
-		ring.height = 0.01
-		ring.radial_segments = 16
-		var r := _mesh(hinge, ring, ring_m, l)
-		r.position = Vector3(0.0, 0.35, -0.02)
-		r.rotation = Vector3(PI / 2.0, 0.0, 0.0)
-		_plates.append(root)
-	for i in _plates.size():
-		_plates[i].visible = i < n
 
 
 func _mat(c: Color, metal: float, rough: float) -> StandardMaterial3D:
@@ -272,22 +226,7 @@ func update(r: Object, flown: bool, dt: float) -> void:
 	if r == null:
 		for t in _tracers + _flashes + _scars:
 			t.visible = false
-		for p in _plates:
-			p.visible = false
 		return
-	# its range
-	var targets: Array = r.targets
-	_plates_for(targets.size())
-	for i in targets.size():
-		var tg: Dictionary = targets[i]
-		var root := _plates[i]
-		root.transform = Transform3D(Basis(Vector3.UP, -float(tg.face)), g.call(tg.at))
-		var hinge := root.get_node("hinge") as Node3D
-		hinge.rotation = Vector3(deg_to_rad(85.0) * ease(float(tg.fall), 0.6), 0.0, 0.0)
-		var m := (hinge.get_node("plate") as MeshInstance3D).material_override as StandardMaterial3D
-		m.albedo_color = Color(1.0, 0.95, 0.8) if tg.t >= 0.0 and tg.t < 0.08 else Color(0.95, 0.42, 0.08)
-	_score.text = "RANGE  ·  %d of %d down  ·  %d hit%s" % [targets.filter(func(t: Dictionary) -> bool:
-			return t.fall > 0.5).size(), targets.size(), r.hits, "" if r.hits == 1 else "s"]
 	var hdg: float = r.hdg
 	var turn := Basis(Vector3.UP, -hdg)              # (Godot's: its face to the north turned to its heading)
 	var hips: Vector3 = g.call(r.hips())
@@ -329,7 +268,7 @@ func update(r: Object, flown: bool, dt: float) -> void:
 		if fl.visible:
 			fl.position = b
 			fl.scale = Vector3.ONE * (1.0 - t / FLASH_S + 0.3)
-		sc.visible = (struck == "ground" or struck == "tree") and t < SCAR_S   # (a plate: no scar, it falls)
+		sc.visible = struck != "" and t < SCAR_S
 		if sc.visible:
 			var m := sc.material_override as StandardMaterial3D
 			m.albedo_color = (_scar if struck == "ground" else _chip).albedo_color

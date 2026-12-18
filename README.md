@@ -183,11 +183,8 @@ camera; dropped with the two kinds.)
   is drawn in the first person over the view, in its own little world (a SubViewport: never in the ground or a
   tree), swaying with its steps: the left button fires, held 8 shots a second, each from its eye's line (spread
   0.35 degrees) to the ground or the tree it meets (400 m at most), a tracer, a flash where it struck, a scar
-  there fading in 6 s; each shot kicks the aim up 0.6 degrees. It hits the ground, the trees and its **practice
-  range** (Adrian, 18 Dec 2026: "training targets"): set down, six orange steel plates (50 x 70 cm, a white ring,
-  on a post, their middle 1.1 m up) stand ahead of it at 12, 20, 30, 45, 65 and 90 m, left and right, out of the
-  trees, each facing it; a hit knocks one flat backwards (0.25 s), and it gets up again after 4 s. Over the view:
-  "RANGE · n of 6 down · n hits". The trial `tools/trials/robot.gd`.
+  there fading in 6 s; each shot kicks the aim up 0.6 degrees. It hits only the ground and the trees for now.
+  The trial `tools/trials/robot.gd`.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
   air, drops one under the glider (on the ground: sets it down beside it), and it is flown instead; the glider
   circles over it on its own (300 m round it, at the height it had). **Dropped, it falls** with its rotors folded
