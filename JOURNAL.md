@@ -3331,6 +3331,20 @@ screens.gd had 2 off before this too (the SAR picture with no radar here).
 My view: this is the first piece of play over the frame; the danger of going by hand is only a promise while the
 drones cannot break (his 9 Dec rule), which is his to turn back on when the missions need it.
 
+## The dive (18 Dec 2026)
+
+Adrian: launched, a drone takes for ever to come down from the Mother; ejected harder, or a cannon firing it at the
+ground, opening near it? Then, of a pod: "I'd rather not, so that the drone is reusable... it is taken back by the
+Mother".
+
+My view: a harder push is lost to the air in seconds; offered a reusable dive (arms folded, nose down), a powered
+dive, the Mother coming down first, or the time sped up while it falls. He took the dive.
+
+Done: dropped, the quadcopter dives at most 75 m/s (270 km/h, before 32), its way across held back as before; its
+rotors start by themselves in time to stop it, as before (now some 330 m over the ground from full speed). From
+5000 m, 4 km over the ground: about a minute (two minutes before), worked out with the game's own numbers. The
+trials of the quadcopter, the autopilot, the recovery, the fleet, the timeline and the alerts pass.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4543,3 +4557,5 @@ communication windows (the station sees an area only while it passes over); the 
   with them"): the risk of flying by hand waits.
 - **Endless battery while testing** (Adrian: "for now make the drones' battery endless... while I test"):
   `ENDLESS_BATTERY` in main.gd; the trials spend it as before.
+- **The dive** (Adrian: "the first option is good"): dropped, the quadcopter dives with its arms folded, 75 m/s;
+  4 km in a minute, not two.

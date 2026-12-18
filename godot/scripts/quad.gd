@@ -37,7 +37,10 @@ const Q_LAND_SINK := 2.0            # and than this down onto it,
 const Q_LAND_SLOPE := 25.0          # on ground no steeper than this (degrees)
 const Q_MINUTES := 25.0             # minutes of hovering on a full battery (flying fast: a quarter fewer)
 const Q_LOW := 25.0                 # % : the battery low, said once
-const Q_FALL_VT := 32.0             # m/s: dropped, its rotors folded: it falls at most so fast (the air's drag)
+const Q_FALL_VT := 32.0             # m/s: dropped, its rotors folded: its way across the air held back as by this fall
+const Q_DIVE_VT := 75.0             # m/s: and it dives nose down, its arms folded to its body, at most so fast (Adrian,
+                                    # 18 Dec 2026: from the Mother at 5000 m it took for ever to come down; a reusable
+                                    # dive, no pod: 4 km in about a minute, 270 km/h, not 115)
 const Q_SPIN := 0.6                 # s: its rotors' start (still falling meanwhile)
 const Q_BRAKE := 14.0               # m/s2: then its fall stopped at most so hard (1.4 g)
 const Q_HOVER_AT := 30.0            # m over the ground: left to itself, it stops so high
@@ -119,7 +122,7 @@ func launch(from: Object) -> void:          # (from: the glider)
 		state = AIR
 		flights = 1
 		falling = true
-		said.emit("The quadcopter dropped (battery %d%%): falling, its rotors folded; they start by themselves %d m over the ground. Space: now." % [roundi(fuel), roundi(Q_HOVER_AT)], false)
+		said.emit("The quadcopter dropped (battery %d%%): diving, its arms folded, up to %d km/h; they unfold and its rotors start by themselves, to stop it %d m over the ground. Space: now." % [roundi(fuel), roundi(Q_DIVE_VT * KMH), roundi(Q_HOVER_AT)], false)
 	else:
 		x += 6.0 * cos(hdg); y -= 6.0 * sin(hdg)
 		z = scene.surface_at(x, y) + GEAR_M
@@ -257,7 +260,8 @@ func _safe_height(way: Vector2, far: float) -> float:
 	return need
 
 
-## Falling, its rotors folded: the air's drag against its way (to Q_FALL_VT at most, straight down); its rotors
+## Diving, its arms folded: the air's drag against its way (its way across lost as falling at Q_FALL_VT would; down,
+## nose first, Q_DIVE_VT at most); its rotors
 ## started when asked (start), or by themselves when the ground comes so near that, started now, they would stop it
 ## Q_HOVER_AT over it (braking at 0.8 of Q_BRAKE, to be safe; the ground the higher of here and where it goes in
 ## the next 3 s); once started, Q_SPIN later its fall stopped (_move: braking). Meeting the ground first, broken.
@@ -268,17 +272,19 @@ func _fall(dt: float, start: bool) -> void:
 		if start or z - g - GEAR_M <= need:
 			spinning = Q_SPIN
 			_auto = not start
-			said.emit("The quadcopter's rotors on%s: its fall stopped." % ("" if start else " by themselves"), false)
+			said.emit("The quadcopter's arms unfolded, its rotors on%s: its dive stopped." % ("" if start else " by themselves"), false)
 	else:
 		spinning -= dt
 		if spinning <= 0.0:
 			spinning = 0.0
 			falling = false
 			braking = true
-	var sp := sqrt(v * v + vz * vz)
-	var k := GRAV / (Q_FALL_VT * Q_FALL_VT)    # (the drag's deceleration, per (m/s)2)
-	v = maxf(0.0, v - k * sp * v * dt)
-	vz += (-GRAV - k * sp * vz) * dt
+	var k := GRAV / (Q_FALL_VT * Q_FALL_VT)    # (the drag's deceleration, per (m/s)2: across, its side to the air;
+	var k_down := GRAV / (Q_DIVE_VT * Q_DIVE_VT)   # down, nose first; its arms unfolded once its rotors start)
+	if spinning > 0.0:
+		k_down = k
+	v = maxf(0.0, v - k * v * v * dt)
+	vz += (-GRAV + (k_down if vz < 0.0 else -k) * vz * vz) * dt
 	vset = v
 	yaw_rate = 0.0
 	bank = 0.0; pitch = 0.0; path = 0.0

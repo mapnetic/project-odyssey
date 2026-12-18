@@ -127,6 +127,10 @@ camera; dropped with the two kinds.)
   The Mother, sent, circles over the place (300 m round) at the height she had. A flight key (W S, the arrows,
   Space) or the mouse moved 60 px takes it by hand, where it is; a right click on the map: no target, by hand. A
   quadcopter sent goes on by itself while the Mother is flown. The fleet's cards say AUTO · TO TARGET.
+- **The dive** (Adrian, 18 Dec 2026: from the Mother at 5000 m it "takes for ever" to come down; a pod refused, the
+  drone must stay reusable): dropped, the quadcopter folds its arms to its body and dives nose down, at most 75 m/s
+  (270 km/h; `Q_DIVE_VT`), its way across held back as before (`Q_FALL_VT`); near the ground its arms unfold and its
+  rotors stop it, as before. 4 km in about a minute (two minutes before).
 - **Endless battery, for now** (Adrian, 18 Dec 2026: "for now make the drones' battery endless... while I test";
   `main.gd` `ENDLESS_BATTERY`): the quadcopters' battery is never spent in the game; the trials spend it as ever.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the

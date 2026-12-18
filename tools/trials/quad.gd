@@ -110,7 +110,7 @@ func start(a: Node) -> void:
 	a.refresh()
 	says("the panel, the map and the cockpit view its own; the panel: falling", a.hud["name:Glider"].text == "Quadcopter"
 			and a.hud["name:Fuel"].text == "Battery" and c.glider == q and a.rts_map.glider == q
-			and a.rts_map.other == p and c.other == p and a.hud["Glider"].text.begins_with("falling"), a.hud["Glider"].text)
+			and a.rts_map.other == p and c.other == p and a.hud["Glider"].text.begins_with("diving"), a.hud["Glider"].text)
 	var fell := 0.0
 	var lowest := INF
 	var low_at := 0.0
@@ -124,7 +124,7 @@ func start(a: Node) -> void:
 		if q.agl() < lowest:
 			lowest = q.agl()
 			low_at = i * 0.02
-	check("falling: the fastest", fell, 20.0, 32.5, "m/s")
+	check("diving: the fastest (75 m/s at most)", fell, 55.0, 76.0, "m/s")
 	says("its rotors started by themselves, its fall stopped: hovering, not broken", spun and not q.falling
 			and not q.braking and q.state == G.AIR and absf(q.vz) < 0.1 and a.quad_out, _said)
 	check("its lowest over the ground (it stops 30 m over it)", lowest, 26.0, 34.0, "m")

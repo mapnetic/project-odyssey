@@ -1157,7 +1157,7 @@ func _update_hud() -> void:
 	elif slowest:
 		text = "at its slowest"
 	elif m and quad.falling:
-		text = "rotors starting" if quad.spinning > 0.0 else "falling"
+		text = "rotors starting" if quad.spinning > 0.0 else "diving"
 	elif m and quad.braking:
 		text = "stopping its fall"
 	elif m and g.v < 0.3:
