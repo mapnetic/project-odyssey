@@ -4679,3 +4679,7 @@ communication windows (the station sees an area only while it passes over); the 
 - **Back as it was** (Adrian, after opening Bodycam to compare: "actually it was fine before as it was... so let's go
   back to the original version"): the slow return to level undone; the quad levels as quickly as it leans (0.2 s),
   the slide kept at 0.2 s.
+- **No slide, no lean** (Adrian: "no, no... I want the original version, without the sliding and the leaning"):
+  the quad's fluid flight taken out entirely; it flies as before (its way at once the one asked, its camera held
+  level on its gimbal).
+

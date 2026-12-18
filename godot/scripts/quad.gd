@@ -55,11 +55,6 @@ const Q_DROP := 6.0                 # m: dropped from under the glider, so far u
 const Q_RADIUS := 0.5               # m: it meets a tree this far from its middle (its rotors' reach, and a little)
 const Q_BOUNCE := 0.3               # its way into a tree turned back so much (gently),
 const Q_KNOCK_MIN := 0.5            # m/s: and at least this much (a nudge felt: off the tree, not stuck to it)
-const Q_DRIFT_TAU := 0.2            # s: its way over the ground comes round to the one asked so slowly (Adrian, 18 Dec
-                                    # 2026, on Bodycam's FPV drone: "that fluid movement"): it carries on a little
-                                    # as it turns and stops, sliding round a turn, not on rails
-const Q_TILT_MOST := deg_to_rad(20.0)   # it leans into what pushes it: banked into a turn or a sideways push, its nose
-const Q_TILT_TAU := 0.2             # s: down as it speeds up, up as it slows (its camera with it: the horizon tilts)
 const Q_KNOCK_TAU := 0.5            # s: the knock's way, held back by its rotors in about so long
 const Q_SENSE_WAYS := 12            # its obstacle sensors: so many ways round it (30 degrees each), and over and under it
 const Q_SENSE_STEPS := [1.0, 2.0, 3.0, 4.0, 5.0, 6.5, 8.0, 10.0, 12.0, 15.0, 18.0, 22.0, 27.0, 33.0, 40.0, 48.0, 56.0]
@@ -78,7 +73,6 @@ const AUTO_THERE := 6.0             # m: there, within so much across the ground
 var strafe := 0                     # A D: -1 left, 1 right (main.gd sets it while it is flown by hand)
 var rise := 0                       # Space, Ctrl: 1 up, -1 down (flown by the mouse: the mouse only turns it)
 var side := 0.0                     # m/s: its way sideways now (right: +)
-var drift := Vector2.ZERO           # m/s: its way over the ground as it is (east, north): after v and side, Q_DRIFT_TAU late
 var _restart := false               # (I while its rotors are off: on again)
 var sprint := false                 # SPRINT: fast, no scan (its LiDAR shows the way); else SURVEY (Q_V_AHEAD, the LiDAR scanning)
 var endless := false                # its battery never spent (main.gd: ENDLESS_BATTERY, while Adrian tries the game)
@@ -113,12 +107,8 @@ func touches_trees() -> bool:
 	return true
 
 
-func velocity() -> Vector3:         # (its way across the ground, as it carries on; and its knock off a tree)
-	return Vector3(drift.x + knock.x, drift.y + knock.y, vz + knock.z)
-
-
-func _asked_way() -> Vector2:       # its way over the ground as asked: v ahead, side to its right
-	return Vector2(sin(hdg) * v + cos(hdg) * side, cos(hdg) * v - sin(hdg) * side)
+func velocity() -> Vector3:         # (v across the ground, as it is flown, sideways too; and its knock off a tree)
+	return Vector3(sin(hdg) * v + cos(hdg) * side + knock.x, cos(hdg) * v - sin(hdg) * side + knock.y, vz + knock.z)
 
 
 ## I: its rotors off, by hand (Adrian, 18 Dec 2026: "stop the engine with I whenever you want"): it dives, its arms
@@ -165,7 +155,7 @@ func launch(from: Object) -> void:          # (from: the glider)
 	v = 0.0; vz = 0.0; vset = 0.0; bank = 0.0; pitch = 0.0; path = 0.0; yaw_rate = 0.0; throttle = 0.0
 	brake = false; why = ""; time_air = 0.0; dist = 0.0; _low_said = fuel < Q_LOW
 	falling = false; spinning = 0.0; braking = false; _auto = false; knock = Vector3.ZERO; _hit_said = -99.0
-	side = 0.0; strafe = 0; rise = 0; _restart = false; drift = Vector2.ZERO
+	side = 0.0; strafe = 0; rise = 0; _restart = false
 	if from.state == AIR and from.agl() > 25.0:
 		z = from.z - Q_DROP
 		v = from.v
@@ -344,7 +334,6 @@ func _fall(dt: float, start: bool) -> void:
 	vset = v
 	yaw_rate = 0.0
 	bank = 0.0; pitch = 0.0; path = 0.0
-	drift = _asked_way()                # (diving: its way the drag's alone)
 	_advance_quad(dt)
 
 
@@ -365,7 +354,7 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 		vz_want = -Q_DOWN
 		throttle = 0.0
 	if state == GROUND:
-		v = 0.0; vz = 0.0; yaw_rate = 0.0; bank = 0.0; pitch = 0.0; path = 0.0; drift = Vector2.ZERO
+		v = 0.0; vz = 0.0; yaw_rate = 0.0; bank = 0.0; pitch = 0.0; path = 0.0
 		z = scene.surface_at(x, y) + GEAR_M
 		if vz_want > 0.3 and fuel > 0.0:
 			state = AIR
@@ -398,23 +387,15 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 				said.emit("The quadcopter hovering, %d m over the ground." % roundi(over), false)
 	else:
 		vz += (vz_want - vz) * minf(1.0, dt / Q_VZ_TAU)
-	var was := drift                    # its way over the ground: after the one asked, a little late
-	drift += (_asked_way() - drift) * minf(1.0, dt / Q_DRIFT_TAU)
-	var push := (drift - was) / maxf(dt, 1e-3)   # (what pushes it, m/s2: ahead, to its right)
-	var ahead := push.dot(Vector2(sin(hdg), cos(hdg)))
-	var right := push.dot(Vector2(cos(hdg), -sin(hdg)))
-	var k := minf(1.0, dt / Q_TILT_TAU)
-	bank += (clampf(atan(right / GRAV), -Q_TILT_MOST, Q_TILT_MOST) - bank) * k
-	pitch += (clampf(-atan(ahead / GRAV), -Q_TILT_MOST, Q_TILT_MOST) - pitch) * k
-	path = 0.0
+	bank = 0.0; pitch = 0.0; path = 0.0 # (its camera's gimbal holds the view level)
 	_advance_quad(dt)
 
 
 # moved (off a tree, as it bounces: its knock); where it meets a tree, bounced off; where it meets the ground, set
 # down or broken on it
 func _advance_quad(dt: float) -> void:
-	x += (drift.x + knock.x) * dt
-	y += (drift.y + knock.y) * dt
+	x += (sin(hdg) * v + cos(hdg) * side + knock.x) * dt
+	y += (cos(hdg) * v - sin(hdg) * side + knock.y) * dt
 	z += (vz + knock.z) * dt
 	knock *= exp(-dt / Q_KNOCK_TAU)
 	time_air += dt
