@@ -186,8 +186,11 @@ camera; dropped with the two kinds.)
   within 15 m, 1 ms within 54 m, in a forest). **Flown by the mouse at first** (D turns the mouse flight on, as V does, and
   the glider's way of flying comes back when it is aboard again). Four rotors: it hovers, turns where it stands (90
   degrees a second), goes up to 65 km/h (gently: the throttle takes 2.5 s from naught to full, and the speed asked
-  goes with its square, so half the throttle is a quarter of the speed, some 16 km/h, for tight places), rises 5 m/s and sinks 4, holds its height when nothing asks; its camera (the cockpit
-  view) on a gimbal, held level, and the glider seen in it. Its battery lasts about 25 minutes hovering, less flying
+  goes with its square, so half the throttle is a quarter of the speed, some 16 km/h, for tight places), rises 5 m/s and sinks 4, holds its height when nothing asks; it flies with some weight
+  (as Bodycam's FPV drone in its casual mode, Adrian's model): its way over the ground follows the one asked 0.4 s
+  late, so it slides a little round a turn and carries on a moment as it stops, and it leans into what pushes it
+  (banked into a turn or a sideways push, nose down as it speeds up, up as it slows, 20 degrees at most), its camera
+  (the cockpit view) leaning with it, the horizon tilting; the glider seen in it. Its battery lasts about 25 minutes hovering, less flying
   fast; empty, it comes down where it is, lost. It sets down anywhere not too steep (the last 15 m eased) and rises
   again. D again within 500 m of the glider (and 150 m under it): back aboard,
   its battery charged there (6% a minute). **Farther, in the air: a recovery** (Adrian, 14 Dec 2026: "make the mother

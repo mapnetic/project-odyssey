@@ -4662,3 +4662,12 @@ communication windows (the station sees an area only while it passes over); the 
   (24 a tree). The shape is one function in `lidar_common` for the points and the white lines, with `trees.gd`
   computing the same numbers, so what the quad hits is still what is seen. The ground under the drone now turns
   amber within 25 m and red within 10 m, nearer than the trees' 25 m red.
+- **The quad flies with weight** (Adrian: "and the quad drone... can you study how it is controlled in the game
+  Bodycam and how it works, and let's implement that fluid movement too?"). The guides' pages could not be read from
+  here (their hosts are not allowed); what the search gave: Bodycam's FPV drone has a Casual mode (it levels
+  itself and holds its place when let go) and an Acro mode (all by hand), and its fluid look comes from momentum and
+  the drone leaning into its moves. Ours is now like Casual: its way over the ground follows the one asked 0.4 s
+  late (0.6 at first slid 35 degrees round a full turn and cut the autopilot's ground margin: too much like ice),
+  and it leans into what pushes it, up to 20 degrees, banked into turns and sideways pushes, nose down as it speeds
+  up; its camera leans with it, so the horizon tilts as in an FPV view. A full Acro mode (no levelling, gravity,
+  throttle as lift) could come later, unlocked after missions as the note on automation says.
