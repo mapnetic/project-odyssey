@@ -47,6 +47,11 @@ func _report(name: String) -> void:
 		mean += t
 	mean /= maxf(1.0, s.size())
 	var slow: float = s[int(s.size() * 0.9)] if not s.is_empty() else 0.0
+	var r_sorted := rcpu.duplicate()
+	r_sorted.sort()
+	if not r_sorted.is_empty():
+		print("  (drawing on the processor: the median frame %.1f ms, the slowest %.1f ms)" % [r_sorted[r_sorted.size() / 2],
+				r_sorted[-1]])
 	var c := 0.0
 	for t in cpu:
 		c += t
@@ -96,7 +101,7 @@ func tick(_game: Node, _delta: float) -> bool:
 			(p.cover_tex as ImageTexture).set_image(p.cover)
 			p.state = "done"
 			var a := OS.get_cmdline_user_args()
-			p.shown = a.find("--bare") < 0 and (a.find("--only") < 0 or a[a.find("--only") + 1] == p.id)
+			p.shown = a.find("--bare") < 0 and (a.find("--only") < 0 or p.id in a[a.find("--only") + 1].split(","))
 		ai._refresh_panel()
 		m.set_follow(false)
 		m.show_whole()
@@ -110,6 +115,12 @@ func tick(_game: Node, _delta: float) -> bool:
 		_n = 0
 		times.clear()
 		_draws0 = ai.renders
+		if ai.roads.shown:
+			says("the roads drawn into the lines' picture", ai.roads_lines > 100, "%d roads" % ai.roads_lines)
+		says("the map from before not drawn under the radar", m._pieces.all(func(p: Sprite2D) -> bool:
+				return not p.visible) and not m._beyond.visible)
+		m.pace = OS.get_cmdline_user_args().find("--pace") >= 0
+		RenderingServer.viewport_set_measure_render_time(game.get_viewport().get_viewport_rid(), true)
 		var pieces: int = ai._major.get_child_count() + ai._minor.get_child_count()
 		says("the contours in pieces (the ones off the screen not drawn)", pieces > 20, "%d pieces" % pieces)
 		return true
@@ -118,6 +129,8 @@ func tick(_game: Node, _delta: float) -> bool:
 		_n += 1
 		if _n >= PAN_FRAMES:
 			_report("the view moving")
+			print("  (F9, the pace on the map: frame %.1f ms, processor %.1f ms, graphics card %.1f ms)" % [m._pace.x,
+					m._pace.y, m._pace.z])
 			var moved := PAN_FRAMES * Vector2(3.0, 1.0).length()
 			says("moving the view: the lines' picture only moved, drawn again only past its margin",
 					ai.renders - _draws0 <= int(moved / (ai.CACHE_M * 0.9)) + 1,

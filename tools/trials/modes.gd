@@ -1,7 +1,8 @@
 extends RefCounted
 ## A trial of the quadcopter's two modes (Adrian, 18 Dec 2026: "an exploration mode where it moves slowly... and a
 ## sport mode where everything goes on speed... at speed it cannot scan"): out, in SURVEY, full ahead by hand: 65
-## km/h at most, the LiDAR on; Z: SPRINT, the LiDAR put away, L refused, 144 km/h at most, the battery drawn as at
+## km/h at most, the LiDAR on; Z: SPRINT, the LiDAR's view left on (Adrian: "I cannot see where I go in the fog"), B's
+## scan refused, 144 km/h at most, the battery drawn as at
 ## SURVEY's full ahead; Z again: SURVEY, slowing to 65 km/h. Sent 2 km off by a click: it sprints there by itself
 ## (faster than SURVEY would), and is put to SURVEY once there. A picture of its camera sprinting with --out.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
@@ -98,10 +99,11 @@ func tick(_a: Node, _d: float) -> bool:
 			_said = ""
 			key(KEY_Z)
 		2:
-			says("Z: SPRINT, the LiDAR put away", q.sprint and not a.cockpit.lidar_on, a._banner_text)
-			key(KEY_L)
+			says("Z: SPRINT, its LiDAR's view left on (to see the way in the fog)", q.sprint and a.cockpit.lidar_on,
+					a._banner_text)
+			key(KEY_B)
 		3:
-			says("L refused while sprinting", not a.cockpit.lidar_on and (a._banner_text as String).begins_with("SPRINT"),
+			says("B, a scan, refused while sprinting", (a._banner_text as String).begins_with("SPRINT: no scan"),
 					a._banner_text)
 			var survey_full: float = 100.0 / q.Q_MINUTES * 1.33
 			run(20.0, true)

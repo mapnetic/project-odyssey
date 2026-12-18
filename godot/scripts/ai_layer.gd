@@ -97,6 +97,7 @@ var _zoom_s := -1.0                     # the zoom last seen, and how long it ha
 var _zoom_rest := 0.0
 var _redo := false                      # (a product computed: drawn again)
 var _lines_on := 0                      # which lines were shown then (roads, rivers, contours, the minor ones)
+var roads_lines := 0                    # (the roads drawn the last time: for the trials)
 var renders := 0                        # how many times the lines' picture was drawn (a trial counts them)
 var _names_at := Vector3.INF            # the view the names were last placed for
 var strip_set := Callable()             # one view: the SAR's strip (sar_feed.gd) shown or not (main.gd sets them)
@@ -545,9 +546,10 @@ func _process(delta: float) -> void:
 
 
 func _draw_roads() -> void:             # the roads and railways, on the screen's pixels (into the lines' picture)
-	if not roads.ok:
+	if not roads.ok or _cache_s <= 0.0:
 		return
 	drawn += 1
+	roads_lines = 0
 	var view := _cache_view()
 	var xf := Transform2D(0.0, Vector2(_cache_s, _cache_s), 0.0, _cache_o)
 	var k := clampf(map.view_s * 6.0, 0.7, 1.5)          # (a little thinner far, a little thicker near)
@@ -558,12 +560,13 @@ func _draw_roads() -> void:             # the roads and railways, on the screen'
 			var kind: Dictionary = KINDS[l.k]
 			var pts: PackedVector2Array = xf * (l.pts as PackedVector2Array)
 			if pass_n == 0:
-				draw_polyline(pts, CASING, (float(kind.w) + 2.0) * k, true)
+				_roads.draw_polyline(pts, CASING, (float(kind.w) + 2.0) * k, true)
 			else:
-				draw_polyline(pts, kind.c, float(kind.w) * k, true)
+				_roads.draw_polyline(pts, kind.c, float(kind.w) * k, true)
+				roads_lines += 1
 				if l.k == "rail" and map.view_s > 0.15:      # (a railway, near: dark dashes on it)
 					for i in pts.size() - 1:
-						draw_dashed_line(pts[i], pts[i + 1], CASING, float(kind.w) * k * 0.6, 6.0)
+						_roads.draw_dashed_line(pts[i], pts[i + 1], CASING, float(kind.w) * k * 0.6, 6.0)
 
 
 func _cache_view() -> Rect2:             # the map's part in the lines' picture (its frame's px)
@@ -571,6 +574,8 @@ func _cache_view() -> Rect2:             # the map's part in the lines' picture 
 
 
 func _draw_water_lines() -> void:       # the rivers and streams, on the screen's pixels (into the lines' picture)
+	if _cache_s <= 0.0:
+		return
 	var view := _cache_view()
 	var xf := Transform2D(0.0, Vector2(_cache_s, _cache_s), 0.0, _cache_o)
 	var k := clampf(map.view_s * 6.0, 0.7, 1.5)

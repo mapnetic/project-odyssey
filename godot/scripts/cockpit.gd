@@ -1543,7 +1543,9 @@ func refresh(show_thermals: bool) -> void:
 		RenderingServer.global_shader_parameter_set("drone_way", Vector4(way.x, way.z, -way.y, 0.0))
 		lidar.show_hulls(Vector3(glider.x, glider.y, glider.z), way.length(),   # (the trees it would hit, as lines)
 				glider.touches_trees() and glider.state == Glider.AIR)
-		lidar.ground_param("rings", 1.0 - smoothstep(20.0, 90.0, eye.z - _surface_height(eye.x, eye.y)))
+		lidar.ground_param("rings", 0.0)    # (the sensor's rings near the ground taken out: Adrian, 18 Dec 2026, "the
+											# white lines in half circles... wouldn't it be less disturbing without
+											# them?")
 	if glider.state == Glider.AIR and glider.touches_trees():   # (the quadcopter's obstacle sensors, either view)
 		var now := Time.get_ticks_msec() / 1000.0
 		if _sensed_at < 0.0 or now - _sensed_at >= SENSE_EVERY:
@@ -3131,7 +3133,7 @@ func _draw_hud() -> void:
 	# speed on the left; height and climb on the right
 	_write(Vector2(12, h / 2.0 + 5), "%d" % roundi(g.v * Glider.KMH), 16, HORIZONTAL_ALIGNMENT_LEFT)
 	_write(Vector2(12, h / 2.0 + 19), "km/h", 10, HORIZONTAL_ALIGNMENT_LEFT)
-	if g.kind() == "quad":        # its mode (Z): SURVEY, the LiDAR scanning; SPRINT, fast, the LiDAR off
+	if g.kind() == "quad":        # its mode (Z): SURVEY, the LiDAR scanning; SPRINT, fast, no scan
 		_write(Vector2(12, h / 2.0 - 16), "SPRINT" if g.get("sprint") else "SURVEY", 11, HORIZONTAL_ALIGNMENT_LEFT,
 				TARGET if g.get("sprint") else DIM)
 	_write(Vector2(w - 12, h / 2.0 + 5), "%d" % roundi(g.z), 16, HORIZONTAL_ALIGNMENT_RIGHT)

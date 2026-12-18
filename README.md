@@ -130,8 +130,9 @@ camera; dropped with the two kinds.)
   **The quadcopter's two modes** (Adrian, 18 Dec 2026: "an exploration mode where it moves slowly... and a sport
   mode where everything goes on speed... at speed it cannot scan"; `quad.gd` `sprint`, `top_speed()`; `main.gd`
   `set_sprint`): **SURVEY**, 65 km/h at most, its LiDAR ready; **SPRINT**, 144 km/h (40 m/s, reached in 10 s), its
-  LiDAR off and L refused (the scanner cannot keep up), the battery drawn as at SURVEY's full ahead (so a km costs
-  less). **Z** switches them; a click sends it sprinting (its autopilot looking 310 m ahead, not 130), and once
+  scan refused (B: the scanner cannot keep up) but its LiDAR's view left on to see the way (Adrian: "leave the
+  LiDAR on in sprint... I cannot see where I go in the fog"), the battery drawn as at SURVEY's full ahead (so a km
+  costs less). **Z** switches them; a click sends it sprinting (its autopilot looking 310 m ahead, not 130), and once
   there it is put to SURVEY. Its camera's view says SPRINT or SURVEY over the speed, the fleet's card MANUAL ·
   SPRINT. `tools/trials/modes.gd` checks both speeds, the LiDAR, the battery, and a 2 km trip by a click in 0.7 of
   SURVEY's time (the climbs the same).
@@ -587,7 +588,12 @@ it opens).
   zoom once the wheel rests 0.15 s (scaled till then), or when a layer is shown, hidden or computed again. The
   contours in runs of 4096 points, each its own node, so the ones off the picture are left out whole. In the
   trial (`tools/trials/map_speed.gd`, `--bare`, `--only <layer>`) the drawing's own time on the processor with all
-  the layers went from 76 ms a frame to 7.5 (the map with no layers: 7). The third: **the water** (Adrian: "make the water as an AI product"): the lakes and reservoirs filled blue
+  the layers went from 76 ms a frame to 7.5 (the map with no layers: 7). The same day ("still choppy; with ROADS
+  ticked the roads do not appear and it goes more choppily"): the roads were drawn on the wrong node (none shown, a
+  thousand errors printed each time the picture was drawn: the stutter); and the map from before (its pieces, the
+  land beyond) is no longer drawn under the radar, which covers it whole. **F9** on the map: its pace at its foot
+  (frames a second, the frame's ms, the processor's drawing, the graphics card's), to see where the time goes on a
+  given machine. The third: **the water** (Adrian: "make the water as an AI product"): the lakes and reservoirs filled blue
   on the map's frame, the rivers and canals (2.2 px) and the streams (1.1 px) as lines on the screen's pixels, from
   Overture Maps' water (OpenStreetMap's); "LAKES 99% · RIVERS 98% · STREAMS 80% CONFIDENCE": smooth water is black
   to a radar, the streams are worked out from the relief, so the AI misses some 18% of them (3% of the rivers).
@@ -700,7 +706,7 @@ it goes there by itself, never under 38 m over the ground nor 12 m over the tree
 over the place 38-80 m up; the mouse moved 20 px leaves it by itself, 70 px takes it by hand, as W does; by hand it
 goes lower; sent again, then the Mother flown: it goes on by itself while she, sent 3 km off, circles there at her
 height; a right click: by hand. `modes.gd` flies the quadcopter's two modes: SURVEY by hand 65 km/h, the LiDAR on;
-Z: SPRINT, the LiDAR put away, L refused, 144 km/h, the battery as at SURVEY's full ahead; Z: SURVEY again; sent 2 km
+Z: SPRINT, the LiDAR's view left on, B's scan refused, 144 km/h, the battery as at SURVEY's full ahead; Z: SURVEY again; sent 2 km
 by a click, it sprints (as planned, 0.7 of SURVEY's time) and is put to SURVEY there. `people.gd` checks the people near the strip: none before the LiDAR is first on, then six on its
 tracks and paths, two together; five minutes of their walk (on the roads they walk all along, a foot set down
 never moving and its toe kept as it rolls onto it, the legs always reaching the feet, the knees bent forward, the

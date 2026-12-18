@@ -114,6 +114,8 @@ var seen_name := ""                 # whose camera it is ("MOTHER · EO 360", "Q
 var other: Glider = null            # and what else flies (the glider, circling, while its quadcopter is flown)
 var inset_right := 0.0              # px: the map's right side under panels (one view: the fleet's); the wind left of it
 var aside: Glider = null            # and the quadcopter left hovering while the Mother is flown
+var pace := false               # F9: the map's pace on it (its frames, the processor's and the graphics card's time)
+var _pace := Vector3.ZERO       # (ms, smoothed: the frame, the processor's drawing, the graphics card's)
 var show_air := true            # the thermals shown (T)
 var follow := true              # the view kept on the glider (F)
 var target: Variant = null      # the place picked (the scene's x, y, z), or null
@@ -311,6 +313,7 @@ func attach(a_scene: SceneData, a_glider: Glider, land_textures: Array) -> void:
 	radar.setup(self, _dir, info, _bounds, OS.get_cmdline_user_args().find("--trial") < 0)
 	if not radar.ok:
 		print("the radar: ", radar.why)
+	_under_radar()
 	ai = AiLayer.new()                # (over the map, under the flight: the AI's products, and its menu)
 	add_child(ai)
 	move_child(ai, top.get_index())
@@ -604,6 +607,12 @@ func edge_push(pointer: Vector2) -> Vector2:   # which way the pointer at the wi
 func _process(delta: float) -> void:
 	if not visible or glider == null:
 		return
+	if pace:                            # (F9: Adrian's machine says where the time goes)
+		var vp := get_viewport().get_viewport_rid()
+		var now := Vector3(delta * 1000.0, RenderingServer.viewport_get_measured_render_time_cpu(vp)
+				+ RenderingServer.get_frame_setup_time_cpu(), RenderingServer.viewport_get_measured_render_time_gpu(vp))
+		_pace = _pace.lerp(now, 0.1)
+		top.queue_redraw()
 	if (_drag or _mini_drag) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
 		_drag = false
@@ -697,6 +706,10 @@ func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others a
 			if radar != null and radar.ok and not radar.CENTRED:
 				radar.side = -radar.side
 				top.queue_redraw()
+		KEY_F9:                         # the map's pace on it, or not
+			pace = not pace
+			RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), pace)
+			top.queue_redraw()
 		KEY_H:                          # the Mother's radar over the map, or the map from before alone
 			if radar != null and radar.ok:
 				set_radar_shown(not radar.visible)
@@ -954,9 +967,21 @@ func set_radar_shown(on: bool) -> void:
 	if radar == null or not radar.ok:
 		return
 	radar.visible = on
+	_under_radar()
 	top.queue_redraw()
 	if ai != null:
 		ai._refresh_panel()
+
+
+## The map from before (its pieces, the land beyond) not drawn while the radar is laid over it (Adrian, 18 Dec 2026:
+## "it still moves choppily"): the radar covers it all, opaque (the land not scanned its own dark), so drawing it under
+## was a whole screen of large pictures more, every frame, for nothing.
+func _under_radar() -> void:
+	var hide := radar != null and radar.ok and radar.visible
+	for s in _pieces:
+		s.visible = not hide
+	if _beyond != null:
+		_beyond.visible = not hide
 
 
 func radar_on() -> bool:                # the Mother's radar shown over the map
@@ -1182,3 +1207,7 @@ func _draw_top() -> void:
 		top.draw_circle(pp, 3.0, PROBE)
 	if caption.size() > 0:
 		_draw_caption()
+	if pace:
+		var t := "%d fps  ·  frame %.1f ms  ·  processor (drawing) %.1f ms  ·  graphics card %.1f ms  ·  F9: off" % [
+				roundi(1000.0 / maxf(_pace.x, 0.1)), _pace.x, _pace.y, _pace.z]
+		_label(Vector2(size.x / 2.0, size.y - 18.0), t, Color(1.0, 0.9, 0.5), 13)

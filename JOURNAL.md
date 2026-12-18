@@ -4629,3 +4629,11 @@ communication windows (the station sees an area only while it passes over); the 
 - **The quad's two modes built** (Adrian: "Fa modurile quad"): Z switches SURVEY (65 km/h, LiDAR) and SPRINT (144
   km/h, no LiDAR, the battery as at SURVEY's full ahead); a click sends it sprinting, SURVEY once there. New trial
   `modes.gd`.
+- **The map, still choppy** (Adrian, a picture: "it still moves choppily; when I tick roads the roads do not appear
+  but it goes more choppily"): the roads were drawn on the wrong node (none shown, a thousand errors each time the
+  lines' picture was drawn); the map from before no longer drawn under the radar; F9 shows the pace on the map, for
+  Adrian's machine to say where the time goes (this container has no graphics card: its numbers do not tell).
+- **SPRINT keeps the LiDAR's view** (Adrian: "leave the LiDAR on in sprint... I cannot see where I go in the fog"):
+  only B's scan is refused while sprinting.
+- **The LiDAR's rings near the ground taken out** (Adrian, a picture: "the white lines in half circles... wouldn't it
+  be less disturbing without them?"): yes; the obstacle lines on the trees stay.

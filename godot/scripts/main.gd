@@ -452,8 +452,10 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				cockpit.hour_shift = fposmod(cockpit.hour_shift + (-1.0 if e.shift_pressed else 1.0) + 12.0, 24.0) - 12.0
 			cockpit.set_hour(cockpit.live_hour() if cockpit.day_flow else cockpit.day_hour + (-1.0 if e.shift_pressed else 1.0))
 			_say("The time: %s." % _time_said(), false)
-		KEY_B:                          # the LiDAR's scan: a sweep out from the drone now
-			if cockpit.lidar_on:
+		KEY_B:                          # the LiDAR's scan: a sweep out from the drone now (not sprinting)
+			if cockpit.lidar_on and glider == quad and quad.sprint:
+				_say("SPRINT: no scan at this speed (the LiDAR only shows the way). Z: SURVEY, and B scans.", false)
+			elif cockpit.lidar_on:
 				cockpit.scan()
 		KEY_G:
 			_lock_on_target()
@@ -724,9 +726,7 @@ func set_one_view(on: bool) -> void:
 ## LiDAR and back (Shift+L in it: calm or vivid). In the camera's own view: one picture drawn.
 func _switch_sight(style := false) -> void:
 	if glider == quad:
-		if quad.sprint and not cockpit.lidar_on:
-			_say("SPRINT: the LiDAR cannot keep up at this speed. Z: SURVEY, and the LiDAR again.", false)
-		elif cockpit.lidar_on and style:
+		if cockpit.lidar_on and style:
 			_set_lidar(true, not cockpit.lidar.calm)
 		else:
 			_set_lidar(not cockpit.lidar_on, cockpit.lidar.calm if cockpit.lidar.loaded else true)
@@ -792,16 +792,15 @@ func _set_target(where: Variant) -> void:   # picked on the map (null: none): th
 ## clear of the ground and the trees, hovering over it; the Mother: circling over it at the height she is at).
 ## The quadcopter's two modes (Adrian, 18 Dec 2026: "an exploration mode where it moves slowly and uses less battery
 ## and a sport mode where everything goes on speed... or the battery used the same but at speed it cannot scan";
-## Claude's proposal, "Fa modurile quad"): SURVEY, 65 km/h at most, its LiDAR scanning; SPRINT, 144 km/h, its LiDAR off
-## (the scanner cannot keep up), the battery drawn as at SURVEY's full ahead (so a km costs less, the looking more).
+## Claude's proposal, "Fa modurile quad"): SURVEY, 65 km/h at most, its LiDAR scanning; SPRINT, 144 km/h, no scan (B:
+## the scanner cannot keep up), its LiDAR's view still on to see the way (Adrian, the same day: "leave the LiDAR on in
+## sprint... I cannot see where I go in the fog"), the battery drawn as at SURVEY's full ahead.
 ## Z switches them; sent somewhere by a click it sprints there by itself, and is put to SURVEY once there.
 func set_sprint(on: bool, quiet := false) -> void:
 	quad.sprint = on
-	if on and glider == quad and cockpit.lidar_on:
-		_set_lidar(false)
 	if not quiet:
-		_say("%s: %s." % [quad_name(), "SPRINT, 144 km/h at most, the LiDAR off (it cannot keep up); Z: SURVEY"
-				if on else "SURVEY, 65 km/h at most, the LiDAR ready (L); Z: SPRINT"], false)
+		_say("%s: %s." % [quad_name(), "SPRINT, 144 km/h at most, no scan (the LiDAR only shows the way); Z: SURVEY"
+				if on else "SURVEY, 65 km/h at most, the LiDAR scanning (B); Z: SPRINT"], false)
 
 
 func send(c: Glider, where: Vector3) -> void:
@@ -889,7 +888,7 @@ func _auto_step(c: Glider, dt: float) -> void:
 		if c == quad:
 			set_sprint(false, true)
 		_say("%s over the target%s." % [quad_name() if c == quad else "MOTHER",
-				", hovering %d m over the ground, in SURVEY (L: the LiDAR); lower, closer: by hand (W S, the arrows)"
+				", hovering %d m over the ground, in SURVEY (B: a LiDAR scan); lower, closer: by hand (W S, the arrows)"
 				% roundi(quad.agl()) if c == quad
 				else ", circling at %d m" % roundi(c.z)], false)
 
@@ -1138,7 +1137,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the other sight and back: the Mother's SAR (what she scanned), the quadcopter's LiDAR (Shift+L: calm, vivid)"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],
-			["Z", "the quadcopter's mode: SURVEY (65 km/h, the LiDAR scanning) or SPRINT (144 km/h, no LiDAR); sent by a click it sprints, SURVEY once there"],
+			["Z", "the quadcopter's mode: SURVEY (65 km/h, the LiDAR scanning) or SPRINT (144 km/h, no scan: the LiDAR only shows the way); sent by a click it sprints, SURVEY once there"],
 			["N", "the time of day: an hour later (Shift+N: earlier; Ctrl+N: the real hour again); it is the real one, the computer's clock"],
 			["K", "the sky: photographed through the day (Poly Haven's) or drawn"],
 			["View", "drag it: look round; double click it: ahead; the wheel over it: zoom (x8 at most)"],

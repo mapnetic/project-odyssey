@@ -20,7 +20,7 @@ extends "res://scripts/glider.gd"
 const Q_V_AHEAD := 18.0             # m/s: full ahead, 65 km/h
 const Q_V_SPRINT := 40.0            # m/s: SPRINT's full ahead, 144 km/h (Adrian, 18 Dec 2026: "an exploration mode
                                     # where it moves slowly... and a sport mode where everything goes on speed... at
-                                    # speed it cannot scan"): its LiDAR off, the battery drawn as at SURVEY's full ahead
+                                    # speed it cannot scan"): no scan (its LiDAR's view on), the battery as at SURVEY's full ahead
 const Q_ACC_SPRINT := 4.0           # m/s2: and to a faster speed, so (40 m/s in 10 s)
 const Q_ACC := 2.0                  # m/s2: to a faster speed at most (gentle: flown in tight places),
 const Q_DEC := 5.0                  # to a slower one (it holds still where nothing pushes),
@@ -67,7 +67,7 @@ const AUTO_LOOK_SPRINT := [0.0, 15.0, 35.0, 60.0, 90.0, 130.0, 170.0, 215.0, 260
 const AUTO_EVERY := 0.25            # s: its way ahead looked at again so often
 const AUTO_THERE := 6.0             # m: there, within so much across the ground
 
-var sprint := false                 # SPRINT: fast, no LiDAR; else SURVEY (Q_V_AHEAD, the LiDAR scanning)
+var sprint := false                 # SPRINT: fast, no scan (its LiDAR shows the way); else SURVEY (Q_V_AHEAD, the LiDAR scanning)
 var endless := false                # its battery never spent (main.gd: ENDLESS_BATTERY, while Adrian tries the game)
 var yaw_rate := 0.0                 # rad/s: how fast it turns now
 var falling := false                # dropped from the glider, its rotors not yet on
