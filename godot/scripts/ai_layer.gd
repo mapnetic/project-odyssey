@@ -47,6 +47,9 @@ const PLACE_INK := Color(0.93, 0.86, 1.0, 1.0)     # (lilac: not the roads' ambe
 const LAKE := Color(0.20, 0.48, 0.95, 0.75)
 const LAKE_EDGE := Color(0.55, 0.80, 1.0, 0.95)
 const CONTOUR := Color(0.86, 0.52, 0.36, 0.5)        # a contour
+const CACHE_M := 256.0                  # px round the view in the lines' picture: moved this far, drawn again
+const ZOOM_REST := 0.15                 # s the zoom rests before the lines are drawn again at it (scaled till then)
+const CONTOUR_RUN := 4096                # points in each piece of a contour level (two a segment)
 const CONTOUR_MAJOR := Color(0.95, 0.62, 0.44, 0.95) # a major one (every 250 m)
 const MINOR_AT := 0.12                  # screen px for one of the map's: the minor contours shown from here on
 const BASE_S := 6.0                     # s: a product computed at least so long
@@ -74,6 +77,7 @@ var places: Array[Dictionary] = []      # the named places: each c (class), n (n
 var _settled: Node2D                    # the built-up areas, on the map's frame
 var _names: Node2D                      # the places' names, on the screen's pixels
 var lines: Array[Dictionary] = []       # the roads: each k (class), pts (the map's px), box (the map's px), kept
+var drawn := 0                          # how many times the roads were drawn (a trial counts them)
 var confidence := {}                    # road / rail: the AI's own % for them
 var levels: Array[Dictionary] = []      # the contours: each z, major, pts (the map's px: pairs, a segment each)
 var _major: Node2D                      # the contours drawn on the map's frame: the major ones, the others
@@ -83,6 +87,18 @@ var panel_top := 150.0                  # px: the layers' panel this far down th
 var _ground_keys: Array[Node] = []      # SAR, FINAL RENDER
 var _ground_note: Label
 var _since := 0.0
+var _cache: SubViewport                 # the lines' picture: the view and CACHE_M px round it
+var _cache_world: Node2D                # in it, the map's frame (the lakes, the contours)
+var _roads: Node2D                      # in it, the roads (on the screen's pixels)
+var _shown: Sprite2D                    # the picture on the map
+var _cache_o := Vector2.ZERO            # the view it was drawn for: the map's corner on the screen, its zoom
+var _cache_s := -1.0
+var _zoom_s := -1.0                     # the zoom last seen, and how long it has rested (s)
+var _zoom_rest := 0.0
+var _redo := false                      # (a product computed: drawn again)
+var _lines_on := 0                      # which lines were shown then (roads, rivers, contours, the minor ones)
+var renders := 0                        # how many times the lines' picture was drawn (a trial counts them)
+var _names_at := Vector3.INF            # the view the names were last placed for
 var strip_set := Callable()             # one view: the SAR's strip (sar_feed.gd) shown or not (main.gd sets them)
 var strip_shown := Callable()
 var _strip_box: CheckBox
@@ -116,31 +132,48 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 		for t in stiles:
 			_settled.draw_texture_rect(t.tex, t.rect, false))
 	map.world.add_child(_settled)
-	_water_areas = Node2D.new()             # (in the map's world, under the contours)
+	_cache = SubViewport.new()              # the lines' picture (see _process): the lakes, the contours, the rivers,
+	_cache.transparent_bg = true            # the roads, in that order
+	_cache.disable_3d = true
+	_cache.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	map.add_child(_cache)
+	_cache_world = Node2D.new()             # (the map's frame, as its world: the lakes and the contours)
+	_cache.add_child(_cache_world)
+	_water_areas = Node2D.new()             # (under the contours)
 	_water_areas.material = _clip("res://shaders/ai_contours.gdshader", water)
 	_water_areas.visible = false
 	_water_areas.draw.connect(_draw_lakes)
-	map.world.add_child(_water_areas)
-	_water_lines = Node2D.new()             # (on the screen, under the roads)
-	_water_lines.material = _clip("res://shaders/ai_lines.gdshader", water)
-	_water_lines.visible = false
-	_water_lines.draw.connect(_draw_water_lines)
-	map.add_child(_water_lines)
-	map.move_child(_water_lines, get_index())
-	_names = Node2D.new()                   # (on the screen, over the roads)
-	_names.visible = false
-	_names.draw.connect(_draw_names)
-	map.add_child(_names)
-	map.move_child(_names, get_index() + 1)
+	_cache_world.add_child(_water_areas)
 	_major = Node2D.new()
 	_minor = Node2D.new()
 	var cm := _clip("res://shaders/ai_contours.gdshader", contours)
 	for n: Node2D in [_minor, _major]:
 		n.material = cm
 		n.visible = false
-		map.world.add_child(n)          # (over the radar: in the map's own frame)
-	_minor.draw.connect(_draw_contours.bind(false))
-	_major.draw.connect(_draw_contours.bind(true))
+		_cache_world.add_child(n)
+	_water_lines = Node2D.new()             # (on the screen's pixels, under the roads)
+	_water_lines.material = _clip("res://shaders/ai_lines.gdshader", water)
+	_water_lines.visible = false
+	_water_lines.draw.connect(_draw_water_lines)
+	_cache.add_child(_water_lines)
+	_roads = Node2D.new()
+	_roads.material = material
+	_roads.draw.connect(_draw_roads)
+	_cache.add_child(_roads)
+	_shown = Sprite2D.new()                 # the picture on the map: over the land, under the names and the flight
+	_shown.centered = false
+	_shown.texture = _cache.get_texture()
+	_shown.visible = false
+	var pm := CanvasItemMaterial.new()      # (the lines laid on a clear picture: their colours already times their
+	pm.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA   # alpha)
+	_shown.material = pm
+	map.add_child(_shown)
+	map.move_child(_shown, get_index())
+	_names = Node2D.new()                   # (on the screen, over the roads)
+	_names.visible = false
+	_names.draw.connect(_draw_names)
+	map.add_child(_names)
+	map.move_child(_names, get_index() + 1)
 	_make_panel()
 	if radar == null or not radar.ok:
 		for p in products:
@@ -270,6 +303,7 @@ func _read_contours() -> void:
 		var on := xf * (pts as PackedVector2Array)
 		levels.append({z = z, major = bool(lv.major), pts = on})
 	contours.ok = not levels.is_empty()
+	_piece_contours()
 	if not contours.ok:
 		contours.why = "no contours over this scene"
 
@@ -445,6 +479,7 @@ func _process(delta: float) -> void:
 			_water_areas.queue_redraw()
 			_forest.queue_redraw()
 			_settled.queue_redraw()
+			_redo = true
 	if busy:
 		_refresh_panel()
 	var on := true                      # (the products over either ground: the SAR's, the final render's)
@@ -457,27 +492,64 @@ func _process(delta: float) -> void:
 	var s_on: bool = on and settlements.shown and settlements.state == "done"
 	_settled.visible = s_on
 	_names.visible = s_on
-	if s_on:
-		_names.queue_redraw()
 	var w_on: bool = on and water.shown and water.state == "done"
 	_water_areas.visible = w_on
 	_water_lines.visible = w_on
-	if w_on:
-		var wm: ShaderMaterial = _water_lines.material
-		wm.set_shader_parameter("view_o", map.view_o)
-		wm.set_shader_parameter("view_s", map.view_s)
-		_water_lines.queue_redraw()
-	if visible:
-		material.set_shader_parameter("view_o", map.view_o)
-		material.set_shader_parameter("view_s", map.view_s)
-		queue_redraw()                  # (the view moves: the roads on the screen's pixels with it)
+	if s_on:                            # (the names placed again only when the view moved)
+		var v := Vector3(map.view_o.x, map.view_o.y, map.view_s)
+		if v != _names_at:
+			_names_at = v
+			_names.queue_redraw()
+	## The lines (Adrian, 18 Dec 2026: "the strategic map moves choppily, probably because of the layers"): the lakes,
+	## the contours, the rivers and the roads, hundreds of thousands of segments, drawn into a picture of the view and
+	## CACHE_M px round it (_cache), and the picture laid on the map; moving the view only moves the picture. Only a
+	## zoom (once it rests: till then the picture scaled), the view moved past the margin, a layer shown or hidden, or
+	## computed again, draws it again.
+	_roads.visible = visible
+	var state := int(visible) + 2 * int(w_on) + 4 * int(c_on) + 8 * int(_minor.visible)
+	_shown.visible = state != 0
+	if state != 0:
+		var k := get_window().content_scale_factor     # (the picture at the screen's own pixels)
+		var want := Vector2i(((map.size + Vector2.ONE * 2.0 * CACHE_M) * k).ceil())
+		var d: Vector2 = map.view_o - _cache_o
+		if map.view_s != _zoom_s:           # (zooming: the picture scaled, drawn again once the zoom rests)
+			_zoom_s = map.view_s
+			_zoom_rest = 0.0
+		_zoom_rest += delta
+		var zooming: bool = map.view_s != _cache_s and _zoom_rest < ZOOM_REST and _cache_s > 0.0 and state == _lines_on
+		if zooming:
+			var r: float = map.view_s / _cache_s
+			_shown.scale = Vector2(r / k, r / k)
+			_shown.position = map.view_o + (-Vector2(CACHE_M, CACHE_M) - _cache_o) * r
+		elif state != _lines_on or _redo or map.view_s != _cache_s or want != _cache.size \
+				or absf(d.x) > CACHE_M * 0.9 or absf(d.y) > CACHE_M * 0.9:
+			_redo = false
+			_cache.size = want
+			_cache.canvas_transform = Transform2D(0.0, Vector2(k, k), 0.0, Vector2(CACHE_M, CACHE_M) * k)
+			_cache_o = map.view_o
+			_cache_s = map.view_s
+			_cache_world.position = _cache_o
+			_cache_world.scale = Vector2(_cache_s, _cache_s)
+			for m: ShaderMaterial in [material, _water_lines.material]:
+				m.set_shader_parameter("view_o", _cache_o)
+				m.set_shader_parameter("view_s", _cache_s)
+			_roads.queue_redraw()
+			_water_lines.queue_redraw()
+			_cache.render_target_update_mode = SubViewport.UPDATE_ONCE
+			renders += 1
+			d = Vector2.ZERO
+		if not zooming:
+			_shown.scale = Vector2(1.0 / k, 1.0 / k)
+			_shown.position = (Vector2(-CACHE_M, -CACHE_M) + d).snapped(Vector2(1.0 / k, 1.0 / k))
+	_lines_on = state
 
 
-func _draw() -> void:                   # the roads and railways, on the screen's pixels
+func _draw_roads() -> void:             # the roads and railways, on the screen's pixels (into the lines' picture)
 	if not roads.ok:
 		return
-	var view := Rect2(map.to_map(Vector2.ZERO), map.size / map.view_s)
-	var xf := Transform2D(0.0, Vector2(map.view_s, map.view_s), 0.0, map.view_o)
+	drawn += 1
+	var view := _cache_view()
+	var xf := Transform2D(0.0, Vector2(_cache_s, _cache_s), 0.0, _cache_o)
 	var k := clampf(map.view_s * 6.0, 0.7, 1.5)          # (a little thinner far, a little thicker near)
 	for pass_n in 2:
 		for l: Dictionary in lines:
@@ -494,9 +566,13 @@ func _draw() -> void:                   # the roads and railways, on the screen'
 						draw_dashed_line(pts[i], pts[i + 1], CASING, float(kind.w) * k * 0.6, 6.0)
 
 
-func _draw_water_lines() -> void:       # the rivers and streams, on the screen's pixels
-	var view := Rect2(map.to_map(Vector2.ZERO), map.size / map.view_s)
-	var xf := Transform2D(0.0, Vector2(map.view_s, map.view_s), 0.0, map.view_o)
+func _cache_view() -> Rect2:             # the map's part in the lines' picture (its frame's px)
+	return Rect2((-Vector2(CACHE_M, CACHE_M) - _cache_o) / _cache_s, (map.size + Vector2.ONE * 2.0 * CACHE_M) / _cache_s)
+
+
+func _draw_water_lines() -> void:       # the rivers and streams, on the screen's pixels (into the lines' picture)
+	var view := _cache_view()
+	var xf := Transform2D(0.0, Vector2(_cache_s, _cache_s), 0.0, _cache_o)
 	var k := clampf(map.view_s * 6.0, 0.7, 1.5)
 	for l: Dictionary in wlines:
 		if l.kept and (l.box as Rect2).intersects(view):
@@ -545,11 +621,22 @@ func _draw_lakes() -> void:             # the lakes, filled, on the map's frame 
 		_water_areas.draw_polyline(closed, LAKE_EDGE, -1.0)
 
 
-func _draw_contours(major: bool) -> void:   # on the map's frame, 1 px lines (drawn once; the world moves them)
-	var n: Node2D = _major if major else _minor
+## The contours in pieces (Adrian, 18 Dec 2026: "the strategic map moves choppily"): each level's segments, in the
+## order they were traced (one after another along a line), cut in runs of CONTOUR_RUN, each run its own node, drawn
+## once on the map's frame: the ones off the screen are left out whole (one list of all 633 000 was drawn every frame).
+func _piece_contours() -> void:
 	for lv: Dictionary in levels:
-		if lv.major == major and (lv.pts as PackedVector2Array).size() >= 2:
-			n.draw_multiline(lv.pts, CONTOUR_MAJOR if major else CONTOUR, -1.0)
+		var pts: PackedVector2Array = lv.pts
+		var parent: Node2D = _major if lv.major else _minor
+		var col := CONTOUR_MAJOR if lv.major else CONTOUR
+		for a in range(0, pts.size() - 1, CONTOUR_RUN):
+			var run := pts.slice(a, mini(a + CONTOUR_RUN, pts.size() - pts.size() % 2))
+			if run.size() < 2:
+				continue
+			var n := Node2D.new()
+			n.use_parent_material = true
+			n.draw.connect(func() -> void: n.draw_multiline(run, col, -1.0))
+			parent.add_child(n)
 
 
 # --- the menu ------------------------------------------------------------------------------------------------------

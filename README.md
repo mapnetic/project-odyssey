@@ -571,7 +571,15 @@ it opens).
   every 250 m brighter, from Copernicus GLO-30 (the heights a radar measures by interferometry; the menu says
   "HEIGHTS ±4 m (InSAR)"): drawn on the map's own frame as 1 px lines, one list a level (the map tool's segments
   read straight into it, placed by their height), the minor ones only near enough to read them (0.12 screen px a
-  map's pixel or more). The third: **the water** (Adrian: "make the water as an AI product"): the lakes and reservoirs filled blue
+  map's pixel or more). **Drawn once, moved after** (Adrian, 18 Dec 2026: "the strategic map moves choppily,
+  probably because of the layers"; `ai_layer.gd` `_process`): the lines (the lakes, the contours, the rivers, the
+  roads: some 633 000 contour segments alone) are drawn into a picture of the view and 256 px round it (a
+  `SubViewport` at the screen's own pixels), and the picture is laid on the map; moving the view (a drag, the
+  following, the edges) only moves it; it is drawn again only past that margin (in the same frame: no jump), at a
+  zoom once the wheel rests 0.15 s (scaled till then), or when a layer is shown, hidden or computed again. The
+  contours in runs of 4096 points, each its own node, so the ones off the picture are left out whole. In the
+  trial (`tools/trials/map_speed.gd`, `--bare`, `--only <layer>`) the drawing's own time on the processor with all
+  the layers went from 76 ms a frame to 7.5 (the map with no layers: 7). The third: **the water** (Adrian: "make the water as an AI product"): the lakes and reservoirs filled blue
   on the map's frame, the rivers and canals (2.2 px) and the streams (1.1 px) as lines on the screen's pixels, from
   Overture Maps' water (OpenStreetMap's); "LAKES 99% · RIVERS 98% · STREAMS 80% CONFIDENCE": smooth water is black
   to a radar, the streams are worked out from the relief, so the AI misses some 18% of them (3% of the rivers).

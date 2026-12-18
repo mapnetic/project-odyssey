@@ -3361,6 +3361,35 @@ Done: the swath under her, 50 degrees either side (7.1 km wide at 3000 m over th
 km wide", the SAR window's track in its middle and "BOTH SIDES"; O and the nadir gap gone (`CENTRED`, the side-looking
 radar kept behind it). The trials of the radar, the feeds, the screens (with the radar's tiles) and the map pass.
 
+## The strategic map, smooth (18 Dec 2026)
+
+Adrian, over a picture of the map with all its layers: "the strategic map moves choppily, probably because of the
+layers? can we make it run smoothly?" Yes, the layers. Measured in a new trial (`tools/trials/map_speed.gd`): the
+drawing's own time on the processor, the map moved a little every frame, 7 ms with no layer, 76 ms with all of them
+near (the contours alone 31: their 633 000 segments, one list a level, were all sent every frame, the ones off the
+screen too; the roads and the rivers drawn again from scratch every frame, in GDScript). Now the lines are drawn into
+a picture of the view and a margin round it, and moving the view only moves the picture: 7.5 ms. Zooming scales the
+picture and draws it again once the wheel rests. The contours are cut in runs, so the ones off the picture are left
+out whole. On Adrian's laptop (a 4K screen, Intel graphics) the gain should be larger still: the processor was the
+part that grew with the layers.
+
+## The quadcopter's two modes? (18 Dec 2026, a question)
+
+Adrian: "for the quad, tell me your view: an exploration mode, where it moves slowly and uses less battery, and a
+sport mode where everything goes on speed, or the battery used the same but at speed it cannot scan... now what do
+you say". Claude's view: yes, with the second form: **SURVEY** (slow, the LiDAR scans) and **SPRINT** (fast, the
+LiDAR off: the scanner cannot keep up), the battery drawn the same each second, so sprinting is cheaper for each km
+and survey is where the battery goes. It is one choice the player understands at once (get there or look), not a
+second economy; and the autopilot can use it by itself: sprint to the place clicked, survey once there. The battery
+difference waits until the battery is turned back on. Not built yet: waiting for Adrian's answer.
+
+## Flying by hand, earned (18 Dec 2026, decided)
+
+Adrian: "add it to the notes too... I would like the drones' part more automated at the start, and after you do
+more missions you get the possibility of switching to manual". In DESIGN.md (Flying: by a click, or by hand). Claude
+agrees: it is the onboarding the council asked for (the first mission only the verbs: scan, investigate, decide),
+and hand flight becomes a reward that changes how you play. While testing, both stay open.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4591,3 +4620,8 @@ communication windows (the station sees an area only while it passes over); the 
   off (there in 71 s, not 91, in the trial); her circle drawn on the ground round the place, not at her height.
 - **A cylinder from her height to the ground** (Adrian: "to some the dashed line would seem to end farther north... an
   illusion of the height"): the planned way hangs over a faint curtain down to its track, her circle a cylinder.
+- **The strategic map smooth** (Adrian: "it moves choppily, probably because of the layers"): the lines drawn once
+  into a picture, moved with the view, drawn again past a margin or once a zoom rests; the contours in pieces. The
+  drawing's time on the processor 76 ms a frame to 7.5 in the new trial `map_speed.gd`.
+- **Flying by hand, earned** (Adrian): at the start the drones by click; by hand after more missions (DESIGN.md).
+  **The quad's two modes** asked: Claude proposed SURVEY (slow, scanning) and SPRINT (fast, no scanning).

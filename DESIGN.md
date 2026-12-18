@@ -481,6 +481,10 @@ The autopilot plays safe (Adrian, 18 Dec 2026: "the autopilot prudent, by hand y
 it keeps well clear of the ground and the crowns (40 m over the ground, 15 m over the trees), does not go under the
 trees or into narrow gaps, so flying by hand is what gets you lower, closer and faster, at the risk of the drone; the
 scan, the investigation and the choice stay the game, the flight their tool.
+Flying by hand is earned (Adrian, 18 Dec 2026: "at the start the drones' part more automated, and after you do
+more missions you get the possibility of switching to manual"): the first missions fly the drones by click alone;
+flying by hand opens after a few missions done (a licence, a rating from the corporation). For now, while testing,
+both stay open.
 
 ## The radar's strip under the Mother (Adrian, 18 Dec 2026)
 
