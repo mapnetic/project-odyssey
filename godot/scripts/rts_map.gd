@@ -1062,6 +1062,15 @@ func _draw_plans() -> void:
 		for p: Vector3 in w.pts:
 			air.append(_at(p.x, p.y, p.z))
 			ground.append(_at(p.x, p.y, scene.ground_at(p.x, p.y)))
+		# a curtain from its way down to the ground (Adrian, 18 Dec 2026: "a cylinder or a cone from top to bottom...
+		# to some it would seem the dashed line ends farther north than it does, only an illusion of the height"):
+		# faintly filled, a drop line every 10 points
+		for k in air.size() - 1:
+			var quad4 := PackedVector2Array([air[k], air[k + 1], ground[k + 1], ground[k]])
+			if not Geometry2D.triangulate_polygon(quad4).is_empty():
+				top.draw_colored_polygon(quad4, Color(col, 0.07))
+		for k in range(0, air.size(), 10):
+			top.draw_line(air[k], ground[k], Color(col, 0.22), 1.0, true)
 		if ground.size() >= 2:          # (its track on the ground: where it goes over, under its way drawn high)
 			top.draw_polyline(ground, Color(0, 0, 0, 0.45), 3.0, true)
 			top.draw_polyline(ground, Color(col, 0.45), 1.2, true)
@@ -1077,6 +1086,26 @@ func _draw_plans() -> void:
 				var rx := r.x + r.z * cos(a)    # (on the ground round the place: drawn at her height it would
 				var ry := r.y + r.z * sin(a)    # stand far up the map from it, the map's slant)
 				ring.append(_at(rx, ry, scene.ground_at(rx, ry)))
+			var high := PackedVector2Array()   # (and at her height: a cylinder, its sides where it shows them)
+			for k in 49:
+				var a := k * TAU / 48.0
+				high.append(_at(r.x + r.z * cos(a), r.y + r.z * sin(a), r.w))
+			var lo := 0
+			var hi := 0
+			for k in 48:
+				if high[k].x < high[lo].x:
+					lo = k
+				if high[k].x > high[hi].x:
+					hi = k
+			var side := PackedVector2Array()
+			side.append_array(high.slice(0, 48))
+			if not Geometry2D.triangulate_polygon(side).is_empty():
+				top.draw_colored_polygon(side, Color(col, 0.06))
+			for k in [lo, hi]:
+				top.draw_line(high[k], ring[k], Color(0, 0, 0, 0.4), 3.0, true)
+				top.draw_line(high[k], ring[k], Color(col, 0.6), 1.2, true)
+			for k in range(0, 48, 2):
+				top.draw_line(high[k], high[k + 1], Color(col, 0.8), 1.5, true)
 			top.draw_polyline(ring, Color(0, 0, 0, 0.45), 3.5, true)
 			top.draw_polyline(ring, Color(col, 0.7), 1.5, true)
 

@@ -4589,3 +4589,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The Mother straight to the place** (Adrian's picture: "I put the target there but see, the Mother flies more to
   the north"): her circling law took her 45 degrees aside all the way in, a long spiral; now straight from two radii
   off (there in 71 s, not 91, in the trial); her circle drawn on the ground round the place, not at her height.
+- **A cylinder from her height to the ground** (Adrian: "to some the dashed line would seem to end farther north... an
+  illusion of the height"): the planned way hangs over a faint curtain down to its track, her circle a cylinder.

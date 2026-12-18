@@ -204,7 +204,13 @@ func rest() -> void:
 			and mp.ring != null and Vector2(mp.ring.x - far.x, mp.ring.y - far.y).length() < 1.0)
 	var m_end: Vector3 = mp.pts[mp.pts.size() - 1] if not mp.is_empty() else Vector3.ZERO
 	check("her planned way's end: at her circle", Vector2(m_end.x - far.x, m_end.y - far.y).length(), 150.0, 400.0, "m")
-	shots.append(["autopilot_plans", func() -> void: a.set_one_view(true); a._set_cockpit(false)])
+	shots.append(["autopilot_plans", func() -> void:
+		a.set_one_view(true)
+		a._set_cockpit(false)
+		var mm: Control = a.rts_map         # (both her and the place in sight)
+		mm.set_follow(false, false)
+		mm.view_s *= 0.55
+		mm.centre_on((mm.map_px(p.x, p.y, p.z) + mm.map_px(far.x, far.y, far.z)) * 0.5)])
 	shots.append(["autopilot_end", the_end.bind(far, z0, to2)])
 
 
