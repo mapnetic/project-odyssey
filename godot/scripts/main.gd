@@ -639,7 +639,9 @@ func _circle_step(dt: float, middle: Vector2, radius: float, height: float, brak
 	var out := Vector2(g.x - middle.x, g.y - middle.y)
 	var d := maxf(out.length(), 1.0)
 	out /= d
-	var way := Vector2(out.y, -out.x) - out * clampf(1.5 * (d - radius) / radius, -1.0, 1.0)
+	var k := clampf((d - radius) / radius, -1.0, 1.0)  # (far off, 2 radii or more: straight to it; near, round it;
+	var way := Vector2(out.y, -out.x) * (1.0 - absf(k)) - out * k   # inside, out to it. Adrian, 18 Dec 2026: sent
+	# 5.8 km off she flew a long spiral north first, the old way's 45 degrees aside all the way in)
 	var c_throttle := 1 if g.z < height - 3.0 else (-1 if g.z > height + 3.0 else 0)
 	if g.z <= height + 3.0 and g.v < 26.0:     # (held level, at her floor too: the engine keeps her speed)
 		c_throttle = 1

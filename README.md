@@ -131,7 +131,9 @@ camera; dropped with the two kinds.)
   for the quadcopter"; `main.gd` `show_plans`, `_plan_way`; `rts_map.gd` `_draw_plans`): a ghost of each drone sent
   somewhere (its state copied) is flown ahead by its own autopilot, a point a second, every second, from where it
   is: dashed at its height (white the Mother's, blue the quadcopter's), its line on the ground faint under it, the
-  Mother's circle round the place. The quadcopter's trial came there 0.3 s off the time planned.
+  Mother's circle round the place, on the ground (drawn at her height it stood far up the map, the map's slant).
+  The quadcopter's trial came there 0.3 s off the time planned. The Mother sent far goes straight to the place
+  (`_circle_step`: from two radii off; before, 45 degrees aside all the way in, a long spiral: Adrian's picture).
 - **The dive** (Adrian, 18 Dec 2026: from the Mother at 5000 m it "takes for ever" to come down; a pod refused, the
   drone must stay reusable): dropped, the quadcopter folds its arms to its body and dives nose down, at most 75 m/s
   (270 km/h; `Q_DIVE_VT`), its way across held back as before (`Q_FALL_VT`); near the ground its arms unfold and its

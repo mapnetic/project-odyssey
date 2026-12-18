@@ -1062,8 +1062,9 @@ func _draw_plans() -> void:
 		for p: Vector3 in w.pts:
 			air.append(_at(p.x, p.y, p.z))
 			ground.append(_at(p.x, p.y, scene.ground_at(p.x, p.y)))
-		if ground.size() >= 2:
-			top.draw_polyline(ground, Color(0, 0, 0, 0.35), 2.0, true)
+		if ground.size() >= 2:          # (its track on the ground: where it goes over, under its way drawn high)
+			top.draw_polyline(ground, Color(0, 0, 0, 0.45), 3.0, true)
+			top.draw_polyline(ground, Color(col, 0.45), 1.2, true)
 		if air.size() >= 2:
 			for k in range(0, air.size() - 1, 2):
 				top.draw_line(air[k], air[k + 1], Color(0, 0, 0, 0.5), 4.0, true)
@@ -1073,7 +1074,9 @@ func _draw_plans() -> void:
 			var ring := PackedVector2Array()
 			for k in 49:
 				var a := k * TAU / 48.0
-				ring.append(_at(r.x + r.z * cos(a), r.y + r.z * sin(a), r.w))
+				var rx := r.x + r.z * cos(a)    # (on the ground round the place: drawn at her height it would
+				var ry := r.y + r.z * sin(a)    # stand far up the map from it, the map's slant)
+				ring.append(_at(rx, ry, scene.ground_at(rx, ry)))
 			top.draw_polyline(ring, Color(0, 0, 0, 0.45), 3.5, true)
 			top.draw_polyline(ring, Color(col, 0.7), 1.5, true)
 

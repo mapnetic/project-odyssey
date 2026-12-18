@@ -4586,3 +4586,6 @@ communication windows (the station sees an area only while it passes over); the 
   its height, her circle round the place; the quadcopter there 0.3 s off the time planned.
 - **The radar's strip narrower** (Adrian: "make the SAR's range smaller? so more passes are needed... only
   narrower"; the clarity by height offered, for later): 30 degrees either side, 3.5 km wide at 3000 m (7.1 before).
+- **The Mother straight to the place** (Adrian's picture: "I put the target there but see, the Mother flies more to
+  the north"): her circling law took her 45 degrees aside all the way in, a long spiral; now straight from two radii
+  off (there in 71 s, not 91, in the trial); her circle drawn on the ground round the place, not at her height.
