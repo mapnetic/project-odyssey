@@ -109,6 +109,7 @@ var mouse_in := true            # the pointer in the window (out of it, its edge
 var scene: SceneData            # the flight: its ground, its strip, its thermals, the sun; the glider
 var glider: Glider                  # what is flown (its trail, its height, followed)
 var seen := {}                      # the camera's view on the ground (cockpit.gd's ground_seen; main.gd sets it), and
+var plans := []                     # the ways the drones sent somewhere will fly (main.gd show_plans: pts, ring, quad)
 var seen_name := ""                 # whose camera it is ("MOTHER · EO 360", "QUAD-1")
 var other: Glider = null            # and what else flies (the glider, circling, while its quadcopter is flown)
 var inset_right := 0.0              # px: the map's right side under panels (one view: the fleet's); the wind left of it
@@ -876,6 +877,7 @@ func _draw_flight() -> void:            # the strip, the thermals, the target, t
 	var xf := Transform2D(0.0, Vector2(view_s, view_s), 0.0, view_o)
 	var me := _on_screen(probe_px())
 	_draw_target(under)
+	_draw_plans()
 	if trail.size() >= 1:               # the way flown: its track on the ground, faint; at its height, bright
 		var tg := xf * trail_ground
 		tg.append(under)
@@ -1048,6 +1050,32 @@ func _draw_swath() -> void:
 	top.draw_dashed_line(on.call(0.0, 0.0), on.call(0.0, r.x), Color(SWATH_COL, 0.4), 1.0, 3.0, true, true)
 	_label(on.call(0.0, (r.x + r.y) / 2.0) + Vector2(0, 4.0), "SAR · %s · %.1f–%.1f km" % [
 			"RIGHT" if radar.side > 0.0 else "LEFT", r.x / 1000.0, r.y / 1000.0], SWATH_COL, 11)
+
+
+## The ways planned (main.gd show_plans): each at its height, dashed, with its line on the ground faint under it; the
+## Mother's circle round the place where she will turn; the quadcopter's in its own blue.
+func _draw_plans() -> void:
+	for w: Dictionary in plans:
+		var col: Color = Color("4ea3e0") if w.quad else INK
+		var air := PackedVector2Array()
+		var ground := PackedVector2Array()
+		for p: Vector3 in w.pts:
+			air.append(_at(p.x, p.y, p.z))
+			ground.append(_at(p.x, p.y, scene.ground_at(p.x, p.y)))
+		if ground.size() >= 2:
+			top.draw_polyline(ground, Color(0, 0, 0, 0.35), 2.0, true)
+		if air.size() >= 2:
+			for k in range(0, air.size() - 1, 2):
+				top.draw_line(air[k], air[k + 1], Color(0, 0, 0, 0.5), 4.0, true)
+				top.draw_line(air[k], air[k + 1], Color(col, 0.95), 2.0, true)
+		if w.ring != null:
+			var r: Vector4 = w.ring
+			var ring := PackedVector2Array()
+			for k in 49:
+				var a := k * TAU / 48.0
+				ring.append(_at(r.x + r.z * cos(a), r.y + r.z * sin(a), r.w))
+			top.draw_polyline(ring, Color(0, 0, 0, 0.45), 3.5, true)
+			top.draw_polyline(ring, Color(col, 0.7), 1.5, true)
 
 
 func _draw_seen() -> void:

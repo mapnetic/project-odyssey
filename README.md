@@ -127,6 +127,11 @@ camera; dropped with the two kinds.)
   The Mother, sent, circles over the place (300 m round) at the height she had. A flight key (W S, the arrows,
   Space) or the mouse moved 60 px takes it by hand, where it is; a right click on the map: no target, by hand. A
   quadcopter sent goes on by itself while the Mother is flown. The fleet's cards say AUTO · TO TARGET.
+  **Its way shown on the map** (Adrian, 18 Dec 2026: "I want to see the way she will follow to get there, the same
+  for the quadcopter"; `main.gd` `show_plans`, `_plan_way`; `rts_map.gd` `_draw_plans`): a ghost of each drone sent
+  somewhere (its state copied) is flown ahead by its own autopilot, a point a second, every second, from where it
+  is: dashed at its height (white the Mother's, blue the quadcopter's), its line on the ground faint under it, the
+  Mother's circle round the place. The quadcopter's trial came there 0.3 s off the time planned.
 - **The dive** (Adrian, 18 Dec 2026: from the Mother at 5000 m it "takes for ever" to come down; a pod refused, the
   drone must stay reusable): dropped, the quadcopter folds its arms to its body and dives nose down, at most 75 m/s
   (270 km/h; `Q_DIVE_VT`), its way across held back as before (`Q_FALL_VT`); near the ground its arms unfold and its

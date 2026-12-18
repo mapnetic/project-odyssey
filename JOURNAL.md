@@ -4581,3 +4581,6 @@ communication windows (the station sees an area only while it passes over); the 
   sides at once, under her; O gone.
 - **Why the Mother does not grid by herself** (Adrian chose: "a human to blame"): the corporation keeps a human in
   the loop to carry the blame; the operator signs every pass and entry (DESIGN).
+- **The planned way on the map** (Adrian: "when I click where the Mother should go, I want to see the way she will
+  follow, the same for the quadcopter"): a ghost of each drone flown ahead by its autopilot, every second; dashed at
+  its height, her circle round the place; the quadcopter there 0.3 s off the time planned.

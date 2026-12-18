@@ -129,8 +129,15 @@ func trial() -> void:
 	print("  (the place: 800 m off, the ground there %d m higher than under it)" % roundi(rise))
 	a.rts_map.set_target(to)            # (as a click on the map: its signal)
 	says("sent there by itself", q.goto != null and a.target != null, _said)
+	a.show_plans()
+	var plan: Dictionary = a.rts_map.plans[0] if a.rts_map.plans.size() == 1 else {}
+	says("its way planned, on the map", not plan.is_empty() and plan.quad and plan.ring == null)
+	var planned_s := float(plan.pts.size() - 1) if not plan.is_empty() else 0.0
+	var end: Vector3 = plan.pts[plan.pts.size() - 1] if not plan.is_empty() else Vector3.ZERO
+	check("its planned way's end off the place", Vector2(end.x - to.x, end.y - to.y).length(), 0.0, 8.0, "m")
 	var t := run(240.0, func() -> bool: return a._auto_said)
 	check("there in", t, 20.0, 200.0, "s")
+	check("as long as planned (off by)", absf(t - planned_s), 0.0, 5.0, "s")
 	says("its coming there said", a._auto_said, _said)
 	check("there: off the place across the ground", Vector2(q.x - to.x, q.y - to.y).length(), 0.0, 8.0, "m")
 	check("hovering: so high over the ground", q.agl(), 38.0, 80.0, "m")
@@ -188,6 +195,22 @@ func rest() -> void:
 	far.z = a.scene.surface_at(far.x, far.y)
 	a.rts_map.set_target(far)
 	says("the Mother sent", p.goto != null and q.goto != null)
+	a.show_plans()
+	var mp: Dictionary = {}
+	for pw: Dictionary in a.rts_map.plans:
+		if not pw.quad:
+			mp = pw
+	says("both ways planned: hers with her circle round the place", a.rts_map.plans.size() == 2 and not mp.is_empty()
+			and mp.ring != null and Vector2(mp.ring.x - far.x, mp.ring.y - far.y).length() < 1.0)
+	var m_end: Vector3 = mp.pts[mp.pts.size() - 1] if not mp.is_empty() else Vector3.ZERO
+	check("her planned way's end: at her circle", Vector2(m_end.x - far.x, m_end.y - far.y).length(), 150.0, 400.0, "m")
+	shots.append(["autopilot_plans", func() -> void: a.set_one_view(true); a._set_cockpit(false)])
+	shots.append(["autopilot_end", the_end.bind(far, z0, to2)])
+
+
+func the_end(far: Vector3, z0: float, to2: Vector3) -> void:
+	var a := game
+	a.set_one_view(false)
 	var t := run(300.0, func() -> bool: return Vector2(p.x - far.x, p.y - far.y).length() < a.ORBIT * 1.3)
 	check("the Mother there in", t, 30.0, 250.0, "s")
 	run(60.0)

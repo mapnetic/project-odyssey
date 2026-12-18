@@ -51,6 +51,8 @@ const ENDLESS_BATTERY := true       # the quadcopters' battery never spent (Adri
 var seen_on_map := false            # the camera's view laid on the map: off (Adrian, 18 Dec 2026: "delete the cone...
                                     # we keep only the SAR strip"; one view at a time, the camera not on the screen with
                                     # the map); seen.gd turns it on to try it
+const PLAN_EVERY := 1.0             # s: the ways the drones sent somewhere will fly worked out again so often
+const PLAN_MOST := 400.0            # s: and so far ahead at most
 const HAND_PX := 60.0               # px: the mouse moved so far while a drone flies by itself: it is taken by hand
 const AIM_KEYS := deg_to_rad(50.0)  # a second: the aim moved by an arrow held, flown by the mouse
 const QUADS := 2                    # quadcopters aboard the glider at the start
@@ -120,6 +122,7 @@ var vario_bar: Control
 var panel: PanelContainer           # the instruments
 var target: Variant = null          # the place picked on the map (the scene's x, y, z), or null
 var _auto_z := 0.0                  # m: the Mother, sent somewhere, circles there at this height
+var _plan_in := 0.0                 # s: till the planned ways are worked out again
 var _auto_said := false             # (the drone flown by itself: its coming there said)
 var _hand_px := 0.0                 # (the mouse moved so far, px, while the drone flies by itself: by hand past HAND_PX)
 
@@ -372,6 +375,10 @@ func _set_mouse_flight(on: bool) -> void:
 
 ## The map, the instruments and the cockpit view brought up to the glider as it is now.
 func refresh(_delta := 0.016) -> void:
+	_plan_in -= _delta
+	if _plan_in <= 0.0:
+		_plan_in = PLAN_EVERY
+		show_plans()
 	rts_map.show_air = show_air
 	rts_map.note()
 	_update_hud()
@@ -623,19 +630,21 @@ func recovery_z() -> float:
 
 
 ## The glider flown by itself round a place (its middle), so wide, to the right (from farther off, in to it), at a
-## height (held, or the throttle as it asks).
-func _circle_step(dt: float, middle: Vector2, radius: float, height: float, brakes := false) -> void:
-	if plane.state != Glider.AIR:
+## height (held, or the throttle as it asks). g: another to fly so (a ghost of her, _plan_way), else the Mother.
+func _circle_step(dt: float, middle: Vector2, radius: float, height: float, brakes := false, g: Glider = null) -> void:
+	if g == null:
+		g = plane
+	if g.state != Glider.AIR:
 		return
-	var out := Vector2(plane.x - middle.x, plane.y - middle.y)
+	var out := Vector2(g.x - middle.x, g.y - middle.y)
 	var d := maxf(out.length(), 1.0)
 	out /= d
 	var way := Vector2(out.y, -out.x) - out * clampf(1.5 * (d - radius) / radius, -1.0, 1.0)
-	var c_throttle := 1 if plane.z < height - 3.0 else (-1 if plane.z > height + 3.0 else 0)
-	if plane.z <= height + 3.0 and plane.v < 26.0:     # (held level, at her floor too: the engine keeps her speed)
+	var c_throttle := 1 if g.z < height - 3.0 else (-1 if g.z > height + 3.0 else 0)
+	if g.z <= height + 3.0 and g.v < 26.0:     # (held level, at her floor too: the engine keeps her speed)
 		c_throttle = 1
 	var steep := 0.25 if brakes else 0.1   # (rad: the path aimed down at most; steeper with the airbrakes out)
-	plane.step_aim(dt, c_throttle, atan2(way.x, way.y), clampf((height - plane.z) * 0.01, -steep, 0.1), brakes)
+	g.step_aim(dt, c_throttle, atan2(way.x, way.y), clampf((height - g.z) * 0.01, -steep, 0.1), brakes)
 
 
 ## The game's start: south of the ridge's top (the highest ground the finest blocks show), as far as the map's camera
@@ -781,6 +790,49 @@ func send(c: Glider, where: Vector3) -> void:
 		quad.auto_begin()
 	else:
 		_auto_z = plane.z
+	_plan_in = 0.0                      # (its way shown at once)
+
+
+## The ways the drones sent somewhere will fly there (Adrian, 18 Dec 2026: "when I click where the Mother should go, I
+## want to see the way she will follow to get there, the same for the quadcopter"), on the map: each worked out by
+## flying a ghost of it ahead, as its autopilot flies it (_plan_way), from where it is now.
+func show_plans() -> void:
+	var ways := []
+	for c: Glider in [plane, quad]:
+		if c.goto != null and (c == plane or quad_out) and c.state != Glider.CRASHED:
+			ways.append(_plan_way(c))
+	rts_map.plans = ways
+	rts_map.top.queue_redraw()
+
+
+## A drone's way to where it was sent: a ghost of it (its state copied) flown by its autopilot, a point a second,
+## till it is there (the quadcopter: hovering over the place; the Mother: come to her circle round it, the circle
+## added) or PLAN_MOST s. {pts: the scene's x, y, z; ring: the Mother's circle (its middle, radius, height) or null;
+## quad: true for the quadcopter}
+func _plan_way(c: Glider) -> Dictionary:
+	var g: Glider = Quad.new(scene) if c == quad else Glider.new(scene)
+	for p: Dictionary in c.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			g.set(p.name, c.get(p.name))
+	var pts := PackedVector3Array([Vector3(g.x, g.y, g.z)])
+	var dt := 0.05
+	var t := 0.0
+	var next := 1.0
+	var there := false
+	while t < PLAN_MOST and not there:
+		if c == quad:
+			there = g.step_auto(dt)
+		else:
+			_circle_step(dt, Vector2(g.goto.x, g.goto.y), ORBIT, _auto_z, false, g)
+			there = Vector2(g.x - g.goto.x, g.y - g.goto.y).length() < ORBIT * 1.3   # (as _auto_step says it)
+		t += dt
+		if t >= next or there:
+			next += 1.0
+			pts.append(Vector3(g.x, g.y, g.z))
+		if g.state != Glider.AIR and t > 2.0:
+			break
+	return {pts = pts, quad = c == quad,
+			ring = null if c == quad else Vector4(c.goto.x, c.goto.y, ORBIT, _auto_z)}
 
 
 ## A flight key, or the mouse moved well: the drone flown by itself taken by hand, where it is.
@@ -788,6 +840,7 @@ func take_by_hand() -> void:
 	if glider.goto == null:
 		return
 	glider.goto = null
+	_plan_in = 0.0
 	if cockpit.aim_on:                  # (the aim where it goes now: no jolt)
 		cockpit.aim_yaw = glider.hdg
 		cockpit.aim_pitch = glider.path
