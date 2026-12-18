@@ -189,7 +189,8 @@ camera; dropped with the two kinds.)
   goes with its square, so half the throttle is a quarter of the speed, some 16 km/h, for tight places), rises 5 m/s and sinks 4, holds its height when nothing asks; it flies with some weight
   (as Bodycam's FPV drone in its casual mode, Adrian's model): its way over the ground follows the one asked 0.2 s
   late, so it slides a little round a turn and carries on a moment as it stops, and it leans into what pushes it
-  (banked into a turn or a sideways push, nose down as it speeds up, up as it slows, 20 degrees at most), its camera
+  (banked into a turn or a sideways push, nose down as it speeds up, up as it slows, 20 degrees at most; leaning in quickly, back to level slowly,
+  over some 3 s), its camera
   (the cockpit view) leaning with it, the horizon tilting; the glider seen in it. Its battery lasts about 25 minutes hovering, less flying
   fast; empty, it comes down where it is, lost. It sets down anywhere not too steep (the last 15 m eased) and rises
   again. D again within 500 m of the glider (and 150 m under it): back aboard,

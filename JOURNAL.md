@@ -4673,3 +4673,6 @@ communication windows (the station sees an area only while it passes over); the 
   throttle as lift) could come later, unlocked after missions as the note on automation says.
 - **Less slide** (Adrian, having tried it: "less sliding"): the quad's way now follows the one asked 0.2 s late, not
   0.4 (round a full-speed turn its way trails its heading by about half as much); the lean into its moves kept.
+- **Back to level slowly** (Adrian: "it's good like this now, but after 1 second it goes back to horizontal by
+  itself... can we make it go level slower, not so fast?"): the quad still leans into a move in 0.2 s, but goes back
+  to level with a 1 s time constant (some 3 s in all; a second after a full turn it still leans 17 of its 20 degrees).

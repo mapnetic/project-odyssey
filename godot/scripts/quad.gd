@@ -60,6 +60,8 @@ const Q_DRIFT_TAU := 0.2            # s: its way over the ground comes round to 
                                     # as it turns and stops, sliding round a turn, not on rails
 const Q_TILT_MOST := deg_to_rad(20.0)   # it leans into what pushes it: banked into a turn or a sideways push, its nose
 const Q_TILT_TAU := 0.2             # s: down as it speeds up, up as it slows (its camera with it: the horizon tilts)
+const Q_LEVEL_TAU := 1.0            # s: and back to level the slower (Adrian, 18 Dec 2026: "after a second it goes
+                                    # level by itself... can it go level slower, not so fast?"): some 3 s to level
 const Q_KNOCK_TAU := 0.5            # s: the knock's way, held back by its rotors in about so long
 const Q_SENSE_WAYS := 12            # its obstacle sensors: so many ways round it (30 degrees each), and over and under it
 const Q_SENSE_STEPS := [1.0, 2.0, 3.0, 4.0, 5.0, 6.5, 8.0, 10.0, 12.0, 15.0, 18.0, 22.0, 27.0, 33.0, 40.0, 48.0, 56.0]
@@ -115,6 +117,10 @@ func touches_trees() -> bool:
 
 func velocity() -> Vector3:         # (its way across the ground, as it carries on; and its knock off a tree)
 	return Vector3(drift.x + knock.x, drift.y + knock.y, vz + knock.z)
+
+
+func _tilt_tau(now: float, want: float) -> float:   # leaning in quickly; back to level slowly (Q_LEVEL_TAU)
+	return Q_TILT_TAU if absf(want) > absf(now) or now * want < 0.0 else Q_LEVEL_TAU
 
 
 func _asked_way() -> Vector2:       # its way over the ground as asked: v ahead, side to its right
@@ -403,9 +409,10 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 	var push := (drift - was) / maxf(dt, 1e-3)   # (what pushes it, m/s2: ahead, to its right)
 	var ahead := push.dot(Vector2(sin(hdg), cos(hdg)))
 	var right := push.dot(Vector2(cos(hdg), -sin(hdg)))
-	var k := minf(1.0, dt / Q_TILT_TAU)
-	bank += (clampf(atan(right / GRAV), -Q_TILT_MOST, Q_TILT_MOST) - bank) * k
-	pitch += (clampf(-atan(ahead / GRAV), -Q_TILT_MOST, Q_TILT_MOST) - pitch) * k
+	var bank_want := clampf(atan(right / GRAV), -Q_TILT_MOST, Q_TILT_MOST)
+	var pitch_want := clampf(-atan(ahead / GRAV), -Q_TILT_MOST, Q_TILT_MOST)
+	bank += (bank_want - bank) * minf(1.0, dt / _tilt_tau(bank, bank_want))
+	pitch += (pitch_want - pitch) * minf(1.0, dt / _tilt_tau(pitch, pitch_want))
 	path = 0.0
 	_advance_quad(dt)
 
