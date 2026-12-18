@@ -188,7 +188,10 @@ camera; dropped with the two kinds.)
   the quad's"): every tree round it drawn as white lines (its crown's web and its trunk, the side towards it), not
   only those it would hit as for the quadcopter, out to 130 m (fading from 90 m; the quad's reach at a hover is
   some 64 m); `lidar.gd` `show_hulls(..., walker)`, `lidar_hulls.gdshader` `walker`. The LiDAR keeps 512 trees' lines
-  at most (the nearest). Set down where you like (Adrian: "spawn it at different points of the map"): a place
+  at most (the nearest). In its view only, those trees' crowns are filled too, solid, as the houses are (Adrian:
+  "make the trees' crowns opaque... fill the gaps between the lines"): `lidar_crowns.gdshader` joins each crown's
+  points (where its green points are) into faces across the same web, a muted green-grey shaded from the
+  north-west, a little inside the lines; what is behind a crown is hidden by it. Set down where you like (Adrian: "spawn it at different points of the map"): a place
   clicked on the map (V) while it walks sets it down there at once, facing on from the Mother, and she flies over
   to circle it; a place picked before DEPLOY: set down there rather than under her.
   The trial `tools/trials/robot.gd`.

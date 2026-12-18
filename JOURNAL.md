@@ -4734,3 +4734,10 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Mother is, and she flies over to circle it; with a place picked while aboard, DEPLOY sets it down there.
 - **The near crowns back** (Adrian: "not really ok.... put the crowns back as they were"): the fading of the near
   trees' crowns undone; BOT-1 sees every tree's lines round it again, near ones too, out to 130 m.
+- **Solid crowns, BOT-1's view only** (Adrian: "let's try it this way too: strictly for the biped bot's view, make
+  the trees' crowns opaque... like the houses, fill the gaps between the lines... let's see how it looks"). Done:
+  the trees with white lines round it get their crowns filled with faces across the same web of points, a muted
+  green-grey shaded from the north-west, just inside the lines, so the lines lie on them and whatever is behind a
+  crown is hidden. Not in the quad's or the Mother's LiDAR. A trap met on the way: the faces' shade passed from
+  their corners came out black on the big crowns reaching behind the eye (the software renderer's clipping), so
+  each face's shade is worked out where it is drawn.

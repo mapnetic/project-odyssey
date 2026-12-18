@@ -24,6 +24,7 @@ const WALKER_REACH := 130.0                    # m: BOT-1's trees' lines seen so
                                                # at a hover is some 64 m; Adrian, 18 Dec 2026: "farther than the quad's")
 const HULLS_MOST := 512                         # trees drawn as lines at most (the nearest)
 const HULL_STEP := 32                           # (by a shared mesh for a multiple of so many)
+const CROWN_VERTICES := 90                       # vertices a tree's filled crown (lidar_crowns.gdshader's PER)
 const HULL_VERTICES := 108                      # vertices a tree's lines (lidar_hulls.gdshader's PER)
 const HULL_EVERY := 4.0                         # m: the trees for them found again when the drone has moved so far
 const HULL_SPARE := 10.0                        # m: and so much farther out than their lines reach
@@ -64,6 +65,8 @@ var _was := Vector3(INF, INF, INF)              # where the eye was when the chu
 var _kept := {}                                 # file -> its bytes (the roads': road_at reads them)
 var _hulls: MeshInstance3D                      # the trees' lines
 var _hull_material: ShaderMaterial
+var _crowns: MeshInstance3D                     # BOT-1's: the same trees' crowns filled (lidar_crowns.gdshader)
+var _crown_material: ShaderMaterial
 var _hull_ids: Image                            # their trees' records (RGBA8, a tree a texel), and its texture
 var _hull_tex: ImageTexture
 var _hulls_at := Vector3(INF, INF, INF)         # where the drone was when they were found
@@ -142,6 +145,14 @@ func load_data() -> bool:
 	_hulls.layers = LAYER
 	_hulls.visible = false
 	add_child(_hulls)
+	_crown_material = _records_material("res://shaders/lidar_crowns.gdshader", trees)
+	_crown_material.set_shader_parameter("hull_ids", _hull_tex)
+	_crowns = MeshInstance3D.new()
+	_crowns.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_crowns.material_override = _crown_material
+	_crowns.layers = LAYER
+	_crowns.visible = false
+	add_child(_crowns)
 	loaded = true
 	set_calm(calm)
 	print("the LiDAR view: %d trees, %d buildings, %d pieces of roads read (%d ms)" % [info.trees.count, info.houses.count,
@@ -170,8 +181,11 @@ func show_hulls(at: Vector3, speed: float, on: bool, walker := false) -> void:
 		return
 	_hull_material.set_shader_parameter("walker", Vector4(at.x, at.z + 1.0, -at.y, WALKER_REACH) if walker and on
 			else Vector4.ZERO)
+	_crown_material.set_shader_parameter("walker", Vector4(at.x, at.z + 1.0, -at.y, WALKER_REACH) if walker and on
+			else Vector4.ZERO)
 	if not on or scene_trees == null or not scene_trees.ready():
 		_hulls.visible = false
+		_crowns.visible = false
 		hulls_shown = 0
 		_hulls_at = Vector3(INF, INF, INF)
 		return
@@ -201,11 +215,16 @@ func show_hulls(at: Vector3, speed: float, on: bool, walker := false) -> void:
 	_hull_tex.update(_hull_ids)
 	hulls_shown = found.size()
 	_hull_material.set_shader_parameter("hull_count", hulls_shown)
+	_crown_material.set_shader_parameter("hull_count", hulls_shown)
 	_hulls.visible = hulls_shown > 0
+	_crowns.visible = walker and hulls_shown > 0      # (BOT-1's view only)
 	if hulls_shown > 0:
 		_hulls.mesh = _mesh(Mesh.PRIMITIVE_LINES, ceili(float(hulls_shown) / HULL_STEP) * HULL_STEP * HULL_VERTICES)
 		var out := reach + HULL_SPARE + Trees.CROWN_MOST
 		_hulls.custom_aabb = AABB(Vector3(at.x - out, at.z - 200.0, -at.y - out), Vector3(2.0 * out, 400.0, 2.0 * out))
+		if walker:
+			_crowns.mesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, ceili(float(hulls_shown) / HULL_STEP) * HULL_STEP * CROWN_VERTICES)
+			_crowns.custom_aabb = _hulls.custom_aabb
 
 
 ## A parameter of the ground's, on the whole surface's material and on the fine ground's.
