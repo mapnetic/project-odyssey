@@ -4671,3 +4671,5 @@ communication windows (the station sees an area only while it passes over); the 
   and it leans into what pushes it, up to 20 degrees, banked into turns and sideways pushes, nose down as it speeds
   up; its camera leans with it, so the horizon tilts as in an FPV view. A full Acro mode (no levelling, gravity,
   throttle as lift) could come later, unlocked after missions as the note on automation says.
+- **Less slide** (Adrian, having tried it: "less sliding"): the quad's way now follows the one asked 0.2 s late, not
+  0.4 (round a full-speed turn its way trails its heading by about half as much); the lean into its moves kept.

@@ -55,7 +55,7 @@ const Q_DROP := 6.0                 # m: dropped from under the glider, so far u
 const Q_RADIUS := 0.5               # m: it meets a tree this far from its middle (its rotors' reach, and a little)
 const Q_BOUNCE := 0.3               # its way into a tree turned back so much (gently),
 const Q_KNOCK_MIN := 0.5            # m/s: and at least this much (a nudge felt: off the tree, not stuck to it)
-const Q_DRIFT_TAU := 0.4            # s: its way over the ground comes round to the one asked so slowly (Adrian, 18 Dec
+const Q_DRIFT_TAU := 0.2            # s: its way over the ground comes round to the one asked so slowly (Adrian, 18 Dec
                                     # 2026, on Bodycam's FPV drone: "that fluid movement"): it carries on a little
                                     # as it turns and stops, sliding round a turn, not on rails
 const Q_TILT_MOST := deg_to_rad(20.0)   # it leans into what pushes it: banked into a turn or a sideways push, its nose
