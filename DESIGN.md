@@ -487,5 +487,8 @@ scan, the investigation and the choice stay the game, the flight their tool.
 "Make the strip in the middle... I want it to be fun, not to add more mechanics": her radar scans a strip centred
 under her, both sides at once, about 2.4 times her height over the ground wide; fly over a place and it is scanned
 (no side to choose, no gap under her: a licence, a radar with antennas on both sides). Why she does not grid the
-sector by herself, as a real one would: it would not be fun; to be given a reason in the lore.
+sector by herself, as a real one would: it would not be fun. **The lore's reason (Adrian, 18 Dec 2026): a human to
+blame.** She could; the corporation wants a human in the loop, so that when something is "lost" in the log there is
+someone to blame: Operator 3742 signs every pass, every product, every entry (it ties to "Report or log as animal"
+and to the Supervisor).
 

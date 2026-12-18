@@ -4579,3 +4579,5 @@ communication windows (the station sees an area only while it passes over); the 
   eye on the map's screen): `seen_on_map` off; the SAR strip stays.
 - **The radar's strip in the middle** (Adrian: "make the strip in the middle... fun, not more mechanics"): both
   sides at once, under her; O gone.
+- **Why the Mother does not grid by herself** (Adrian chose: "a human to blame"): the corporation keeps a human in
+  the loop to carry the blame; the operator signs every pass and entry (DESIGN).
