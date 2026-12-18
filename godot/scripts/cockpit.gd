@@ -1139,6 +1139,9 @@ func _lead() -> void:                   # the aim kept near the glider's way: as
 	if absf(off) > lead:
 		aim_yaw = fposmod(glider.hdg + signf(off) * lead, TAU)
 	var up := deg_to_rad(AIM_LEAD_UP)
+	if glider.kind() == "robot":        # (walked, its head: it looks down to its feet and up as a head does)
+		aim_pitch = clampf(aim_pitch, deg_to_rad(-85.0), deg_to_rad(AIM_UP))
+		return
 	aim_pitch = clampf(aim_pitch, maxf(glider.path - up, -deg_to_rad(AIM_UP)), minf(glider.path + up, deg_to_rad(AIM_UP)))
 
 
@@ -2140,6 +2143,8 @@ func seen_far() -> float:
 
 
 func _eye() -> Vector3:                 # where the eye is: the glider, a little over the surface at least
+	if glider.kind() == "robot":        # (BOT-1's head: 1 m over its middle, Robot.EYE_M over the ground)
+		return Vector3(glider.x, glider.y, glider.z + 1.0)
 	return Vector3(glider.x, glider.y, maxf(glider.z + 1.0, _surface_height(glider.x, glider.y) + EYE))
 
 
@@ -3106,7 +3111,7 @@ func _draw_hud() -> void:
 				"looking round (the right button)" if free_look else "the mouse: where to go"
 		_write(Vector2(w / 2.0, h - 26), what, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET if locked or glider.goto != null else INK)
 		var zoom := ("zoom ×%.1f  ·  " % (FOV / view_fov)) if view_fov < FOV - 0.5 else ""
-		_write(Vector2(w / 2.0, h - 11), zoom + ("W S: power  ·  A D: sideways  ·  Space Ctrl: up, down" if glider.kind() == "quad" else "+ -: power  ·  W S A D: nose, bank") + "  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
+		_write(Vector2(w / 2.0, h - 11), zoom + ("W S: power  ·  A D: sideways  ·  Space Ctrl: up, down" if glider.kind() == "quad" else ("W S A D: walk  ·  Shift: run  ·  Enter: aboard" if glider.kind() == "robot" else "+ -: power  ·  W S A D: nose, bank")) + "  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
 				10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
 	elif locked:                        # kept on the target, and how to be free of it
 		_write(Vector2(w / 2.0, h - 26), "on the target", 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)

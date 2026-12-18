@@ -169,6 +169,15 @@ camera; dropped with the two kinds.)
   second.
 - **Endless battery, for now** (Adrian, 18 Dec 2026: "for now make the drones' battery endless... while I test";
   `main.gd` `ENDLESS_BATTERY`): the quadcopters' battery is never spent in the game; the trials spend it as ever.
+- `scripts/robot.gd`: **BOT-1, the walking robot** (Adrian, 18 Dec 2026: "a biped robot that walks on the ground...
+  first person"), in ROVER-1's place in the drones' bar: DEPLOY sets it down on the ground under the Mother, and it
+  is walked in the first person, the Mother circling over it (300 m round it, at her height). The mouse turns it
+  where you look (down to its feet, 85 degrees; up 75), W S ahead and back, A D sideways, Shift running (5.8 km/h
+  walking, 15 running); its eye 1.75 m over the fine ground, its head bobbing 3.5 cm a step (1.4 m); it walks up
+  no steeper than 38 degrees, slower uphill, and keeps out of the trees (their trunks, and their crowns where
+  they come down to its height: at its knees and its head), sliding along them. Enter: back aboard (at once, for
+  now). Under the sea of fog the painted view shows nothing, as for the drones: there it sees by its LiDAR (L).
+  The trial `tools/trials/robot.gd`.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
   air, drops one under the glider (on the ground: sets it down beside it), and it is flown instead; the glider
   circles over it on its own (300 m round it, at the height it had). **Dropped, it falls** with its rotors folded
@@ -260,7 +269,7 @@ camera; dropped with the two kinds.)
 - `scripts/fleet.gd`: **the fleet's window** (FLEET, on the right under the camera): a card per drone, as the
   multi-vehicle stations show them. The Mother's (SOLAR GLIDER: ON THE STRIP, MANUAL, AUTO · ORBIT while a
   quadcopter is out, LOST), QUAD-1's and QUAD-2's (DOCKED · READY or CHARGING, DROPPING, LANDED, MANUAL, LOST and
-  why), and the fleet's four places not aboard yet, dim (WING-1, WING-2, ROVER-1, ROVER-2: DESIGN's 2 + 2 + 2). On a
+  why), and the fleet's four places not aboard yet, dim (WING-1, WING-2, ROVER-2: DESIGN's 2 + 2 + 2; BOT-1 took ROVER-1's place). On a
   live card: its height (ALT, AGL), speed, heading, climb; its fuel or battery as a bar and how long it lasts as it
   flies now (or when it is charged); its link (the Mother's SATCOM; the quadcopter's to her, and how far from her).
   Grey while all is well, amber a caution (a battery under a quarter, a weak link, 30 m over the ground), red a

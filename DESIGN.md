@@ -192,6 +192,11 @@ The design plays to the engine's strengths without forcing the integrated graphi
     - *Technical note (integrated Intel / scope):* no heavy wheel/suspension physics on the 4 m-a-pixel DEM:
       simple movement stuck to the ground and the roads (raycast / heightmap), built **after** the aeroplane and
       the quadcopter work flawlessly.
+    - **The first ground drone is a biped robot, BOT-1, walked in the first person, a weapon in its hand**
+      (Adrian, 18 Dec 2026: "how complex is it to make a biped robot that walks on the ground?", then "steps 1 and
+      2... let's put a weapon in its hand too... and I want it first person"). Set down under the Mother, walked
+      by W S A D and the mouse; under the sea of fog it sees only by its LiDAR. What the weapon is for (and what it
+      may hit) is still Adrian's to say.
 - **The limited stock at stake (`2 / 2`):** every drone lost really hurts (e.g. after the Supervisor detonates
   **Quadcopter #1** in the cave, the `HANGAR` shows **`1 / 2`**; a fallen drone becomes the source of the relay and
   of the sign **`3742?`**). *(The wrecks of Probes 1 to 44 stay on the ground as traces of the earlier

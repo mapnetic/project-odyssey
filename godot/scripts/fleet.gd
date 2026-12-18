@@ -116,8 +116,25 @@ func vehicles() -> Array[Dictionary]:
 		out.append(c)
 	for n: String in ["WING-1", "WING-2"]:
 		out.append({key = n.to_lower(), name = n, kind = "FIXED-WING", mode = "NOT ABOARD", live = false})
-	for n: String in ["ROVER-1", "ROVER-2"]:
-		out.append({key = n.to_lower(), name = n, kind = "GROUND ROVER", mode = "NOT ABOARD", live = false})
+	# BOT-1, the walking robot (Adrian, 18 Dec 2026), in ROVER-1's place: aboard, DEPLOY sets it down under her
+	var r: Glider = game.robot
+	var bot := {key = "bot1", name = "BOT-1", kind = "BIPED ROBOT", live = true, flown = false, at = null, rows = [],
+			bars = [["BATT", r.fuel_share(), "%d%%" % roundi(r.fuel), 0]], button = "", act = Callable(), level = 0}
+	if game.bot_out:
+		bot.flown = game.glider == r
+		bot.at = Vector3(r.x, r.y, r.z)
+		bot.mode = ("RUNNING" if r.v > 2.5 else "WALKING") if r.v > 0.2 else "STANDING"
+		bot.rows = [["ALT", "%d m" % roundi(r.z), 0], ["GS", "%.1f km/h" % (r.v * 3.6), 0],
+				["HDG", "%03d°" % (roundi(fposmod(rad_to_deg(r.hdg), 360.0)) % 360), 0]]
+		bot.button = "RECOVER"
+		bot.act = game.recover_robot
+	else:
+		bot.mode = "ABOARD · READY"
+		bot.rows = [["", "ABOARD THE MOTHER", 0]]
+		bot.button = "DEPLOY"
+		bot.act = game.deploy_robot
+	out.append(bot)
+	out.append({key = "rover-2", name = "ROVER-2", kind = "GROUND ROVER", mode = "NOT ABOARD", live = false})
 	return out
 
 

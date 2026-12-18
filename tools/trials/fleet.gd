@@ -73,7 +73,7 @@ func tick(_game: Node, _delta: float) -> bool:
 		6:
 			var keys: Array = f.cards.map(func(c: Dictionary) -> String: return c.key)
 			says("seven cards: the Mother, two quadcopters, two aeroplanes' places, two rovers'",
-					keys == ["mother", "quad1", "quad2", "wing-1", "wing-2", "rover-1", "rover-2"], str(keys))
+					keys == ["mother", "quad1", "quad2", "wing-1", "wing-2", "bot1", "rover-2"], str(keys))
 			var m := info("mother")
 			says("the Mother's: in control, on the strip, her fuel and the satellite's link", m.flown and m.mode == "ON THE STRIP"
 					and m.bars.size() == 2 and m.bars[1][2] == "SATCOM", "%s, %s" % [m.mode, str(m.bars)])

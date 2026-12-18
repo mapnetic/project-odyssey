@@ -57,6 +57,8 @@ func act_for(v: Dictionary) -> Callable:
 		return func() -> void: game.fly_drone(v.key)
 	if v.get("button", "") == "LAUNCH":
 		return game._launch_quad
+	if v.get("button", "") == "DEPLOY":
+		return game.deploy_robot
 	return Callable()
 
 
@@ -68,7 +70,7 @@ func _draw() -> void:
 	var h := size.y - 2.0 * PAD
 	for v: Dictionary in game.fleet.vehicles():
 		var live: bool = v.live and v.mode != "LOST" and not (v.at == null and v.key != "mother"
-				and v.get("button", "") != "LAUNCH")
+				and not v.get("button", "") in ["LAUNCH", "DEPLOY"])
 		var w := WIDE if live else NARROW
 		if x + w > size.x - PAD:
 			break
@@ -99,7 +101,7 @@ func _draw_key(v: Dictionary, r: Rect2, key: Dictionary) -> void:
 	var y := r.position.y + 15.0
 	draw_string(font, Vector2(x, y), v.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, SELECTED if v.flown else INK)
 	var nw := font.get_string_size(v.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	var mode: String = "LAUNCH ▸" if v.get("button", "") == "LAUNCH" and not v.flown else v.mode
+	var mode: String = (v.button + " ▸") if v.get("button", "") in ["LAUNCH", "DEPLOY"] and not v.flown else v.mode
 	draw_string(font, Vector2(x + nw + 8.0, y), mode, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - nw - 16.0, 10,
 			WARNING if level == 2 else (CAUTION if level == 1 else DIM))
 	# the battery (or the Mother's fuel): its bar, how much and how long

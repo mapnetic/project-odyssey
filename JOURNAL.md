@@ -4694,3 +4694,20 @@ communication windows (the station sees an area only while it passes over); the 
   noted that the sound ideas offered for the dive clash with the bible's mute drone ("AUDIO FEED: NOT INSTALLED"),
   so when sound comes, cockpit-side sounds (a beep from the ground station) fit it better than the drone's own.
 
+## BOT-1, the walking robot (18 Dec 2026)
+
+Adrian: "it looks good how the drone falls..... how complex is it to make a biped robot that walks on the ground?"
+Claude laid out three levels: an animated walker (the body kept on the ground, procedural steps), IK legs placing
+each foot on the ground with the body swaying, or a robot balancing by physics (weeks of work, always stumbling,
+hardly better to look at: not recommended), and asked what it is for, since a shooter sits oddly with the bible's
+office and its mute drone. Adrian: "yes, it's good like that... steps 1 and 2, let's put a weapon in its hand
+too... and I want it all first person... what do you say? are you in?"
+
+Step 1 done: `robot.gd`, a Glider like the quadcopter (so the cockpit, the map and the fleet read it as the others),
+in the drones' bar where ROVER-1 waited (DEPLOY: set down under the Mother at once). Walked by the cockpit's mouse
+aim, which already looks as a first-person game does; the aim may look down to its feet. Its eye 1.75 m over the
+fine 2 m ground, its head bobbing; 38 degrees up at most; trees pushed out of at its knees and head. The Mother
+circles over it. Under the fog the painted view is empty (as for the drones: the fog's rule), so down in the valley
+it walks by its LiDAR, which looks fine at eye height: the road's dashes, the forest's points, the village. Next,
+step 2: its legs (IK) and the weapon.
+
