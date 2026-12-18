@@ -20,6 +20,8 @@ render_mode unshaded, skip_vertex_transform, cull_disabled, fog_disabled, blend_
 uniform sampler2D hull_ids : filter_nearest, repeat_disable;  // RGBA8: a tree's record a texel (r, g, b: its index)
 uniform int hull_count = 0;
 uniform float calm = 0.0;
+uniform vec4 walker = vec4(0.0);  // BOT-1 walked (w > 0): its eye (Godot's), and w how far its trees' lines are seen
+								  // (all of them round it, fading out there: not only those it would hit)
 
 const int PER = 108;            // vertices a tree (lidar.gd's HULL_VERTICES): 50 lines of its crown, 4 of its trunk
 const int WEB = 50;             // the crown's lines
@@ -59,6 +61,9 @@ void vertex() {
 			VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 			vec3 level = foot + round_it + vec3(0.0, clamp(drone_at.y - foot.y, 0.0, under), 0.0);
 			shown = smoothstep(0.4, 0.8, obstacle(level, vec2(-12.0, -2.0)));   // (the trunk at the drone's height)
+			if (walker.w > 0.0) {
+				shown = 1.0 - smoothstep(0.7 * walker.w, walker.w, length(foot.xz - walker.xz));
+			}
 		} else if (a >= 0) {
 			vec3 foot = vec3(p.x, surface_at(p), -p.y);
 			vec3 at = tree_point(id, a + end * step, foot, h, r, kind);
@@ -67,6 +72,10 @@ void vertex() {
 			vec3 mid = foot + vec3(0.0, kind == 1 ? base + 0.4 * (h - base) : 0.5 * (h + base), 0.0);
 			float facing = dot(normalize(at - mid), normalize(drone_at.xyz - mid));    // the side towards the drone
 			shown = smoothstep(0.4, 0.8, obstacle(at, vec2(-12.0, -2.0))) * smoothstep(-0.2, 0.5, facing);
+			if (walker.w > 0.0) {
+				float f = dot(normalize(at - mid), normalize(walker.xyz - mid));
+				shown = (1.0 - smoothstep(0.7 * walker.w, walker.w, length(at.xz - walker.xz))) * smoothstep(-0.2, 0.5, f);
+			}
 		}
 	}
 }

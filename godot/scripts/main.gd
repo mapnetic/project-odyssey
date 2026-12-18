@@ -545,17 +545,33 @@ func deploy_robot() -> void:
 		_say("Fly the Mother to set BOT-1 down (her button in the bar).", false)
 		return
 	_mouse_before = cockpit.aim_on
-	robot.set_down(Vector2(plane.x, plane.y), plane.hdg)
+	var where := "under the Mother"
+	if target != null:                  # (a place picked on the map: set down there; the Mother goes over it)
+		_set_robot_down(Vector2(target.x, target.y))
+		where = "at the target"
+		_set_target(null)
+	else:
+		robot.set_down(Vector2(plane.x, plane.y), plane.hdg)
 	bot_out = true
 	cockpit.robot = robot
 	_orbit_z = plane.z
 	_fly(robot)
 	if not cockpit.aim_on:
 		_set_mouse_flight(true)
-	_say("BOT-1 set down under the Mother, %d m above the sea. W S A D: walk (Shift: run); the mouse: look; Enter: back aboard." % roundi(robot.z), false)
+	_say("BOT-1 set down " + where + ", %d m above the sea. W S A D: walk (Shift: run); the mouse: look; Enter: back aboard." % roundi(robot.z), false)
 
 
 ## Enter while it is walked: BOT-1 winched back aboard the Mother (at once, for now).
+## BOT-1 set down at a place (a click on the map), facing on from where the Mother is (or as she faces, right under
+## her).
+func _set_robot_down(at: Vector2) -> void:
+	var from := at - Vector2(plane.x, plane.y)
+	robot.set_down(at, atan2(from.x, from.y) if from.length() > 20.0 else plane.hdg)
+	if glider == robot:
+		cockpit.aim_yaw = robot.hdg
+		cockpit.aim_pitch = 0.0
+
+
 func recover_robot() -> void:
 	if not bot_out:
 		return
@@ -853,6 +869,13 @@ func _view_cockpit() -> void:           # the map and the cockpit view drawn whi
 
 
 func _set_target(where: Variant) -> void:   # picked on the map (null: none): the drone flown sent there by itself
+	if glider == robot and where != null:   # (BOT-1 walked: set down there at once; Adrian, 18 Dec 2026: "spawn it
+		_set_robot_down(Vector2(where.x, where.y))   # at different points of the map")
+		target = null
+		rts_map.target = null
+		cockpit.set_target(null)
+		_say("BOT-1 set down at the place picked, %d m above the sea (the Mother on her way over it)." % roundi(robot.z + 1.0), false)
+		return
 	target = where
 	rts_map.target = where
 	cockpit.set_target(where)

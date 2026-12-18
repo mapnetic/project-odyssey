@@ -4720,3 +4720,15 @@ kicks back with each shot. The left button fires, 8 shots a second, from the eye
 first (the ground, refined to a few cm, or a tree's trunk or crown), with a tracer, a flash and a scar that fades.
 Each shot kicks the aim up a little, so a long burst climbs. For now it hits only the ground and the trees: what
 the weapon is for, and whether it may hit the walkers, is Adrian's call.
+
+Then Adrian changed his mind on the targets: "and don't put target practice any more... it's fine without", so the
+range was reverted (its commit undone with a revert, nothing rewritten); the weapon hits the ground and the trees.
+He also asked: "it doesn't look bad... we'll need a separate vision for the robot... I'd like to see the white lines
+joining the green points... to see the obstacles better... and the white lines should be seen farther than at the
+quad", and "I'd like to somehow spawn it at different points of the map". Done:
+- **Its own LiDAR view**: every tree round BOT-1 is drawn as white lines (the crown's web, the trunk, the side
+  facing it), not only those it would hit as for the quadcopter, out to 130 m, fading from 90 m (the quad's lines
+  reach some 64 m at a hover). Up to 512 trees' lines, the nearest. Claude's note: standing right under a big crown
+  its lines fill the top of the view; if that is too busy, the nearest few metres can be faded out.
+- **Set down anywhere**: while it walks, a click on the map (V) sets it down there at once, facing on from where the
+  Mother is, and she flies over to circle it; with a place picked while aboard, DEPLOY sets it down there.

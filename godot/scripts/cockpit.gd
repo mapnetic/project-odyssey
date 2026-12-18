@@ -1552,8 +1552,9 @@ func refresh(show_thermals: bool) -> void:
 		RenderingServer.global_shader_parameter_set("drone_at", drone)   # (what it is about to hit: obstacle)
 		var way := glider.velocity()
 		RenderingServer.global_shader_parameter_set("drone_way", Vector4(way.x, way.z, -way.y, 0.0))
-		lidar.show_hulls(Vector3(glider.x, glider.y, glider.z), way.length(),   # (the trees it would hit, as lines)
-				glider.touches_trees() and glider.state == Glider.AIR)
+		var walked := glider.kind() == "robot"
+		lidar.show_hulls(Vector3(glider.x, glider.y, glider.z), way.length(),   # (the trees it would hit, as lines;
+				walked or (glider.touches_trees() and glider.state == Glider.AIR), walked)   # BOT-1: all round it)
 		lidar.ground_param("rings", 0.0)    # (the sensor's rings near the ground taken out: Adrian, 18 Dec 2026, "the
 											# white lines in half circles... wouldn't it be less disturbing without
 											# them?")

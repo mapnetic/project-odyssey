@@ -184,6 +184,13 @@ camera; dropped with the two kinds.)
   tree), swaying with its steps: the left button fires, held 8 shots a second, each from its eye's line (spread
   0.35 degrees) to the ground or the tree it meets (400 m at most), a tracer, a flash where it struck, a scar
   there fading in 6 s; each shot kicks the aim up 0.6 degrees. It hits only the ground and the trees for now.
+  Its LiDAR view is its own (Adrian, 18 Dec 2026: "the white lines joining the green points... seen farther than
+  the quad's"): every tree round it drawn as white lines (its crown's web and its trunk, the side towards it), not
+  only those it would hit as for the quadcopter, out to 130 m (fading from 90 m; the quad's reach at a hover is
+  some 64 m); `lidar.gd` `show_hulls(..., walker)`, `lidar_hulls.gdshader` `walker`. The LiDAR keeps 512 trees' lines
+  at most (the nearest). Set down where you like (Adrian: "spawn it at different points of the map"): a place
+  clicked on the map (V) while it walks sets it down there at once, facing on from the Mother, and she flies over
+  to circle it; a place picked before DEPLOY: set down there rather than under her.
   The trial `tools/trials/robot.gd`.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
   air, drops one under the glider (on the ground: sets it down beside it), and it is flown instead; the glider

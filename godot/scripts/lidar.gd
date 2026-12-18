@@ -20,7 +20,9 @@ const HOUSES_REACH := Vector2(800.0, 2600.0)    # m: the buildings dim from here
 const TREE_STEP := 128                          # a chunk's trees drawn by a shared mesh for a multiple of so many
 const HOUSE_STEP := 32
 const HOUSE_CORNERS := 42                       # vertices a building (14 triangles: its walls and roof)
-const HULLS_MOST := 256                         # trees drawn as lines at most (the nearest)
+const WALKER_REACH := 130.0                    # m: BOT-1's trees' lines seen so far (fading from 70 %: the quad's reach
+                                               # at a hover is some 64 m; Adrian, 18 Dec 2026: "farther than the quad's")
+const HULLS_MOST := 512                         # trees drawn as lines at most (the nearest)
 const HULL_STEP := 32                           # (by a shared mesh for a multiple of so many)
 const HULL_VERTICES := 108                      # vertices a tree's lines (lidar_hulls.gdshader's PER)
 const HULL_EVERY := 4.0                         # m: the trees for them found again when the drone has moved so far
@@ -163,15 +165,19 @@ func _scene_trees_texture() -> ImageTexture:    # the trees' records the scene h
 ## and a little more, and rise to 12 m under it or higher; the nearest HULLS_MOST of them. Found again when it has
 ## moved HULL_EVERY m (or its speed has changed: how far ahead the warning reaches), the lines' shader fading each
 ## line by itself.
-func show_hulls(at: Vector3, speed: float, on: bool) -> void:
+func show_hulls(at: Vector3, speed: float, on: bool, walker := false) -> void:
 	if _hulls == null:
 		return
+	_hull_material.set_shader_parameter("walker", Vector4(at.x, at.z + 1.0, -at.y, WALKER_REACH) if walker and on
+			else Vector4.ZERO)
 	if not on or scene_trees == null or not scene_trees.ready():
 		_hulls.visible = false
 		hulls_shown = 0
 		_hulls_at = Vector3(INF, INF, INF)
 		return
 	var reach := lerpf(maxf(25.0, 1.5 * speed), maxf(90.0, 5.0 * speed), 0.6)   # (lidar_common's OBSTACLE)
+	if walker:                          # (BOT-1: all its trees round it, as far as it sees their lines)
+		reach = WALKER_REACH - HULL_SPARE
 	var key := Vector3(at.x, at.y, at.z + 10.0 * reach)     # (a change of speed: found again too)
 	if key.distance_to(_hulls_at) < HULL_EVERY:
 		return
