@@ -4690,4 +4690,7 @@ communication windows (the station sees an area only while it passes over); the 
   good effect, it tells you without words that nothing is holding it; other ideas, for later: the wind's roar
   rising with the speed, the video feed breaking up a little as it shakes, a beep as it nears the ground, and the
   rotors' whine as they catch.
+- **Sound at the end** (Adrian: "we'll work on sound at the end"): noted in DESIGN under the sound policy. Claude
+  noted that the sound ideas offered for the dive clash with the bible's mute drone ("AUDIO FEED: NOT INSTALLED"),
+  so when sound comes, cockpit-side sounds (a beep from the ground station) fit it better than the drone's own.
 

@@ -242,6 +242,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
     microphones on purpose, so the operator hears nothing uncomfortable from below (voices, screams, explosions).
   - **No ambient noise of servers or the station:** no music or background noise, only a few cold, sterile sounds
     of the OS and of Chat notifications (and perhaps a single audio payoff near the end).
+  - **Sound comes last** (Adrian, 18 Dec 2026: "we'll work on sound at the end"): no sound work until the rest
+    is done; ideas for it (the dive's wind, a ground-proximity beep, the rotors catching) wait for then, and must be
+    weighed against the drone's muteness above.
 - **The real local time, and the fixed-term contract (`ROTATION HOME: 14 days`):** the Remote Desktop's clock uses
   **the real local time of the player's PC**. The taskbar shows **`ROTATION HOME: 14 days`**: along the way it
   resets, is extended (*"due to operational needs"*) or becomes **`PENDING REVIEW`**, showing that nobody goes home
