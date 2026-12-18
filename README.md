@@ -177,6 +177,13 @@ camera; dropped with the two kinds.)
   no steeper than 38 degrees, slower uphill, and keeps out of the trees (their trunks, and their crowns where
   they come down to its height: at its knees and its head), sliding along them. Enter: back aboard (at once, for
   now). Under the sea of fog the painted view shows nothing, as for the drones: there it sees by its LiDAR (L).
+  Its legs (step 2) step by two-bone IK: each foot set down on the ground and kept there while the other swings
+  (lifted 13 cm, a step 1.4 m walking), its hips 0.95 m up, thighs and shins 0.5 m, its knees bent ahead; looking
+  down it sees its legs and feet (its chest and hips hidden from its own eye). Its weapon (`scripts/robot_body.gd`)
+  is drawn in the first person over the view, in its own little world (a SubViewport: never in the ground or a
+  tree), swaying with its steps: the left button fires, held 8 shots a second, each from its eye's line (spread
+  0.35 degrees) to the ground or the tree it meets (400 m at most), a tracer, a flash where it struck, a scar
+  there fading in 6 s; each shot kicks the aim up 0.6 degrees. It hits only the ground and the trees for now.
   The trial `tools/trials/robot.gd`.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
   air, drops one under the glider (on the ground: sets it down beside it), and it is flown instead; the glider

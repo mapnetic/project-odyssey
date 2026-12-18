@@ -4711,3 +4711,12 @@ circles over it. Under the fog the painted view is empty (as for the drones: the
 it walks by its LiDAR, which looks fine at eye height: the road's dashes, the forest's points, the village. Next,
 step 2: its legs (IK) and the weapon.
 
+Step 2 done: its legs and its weapon. Each leg is two bones (0.5 m and 0.5 m) solved by IK from its hip to a foot
+set down on the ground: the foot stays put while the other swings ahead in an arc, so it does not slide; standing,
+both come back under its hips. Looking down it sees its legs and feet; its chest and hips are hidden from its own
+eye (with a wide view their bottom edge filled the screen). The weapon is drawn the way first-person games do it,
+in its own small 3D world over the view, so it never sinks into a slope or a tree; it sways with the steps and
+kicks back with each shot. The left button fires, 8 shots a second, from the eye's line to whatever the shot meets
+first (the ground, refined to a few cm, or a tree's trunk or crown), with a tracer, a flash and a scar that fades.
+Each shot kicks the aim up a little, so a long burst climbs. For now it hits only the ground and the trees: what
+the weapon is for, and whether it may hit the walkers, is Adrian's call.

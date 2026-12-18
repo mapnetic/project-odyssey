@@ -320,6 +320,9 @@ func _process(delta: float) -> void:
 			glider.step(step, c_throttle, c_turn, c_nose, c_brake)
 		tend(step)
 		dt -= step
+	if glider == robot and robot.recoil > 0.0:   # (its shots kick its aim up)
+		cockpit.aim_pitch = minf(cockpit.aim_pitch + robot.recoil, deg_to_rad(Cockpit.AIM_UP))
+		robot.recoil = 0.0
 	refresh(delta)
 
 
@@ -368,6 +371,10 @@ func _input(e: InputEvent) -> void:
 		match e.button_index:
 			MOUSE_BUTTON_RIGHT:
 				cockpit.free_look = e.pressed
+			MOUSE_BUTTON_LEFT:          # (BOT-1 walked: its weapon fired, held)
+				if glider == robot:
+					robot.trigger = e.pressed
+					get_viewport().set_input_as_handled()
 			MOUSE_BUTTON_WHEEL_UP:
 				if e.pressed:
 					cockpit.zoom_by(1.0)
@@ -540,6 +547,7 @@ func deploy_robot() -> void:
 	_mouse_before = cockpit.aim_on
 	robot.set_down(Vector2(plane.x, plane.y), plane.hdg)
 	bot_out = true
+	cockpit.robot = robot
 	_orbit_z = plane.z
 	_fly(robot)
 	if not cockpit.aim_on:
@@ -552,6 +560,8 @@ func recover_robot() -> void:
 	if not bot_out:
 		return
 	bot_out = false
+	robot.trigger = false
+	cockpit.robot = null
 	_fly(plane)
 	if cockpit.aim_on != _mouse_before:
 		_set_mouse_flight(_mouse_before)
@@ -999,6 +1009,7 @@ func _far(metres: float) -> String:
 func _reset(in_air: bool) -> void:
 	quad_out = false
 	bot_out = false
+	cockpit.robot = null
 	plane.goto = null
 	plane.engine_off = false
 	quad.goto = null
@@ -1205,7 +1216,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["Enter", "a quadcopter dropped, to look close: it falls, then hovers (the glider circles over it)"]]
 	if glider == robot:
 		own = [["W S", "BOT-1 walks ahead, back"], ["A D", "sideways, left, right"], ["Shift", "held: it runs (15 km/h)"],
-				["Mouse", "it looks and turns where you look (← → without the mouse)"],
+				["Mouse", "it looks and turns where you look (← → without the mouse); left button: it fires (held: 8 a second)"],
 				["Enter", "BOT-1 back aboard the Mother"]]
 	var flown := ("fly with the mouse: it turns where you look; Space, Ctrl: up, down" if m else
 			"fly with the mouse (as War Thunder): she goes where you aim") + "; right button: look round; wheel: zoom; G: to the target; V again: the map"

@@ -20,6 +20,20 @@ const BODY := 0.35                  # m: its body's radius, against the trees
 const STRIDE := 1.4                 # m: a step's length, walking (its head's bob: once a step)
 const BOB := 0.035                  # m: the bob, up and down, walking (twice as much running)
 const TURN_TAU := 0.05              # s: how slowly it turns to the aim (nearly at once: it is the head)
+# its legs (step 2: Adrian, "steps 1 and 2"): each foot set on the ground and kept there while it bears the body, the
+# other swung ahead in an arc to where it will bear it next; the knee where the two bones meet (robot_body.gd)
+const HIP := 0.14                   # m: a foot's place off its middle, left and right
+const HIP_UP := 0.95                # m: its hips over the ground
+const LIFT := 0.13                  # m: a foot lifted so high at most, swung
+const THIGH := 0.5                  # m: its bones
+const SHIN := 0.5
+# its weapon (Adrian: "let's put a weapon in its hand too"): the left button fires where it looks, RATE a second
+# held; each shot's way followed from its muzzle to what it meets first, the ground or a tree, within RANGE
+const RATE := 8.0
+const RANGE := 400.0                # m
+const KICK := deg_to_rad(0.6)       # its aim kicked up so much a shot (the cockpit's aim takes it: recoil)
+const SPREAD := deg_to_rad(0.35)    # and its shots spread so much round the aim
+const MUZZLE := Vector3(0.22, 0.55, 1.35)   # m: its muzzle, from its middle on the ground: right, ahead, up (as held)
 
 var walk := Vector2.ZERO            # keys: x right (D +), y ahead (W +)
 var running := false
@@ -28,6 +42,15 @@ var phase := 0.0                    # its steps: a whole one each 2 PI (two step
 var bob := 0.0                      # m: its head's bob now
 var blocked := ""                   # why it could not go where it was asked (the last time)
 var steps := 0                      # (counted, for the trials)
+var look := 0.0                     # rad: where it looks, up from the level (the aim's pitch)
+var feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]   # its feet, left and right (the scene's places)
+var swinging: Array[bool] = [false, false]
+var _lifted_at: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]   # where a swung foot left the ground
+var trigger := false                # the left button held
+var shots: Array[Dictionary] = []   # the shots fired lately: {from, to, hit ("ground", "tree", ""), t: s since}
+var fired := 0                      # (counted)
+var recoil := 0.0                   # rad: the kick not yet given to the aim (main.gd gives it)
+var _cool := 0.0
 
 
 func _init(s: SceneData) -> void:
@@ -60,18 +83,27 @@ func set_down(at: Vector2, facing: float) -> void:
 	_out_of_trees()
 	z = _ground() + EYE_M - 1.0
 	top = z
+	for i in 2:
+		var at2 := _rest(i)
+		feet[i] = Vector3(at2.x, at2.y, scene.surface_at(at2.x, at2.y))
+		swinging[i] = false
+	shots.clear(); trigger = false; recoil = 0.0; _cool = 0.0
 
 
 ## Walked by the mouse: turned to the aim (aim_hdg), going as the keys ask (walk, running).
-func step_aim(dt: float, _c_throttle: int, aim_hdg: float, _aim_path: float, _c_brake: bool) -> void:
+func step_aim(dt: float, _c_throttle: int, aim_hdg: float, aim_path: float, _c_brake: bool) -> void:
 	hdg = fposmod(hdg + wrapf(aim_hdg - hdg, -PI, PI) * minf(1.0, dt / TURN_TAU), TAU)
+	look = aim_path
 	_walk(dt)
+	_fire(dt)
 
 
 ## By the keys alone (the mouse let go): ← → turn it.
 func step(dt: float, _c_throttle: int, c_turn: int, _c_nose: int, _c_brake: bool) -> void:
 	hdg = fposmod(hdg + c_turn * deg_to_rad(90.0) * dt, TAU)
+	look = 0.0
 	_walk(dt)
+	_fire(dt)
 
 
 func _walk(dt: float) -> void:
@@ -116,6 +148,124 @@ func _walk(dt: float) -> void:
 	time_air += dt
 	pitch = 0.0; bank = 0.0; path = 0.0
 	x = moved.x; y = moved.y
+	_step_feet(dt, speed)
+
+
+func _rest(i: int) -> Vector2:          # a foot's place standing: under its hip
+	var side := -HIP if i == 0 else HIP
+	return Vector2(x + cos(hdg) * side, y - sin(hdg) * side)
+
+
+## Its feet: the one bearing it kept where it stands; the other, its half of the steps, swung from where it left the
+## ground to ahead of its hip (half a stride, the way it goes), in an arc. Still: both eased under its hips.
+func _step_feet(dt: float, speed: float) -> void:
+	var dir := way / speed if speed > 0.05 else Vector2.ZERO
+	var reach := STRIDE * 0.5 * clampf(speed / WALK, 0.0, 1.6)
+	for i in 2:
+		var p := fposmod(phase + (PI if i == 1 else 0.0), TAU)
+		var swing := speed > 0.05 and p < PI
+		if swing and not swinging[i]:
+			_lifted_at[i] = Vector2(feet[i].x, feet[i].y)
+		swinging[i] = swing
+		var at2: Vector2
+		var up := 0.0
+		if swing:
+			var s := p / PI
+			at2 = _lifted_at[i].lerp(_rest(i) + dir * reach, smoothstep(0.0, 1.0, s))
+			up = sin(s * PI) * LIFT * clampf(speed / WALK, 0.5, 1.5)
+		elif speed > 0.05:
+			at2 = Vector2(feet[i].x, feet[i].y)
+			if at2.distance_to(_rest(i)) > STRIDE * 1.2:   # (left far behind: brought under it)
+				at2 = _rest(i)
+		else:
+			at2 = Vector2(feet[i].x, feet[i].y).lerp(_rest(i), minf(1.0, dt / 0.12))
+		feet[i] = Vector3(at2.x, at2.y, scene.surface_at(at2.x, at2.y) + up)
+
+
+## Where its hips are (the scene's place): HIP_UP over the ground under its middle, down a little as it bobs.
+func hips() -> Vector3:
+	return Vector3(x, y, _ground() + HIP_UP + bob * 0.6)
+
+
+## Its knee, leg i (the scene's place): where its two bones meet between its hip and its foot, bent ahead.
+func knee(i: int) -> Vector3:
+	var side := -HIP if i == 0 else HIP
+	var hip := hips() + Vector3(cos(hdg) * side, -sin(hdg) * side, 0.0)
+	var to := feet[i] - hip
+	var d := clampf(to.length(), 0.05, THIGH + SHIN - 0.001)
+	var dir := to.normalized() if to.length() > 1e-4 else Vector3(0.0, 0.0, -1.0)
+	var a := (THIGH * THIGH - SHIN * SHIN + d * d) / (2.0 * d)
+	var h := sqrt(maxf(THIGH * THIGH - a * a, 0.0))
+	var ahead := Vector3(sin(hdg), cos(hdg), 0.0)
+	var bend := (ahead - dir * ahead.dot(dir))
+	bend = bend.normalized() if bend.length() > 1e-4 else ahead
+	return hip + dir * a + bend * h
+
+
+func hip(i: int) -> Vector3:
+	var side := -HIP if i == 0 else HIP
+	return hips() + Vector3(cos(hdg) * side, -sin(hdg) * side, 0.0)
+
+
+## The way it looks (the scene's: east, north, up).
+func looking() -> Vector3:
+	return Vector3(sin(hdg) * cos(look), cos(hdg) * cos(look), sin(look))
+
+
+## Its muzzle (the scene's place), as it holds its weapon.
+func muzzle() -> Vector3:
+	var g := _ground()
+	return Vector3(x + cos(hdg) * MUZZLE.x + sin(hdg) * MUZZLE.y * cos(look),
+			y - sin(hdg) * MUZZLE.x + cos(hdg) * MUZZLE.y * cos(look), g + MUZZLE.z + bob + MUZZLE.y * sin(look))
+
+
+## The trigger held: a shot each 1/RATE s, from its eye's line (where it looks, a little spread), to what it meets.
+func _fire(dt: float) -> void:
+	for sh in shots:
+		sh.t += dt
+	while not shots.is_empty() and shots[0].t > 6.0:
+		shots.pop_front()
+	_cool = maxf(0.0, _cool - dt)
+	if not trigger or state == CRASHED or _cool > 0.0:
+		return
+	_cool = 1.0 / RATE
+	var eye := Vector3(x, y, z + 1.0)
+	var way3 := looking()
+	var side := Vector3(cos(hdg), -sin(hdg), 0.0)
+	var up3 := side.cross(way3)
+	way3 = (way3 + side * randf_range(-SPREAD, SPREAD) + up3 * randf_range(-SPREAD, SPREAD)).normalized()
+	var hit := shoot(eye, way3)
+	shots.append({from = muzzle(), to = hit[0], hit = hit[1], t = 0.0})
+	fired += 1
+	recoil += KICK
+
+
+## A shot's way from a place (from, the way: the scene's): what it meets first, [where, "ground" | "tree" | ""].
+func shoot(from: Vector3, dir: Vector3) -> Array:
+	var tr := scene.trees
+	var step := 0.5
+	var d := step
+	while d <= RANGE:
+		var p := from + dir * d
+		var g := scene.surface_at(p.x, p.y)
+		if p.z <= g:                     # (the ground: back to where it crossed it)
+			var lo := d - step
+			var hi := d
+			for k in 8:
+				var mid := (lo + hi) * 0.5
+				var q := from + dir * mid
+				if q.z <= scene.surface_at(q.x, q.y):
+					hi = mid
+				else:
+					lo = mid
+			return [from + dir * hi, "ground"]
+		if tr != null and tr.ready():
+			for id in tr.near(p.x, p.y, 0.0):
+				var t := tr.tree(id)
+				if tr.outside(t, tr.foot(id, t), p).w < 0.0:
+					return [p, "tree"]
+		d += step if d < 60.0 else 1.0   # (finer near)
+	return [from + dir * RANGE, ""]
 
 
 func _ground() -> float:

@@ -34,6 +34,7 @@ signal closed                       # its cross was clicked
 const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
 const Lidar := preload("res://scripts/lidar.gd")
+const RobotBody := preload("res://scripts/robot_body.gd")
 const People := preload("res://scripts/people.gd")
 
 const EARTH_R := 6.371e6           # m: the earth's radius (the horizon's dip from high up)
@@ -129,7 +130,7 @@ const FOG_LOW := 35.0               # m under its mean top: its swells never low
 const FOG_NEAR_LOW := 60.0          # m: so, for the ground round the eye (its 20 m and 2 m crests over the 40 m one's)
 const ALL_LAYERS := 1048575         # (the camera's: all it draws)
 const CAMERA_LAYERS := ALL_LAYERS & ~Lidar.LAYER   # (the camera's picture: all but the LiDAR's world)
-const LIDAR_LAYERS := Lidar.LAYER | SEEN          # (the LiDAR's view: its world, the glider, what both see)
+const LIDAR_LAYERS := Lidar.LAYER | SEEN | RobotBody.LAYER   # (the LiDAR's view: its world, the glider, BOT-1, what both see)
 const FOG_DEEP := 20.0              # m: going down into it, the view goes white over so much
 const FOG_SEEN := [300.0, 0.5]      # m: how far is seen at its top, and deep in it (Adrian: "visibility 1 m, or none")
 const FOG_WHITE := Color(0.9, 0.91, 0.92)
@@ -239,6 +240,8 @@ var fixed := false                  # filling the screen for good (one view at a
                                     # resized nor made small; its cross goes to the map
 var _view: TextureRect
 var _static: ColorRect              # the radio link's static over the view, while it is weak (link_static.gdshader)
+var robot: Object = null            # BOT-1 when it is out (main.gd), drawn: its body, its shots, its weapon
+var _body: RobotBody
 var quad_name := "QUAD-1"            # the quadcopter out, as the fleet names it (QUAD-2 once the first is lost)
 var link := 1.0                     # the quadcopter's radio link to the mother (main.gd sets it): 1 clear, 0 lost
 var _overlay: Control
@@ -453,6 +456,7 @@ func setup(a_scene: SceneData, a_glider: Glider, a_font: Font) -> void:
 	_view.material = ShaderMaterial.new()   # (as a drone's camera sees: camera_feed.gdshader)
 	(_view.material as ShaderMaterial).shader = load("res://shaders/camera_feed.gdshader")
 	add_child(_view)
+	_body = RobotBody.new(self, sub, _view)   # (its weapon drawn over the view, under the HUD)
 	_static = ColorRect.new()
 	_static.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_static.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1528,6 +1532,10 @@ func refresh(show_thermals: bool) -> void:
 	_radar_view_now()
 	_fog_at(eye)
 	camera.near = clampf((eye.z - _surface_height(eye.x, eye.y) - STRIP_UP) * 0.4, 0.3, maxf(near_most, 0.3))
+	if glider.kind() == "robot":        # (BOT-1's eye: its own legs seen, looking down)
+		camera.near = 0.3
+	if _body != null:
+		_body.update(robot, glider.kind() == "robot" and aim_on, clampf(get_process_delta_time(), 0.0, 0.1))
 	if _fog != null and _fog.visible and fog_deep < 0.0:   # (just over the fog: its top not cut away under the eye)
 		camera.near = minf(camera.near, maxf(0.3, -fog_deep * 0.4))
 	_two_worlds(eye)
@@ -3111,7 +3119,7 @@ func _draw_hud() -> void:
 				"looking round (the right button)" if free_look else "the mouse: where to go"
 		_write(Vector2(w / 2.0, h - 26), what, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET if locked or glider.goto != null else INK)
 		var zoom := ("zoom ×%.1f  ·  " % (FOV / view_fov)) if view_fov < FOV - 0.5 else ""
-		_write(Vector2(w / 2.0, h - 11), zoom + ("W S: power  ·  A D: sideways  ·  Space Ctrl: up, down" if glider.kind() == "quad" else ("W S A D: walk  ·  Shift: run  ·  Enter: aboard" if glider.kind() == "robot" else "+ -: power  ·  W S A D: nose, bank")) + "  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
+		_write(Vector2(w / 2.0, h - 11), zoom + ("W S: power  ·  A D: sideways  ·  Space Ctrl: up, down" if glider.kind() == "quad" else ("W S A D: walk  ·  Shift: run  ·  left button: fire  ·  Enter: aboard" if glider.kind() == "robot" else "+ -: power  ·  W S A D: nose, bank")) + "  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
 				10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
 	elif locked:                        # kept on the target, and how to be free of it
 		_write(Vector2(w / 2.0, h - 26), "on the target", 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
