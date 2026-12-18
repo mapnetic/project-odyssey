@@ -119,7 +119,7 @@ func flown() -> void:                   # a long way, west to east and back to t
 	r.scan(g.x, g.y, g.z, g.hdg, true)
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	says("a stretch of the swath painted quickly (each 100 m flown)", ms < 25.0, "%.1f ms" % ms)
-	# the first leg, east at 3000 m over the ground: her right the south; from 1.1 to 5.2 km beside her way
+	# the first leg, east at 3000 m over the ground: under her and 3.6 km either side
 	var under := 0
 	var leg := 0
 	for p in path:
@@ -128,9 +128,9 @@ func flown() -> void:                   # a long way, west to east and back to t
 			if scanned(p.x, p.y) > 0.5:
 				under += 1
 	var r3: Vector2 = r.swath(3000.0)
-	says("a side-looking radar: under her way not scanned (the nadir gap; %d of %d points)" % [under, leg], under <= leg / 10)
+	says("centred (Adrian, 18 Dec): under her way scanned (%d of %d points)" % [under, leg], under >= leg * 9 / 10)
 	says("3 km to her right (the south): scanned", scanned(3000.0, -7000.0 - 3000.0) > 0.9, "%.2f" % scanned(3000.0, -10000.0))
-	says("3 km to her left: not", scanned(3000.0, -7000.0 + 3000.0) < 0.05, "%.2f" % scanned(3000.0, -4000.0))
+	says("3 km to her left: scanned too", scanned(3000.0, -7000.0 + 3000.0) > 0.9, "%.2f" % scanned(3000.0, -4000.0))
 	says("8 km to her right: not (beyond the far edge, %.1f km)" % (r3.y / 1000.0), scanned(3000.0, -15000.0) < 0.05,
 			"%.2f" % scanned(3000.0, -15000.0))
 	m.follow = false

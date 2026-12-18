@@ -94,15 +94,15 @@ func tick(_game: Node, _delta: float) -> bool:
 	if frames == 104:
 		var r: Vector2 = game.rts_map.radar.swath(g.z - game.scene.surface_at(g.x, g.y))
 		var src: String = game.sar_win.source
-		says("its source: her, her side, her swath", src == "MOTHER  ·  RIGHT  ·  %.1f–%.1f km" % [r.x / 1000.0,
-				r.y / 1000.0], src)
-		says("her track near its left edge (the swath to her right)", f.anchor.x < f.size.x * 0.2)
+		says("its source: her, both sides, her swath's width", src == "MOTHER  ·  BOTH SIDES  ·  %.1f km wide" % (
+				2.0 * r.y / 1000.0), src)
+		says("her track in its middle (the swath either side)", absf(f.anchor.x - f.size.x * 0.5) < 2.0)
 		var img := screen()
-		var right: float = lum_at(img, f.to_view(ground_aside(3500.0, 2000.0).x, ground_aside(3500.0, 2000.0).y))
+		var right: float = lum_at(img, f.to_view(ground_aside(2500.0, 2000.0).x, ground_aside(2500.0, 2000.0).y))
 		var under: float = lum_at(img, f.to_view(ground_aside(200.0, 2000.0).x, ground_aside(200.0, 2000.0).y))
 		var ahead: float = lum_at(img, f.to_view(ground_aside(3500.0, -2500.0).x, ground_aside(3500.0, -2500.0).y))
-		says("3.5 km to her right, 2 km behind her: the radar's picture", right > 0.12, "%.2f" % right)
-		says("under her track: dark (the nadir gap)", under < 0.06, "%.2f" % under)
+		says("2.5 km to her right, 2 km behind her: the radar's picture", right > 0.12, "%.2f" % right)
+		says("under her track: the radar's picture too (centred)", under > 0.12, "%.2f" % under)
 		says("ahead of her: not scanned yet, dark", ahead < 0.06, "%.2f" % ahead)
 		var ruler: Vector2 = f.to_view(ground_aside(5000.0, 0.0).x, ground_aside(5000.0, 0.0).y) - f.anchor
 		says("its metres: 5 km across her track as far on the window as its scale says", absf(ruler.x - 5000.0 / f.mpp) < 0.5
@@ -112,9 +112,8 @@ func tick(_game: Node, _delta: float) -> bool:
 		key(KEY_O)
 		return false
 	if frames == 107:
-		says("O: her left, her track near its right edge", game.rts_map.radar.side < 0.0 and f.anchor.x > f.size.x * 0.8
-				and game.sar_win.source.begins_with("MOTHER  ·  LEFT"), game.sar_win.source)
-		key(KEY_O)
+		says("O: nothing (both sides at once)", game.rts_map.radar.side > 0.0
+				and game.sar_win.source.begins_with("MOTHER  ·  BOTH SIDES"), game.sar_win.source)
 		game._launch_quad()
 		game._set_mouse_flight(false)
 		var q: Object = game.quad

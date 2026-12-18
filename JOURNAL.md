@@ -3345,6 +3345,22 @@ rotors start by themselves in time to stop it, as before (now some 330 m over th
 5000 m, 4 km over the ground: about a minute (two minutes before), worked out with the game's own numbers. The
 trials of the quadcopter, the autopilot, the recovery, the fleet, the timeline and the alerts pass.
 
+## The radar's strip in the middle (18 Dec 2026)
+
+Adrian: "why does it say SAR right?" Told: a synthetic-aperture radar looks aside, never straight down. Then: "it's
+realistic, but could it be realistic with the camera in the middle? I want it to be fun, not to add more mechanics";
+and: "make the strip in the middle... in reality the Mother would probably have an autopilot flying a grid and
+scanning by herself... I don't know why in the lore she wouldn't; I wouldn't do it, it wouldn't be fun".
+
+My view: a strip under her is a small licence (antennas on both sides, the narrow gap under her let go) that makes
+the scan obvious: fly over it and it shows. On the grid: a reason can be found in the lore (her autopilot's grid is
+slow and blind to what matters; the operator is there to choose where to look first; or the corporation wants a
+human in the loop, to blame), so the player's choice of where to fly stays the game.
+
+Done: the swath under her, 50 degrees either side (7.1 km wide at 3000 m over the ground), the map's label "SAR · 7.1
+km wide", the SAR window's track in its middle and "BOTH SIDES"; O and the nadir gap gone (`CENTRED`, the side-looking
+radar kept behind it). The trials of the radar, the feeds, the screens (with the radar's tiles) and the map pass.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4561,3 +4577,5 @@ communication windows (the station sees an area only while it passes over); the 
   4 km in a minute, not two.
 - **The camera's cone off the map** (Adrian: "delete the cone... we keep only the SAR strip"; it drew from a stale
   eye on the map's screen): `seen_on_map` off; the SAR strip stays.
+- **The radar's strip in the middle** (Adrian: "make the strip in the middle... fun, not more mechanics"): both
+  sides at once, under her; O gone.

@@ -64,8 +64,9 @@ func follow() -> void:
 	var far := maxf(r.y, MOST_FAR)
 	var side := radar.side if radar != null else 1.0
 	var w := maxf(size.x, 10.0)
-	anchor = Vector2(w * (0.5 - 0.42 * side), size.y * HER_AT)
-	mpp = far * 1.1 / (w * 0.84)
+	var mid := RadarLayer.CENTRED       # (her track in the middle: the swath either side of it)
+	anchor = Vector2(w * (0.5 if mid else 0.5 - 0.42 * side), size.y * HER_AT)
+	mpp = far * 1.1 / (w * (0.42 if mid else 0.84))
 	if _mat != null:
 		_mat.set_shader_parameter("rect_px", size)
 		_mat.set_shader_parameter("her", Vector2(m.x, m.y))
@@ -74,9 +75,9 @@ func follow() -> void:
 		_mat.set_shader_parameter("mpp", mpp)
 	var win: Control = get_parent().get_parent()
 	if win != null and "source" in win:
-		var s := "MOTHER  ·  " + ("RIGHT" if side > 0.0 else "LEFT")
+		var s := "MOTHER  ·  " + ("BOTH SIDES" if mid else "RIGHT" if side > 0.0 else "LEFT")
 		if r.y > 0.0:
-			s += "  ·  %.1f–%.1f km" % [r.x / 1000.0, r.y / 1000.0]
+			s += "  ·  %.1f km wide" % (2.0 * r.y / 1000.0) if mid else "  ·  %.1f–%.1f km" % [r.x / 1000.0, r.y / 1000.0]
 		if win.source != s:
 			win.source = s
 			win.queue_redraw()
@@ -131,11 +132,15 @@ func _draw_marks() -> void:
 	_marks.draw_line(Vector2(a.x, a.y), Vector2(a.x, h), Color(INK.r, INK.g, INK.b, 0.25), 1.0)
 	_dashed(Vector2(a.x, a.y), Vector2(a.x, 0.0), Color(INK.r, INK.g, INK.b, 0.45))
 	# the ground range across, every km from her track (on the swath's side), at the window's foot
+	var mid := RadarLayer.CENTRED
 	var km := 0
 	while true:
 		var x := a.x + side * km * px_km
 		if x < -1.0 or x > w + 1.0:
 			break
+		if mid and km > 0:              # (and on her other side too)
+			var x2 := a.x - side * km * px_km
+			_marks.draw_line(Vector2(x2, h - (9.0 if km % 5 == 0 else 5.0)), Vector2(x2, h), DIM, 1.0)
 		var long := km % 5 == 0
 		_marks.draw_line(Vector2(x, h - (9.0 if long else 5.0)), Vector2(x, h), DIM, 1.0)
 		if km > 0 and (km % 2 == 0 or px_km > 45.0):
@@ -150,7 +155,7 @@ func _draw_marks() -> void:
 		_marks.draw_line(Vector2(a.x - 4.0, y), Vector2(a.x + 4.0, y), DIM, 1.0)
 		k += 1
 	if radar.scanning and r.y > 0.0:        # the ground lit now, and where its edges go on ahead
-		var x0 := a.x + side * r.x / mpp
+		var x0 := a.x + side * (-r.y if mid else r.x) / mpp
 		var x1 := a.x + side * r.y / mpp
 		var half := LIT * 0.5 / mpp
 		var box := Rect2(Vector2(minf(x0, x1), a.y - half), Vector2(absf(x1 - x0), 2.0 * half))
@@ -158,7 +163,8 @@ func _draw_marks() -> void:
 		_marks.draw_rect(box, Color(SWATH.r, SWATH.g, SWATH.b, 0.9), false, 1.5)
 		for x in [x0, x1]:
 			_dashed(Vector2(x, a.y - half), Vector2(x, 0.0), Color(SWATH.r, SWATH.g, SWATH.b, 0.7))
-		_dashed(Vector2(a.x, a.y), Vector2(x0, a.y), Color(SWATH.r, SWATH.g, SWATH.b, 0.5), 1.0)
+		if not mid:                     # (the nadir gap)
+			_dashed(Vector2(a.x, a.y), Vector2(x0, a.y), Color(SWATH.r, SWATH.g, SWATH.b, 0.5), 1.0)
 	# the quadcopter, out
 	if game.quad_out:
 		var q: Glider = game.quad
@@ -178,7 +184,8 @@ func _draw_marks() -> void:
 	var state := ""
 	var col := INK
 	if radar.scanning and r.y > 0.0:
-		state = "SCANNING  ·  %s  ·  %.1f–%.1f km" % ["RIGHT" if side > 0.0 else "LEFT", r.x / 1000.0, r.y / 1000.0]
+		state = "SCANNING  ·  BOTH SIDES  ·  %.1f km wide" % (2.0 * r.y / 1000.0) if mid else \
+				"SCANNING  ·  %s  ·  %.1f–%.1f km" % ["RIGHT" if side > 0.0 else "LEFT", r.x / 1000.0, r.y / 1000.0]
 		col = SWATH
 	elif m.state != Glider.AIR:
 		state = "NOT SCANNING  ·  ON THE GROUND"
@@ -189,4 +196,5 @@ func _draw_marks() -> void:
 	var x := 8.0 if side > 0.0 else w - 8.0     # (on her track's side: the swath's clear of it)
 	var al := HORIZONTAL_ALIGNMENT_LEFT if side > 0.0 else HORIZONTAL_ALIGNMENT_RIGHT
 	_write(Vector2(x, 31.0), state, 11, al, col)
-	_write(Vector2(x, 46.0), "O: the other side", 10, al, DIM)
+	if not mid:
+		_write(Vector2(x, 46.0), "O: the other side", 10, al, DIM)

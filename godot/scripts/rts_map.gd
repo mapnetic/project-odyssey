@@ -692,8 +692,8 @@ func _unhandled_key_input(e: InputEvent) -> void:   # its own keys; the others a
 			zoom(1.0 / STEP, size / 2.0)
 		KEY_F:
 			set_follow(not follow)
-		KEY_O:                          # the radar's side: her right or her left
-			if radar != null and radar.ok:
+		KEY_O:                          # the radar's side: her right or her left (not while it looks both ways)
+			if radar != null and radar.ok and not radar.CENTRED:
 				radar.side = -radar.side
 				top.queue_redraw()
 		KEY_H:                          # the Mother's radar over the map, or the map from before alone
@@ -1024,9 +1024,10 @@ func _draw_swath() -> void:
 		var p := o + ahead * a + across * d
 		return _at(p.x, p.y, scene.ground_at(p.x, p.y))
 	var n := 12
+	var near: float = -r.y if radar.CENTRED else r.x   # (centred: from her left edge to her right)
 	var lit := PackedVector2Array()     # the ground lit now: its near edge forward, its far edge back
 	for k in n + 1:
-		lit.append(on.call(lerpf(-SWATH_NOW / 2.0, SWATH_NOW / 2.0, float(k) / n), r.x))
+		lit.append(on.call(lerpf(-SWATH_NOW / 2.0, SWATH_NOW / 2.0, float(k) / n), near))
 	for k in n + 1:
 		lit.append(on.call(lerpf(SWATH_NOW / 2.0, -SWATH_NOW / 2.0, float(k) / n), r.y))
 	if not Geometry2D.triangulate_polygon(lit).is_empty():
@@ -1035,12 +1036,15 @@ func _draw_swath() -> void:
 	closed.append(lit[0])
 	top.draw_polyline(closed, Color(0, 0, 0, 0.45), 3.0, true)
 	top.draw_polyline(closed, Color(SWATH_COL, 0.9), 1.5, true)
-	for d: float in [r.x, r.y]:         # its edges ahead
+	for d: float in [near, r.y]:        # its edges ahead
 		var line := PackedVector2Array()
 		for k in 13:
 			line.append(on.call(SWATH_NOW / 2.0 + SWATH_AHEAD * k / 12.0, d))
 		for k in range(0, line.size() - 1, 2):
 			top.draw_line(line[k], line[k + 1], Color(SWATH_COL, 0.55), 1.2, true)
+	if radar.CENTRED:
+		_label(on.call(-SWATH_NOW * 0.5, 0.0) + Vector2(0, 14.0), "SAR · %.1f km wide" % (2.0 * r.y / 1000.0), SWATH_COL, 11)
+		return
 	top.draw_dashed_line(on.call(0.0, 0.0), on.call(0.0, r.x), Color(SWATH_COL, 0.4), 1.0, 3.0, true, true)
 	_label(on.call(0.0, (r.x + r.y) / 2.0) + Vector2(0, 4.0), "SAR · %s · %.1f–%.1f km" % [
 			"RIGHT" if radar.side > 0.0 else "LEFT", r.x / 1000.0, r.y / 1000.0], SWATH_COL, 11)

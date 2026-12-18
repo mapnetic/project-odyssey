@@ -1051,7 +1051,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["PgUp PgDn", "debug: the glider taken 500 m higher, lower (also E, Q), then flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
 			["M", "the map, filling the screen (the camera not drawn); again: the drone's camera. Home: the whole land"
-				if one_view else "the whole map; again: back to it"], ["H", "the radar: hidden, shown"], ["O", "the radar's side: her right, her left"],
+				if one_view else "the whole map; again: back to it"], ["H", "the radar: hidden, shown"],
 			["Click", "the target: the drone flown goes there by itself (the quadcopter prudent, well clear of the ground and the trees; lower, closer: by hand); W S, the arrows, Space or the mouse: by hand; right click: none"]] + ([["Drones", "a drone's button along the top: flown, its camera on the screen; the one aboard: LAUNCH"]] if one_view else []) + [
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the other sight and back: the Mother's SAR (what she scanned), the quadcopter's LiDAR (Shift+L: calm, vivid)"],

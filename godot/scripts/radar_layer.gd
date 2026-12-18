@@ -3,9 +3,10 @@ extends Node2D
 ## renders (tools/harta: the radar layer, on the game's fixed grid, rrr-ccc.jpg and their 1/8 copies rrr-ccc_s.jpg),
 ## laid on the map where the ground truly is, and shown only where the Mother has scanned, as she flies (DESIGN.md:
 ## the Mother maps the sector from zero with her radar). A synthetic-aperture radar looks to one side (Adrian, 14 Dec
-## 2026: "draw the radar's swath on the map"): it scans a swath beside her way, from LOOK_NEAR to LOOK_FAR degrees
-## off straight down (FAR_MOST at most), so neither the ground under her (the nadir gap) nor the other side; O turns
-## it to the other side. Only while she flies. What she has scanned
+## 2026: "draw the radar's swath on the map"): it scanned a swath beside her way, from LOOK_NEAR to LOOK_FAR degrees
+## off straight down (FAR_MOST at most), so neither the ground under her (the nadir gap) nor the other side; O turned
+## it to the other side. Since 18 Dec 2026 (CENTRED) the swath lies under her, LOOK_WIDE degrees either side: fly
+## over a place and it is scanned. Only while she flies. What she has scanned
 ## stays: a mask over the land (white: scanned), kept between games (user://radar_<scene>.png). Where she has not
 ## scanned the land is black (Adrian, 13 Dec 2026: "yes, the unscanned zone black"): no data, the map from before
 ## hidden under it (H hides the radar: the map from before alone, to compare).
@@ -23,6 +24,10 @@ const OFF := 400000.0                   # geo.OFF
 const ROW_4KM := 2294.0                 # geo.ROW_4KM
 const LOOK_NEAR := 20.0                 # degrees off straight down: the swath's near edge (nearer: the nadir gap)
 const LOOK_FAR := 60.0                  # and its far edge
+const CENTRED := true                   # the swath under her, both sides at once (Adrian, 18 Dec 2026: "make the strip in
+                                        # the middle... I want it to be fun, not to add more mechanics"; a radar with
+                                        # antennas on both sides, the gap under her let go: SF's licence); false: one side
+const LOOK_WIDE := 50.0                 # degrees off straight down, centred: the swath's edges either side
 const FAR_MOST := 9000.0                # m: the far edge no farther than this over the ground (the radar's power)
 const SOFT := 0.08                      # the swath's edges: this share of its width fades
 const CELL := 20.0                      # the map's px in a cell of the scanned mask
@@ -224,10 +229,12 @@ func _show(s: Sprite2D, tex: Texture2D, rect: Rect2) -> void:   # a texture on t
 
 
 ## The swath at a height over the ground (m): its near and far edges' distances, sideways from under her (m);
-## none (0, 0) too low.
+## none (0, 0) too low. Centred: (0, its reach either side).
 func swath(agl: float) -> Vector2:
 	if agl < 50.0:
 		return Vector2.ZERO
+	if CENTRED:                         # (from under her out to each edge)
+		return Vector2(0.0, minf(agl * tan(deg_to_rad(LOOK_WIDE)), FAR_MOST))
 	return Vector2(agl * tan(deg_to_rad(LOOK_NEAR)), minf(agl * tan(deg_to_rad(LOOK_FAR)), FAR_MOST))
 
 
@@ -256,14 +263,17 @@ func scan(x: float, y: float, z: float, hdg: float, flying: bool) -> void:
 	var w := seen.get_width()
 	var h := seen.get_height()
 	var a := -back
+	if CENTRED:
+		soft = r.y * SOFT
 	while a <= PAINT_EVERY * 0.25:
-		var d := r.x
+		var d := -r.y if CENTRED else r.x
 		while d <= r.y:
 			var p := Vector2(x, y) + ahead * a + across * d
 			var at: Vector2 = _map.map_px(p.x, p.y, _map.scene.ground_at(p.x, p.y))
 			var c := Vector2i(((at - seen_at.position) / CELL).floor())
 			if c.x >= 0 and c.y >= 0 and c.x < w and c.y < h:
-				var v := minf(smoothstep(r.x, r.x + soft, d), 1.0 - smoothstep(r.y - soft, r.y, d))
+				var v := 1.0 - smoothstep(r.y - soft, r.y, absf(d)) if CENTRED else \
+						minf(smoothstep(r.x, r.x + soft, d), 1.0 - smoothstep(r.y - soft, r.y, d))
 				var old := seen.get_pixelv(c)
 				if v > old.r:
 					seen.set_pixelv(c, Color(v, v, v, 1.0))

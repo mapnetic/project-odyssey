@@ -482,3 +482,10 @@ it keeps well clear of the ground and the crowns (40 m over the ground, 15 m ove
 trees or into narrow gaps, so flying by hand is what gets you lower, closer and faster, at the risk of the drone; the
 scan, the investigation and the choice stay the game, the flight their tool.
 
+## The radar's strip under the Mother (Adrian, 18 Dec 2026)
+
+"Make the strip in the middle... I want it to be fun, not to add more mechanics": her radar scans a strip centred
+under her, both sides at once, about 2.4 times her height over the ground wide; fly over a place and it is scanned
+(no side to choose, no gap under her: a licence, a radar with antennas on both sides). Why she does not grid the
+sector by herself, as a real one would: it would not be fun; to be given a reason in the lore.
+
