@@ -14,7 +14,7 @@ extends Node3D
 ## (the trees' records are the scene's: trees.gd reads them as the scene opens, and they are not read again).
 
 const LAYER := 4                                # its own layer (the third): drawn by the LiDAR's window alone
-const TREE_POINTS := 22                         # points a tree, near
+const TREE_POINTS := 24                         # points a tree, near
 const TREES_REACH := Vector2(1100.0, 2000.0)    # m: the trees thin out and dim from here to there
 const HOUSES_REACH := Vector2(800.0, 2600.0)    # m: the buildings dim from here to there
 const TREE_STEP := 128                          # a chunk's trees drawn by a shared mesh for a multiple of so many

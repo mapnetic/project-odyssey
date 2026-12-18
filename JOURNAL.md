@@ -4653,3 +4653,12 @@ communication windows (the station sees an area only while it passes over); the 
   under a low quad never did. Now the ground near it also turns amber within 120 m and red within 30 m, whatever its height (12 and 40 m
   at first: too near, under an 8 m hover that ground is below the camera's view). He also asked that the quad's
   lowest throttle should move it as with its rotors cut, then took it back ("cancel, I didn't say it right"): nothing changed.
+- **Trees each a little their own; the ground's red less eager** (Adrian: "the trees look much the same... and the
+  trunks are rather high, or am I wrong?" and, on the ground's new red, "too sensitive... the ground goes red before
+  the trees do, so it's not ok"). He was right about the trunks: a broadleaf's crown began at some 60% of its
+  height, with two points on 12 m of bare trunk, so crowns floated; and every tree was the same template. Now the
+  crown's lowest comes from each tree's own hash (conifers 12-40% of the height, broadleaves 28-50%), a conifer's
+  cone in tiers of branches, a broadleaf's crown a whole lobed ellipsoid, and 4 points up the trunk instead of 2
+  (24 a tree). The shape is one function in `lidar_common` for the points and the white lines, with `trees.gd`
+  computing the same numbers, so what the quad hits is still what is seen. The ground under the drone now turns
+  amber within 25 m and red within 10 m, nearer than the trees' 25 m red.

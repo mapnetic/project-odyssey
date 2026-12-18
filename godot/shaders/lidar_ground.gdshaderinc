@@ -49,9 +49,10 @@ float stripe(float x, float h, float foot) {     // a line h m either side, x m 
 }
 
 // The ground under the drone, close (Adrian, 18 Dec 2026: "the ground turns red only at the top, near... it used to
-// turn red below too"): within GROUND_NEAR of it, whatever its height, amber, then red (not stretched by its speed; 30 m and
-// not less: nearer, under an 8 m hover, the ground is out of the camera's view).
-const vec2 GROUND_NEAR = vec2(30.0, 120.0);
+// turn red below too"): within GROUND_NEAR of it, whatever its height, amber, then red (not stretched by its speed).
+// Nearer than the trees' warning (red within 25 m), so the ground does not turn red before them (Adrian: "too
+// sensitive... the ground goes red before the trees do"; 30 and 120 m at first).
+const vec2 GROUND_NEAR = vec2(10.0, 25.0);
 float ground_near(vec3 at) {
 	return drone_at.w < 0.5 ? 0.0 : 1.0 - smoothstep(GROUND_NEAR.x, GROUND_NEAR.y, length(at - drone_at.xyz));
 }

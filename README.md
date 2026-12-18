@@ -88,8 +88,9 @@ camera; dropped with the two kinds.)
 - `scripts/trees.gd`: **the trees as the quadcopter meets them**: the LiDAR's records (2.6 million, read on another
   thread as the scene opens, some 21 MB, and handed to the LiDAR view for its texture: not read twice), found near a
   place by a grid of 25 m squares (made for a 500 m chunk the first time a place in it is asked about; some 25
-  microseconds a look); each a crown round its trunk, a cone for a conifer (from its top down to a quarter of its
-  height), a dome for a broadleaf, a ball for a bush, and its trunk under the crown: the shapes the LiDAR's points lie
+  microseconds a look); each a crown round its trunk, a cone for a conifer (from its top down to 12 to 40% of its
+  height), an ellipsoid for a broadleaf (from 28 to 50% of its height up), a ball for a bush, each tree's lowest
+  from its own hash (`crown_base`, the same in `lidar_common.gdshaderinc`), and its trunk under the crown: the shapes the LiDAR's points lie
   on, so what is seen is what is hit; how far a place is outside one, and which way out.
 - `scripts/people.gd`: **people on the tracks and paths near the strip** (10 Dec, a probe; Adrian: "the sensor
   would pick the people out and draw them on the screen as red stick figures"): six, set walking when the LiDAR view
@@ -471,7 +472,9 @@ camera; dropped with the two kinds.)
   middle. **What the drone is about to hit**: the trees, the buildings and the ground within some 90 m of it and at
   its height or over it turn amber, red within 25 m, the trees' points larger (hovering, all round it; the faster
   it goes, only what is ahead, some 5 s of its way; none while it stands on the ground); the ground under it too,
-  whatever its height, amber within 120 m of it and red within 30 m (flown low, the ground below turns red). A faint **ladder** in the
+  whatever its height, amber within 25 m of it and red within 10 m (nearer than the trees', so the ground never turns
+  red before them). The trees' points: each tree a little its own (a conifer in tiers of branches, a broadleaf
+  lobed, its crown's lowest its own), 20 on the crown and 4 up the trunk. A faint **ladder** in the
   middle (the horizon, every 10 degrees off it, tilted as the eye banks), and under it **AGL**, how high over the
   ground under the drone (red under 15 m). **The trees the quadcopter would hit, as white lines**, where they
   start to turn red (Adrian: "where the red obstacles appear, join the points with white vectors, from which the

@@ -110,3 +110,48 @@ float hash01(int n) {
 	x = (x >> 22u) ^ x;
 	return float(x) / 4294967295.0;
 }
+
+// A tree's shape, the same for its points (lidar_trees.gdshader), its white lines (lidar_hulls.gdshader) and what the
+// quadcopter meets (trees.gd outside(), crown_base(): the same numbers). Each tree a little its own (Adrian, 18 Dec
+// 2026: "the trees look much the same... and the trunks are rather high"): its crown's lowest from its own hash (a
+// conifer's cone from 12 to 40% of its height up, a broadleaf's crown, a whole ellipsoid, from 28 to 50%; a bush a
+// ball from the ground); a conifer's crown in tiers of branches, a broadleaf's and a bush's in lobes, inside the shape.
+// Its points: TREE_CROWN on the crown from its top down (far off only the first of them: its top), then TREE_TRUNK up
+// its trunk to the crown (a bush: on its crown too).
+const int TREE_CROWN = 20;
+const int TREE_TRUNK = 4;
+
+float crown_base(int id, float h, int kind) {   // m over the foot
+	float u = hash01(id * 13 + 5);
+	return kind == 1 ? h * (0.12 + 0.28 * u) : (kind == 2 ? 0.0 : h * (0.28 + 0.22 * u));
+}
+
+vec3 tree_point(int id, int j, vec3 foot, float h, float r, int kind) {
+	float turn = hash01(id) * 6.2831853 + float(j) * 2.39996323;
+	float jit = 0.82 + 0.18 * hash01(id * 31 + j);
+	float base = crown_base(id, h, kind);
+	float up;
+	float out_r;
+	if (j >= TREE_CROWN && kind != 2) {             // the trunk, up to the crown
+		up = base * (0.08 + 0.28 * float(j - TREE_CROWN));
+		out_r = 0.0;
+	} else {
+		float q = (float(j % TREE_CROWN) + 0.5) / float(TREE_CROWN);
+		if (j >= TREE_CROWN) {                      // (a bush: its last points between the others)
+			q = (float(j - TREE_CROWN) + 0.25) / float(TREE_TRUNK);
+		}
+		if (kind == 1) {                            // a cone, in tiers: each a little wider at its foot
+			float s = sqrt(q);
+			float tiers = 4.0 + floor(4.0 * hash01(id * 17 + 1));
+			up = h - s * (h - base);
+			out_r = r * s * jit * (0.62 + 0.38 * fract(s * tiers + 0.15));
+		} else {                                    // an ellipsoid from base to h (a bush: from the ground)
+			float c = 1.0 - 1.9 * q;
+			float half_h = 0.5 * (h - base);
+			up = base + half_h * (1.0 + c);
+			float lobes = 0.74 + 0.26 * (0.5 + 0.5 * sin(3.0 * turn + 6.2831853 * hash01(id * 19 + 7)));
+			out_r = r * sqrt(max(1.0 - c * c, 0.0)) * jit * lobes;
+		}
+	}
+	return foot + vec3(cos(turn) * out_r, up, sin(turn) * out_r);
+}

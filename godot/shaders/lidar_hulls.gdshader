@@ -24,39 +24,9 @@ uniform float calm = 0.0;
 const int PER = 108;            // vertices a tree (lidar.gd's HULL_VERTICES): 50 lines of its crown, 4 of its trunk
 const int WEB = 50;             // the crown's lines
 const float TRUNK = 0.25;       // m: the trunk's radius (trees.gd's TRUNK)
-const int CROWN = 20;           // its crown's points (lidar_trees.gdshader's per_tree 22, less its two on the trunk)
-const float GOLDEN = 2.39996323;
+const int CROWN = TREE_CROWN;   // its crown's points (lidar_common)
 
 varying float shown;
-
-// a tree's j-th point, as lidar_trees.gdshader lays it (the same: the line ends on the point)
-vec3 tree_point(int id, int j, vec3 foot, float h, float r, int kind) {
-	float turn = hash01(id) * TAU + float(j) * GOLDEN;
-	float jit = 0.82 + 0.18 * hash01(id * 31 + j);
-	float up;
-	float out_r;
-	if (j < 2) {
-		up = h * (0.06 + 0.12 * float(j));
-		out_r = 0.0;
-	} else {
-		float q = (float(j - 2) + 0.5) / float(CROWN);
-		if (kind == 1) {
-			float s = sqrt(q);
-			up = h - s * 0.75 * h;
-			out_r = r * s * jit;
-		} else if (kind == 2) {
-			float c = 1.0 - 2.0 * q;
-			up = 0.5 * h * (1.0 + c);
-			out_r = r * sqrt(max(1.0 - c * c, 0.0)) * jit;
-		} else {
-			float c = 1.0 - 1.6 * q;
-			float half_h = min(0.38 * h, 1.2 * r);
-			up = h - half_h + half_h * c;
-			out_r = r * sqrt(max(1.0 - c * c, 0.0)) * jit;
-		}
-	}
-	return foot + vec3(cos(turn) * out_r, up, sin(turn) * out_r);
-}
 
 void vertex() {
 	int k = VERTEX_ID / PER;
@@ -82,7 +52,7 @@ void vertex() {
 		else if (line < 3 * CROWN - 8 - third) { a = line - (2 * CROWN - 8); step = third; }
 		if (line >= WEB && kind != 2) {    // the trunk: four lines up from the ground to the crown's lowest
 			vec3 foot = vec3(p.x, surface_at(p), -p.y);
-			float under = kind == 1 ? 0.25 * h : h - 1.6 * min(0.38 * h, 1.2 * r);
+			float under = crown_base(id, h, kind);
 			float turn = hash01(id * 7 + 3) * TAU + float(line - WEB) * PI * 0.5;
 			vec3 round_it = vec3(cos(turn) * TRUNK, 0.0, sin(turn) * TRUNK);
 			vec3 at = foot + round_it + vec3(0.0, float(end) * under, 0.0);
@@ -91,9 +61,10 @@ void vertex() {
 			shown = smoothstep(0.4, 0.8, obstacle(level, vec2(-12.0, -2.0)));   // (the trunk at the drone's height)
 		} else if (a >= 0) {
 			vec3 foot = vec3(p.x, surface_at(p), -p.y);
-			vec3 at = tree_point(id, 2 + a + end * step, foot, h, r, kind);
+			vec3 at = tree_point(id, a + end * step, foot, h, r, kind);
 			VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
-			vec3 mid = foot + vec3(0.0, kind == 1 ? 0.55 * h : (kind == 2 ? 0.5 * h : h - min(0.38 * h, 1.2 * r)), 0.0);
+			float base = crown_base(id, h, kind);
+			vec3 mid = foot + vec3(0.0, kind == 1 ? base + 0.4 * (h - base) : 0.5 * (h + base), 0.0);
 			float facing = dot(normalize(at - mid), normalize(drone_at.xyz - mid));    // the side towards the drone
 			shown = smoothstep(0.4, 0.8, obstacle(at, vec2(-12.0, -2.0))) * smoothstep(-0.2, 0.5, facing);
 		}

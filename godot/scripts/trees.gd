@@ -1,5 +1,5 @@
 extends RefCounted
-## The trees as what flies among them meets them: each a crown round its trunk, a cone for a conifer, a dome for a
+## The trees as what flies among them meets them: each a crown round its trunk, a cone for a conifer, an ellipsoid for a
 ## broadleaf, a ball for a bush, from its record (the LiDAR's: lidar.json's trees, tools/export_lidar.py): the shape
 ## its LiDAR points lie on (shaders/lidar_trees.gdshader: inside it or on it), which the white lines join where the
 ## trees turn red (lidar_hulls.gdshader), so what is seen is what is hit (Adrian, 9 Dec: the vegetation collidable).
@@ -98,11 +98,28 @@ func foot(id: int, t: PackedFloat32Array) -> float:
 	return _feet[id]
 
 
-## A tree: x, y (its trunk), h (its height), r (its crown's radius), kind.
+## A tree: x, y (its trunk), h (its height), r (its crown's radius), kind, its crown's lowest (m over its foot).
 func tree(id: int) -> PackedFloat32Array:
 	var o := id * RECORD
+	var h := _bytes[o + 4] * 0.25
 	return PackedFloat32Array([_x0 + _bytes.decode_u16(o) * _unit, _y1 - _bytes.decode_u16(o + 2) * _unit,
-			_bytes[o + 4] * 0.25, _bytes[o + 5] * 0.05, _bytes[o + 6]])
+			h, _bytes[o + 5] * 0.05, _bytes[o + 6], crown_base(id, h, _bytes[o + 6])])
+
+
+## Its crown's lowest, m over its foot: each tree its own, as the LiDAR draws it (lidar_common.gdshaderinc's
+## crown_base and hash01, the same numbers): a conifer's from 12 to 40% of its height, a broadleaf's from 28 to 50%,
+## a bush's the ground.
+static func crown_base(id: int, h: float, kind: int) -> float:
+	var u := hash01(id * 13 + 5)
+	return h * (0.12 + 0.28 * u) if kind == 1 else (0.0 if kind == 2 else h * (0.28 + 0.22 * u))
+
+
+static func hash01(n: int) -> float:    # (as the shader's, in 32 bits)
+	const M := 0xFFFFFFFF
+	var x := (n * 747796405 + 2891336453) & M
+	x = (((x >> ((x >> 28) + 4)) ^ x) * 277803737) & M
+	x = (x >> 22) ^ x
+	return float(x) / 4294967295.0
 
 
 ## The trees whose crowns come within reach (m, across) of a place (x, y), as their records' indices. None while
@@ -164,9 +181,9 @@ func _grid(c: int) -> Array:            # a chunk's trees by the squares their t
 
 
 ## How far a place is outside a tree (m; below 0: inside it), and the way out of it there (east, north, up): its
-## crown (a cone from its top down to a quarter of its height; a ball; a dome over the crown's top, cut a little under
-## its middle: the shapes lidar_trees.gdshader lays the points on, its points inside them or on them), or its trunk
-## under the crown. foot: the ground under the trunk.
+## crown (a cone from its top down to its crown's lowest, t[5]; an ellipsoid from there to its top, a bush's from
+## the ground: the shapes lidar_common's tree_point lays the points on, its points inside them or on them), or its
+## trunk under the crown. foot: the ground under the trunk.
 func outside(t: PackedFloat32Array, foot: float, p: Vector3) -> Vector4:
 	var across := Vector2(p.x - t[0], p.y - t[1])
 	var rho := across.length()
@@ -174,13 +191,12 @@ func outside(t: PackedFloat32Array, foot: float, p: Vector3) -> Vector4:
 	var h := t[2]
 	var r := maxf(t[3], 0.1)
 	var u := p.z - foot                 # its height over the foot
+	var under := t[5]                   # the crown's lowest, over the foot (the trunk's top)
 	var best: Vector4
-	var under := 0.0                    # the crown's lowest, over the foot (the trunk's top)
-	if int(t[4]) == 1:                  # a cone: its top at h, its rim (r) at a quarter of h
-		var side := Vector2(0.75 * h, r).normalized()    # the side's normal (out, up)
-		var down := Vector2(r, -0.75 * h).normalized()   # along it, down from the top (out, up)
+	if int(t[4]) == 1:                  # a cone: its top at h, its rim (r) at its lowest
+		var side := Vector2(h - under, r).normalized()    # the side's normal (out, up)
+		var down := Vector2(r, -(h - under)).normalized() # along it, down from the top (out, up)
 		var q := Vector2(rho, u - h)    # from the top
-		under = 0.25 * h
 		if q.dot(down) < 0.0 and q.dot(side) > 0.0:      # over the top, outside: to the top itself
 			var n := q.normalized()
 			best = Vector4(way.x * n.x, way.y * n.x, n.y, q.length())
@@ -189,8 +205,8 @@ func outside(t: PackedFloat32Array, foot: float, p: Vector3) -> Vector4:
 			if under - u > best.w:      # under its rim: its base
 				best = Vector4(0.0, 0.0, -1.0, under - u)
 	else:
-		var a := 0.5 * h if int(t[4]) == 2 else minf(0.38 * h, 1.2 * r)   # half its height, its middle's height
-		var mid := 0.5 * h if int(t[4]) == 2 else h - a
+		var a := maxf(0.5 * (h - under), 0.1)   # half its height, its middle's height
+		var mid := 0.5 * (h + under)
 		var q := Vector2(rho, u - mid)
 		var f := Vector2(rho / r, (u - mid) / a).length()
 		if f < 1e-4:
@@ -198,10 +214,6 @@ func outside(t: PackedFloat32Array, foot: float, p: Vector3) -> Vector4:
 		else:
 			var n := Vector2(rho / (r * r), (u - mid) / (a * a)).normalized()
 			best = Vector4(way.x * n.x, way.y * n.x, n.y, q.length() * (f - 1.0) / f)
-		if int(t[4]) != 2:              # a dome: cut 0.6 of the way down from its middle
-			under = mid - 0.6 * a
-			if under - u > best.w:
-				best = Vector4(0.0, 0.0, -1.0, under - u)
 	if u > -1.0 and u < under and rho - TRUNK < best.w:  # its trunk, under the crown
 		best = Vector4(way.x, way.y, 0.0, rho - TRUNK)
 	return best

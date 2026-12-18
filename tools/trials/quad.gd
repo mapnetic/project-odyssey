@@ -359,11 +359,12 @@ func among_trees(a: Node) -> void:
 		says("its sensors: the %s 6 m ahead, as far as it is" % kind, seen.size() == q.Q_SENSE_WAYS + 2
 				and absf(seen[k] - gap) < 0.05 and gap > 5.0 and gap < 7.0, "%.2f m (%.2f)" % [seen[k], gap])
 		if kind == "broadleaf":         # (under its crown, 2 m under it, 3 m from its trunk)
-			var under: float = t[2] - 1.6 * minf(0.38 * t[2], 1.2 * t[3])
+			var under: float = t[5]     # (its crown's lowest: a rounded underside)
 			q.x = t[0] - to.x * 3.0; q.y = t[1] - to.y * 3.0; q.z = foot + under - 2.0
 			seen = q.obstacles(15.0)
-			says("under its crown: over it, as far as it is", absf(seen[q.Q_SENSE_WAYS] - 1.5) < 0.05,
-					"%.2f m (1.5)" % seen[q.Q_SENSE_WAYS])
+			var over: float = tr.outside(t, foot, Vector3(q.x, q.y, q.z)).w - q.Q_RADIUS
+			says("under its crown: over it, as far as it is", absf(seen[q.Q_SENSE_WAYS] - over) < 0.05
+					and over > 1.4 and over < 4.0, "%.2f m (%.2f)" % [seen[q.Q_SENSE_WAYS], over])
 		q.x = t[0] + 0.3; q.y = t[1]; q.z = foot + t[2] + 10.0; q.v = 0.0; q.vz = 0.0; q.throttle = 0.0
 		q.knock = Vector3.ZERO
 		nearest = INF
@@ -412,7 +413,7 @@ func clear_way(tr: Object, found: PackedInt32Array, conifer: bool) -> Vector4:
 	for k: Vector2 in kinds:
 		var t: PackedFloat32Array = tr.tree(int(k.y))
 		var foot: float = game.scene.surface_at(t[0], t[1])
-		var up: float = 0.4 * t[2] if conifer else t[2] - minf(0.38 * t[2], 1.2 * t[3])
+		var up: float = t[5] + (0.2 * (t[2] - t[5]) if conifer else 0.5 * (t[2] - t[5]))   # (its crown's widest)
 		for side in 8:
 			var to := Vector2(sin(side * PI / 4.0), cos(side * PI / 4.0))
 			var clear := true
