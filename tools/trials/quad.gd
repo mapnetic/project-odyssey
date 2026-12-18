@@ -104,7 +104,7 @@ func start(a: Node) -> void:
 
 	print("D in the air: one dropped; it falls, then hovers by itself")
 	var z_plane: float = p.z
-	key(KEY_D)
+	key(KEY_ENTER)
 	says("the quadcopter flown, dropped under the glider, falling, the glider's speed carried", a.glider == q
 			and a.quad_out and q.state == G.AIR and q.falling and p.z - q.z > 5.0 and across() < 1.0 and q.v > 10.0)
 	a.refresh()
@@ -170,19 +170,21 @@ func start(a: Node) -> void:
 	h0 = q.hdg
 	aimed(3.0, h0 + deg_to_rad(35.0), 0.0)
 	check("aimed 35 degrees right: turned to it, off by", off_by(q.hdg, h0 + deg_to_rad(35.0)), 0.0, 1.0, "degrees")
-	aimed(4.0, q.hdg, deg_to_rad(20.0))
-	check("aimed 20 degrees up: the quickest rise", q.vz, 4.8, 5.0, "m/s")
-	aimed(4.0, q.hdg, deg_to_rad(-10.0))
-	check("10 degrees down: half the quickest sink", -q.vz, 1.9, 2.1, "m/s")
+	aimed(4.0, q.hdg, deg_to_rad(20.0))   # (Adrian, 18 Dec 2026: the mouse only turns it; Space, Ctrl: up, down)
+	check("aimed 20 degrees up: it holds its height (the mouse only turns it)", absf(q.vz), 0.0, 0.05, "m/s")
+	q.rise = 1
+	aimed(4.0, q.hdg, 0.0)
+	check("Space held: the quickest rise", q.vz, 4.8, 5.0, "m/s")
+	q.rise = 0
 	aimed(4.0, q.hdg, 0.0)
 	check("level: its height held", absf(q.vz), 0.0, 0.1, "m/s")
 
 	print("D far from the glider: not taken back, the Mother coming down to meet it (a recovery)")
 	q.x = p.x + 2000.0
-	key(KEY_D)
+	key(KEY_ENTER)
 	says("2 km away: still out, a recovery begun, told so", a.quad_out and a.glider == q and a.recovering
 			and "RECOVERY" in a._banner_text, a._banner_text)
-	key(KEY_D)
+	key(KEY_ENTER)
 	says("D again: the recovery called off", a.quad_out and not a.recovering and "called off" in a._banner_text, a._banner_text)
 
 	print("set down anywhere, and up again")
@@ -205,7 +207,7 @@ func start(a: Node) -> void:
 	print("D near the glider: aboard")
 	q.x = p.x + 300.0; q.y = p.y; q.z = p.z - 80.0
 	var charge: float = q.fuel
-	key(KEY_D)
+	key(KEY_ENTER)
 	a.refresh()
 	says("300 m off, 80 m under it: taken back, the glider flown", not a.quad_out and a.glider == p and c.other == null
 			and a.rts_map.other == null and not c.model.visible, a._banner_text)
@@ -216,7 +218,7 @@ func start(a: Node) -> void:
 
 	print("unbroken; lost")
 	a._reset(true)
-	key(KEY_D)
+	key(KEY_ENTER)
 	says("D: flown by the mouse", c.aim_on)
 	q.falling = false
 	q.z = sc.ground_at(q.x, q.y) + 20.0
@@ -241,8 +243,8 @@ func start(a: Node) -> void:
 				and "battery" in a._banner_text, a._banner_text)
 		if lose == 1:
 			says("the glider flown again, the mouse flight off again as it was", a.glider == p and not c.aim_on)
-			key(KEY_D)
-	key(KEY_D)
+			key(KEY_ENTER)
+	key(KEY_ENTER)
 	says("none left: D tells so", not a.quad_out and "No quadcopter" in a._banner_text)
 	a._reset(false)
 	says("R: two aboard again", a.quads == 2)
@@ -250,21 +252,21 @@ func start(a: Node) -> void:
 	print("Space while it falls: its rotors on there")
 	a._reset(true)
 	p.z += 1500.0
-	key(KEY_D)
+	key(KEY_ENTER)
 	keys(3.0)
 	var at: float = q.agl()
 	keys(8.0, 0, 0, true)
 	says("Space 3 s after the drop: its fall stopped where it was, far over the ground", not q.falling
 			and q.state == G.AIR and absf(q.vz) < 0.3 and q.agl() > 1000.0 and at - q.agl() < 80.0,
 			"%d m over the ground, %d m under where Space was pressed" % [roundi(q.agl()), roundi(at - q.agl())])
-	key(KEY_D)                          # (near the glider still: back aboard)
+	key(KEY_ENTER)                          # (near the glider still: back aboard)
 	says("taken back aboard from there", not a.quad_out, a._banner_text)
 	a._reset(false)
 
 	among_trees(a)
 
 	print("the battery")
-	key(KEY_D)
+	key(KEY_ENTER)
 	says("on the strip: set down beside the glider", a.quad_out and q.state == G.GROUND)
 	keys(1.0, 0, -1)
 	keys(600.0)
@@ -276,7 +278,7 @@ func start(a: Node) -> void:
 		shots = [
 			["quad_1_map", func() -> void:
 				a._reset(true)
-				key(KEY_D)
+				key(KEY_ENTER)
 				a.cockpit.set_full(false)
 				for i in 40 * 50:
 					q.step(0.02, 0, 0, 0, false)
@@ -330,7 +332,7 @@ func among_trees(a: Node) -> void:
 		var foot: float = a.scene.surface_at(t[0], t[1])
 		var to := Vector2(way.x, way.y)
 		a._reset(true)
-		key(KEY_D)
+		key(KEY_ENTER)
 		q.falling = false; q.spinning = 0.0; q.braking = false; q.state = G.AIR
 		q.x = t[0] - to.x * (t[3] + 18.0); q.y = t[1] - to.y * (t[3] + 18.0); q.z = foot + way.z
 		q.hdg = atan2(to.x, to.y)

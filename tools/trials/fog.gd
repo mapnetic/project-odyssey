@@ -102,7 +102,7 @@ func set_up() -> void:
 	game._reset(true)
 	c.set_full(true)
 	c.fog_clock = CLOCK
-	key(KEY_D)
+	key(KEY_ENTER)
 	wait = 3
 
 

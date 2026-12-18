@@ -118,6 +118,17 @@ camera; dropped with the two kinds.)
   its speed kept; the panel says "5240 m → 4500" on the way), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
   towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed; its
   roll and its climb eased in and out, never a jolt).
+- **The keys** (Adrian, 18 Dec 2026: "new controls, as in today's games... quad: Ctrl down vertically, W power +,
+  S power -, D A left right... with the mouse, turned, the quad turns the way you look... the Mother: + power +, -
+  power -, W A S D the direction... and stop the engine with I whenever you want"; `main.gd` `_process`,
+  `quad.gd` `strafe`, `rise`, `side`, `cut_rotors`; `glider.gd` `engine_off`). **The quadcopter:** W S its power
+  up, down (ahead); A D sideways (8 m/s at most, its heading the same); Space up, Ctrl down (↑ ↓ too); flown by the
+  mouse it turns where you look, and the aim up or down no longer climbs it (Space, Ctrl do); ← → turn it without
+  the mouse; X: no power, it stops; **I: its rotors off**, it dives as dropped (they start by themselves 30 m over the
+  ground), I again: on now. **The Mother:** + - her power; W S her nose down, up; A D her bank (the arrows too);
+  Space the airbrakes; **I: her engine off** (she glides), I again: on. **Enter** sends a quadcopter out and takes it
+  back aboard (D till now: D is sideways); **Shift+R** a start in the air (A till now). `tools/trials/controls.gd`
+  presses them as the game reads them.
 - **Flown by a click, or by hand** (Adrian, 18 Dec 2026: "the option of a click and the drone moves, but also the
   manual option... the autopilot prudent, by hand you can go in more dangerously"; `main.gd` `send`, `take_by_hand`,
   `_auto_step`; `quad.gd` `step_auto`): a click on the map picks the target and sends the drone flown there by

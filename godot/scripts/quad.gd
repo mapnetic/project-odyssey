@@ -22,6 +22,7 @@ const Q_V_SPRINT := 40.0            # m/s: SPRINT's full ahead, 144 km/h (Adrian
                                     # where it moves slowly... and a sport mode where everything goes on speed... at
                                     # speed it cannot scan"): no scan (its LiDAR's view on), the battery as at SURVEY's full ahead
 const Q_ACC_SPRINT := 4.0           # m/s2: and to a faster speed, so (40 m/s in 10 s)
+const Q_V_SIDE := 8.0               # m/s: sideways at most (A D: Adrian, 18 Dec 2026, "d, a: go left, right")
 const Q_ACC := 2.0                  # m/s2: to a faster speed at most (gentle: flown in tight places),
 const Q_DEC := 5.0                  # to a slower one (it holds still where nothing pushes),
 const Q_STOP := 8.0                 # and Space: to a stop
@@ -67,6 +68,10 @@ const AUTO_LOOK_SPRINT := [0.0, 15.0, 35.0, 60.0, 90.0, 130.0, 170.0, 215.0, 260
 const AUTO_EVERY := 0.25            # s: its way ahead looked at again so often
 const AUTO_THERE := 6.0             # m: there, within so much across the ground
 
+var strafe := 0                     # A D: -1 left, 1 right (main.gd sets it while it is flown by hand)
+var rise := 0                       # Space, Ctrl: 1 up, -1 down (flown by the mouse: the mouse only turns it)
+var side := 0.0                     # m/s: its way sideways now (right: +)
+var _restart := false               # (I while its rotors are off: on again)
 var sprint := false                 # SPRINT: fast, no scan (its LiDAR shows the way); else SURVEY (Q_V_AHEAD, the LiDAR scanning)
 var endless := false                # its battery never spent (main.gd: ENDLESS_BATTERY, while Adrian tries the game)
 var yaw_rate := 0.0                 # rad/s: how fast it turns now
@@ -100,8 +105,23 @@ func touches_trees() -> bool:
 	return true
 
 
-func velocity() -> Vector3:         # (v across the ground, as it is flown; and its knock off a tree)
-	return Vector3(sin(hdg) * v + knock.x, cos(hdg) * v + knock.y, vz + knock.z)
+func velocity() -> Vector3:         # (v across the ground, as it is flown, sideways too; and its knock off a tree)
+	return Vector3(sin(hdg) * v + cos(hdg) * side + knock.x, cos(hdg) * v - sin(hdg) * side + knock.y, vz + knock.z)
+
+
+## I: its rotors off, by hand (Adrian, 18 Dec 2026: "stop the engine with I whenever you want"): it dives, its arms
+## folded, as dropped (its rotors start by themselves to stop it Q_HOVER_AT over the ground); I again: on now.
+func cut_rotors() -> void:
+	if state != AIR:
+		return
+	if falling:
+		_restart = true
+		return
+	falling = true
+	spinning = 0.0
+	braking = false
+	side = 0.0
+	said.emit("The quadcopter's rotors off: diving, its arms folded; they start by themselves %d m over the ground. I: on now." % roundi(Q_HOVER_AT), false)
 
 
 func fuel_share() -> float:         # the battery, 0 to 1
@@ -125,6 +145,7 @@ func launch(from: Object) -> void:          # (from: the glider)
 	v = 0.0; vz = 0.0; vset = 0.0; bank = 0.0; pitch = 0.0; path = 0.0; yaw_rate = 0.0; throttle = 0.0
 	brake = false; why = ""; time_air = 0.0; dist = 0.0; _low_said = fuel < Q_LOW
 	falling = false; spinning = 0.0; braking = false; _auto = false; knock = Vector3.ZERO; _hit_said = -99.0
+	side = 0.0; strafe = 0; rise = 0; _restart = false
 	if from.state == AIR and from.agl() > 25.0:
 		z = from.z - Q_DROP
 		v = from.v
@@ -132,13 +153,13 @@ func launch(from: Object) -> void:          # (from: the glider)
 		state = AIR
 		flights = 1
 		falling = true
-		said.emit("The quadcopter dropped (battery %d%%): diving, its arms folded, up to %d km/h; they unfold and its rotors start by themselves, to stop it %d m over the ground. Space: now." % [roundi(fuel), roundi(Q_DIVE_VT * KMH), roundi(Q_HOVER_AT)], false)
+		said.emit("The quadcopter dropped (battery %d%%): diving, its arms folded, up to %d km/h; they unfold and its rotors start by themselves, to stop it %d m over the ground. Space or I: now." % [roundi(fuel), roundi(Q_DIVE_VT * KMH), roundi(Q_HOVER_AT)], false)
 	else:
 		x += 6.0 * cos(hdg); y -= 6.0 * sin(hdg)
 		z = scene.surface_at(x, y) + GEAR_M
 		state = GROUND
 		flights = 0
-		said.emit("The quadcopter set down beside the glider (battery %d%%). ↑: up; D beside the glider: back aboard." % roundi(fuel), false)
+		said.emit("The quadcopter set down beside the glider (battery %d%%). Space: up; Enter beside the glider: back aboard." % roundi(fuel), false)
 	top = z
 	air = Vector3.ZERO
 
@@ -204,7 +225,8 @@ func step_aim(dt: float, c_throttle: int, aim_hdg: float, aim_path: float, c_bra
 		_fall(dt, c_brake)
 		return
 	_controls(dt, c_throttle, c_brake)
-	var up := clampf(aim_path / Q_AIM_FULL, -1.0, 1.0)
+	var up := float(rise)               # (the mouse turns it, where you look; Space, Ctrl: up, down. Adrian, 18 Dec 2026:
+										# "if you turn the mouse, the quad turns the way you look with the mouse")
 	_move(dt, clampf(wrapf(aim_hdg - hdg, -PI, PI) * Q_YAW_PER, -Q_YAW, Q_YAW), up * (Q_UP if up > 0.0 else Q_DOWN))
 
 
@@ -219,6 +241,7 @@ func auto_begin() -> void:          # sent somewhere new: its way ahead looked a
 func step_auto(dt: float) -> bool:
 	if state == CRASHED or goto == null:
 		return false
+	strafe = 0
 	var to := Vector2(goto.x - x, goto.y - y)
 	var far := to.length()
 	var way := to / far if far > 0.1 else Vector2(sin(hdg), cos(hdg))
@@ -279,6 +302,9 @@ func _fall(dt: float, start: bool) -> void:
 	if spinning <= 0.0:
 		var g := maxf(scene.surface_at(x, y), scene.surface_at(x + sin(hdg) * v * 3.0, y + cos(hdg) * v * 3.0))
 		var need := Q_HOVER_AT + vz * vz / (2.0 * 0.8 * Q_BRAKE) + maxf(-vz, 0.0) * Q_SPIN
+		if _restart:
+			start = true
+			_restart = false
 		if start or z - g - GEAR_M <= need:
 			spinning = Q_SPIN
 			_auto = not start
@@ -330,6 +356,9 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 		acc = (want - v) / maxf(dt, 1e-3)
 	v = maxf(0.0, v + acc * dt)
 	vset = v
+	side += (strafe * Q_V_SIDE - side) * minf(1.0, dt / Q_TAU)   # (sideways: as ahead, gently)
+	if absf(side) < 0.01 and strafe == 0:
+		side = 0.0
 	yaw_rate += (turn_want - yaw_rate) * minf(1.0, dt / Q_YAW_TAU)
 	hdg = fposmod(hdg + yaw_rate * dt, TAU)
 	var room := clampf((Q_CEILING[1] - z) / (Q_CEILING[1] - Q_CEILING[0]), 0.0, 1.0)
@@ -355,8 +384,8 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 # moved (off a tree, as it bounces: its knock); where it meets a tree, bounced off; where it meets the ground, set
 # down or broken on it
 func _advance_quad(dt: float) -> void:
-	x += (sin(hdg) * v + knock.x) * dt
-	y += (cos(hdg) * v + knock.y) * dt
+	x += (sin(hdg) * v + cos(hdg) * side + knock.x) * dt
+	y += (cos(hdg) * v - sin(hdg) * side + knock.y) * dt
 	z += (vz + knock.z) * dt
 	knock *= exp(-dt / Q_KNOCK_TAU)
 	time_air += dt
@@ -382,9 +411,9 @@ func _advance_quad(dt: float) -> void:
 		_crash("the slope is too steep for the quadcopter (%d degrees)" % roundi(sl.z))
 	else:
 		state = GROUND
-		vz = 0.0; v = 0.0; yaw_rate = 0.0; knock = Vector3.ZERO
+		vz = 0.0; v = 0.0; side = 0.0; yaw_rate = 0.0; knock = Vector3.ZERO
 		if fuel > 0.0:
-			said.emit("The quadcopter set down (battery %d%%). ↑: up again." % roundi(fuel), false)
+			said.emit("The quadcopter set down (battery %d%%). Space: up again." % roundi(fuel), false)
 
 
 func _crash(reason: String) -> void:
@@ -392,7 +421,7 @@ func _crash(reason: String) -> void:
 		state = GROUND
 		v = 0.0; vz = 0.0; yaw_rate = 0.0; throttle = 0.0; knock = Vector3.ZERO
 		falling = false; spinning = 0.0; braking = false; _auto = false
-		said.emit("The quadcopter hit the ground: %s. Unbroken (the drones cannot break, for now). ↑: up again." % reason.trim_prefix("the quadcopter "), false)
+		said.emit("The quadcopter hit the ground: %s. Unbroken (the drones cannot break, for now). Space: up again." % reason.trim_prefix("the quadcopter "), false)
 		return
 	state = CRASHED
 	why = reason

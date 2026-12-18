@@ -275,21 +275,40 @@ func _process(delta: float) -> void:
 		return                          # (the flight waits while the console is shown)
 	var dt := minf(delta, 0.1) * time_x
 	cockpit.step_people(dt)             # (the people near the strip: they walk on, hear the one flown)
-	var c_throttle := int(Input.is_key_pressed(KEY_W)) - int(Input.is_key_pressed(KEY_S))
-	var c_turn := int(Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_LEFT))
-	var c_nose := int(Input.is_key_pressed(KEY_DOWN)) - int(Input.is_key_pressed(KEY_UP))
-	if glider.goto != null and (c_throttle != 0 or c_turn != 0 or c_nose != 0 or Input.is_key_pressed(KEY_SPACE)):
+	var k := func(a: Key, b := KEY_NONE) -> int: return int(Input.is_key_pressed(a) or (b != KEY_NONE and Input.is_key_pressed(b)))
+	## The keys (Adrian, 18 Dec 2026: "new controls, as in today's games"). The quadcopter: W S its power up, down; A D
+	## sideways; Space up, Ctrl down (and the arrows up, down); the mouse turns it where you look (← → without it).
+	## The Mother: + - her power; W S her nose down, up; A D (and the arrows) her bank; Space the airbrakes.
+	var c_throttle: int
+	var c_turn: int
+	var c_nose: int
+	var c_brake := false
+	var c_side := 0
+	if glider == quad:
+		c_throttle = k.call(KEY_W) - k.call(KEY_S)
+		c_turn = k.call(KEY_RIGHT) - k.call(KEY_LEFT)
+		c_nose = k.call(KEY_CTRL, KEY_DOWN) - k.call(KEY_SPACE, KEY_UP)
+		c_side = k.call(KEY_D) - k.call(KEY_A)
+	else:
+		c_throttle = 0 if map_screen else k.call(KEY_EQUAL, KEY_KP_ADD) - k.call(KEY_MINUS, KEY_KP_SUBTRACT)
+		c_turn = k.call(KEY_D, KEY_RIGHT) - k.call(KEY_A, KEY_LEFT)
+		c_nose = k.call(KEY_W, KEY_DOWN) - k.call(KEY_S, KEY_UP)
+		c_brake = Input.is_key_pressed(KEY_SPACE)
+	if glider.goto != null and (c_throttle != 0 or c_turn != 0 or c_nose != 0 or c_side != 0 or c_brake):
 		take_by_hand()                  # (a flight key: the drone flown by itself taken by hand)
-	if cockpit.aim_on and (c_turn != 0 or c_nose != 0):     # (flown by the mouse, the arrows move the aim too)
-		cockpit.aim_by(Vector2(c_turn, c_nose) * AIM_KEYS * minf(delta, 0.1) / Cockpit.AIM_PER_PX)
+	var aim_keys := Vector2(c_turn, 0 if glider == quad else c_nose)   # (flown by the mouse, these move the aim too)
+	if cockpit.aim_on and aim_keys != Vector2.ZERO:
+		cockpit.aim_by(aim_keys * AIM_KEYS * minf(delta, 0.1) / Cockpit.AIM_PER_PX)
+	quad.strafe = c_side if glider == quad else 0
+	quad.rise = -c_nose if glider == quad else 0
 	while dt > 0.0:
 		var step := minf(dt, 0.02)
 		if glider.goto != null:
 			_auto_step(glider, step)
 		elif cockpit.aim_on:
-			glider.step_aim(step, c_throttle, cockpit.aim_yaw, cockpit.aim_pitch, Input.is_key_pressed(KEY_SPACE))
+			glider.step_aim(step, c_throttle, cockpit.aim_yaw, cockpit.aim_pitch, c_brake)
 		else:
-			glider.step(step, c_throttle, c_turn, c_nose, Input.is_key_pressed(KEY_SPACE))
+			glider.step(step, c_throttle, c_turn, c_nose, c_brake)
 		tend(step)
 		dt -= step
 	refresh(delta)
@@ -465,10 +484,15 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			_set_mouse_flight(false)
 			console.show_hub()
 			_view_cockpit()
-		KEY_R:
-			_reset(plane.start_alt > 0.0)   # (the game: the strip is under the fog, the mother never there)
-		KEY_A:
-			_reset(true)
+		KEY_R:                          # (Shift+R: in the air; the game: the strip is under the fog, the mother never there)
+			_reset(e.shift_pressed or plane.start_alt > 0.0)
+		KEY_I:                          # the engine off, or on again (the quadcopter: its rotors; it dives)
+			if glider == quad:
+				quad.cut_rotors()
+			elif glider.state != Glider.CRASHED:
+				glider.engine_off = not glider.engine_off
+				_say("The Mother's engine %s." % ("off: she glides. I: on again" if glider.engine_off
+						else "on again (+ -: her power)"), false)
 		KEY_PAGEUP, KEY_E:
 			_lift_by(1)
 		KEY_PAGEDOWN, KEY_Q:
@@ -479,8 +503,8 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			if quad_out and quad.state != Glider.CRASHED:
 				set_sprint(not quad.sprint)
 			else:
-				_say("Z: the quadcopter's mode, SURVEY or SPRINT, once it is out (D: launched).", false)
-		KEY_D:
+				_say("Z: the quadcopter's mode, SURVEY or SPRINT, once it is out (Enter: launched).", false)
+		KEY_ENTER, KEY_KP_ENTER:        # a quadcopter out, or back aboard (D till 18 Dec 2026: now its sideways)
 			if quad_out:
 				_dock_quad()
 			else:
@@ -524,7 +548,7 @@ func _dock_quad() -> void:
 			cancel_recovery()
 		else:
 			recovering = true
-			_say("RECOVERY: the Mother coming down to meet %s, to %d m (it is %d m under her); climb towards her. Taken aboard by itself once they meet. D: called off." % [
+			_say("RECOVERY: the Mother coming down to meet %s, to %d m (it is %d m under her); climb towards her. Taken aboard by itself once they meet. Enter: called off." % [
 					quad_name(), roundi(recovery_z()), roundi(under)], false)
 		return
 	if not _near_enough():
@@ -537,7 +561,7 @@ func _dock_quad() -> void:
 	_fly(plane)
 	if cockpit.aim_on != _mouse_before:
 		_set_mouse_flight(_mouse_before)
-	_say("The quadcopter back aboard (its battery %d%%, charging). D: out again." % roundi(quad.fuel), false)
+	_say("The quadcopter back aboard (its battery %d%%, charging). Enter: out again." % roundi(quad.fuel), false)
 
 
 func cancel_recovery() -> void:         # the recovery called off: she climbs back to where she circled
@@ -776,7 +800,7 @@ func _set_target(where: Variant) -> void:   # picked on the map (null: none): th
 	if where != null:
 		var d := Vector2(where.x - glider.x, where.y - glider.y)
 		send(glider, where)
-		_say("Target: %s at %03d°. %s flies there by itself%s. W S, the arrows, Space or the mouse: by hand." % [
+		_say("Target: %s at %03d°. %s flies there by itself%s. a flight key or the mouse: by hand." % [
 				_far(d.length()), roundi(fposmod(rad_to_deg(atan2(d.x, d.y)), 360.0)) % 360,
 				quad_name() if glider == quad else "MOTHER",
 				" and hovers over it, %d m over the ground (lower: by hand)" % roundi(Quad.AUTO_GROUND) if glider == quad
@@ -888,7 +912,7 @@ func _auto_step(c: Glider, dt: float) -> void:
 		if c == quad:
 			set_sprint(false, true)
 		_say("%s over the target%s." % [quad_name() if c == quad else "MOTHER",
-				", hovering %d m over the ground, in SURVEY (B: a LiDAR scan); lower, closer: by hand (W S, the arrows)"
+				", hovering %d m over the ground, in SURVEY (B: a LiDAR scan); lower, closer: by hand (W S A D, Space, Ctrl)"
 				% roundi(quad.agl()) if c == quad
 				else ", circling at %d m" % roundi(c.z)], false)
 
@@ -926,6 +950,7 @@ func _far(metres: float) -> String:
 func _reset(in_air: bool) -> void:
 	quad_out = false
 	plane.goto = null
+	plane.engine_off = false
 	quad.goto = null
 	quad.sprint = false
 	recovering = false
@@ -1119,21 +1144,23 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 	for c in help_grid.get_children():
 		c.queue_free()
 	var m := glider == quad
-	var own := [["W S", "ahead (to 65 km/h; SPRINT, Z: 144); X: none"], ["↑ ↓", "up, down; neither: it holds its height"],
-			["← →", "turn (where it stands, too)"], ["Space", "stop; falling: its rotors on now (by themselves %d m over the ground)" % roundi(Quad.Q_HOVER_AT)],
-			["D", "back aboard (within %d m of the glider, %d m under it); farther: the Mother comes down to meet it (D again: called off)" % [roundi(DOCK.x), roundi(DOCK.y)]]] if m else [
-			["W S", "throttle; X: engine off"], ["↑ ↓", "nose up: slower; down: faster"],
-			["← →", "bank (it stays banked and circles); the other arrow levels it"],
-			["Space", "airbrakes; on the ground, the brake"],
-			["D", "a quadcopter dropped, to look close: it falls, then hovers (the glider circles over it)"]]
-	var flown := "fly with the mouse (as War Thunder): it goes where you aim%s; right button: look round; wheel: zoom; G: to the target; V again: the map" % (
-			" (up or down: it rises or sinks)" if m else "")
-	for item: Array in [["V", flown]] + own + [["R  A", "back to the start: in the air (%d m, south of the ridge); never into the fog" % roundi(START_ALT)],
+	var own := [["W S", "power up, down: ahead (to 65 km/h; SPRINT, Z: 144); X: none, it stops"], ["A D", "sideways, left, right"],
+			["Space Ctrl", "up, down (also ↑ ↓); neither: it holds its height; falling: Space, its rotors on now"],
+			["Mouse", "it turns where you look (← → without the mouse)"],
+			["I", "its rotors off: it dives (on again by themselves %d m over the ground); I again: on now" % roundi(Quad.Q_HOVER_AT)],
+			["Enter", "back aboard (within %d m of the glider, %d m under it); farther: the Mother comes down to meet it (Enter again: called off)" % [roundi(DOCK.x), roundi(DOCK.y)]]] if m else [
+			["+ -", "her power; X: none"], ["W S", "nose down: faster; up: slower (also ↓ ↑)"],
+			["A D", "bank (also ← →; it stays banked and circles); the other levels it"],
+			["Space", "airbrakes; on the ground, the brake"], ["I", "the engine off (she glides); again: on"],
+			["Enter", "a quadcopter dropped, to look close: it falls, then hovers (the glider circles over it)"]]
+	var flown := ("fly with the mouse: it turns where you look; Space, Ctrl: up, down" if m else
+			"fly with the mouse (as War Thunder): she goes where you aim") + "; right button: look round; wheel: zoom; G: to the target; V again: the map"
+	for item: Array in [["V", flown]] + own + [["R  Shift+R", "back to the start: in the air (%d m, south of the ridge); never into the fog" % roundi(START_ALT)],
 			["PgUp PgDn", "debug: the glider taken 500 m higher, lower (also E, Q), then flown free"],
 			["Mouse", "wheel: zoom; drag: move (the view stops following)"], ["F", "follow it"],
 			["M", "the map, filling the screen (the camera not drawn); again: the drone's camera. Home: the whole land"
 				if one_view else "the whole map; again: back to it"], ["H", "the radar: hidden, shown"],
-			["Click", "the target: the drone flown goes there by itself (the quadcopter prudent, well clear of the ground and the trees; lower, closer: by hand); W S, the arrows, Space or the mouse: by hand; right click: none"]] + ([["Drones", "a drone's button along the top: flown, its camera on the screen; the one aboard: LAUNCH"]] if one_view else []) + [
+			["Click", "the target: the drone flown goes there by itself (the quadcopter prudent, well clear of the ground and the trees; lower, closer: by hand); a flight key or the mouse: by hand; right click: none"]] + ([["Drones", "a drone's button along the top: flown, its camera on the screen; the one aboard: LAUNCH"]] if one_view else []) + [
 			["G", "the cockpit view kept on the target; drag the view: free"], ["Esc", "the station's console"],
 			["L", "the other sight and back: the Mother's SAR (what she scanned), the quadcopter's LiDAR (Shift+L: calm, vivid)"],
 			["B", "in the LiDAR: a scan, a sweep out from the drone"],

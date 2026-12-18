@@ -67,6 +67,8 @@ const FLOOR_OVER := 150.0          # m: the mother kept at least so high over th
 const UNBREAKABLE := true           # (Adrian, 9 Dec: "make the drones indestructible for now"): what would break it
                                     # only stops it on the ground
 
+var engine_off := false             # I: its engine stopped by hand (Adrian, 18 Dec 2026: "stop the engine with I whenever
+                                    # you want"): a glider till I again
 var scene: SceneData
 var x := 0.0
 var y := 0.0
@@ -115,7 +117,7 @@ static func sink_at(speed: float, load := 1.0, brakes := false) -> float:
 
 
 func power() -> float:
-	return throttle if fuel > 0.0 else 0.0
+	return throttle if fuel > 0.0 and not engine_off else 0.0
 
 
 func kind() -> String:              # what flies: "glider" (quad.gd: "quad")
@@ -207,7 +209,7 @@ func _crash(reason: String) -> void:
 		state = GROUND
 		v = 0.0; vz = 0.0; throttle = 0.0; bank = 0.0; path = 0.0
 		z = scene.surface_at(x, y) + GEAR_M
-		said.emit("Hit the ground: %s. Unbroken (the drones cannot break, for now). A: back in the air; R: to the start." % reason, true)
+		said.emit("Hit the ground: %s. Unbroken (the drones cannot break, for now). Shift+R: back in the air; R: to the start." % reason, true)
 		return
 	state = CRASHED
 	why = reason

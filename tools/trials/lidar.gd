@@ -338,7 +338,7 @@ func hulls() -> void:                   # the quadcopter beside a forest: the tr
 			tid = id
 	var foot: float = game.scene.surface_at(t[0], t[1])
 	game._reset(true)
-	key(KEY_D)
+	key(KEY_ENTER)
 	var q: Object = game.quad
 	q.falling = false; q.spinning = 0.0; q.braking = false; q.state = 1
 	q.x = t[0] - t[3] - 18.0; q.y = t[1]; q.z = foot + 0.6 * t[2]; q.hdg = PI / 2.0

@@ -122,7 +122,7 @@ func trial() -> void:
 	var a := game
 	a._reset(true)
 	print("the quadcopter dropped, a place picked on the map up the slope")
-	key(KEY_D)
+	key(KEY_ENTER)
 	says("the quadcopter out, flown", a.quad_out and a.glider == q)
 	var to := up_the_slope(Vector2(q.x, q.y), 800.0)
 	var rise: float = to.z - a.scene.surface_at(q.x, q.y)

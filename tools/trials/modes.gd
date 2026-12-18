@@ -80,7 +80,7 @@ func tick(_a: Node, _d: float) -> bool:
 			return true
 		_ran = true
 		a._reset(true)
-		key(KEY_D)
+		key(KEY_ENTER)
 		_wait = 2
 		return true
 	_step += 1

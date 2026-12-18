@@ -4637,3 +4637,10 @@ communication windows (the station sees an area only while it passes over); the 
   only B's scan is refused while sprinting.
 - **The LiDAR's rings near the ground taken out** (Adrian, a picture: "the white lines in half circles... wouldn't it
   be less disturbing without them?"): yes; the obstacle lines on the trees stay.
+- **New keys** (Adrian: "new controls, as in today's games... we can go by Cyberpunk's controls... or am I wrong?";
+  then "and make it so you can stop the engine with I whenever you want"): the quadcopter W S power, A D sideways,
+  Space Ctrl up and down, the mouse turns it where you look; the Mother + - power, W A S D her way; I the engine (the
+  quadcopter's rotors: it dives; I again: on). Launch and back aboard moved from D to Enter, the start in the air from
+  A to Shift+R. Claude: not sure Cyberpunk 2077 has a drone you fly (as far as Claude knows, no); this is the usual
+  layout of drone and helicopter games on a keyboard, with the mouse as the camera. New trial
+  `controls.gd`.

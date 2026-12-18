@@ -88,7 +88,7 @@ func set_walking() -> void:
 	print("the people near the strip (the LiDAR first on)")
 	game._reset(true)
 	c.set_full(true)
-	key(KEY_D)                          # (the quadcopter out: the one flown)
+	key(KEY_ENTER)                          # (the quadcopter out: the one flown)
 	says("none before the LiDAR is first on", c.people.walkers.is_empty())
 	c.set_lidar(true, true)
 	P = c.people
