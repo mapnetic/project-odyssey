@@ -27,7 +27,8 @@ const LOOK_FAR := 60.0                  # and its far edge
 const CENTRED := true                   # the swath under her, both sides at once (Adrian, 18 Dec 2026: "make the strip in
                                         # the middle... I want it to be fun, not to add more mechanics"; a radar with
                                         # antennas on both sides, the gap under her let go: SF's licence); false: one side
-const LOOK_WIDE := 50.0                 # degrees off straight down, centred: the swath's edges either side
+const LOOK_WIDE := 30.0                 # degrees off straight down, centred: the swath's edges either side (50 till
+                                        # Adrian, 18 Dec 2026: "narrower", more passes: 3.5 km wide at 3000 m)
 const FAR_MOST := 9000.0                # m: the far edge no farther than this over the ground (the radar's power)
 const SOFT := 0.08                      # the swath's edges: this share of its width fades
 const CELL := 20.0                      # the map's px in a cell of the scanned mask

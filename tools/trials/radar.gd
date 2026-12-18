@@ -119,7 +119,7 @@ func flown() -> void:                   # a long way, west to east and back to t
 	r.scan(g.x, g.y, g.z, g.hdg, true)
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	says("a stretch of the swath painted quickly (each 100 m flown)", ms < 25.0, "%.1f ms" % ms)
-	# the first leg, east at 3000 m over the ground: under her and 3.6 km either side
+	# the first leg, east at 3000 m over the ground: under her and 1.7 km either side
 	var under := 0
 	var leg := 0
 	for p in path:
@@ -129,10 +129,10 @@ func flown() -> void:                   # a long way, west to east and back to t
 				under += 1
 	var r3: Vector2 = r.swath(3000.0)
 	says("centred (Adrian, 18 Dec): under her way scanned (%d of %d points)" % [under, leg], under >= leg * 9 / 10)
-	says("3 km to her right (the south): scanned", scanned(3000.0, -7000.0 - 3000.0) > 0.9, "%.2f" % scanned(3000.0, -10000.0))
-	says("3 km to her left: scanned too", scanned(3000.0, -7000.0 + 3000.0) > 0.9, "%.2f" % scanned(3000.0, -4000.0))
-	says("8 km to her right: not (beyond the far edge, %.1f km)" % (r3.y / 1000.0), scanned(3000.0, -15000.0) < 0.05,
-			"%.2f" % scanned(3000.0, -15000.0))
+	says("1.2 km to her right (the south): scanned", scanned(3000.0, -7000.0 - 1200.0) > 0.9, "%.2f" % scanned(3000.0, -8200.0))
+	says("1.2 km to her left: scanned too", scanned(3000.0, -7000.0 + 1200.0) > 0.9, "%.2f" % scanned(3000.0, -5800.0))
+	says("3 km to her right: not (beyond the edge, %.1f km)" % (r3.y / 1000.0), scanned(3000.0, -10000.0) < 0.05,
+			"%.2f" % scanned(3000.0, -10000.0))
 	m.follow = false
 	m.view_s = m.fit_all
 	m.centre_on(m.detail.get_center())
@@ -184,7 +184,7 @@ func ai_done() -> void:
 	says("the forest computed, drawn (%s)" % ai.forest.ui.state.text, ai.forest.state == "done" and ai._forest.visible)
 	says("the minor contours only near (%.3f screen px a map's: %s)" % [m.view_s, "shown" if ai._minor.visible else "not"],
 			ai._minor.visible == (m.view_s >= ai.MINOR_AT))
-	var p := Vector2(3000.0, -10000.0)   # (3 km to the right of the first leg: in its swath)
+	var p := Vector2(3000.0, -8200.0)    # (1.2 km to the right of the first leg: in its swath)
 	var q: Vector2 = m.map_px(p.x, p.y, game.scene.ground_at(p.x, p.y))
 	var c := Vector2i(((q - r.seen_at.position) / r.CELL).floor())
 	says("they cover the ground scanned then", ai.roads.cover.get_pixelv(c).r > 0.9

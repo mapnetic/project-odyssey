@@ -98,10 +98,10 @@ func tick(_game: Node, _delta: float) -> bool:
 				2.0 * r.y / 1000.0), src)
 		says("her track in its middle (the swath either side)", absf(f.anchor.x - f.size.x * 0.5) < 2.0)
 		var img := screen()
-		var right: float = lum_at(img, f.to_view(ground_aside(2500.0, 2000.0).x, ground_aside(2500.0, 2000.0).y))
+		var right: float = lum_at(img, f.to_view(ground_aside(1200.0, 2000.0).x, ground_aside(1200.0, 2000.0).y))
 		var under: float = lum_at(img, f.to_view(ground_aside(200.0, 2000.0).x, ground_aside(200.0, 2000.0).y))
 		var ahead: float = lum_at(img, f.to_view(ground_aside(3500.0, -2500.0).x, ground_aside(3500.0, -2500.0).y))
-		says("2.5 km to her right, 2 km behind her: the radar's picture", right > 0.12, "%.2f" % right)
+		says("1.2 km to her right, 2 km behind her: the radar's picture", right > 0.12, "%.2f" % right)
 		says("under her track: the radar's picture too (centred)", under > 0.12, "%.2f" % under)
 		says("ahead of her: not scanned yet, dark", ahead < 0.06, "%.2f" % ahead)
 		var ruler: Vector2 = f.to_view(ground_aside(5000.0, 0.0).x, ground_aside(5000.0, 0.0).y) - f.anchor

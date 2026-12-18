@@ -535,9 +535,9 @@ it opens).
   the map where the ground truly is (the grid's local metres and the scene's go one to the other by a scale and a
   shift: both linear in latitude and longitude; checked to 0.1 m), and **shown only where the Mother has scanned**:
   **a swath centred under her since 18 Dec 2026** (Adrian: "make the strip in the middle... I want it to be fun, not
-  to add more mechanics"; `radar_layer.gd` `CENTRED`, `LOOK_WIDE` 50 degrees either side: at 3000 m over the ground
-  7.1 km wide, at 4000 m 9.5 km; fly over a place and it is scanned; no O, no nadir gap; the map's label
-  "SAR · 7.1 km wide", the SAR window's "BOTH SIDES", her track in its middle). Before it (`CENTRED` false), as
+  to add more mechanics"; `radar_layer.gd` `CENTRED`, `LOOK_WIDE` 30 degrees either side since a later "narrower" of the same day, more passes
+  needed (50 before): at 3000 m over the ground 3.5 km wide, at 4000 m 4.6 km; fly over a place and it is scanned; no O, no nadir gap; the map's label
+  "SAR · 3.5 km wide", the SAR window's "BOTH SIDES", her track in its middle). Before it (`CENTRED` false), as
   follows: a **side-looking swath** (Adrian, 14 Dec 2026: "draw the radar's swath on the map"), as a synthetic-aperture radar
   scans: beside her way, from 20 to 60 degrees off straight down (`LOOK_NEAR`, `LOOK_FAR`; 9 km at most,
   `FAR_MOST`), so at 4000 m over the ground from 1.5 to 6.9 km to her side, and neither the ground under her (the
