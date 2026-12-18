@@ -4676,3 +4676,6 @@ communication windows (the station sees an area only while it passes over); the 
 - **Back to level slowly** (Adrian: "it's good like this now, but after 1 second it goes back to horizontal by
   itself... can we make it go level slower, not so fast?"): the quad still leans into a move in 0.2 s, but goes back
   to level with a 1 s time constant (some 3 s in all; a second after a full turn it still leans 17 of its 20 degrees).
+- **Back as it was** (Adrian, after opening Bodycam to compare: "actually it was fine before as it was... so let's go
+  back to the original version"): the slow return to level undone; the quad levels as quickly as it leans (0.2 s),
+  the slide kept at 0.2 s.

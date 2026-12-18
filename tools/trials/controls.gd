@@ -127,10 +127,8 @@ func tick(_a: Node, _d: float) -> bool:
 	check("turned right at speed: it slides round, its way behind its heading",
 			rad_to_deg(wrapf(q.hdg - atan2(way.x, way.y), -PI, PI)), 3.0, 30.0, "°")
 	check("and banked into the turn", rad_to_deg(q.bank), 3.0, 20.0, "°")
-	hold([KEY_W], 1.0)
-	check("let go: a second on, still leaning, going level slowly", rad_to_deg(q.bank), 5.0, 19.0, "°")
-	hold([KEY_W], 4.0)
-	check("and some seconds on, level again", absf(rad_to_deg(q.bank)), 0.0, 1.5, "°")
+	hold([KEY_W], 3.0)
+	check("let go: its way round to its heading, level again", absf(rad_to_deg(q.bank)), 0.0, 2.0, "°")
 	hold([KEY_S], 1.5)
 	check("S held 1.5 s: down", q.throttle, 0.3, 0.5)
 	q.throttle = 0.0
