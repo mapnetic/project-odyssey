@@ -4647,3 +4647,9 @@ communication windows (the station sees an area only while it passes over); the 
 - **SPRINT climbs faster** (Adrian: "make the quad's climb rate bigger in sprint mode... it climbs too slowly"): 15
   m/s up and 10 down in SPRINT (SURVEY keeps 5 and 4); the autopilot uses them too (a 2 km trip by a click: half of
   SURVEY's time, not 0.7).
+- **The ground under the drone turns red again** (Adrian, with a picture: "the terrain turns red near only at the
+  top... it seemed to turn red below too", then "maybe I'm wrong"): he was right that it did not. The warning only
+  counted ground from 3 m under the drone to 2 m over it, so the slope rising ahead turned red but the ground right
+  under a low quad never did. Now the ground near it also turns amber within 120 m and red within 30 m, whatever its height (12 and 40 m
+  at first: too near, under an 8 m hover that ground is below the camera's view). He also asked that the quad's
+  lowest throttle should move it as with its rotors cut, then took it back ("cancel, I didn't say it right"): nothing changed.

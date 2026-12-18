@@ -470,7 +470,8 @@ camera; dropped with the two kinds.)
   as bright far off: the nearer slope stands out from the one behind); the trees' points round, brighter in their
   middle. **What the drone is about to hit**: the trees, the buildings and the ground within some 90 m of it and at
   its height or over it turn amber, red within 25 m, the trees' points larger (hovering, all round it; the faster
-  it goes, only what is ahead, some 5 s of its way; none while it stands on the ground). A faint **ladder** in the
+  it goes, only what is ahead, some 5 s of its way; none while it stands on the ground); the ground under it too,
+  whatever its height, amber within 120 m of it and red within 30 m (flown low, the ground below turns red). A faint **ladder** in the
   middle (the horizon, every 10 degrees off it, tilted as the eye banks), and under it **AGL**, how high over the
   ground under the drone (red under 15 m). **The trees the quadcopter would hit, as white lines**, where they
   start to turn red (Adrian: "where the red obstacles appear, join the points with white vectors, from which the

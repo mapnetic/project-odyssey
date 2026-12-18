@@ -48,6 +48,14 @@ float stripe(float x, float h, float foot) {     // a line h m either side, x m 
 	return clamp((he - x) / foot + 0.5, 0.0, 1.0) * h / he;
 }
 
+// The ground under the drone, close (Adrian, 18 Dec 2026: "the ground turns red only at the top, near... it used to
+// turn red below too"): within GROUND_NEAR of it, whatever its height, amber, then red (not stretched by its speed; 30 m and
+// not less: nearer, under an 8 m hover, the ground is out of the camera's view).
+const vec2 GROUND_NEAR = vec2(30.0, 120.0);
+float ground_near(vec3 at) {
+	return drone_at.w < 0.5 ? 0.0 : 1.0 - smoothstep(GROUND_NEAR.x, GROUND_NEAR.y, length(at - drone_at.xyz));
+}
+
 // the roads under a fragment: how much of it is road (band), the road's kind (+8 unpaved; -1 none), its edge lines
 // (inside the asphalt), the dark edge round it (outside), the dashes on its middle, and the rails
 void roads(vec2 g, float foot, out float band, out int kind, out float edge, out float rim, out float mark,
@@ -154,7 +162,7 @@ void fragment() {
 		c = mix(c, haze, 0.88 * (1.0 - exp(-d / 16000.0)));               // the far land into the haze
 		c += vec3(0.80, 0.88, 0.95) * 0.22 * ring;
 		c += vec3(0.80, 0.88, 0.95) * 0.30 * sweep_at(length(world - drone_at.xyz));   // (a scan asked for: faint)
-		float ob = obstacle(world, vec2(-3.0, 2.0));                     // the ground at the drone's height, near
+		float ob = max(obstacle(world, vec2(-3.0, 2.0)), ground_near(world));   // at its height near; under it close
 		c = mix(c, warning(ob) * shade * (1.0 + 0.4 * pts), 0.45 * ob);
 		ALBEDO = SHOWN(c);
 	} else {
@@ -181,7 +189,7 @@ void fragment() {
 		c += col * 0.08 * sweep * fade + vec3(0.55, 0.92, 1.0) * 0.45 * ring;
 		c += road_line * 0.65 * fade;             // the roads far off; near, the paint and the rails
 		c += vec3(0.92, 0.96, 1.0) * (0.75 * road_edge + 0.9 * road_mark + 0.9 * road_rails) * near_road * fade;
-		float ob = obstacle(world, vec2(-3.0, 2.0));                     // the ground at the drone's height, near:
+		float ob = max(obstacle(world, vec2(-3.0, 2.0)), ground_near(world));   // at its height near; under it, close:
 		c = mix(c, sky + warning(ob) * (0.16 + 1.1 * pts), 0.85 * ob);   // its points amber, red
 		ALBEDO = SHOWN(c);
 	}
