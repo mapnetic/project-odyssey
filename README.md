@@ -210,7 +210,8 @@ camera; dropped with the two kinds.)
   fills the desk by a double click on its title or its square button, and is put away to the taskbar by its
   line button. Where they were is kept in `user://desk.cfg` for the next start (not in the trials). The map scrolls
   at its edges only when its window fills the desk.
-- **The camera's view on the map** (Adrian, 14 Dec 2026: "draw on the map the area seen by the cameras";
+- **The camera's view on the map**, **off since 18 Dec 2026** (Adrian: "delete the cone... we keep only the SAR
+  strip"; `main.gd` `seen_on_map`, on only in `seen.gd`) (Adrian, 14 Dec 2026: "draw on the map the area seen by the cameras";
   `cockpit.gd` `ground_seen()`, `rts_map.gd` `_draw_seen()`): what the camera's window shows, laid on the ground of
   the tactical map, as the ground stations draw a sensor's footprint. Rays from the camera through its picture's
   edge (8 a side) and its middle, each followed to where it meets the ground (steps growing with the way, the

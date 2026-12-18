@@ -48,6 +48,9 @@ const DOWN := Color("ff8a6a")
 const TARGET := Color(1.0, 0.45, 0.85)
 const ENDLESS_BATTERY := true       # the quadcopters' battery never spent (Adrian, 18 Dec 2026: "for now make the
                                     # drones' battery endless... while I test"; the trials: spent, as ever)
+var seen_on_map := false            # the camera's view laid on the map: off (Adrian, 18 Dec 2026: "delete the cone...
+                                    # we keep only the SAR strip"; one view at a time, the camera not on the screen with
+                                    # the map); seen.gd turns it on to try it
 const HAND_PX := 60.0               # px: the mouse moved so far while a drone flies by itself: it is taken by hand
 const AIM_KEYS := deg_to_rad(50.0)  # a second: the aim moved by an arrow held, flown by the mouse
 const QUADS := 2                    # quadcopters aboard the glider at the start
@@ -382,6 +385,9 @@ func refresh(_delta := 0.016) -> void:
 
 ## The camera's view, as its window shows it, laid on the map (none while the window is put away).
 func show_seen() -> void:
+	if not seen_on_map:
+		rts_map.seen = {}
+		return
 	rts_map.seen = cockpit.ground_seen() if show_cockpit or one_view else {}
 	rts_map.seen_name = (quad_name() if glider == quad else "MOTHER") + (" · LIDAR" if cockpit.lidar_on else "")
 

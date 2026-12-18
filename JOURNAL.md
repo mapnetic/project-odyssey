@@ -4559,3 +4559,5 @@ communication windows (the station sees an area only while it passes over); the 
   `ENDLESS_BATTERY` in main.gd; the trials spend it as before.
 - **The dive** (Adrian: "the first option is good"): dropped, the quadcopter dives with its arms folded, 75 m/s;
   4 km in a minute, not two.
+- **The camera's cone off the map** (Adrian: "delete the cone... we keep only the SAR strip"; it drew from a stale
+  eye on the map's screen): `seen_on_map` off; the SAR strip stays.

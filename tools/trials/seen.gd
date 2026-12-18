@@ -21,6 +21,7 @@ func says(what: String, ok: bool, detail := "") -> void:
 
 func start(a_game: Node) -> void:
 	game = a_game
+	game.seen_on_map = true             # (off in the game since 18 Dec: tried here all the same)
 	var args := OS.get_cmdline_user_args()
 	if args.find("--out") >= 0 and args.find("--out") + 1 < args.size():
 		out = args[args.find("--out") + 1]

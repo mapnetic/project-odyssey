@@ -163,7 +163,7 @@ timeline, flight", on_it.call(game.sar_win) and map.fixed and game.desk.bare
 		says("and on again", game.sar_win.visible)
 	steps.push_front(func() -> void:
 		game.show_seen()
-		says("its eye still laid on the map", not game.rts_map.seen.is_empty())
+		says("no camera's view laid on the map (only the SAR strip, Adrian 18 Dec)", game.rts_map.seen.is_empty())
 		if out != "":                   # (the picture: the map from before, not the radar's, mostly dark yet)
 			key(KEY_H)
 			steps.push_front(func() -> void:
