@@ -4682,4 +4682,12 @@ communication windows (the station sees an area only while it passes over); the 
 - **No slide, no lean** (Adrian: "no, no... I want the original version, without the sliding and the leaning"):
   the quad's fluid flight taken out entirely; it flies as before (its way at once the one asked, its camera held
   level on its gimbal).
+- **The quad dives like an eagle** (Adrian: "when the quad falls with its motor off... let's somehow make it
+  simulate the wind, since there's no control? make it wobbly? and with its nose lower, and when the motors start it
+  goes level? would that be a good effect? do you have another idea?", then "like an eagle, I was thinking... you
+  know"). Done: a stoop, its nose 25 to 55 degrees down as it speeds up, tossed by the air (bank, nose, heading, a
+  gust across), its camera tipped with it, level in a quarter of a second once its rotors start. Claude's view: a
+  good effect, it tells you without words that nothing is holding it; other ideas, for later: the wind's roar
+  rising with the speed, the video feed breaking up a little as it shakes, a beep as it nears the ground, and the
+  rotors' whine as they catch.
 

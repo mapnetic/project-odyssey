@@ -2156,6 +2156,8 @@ func _aim_camera() -> void:
 		_free = _free.lerp(Vector2.ZERO, 1.0 - exp(-LOOK_BACK * dt))
 	var yaw := aim_yaw + _free.x
 	var pit := clampf(aim_pitch + _free.y, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+	if glider.kind() == "quad":         # (its camera tipped with it, diving nose down, its rotors off: a stoop)
+		pit = clampf(pit + glider.pitch, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
 	var b := Basis(Vector3.UP, -yaw) * Basis(Vector3.RIGHT, pit)
 	look_yaw = wrapf(yaw - glider.hdg, -PI, PI)        # (how far from the nose, for what reads it)
 	look_pitch = pit - glider.pitch

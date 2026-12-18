@@ -161,6 +161,12 @@ camera; dropped with the two kinds.)
   drone must stay reusable): dropped, the quadcopter folds its arms to its body and dives nose down, at most 75 m/s
   (270 km/h; `Q_DIVE_VT`), its way across held back as before (`Q_FALL_VT`); near the ground its arms unfold and its
   rotors stop it, as before. 4 km in about a minute (two minutes before).
+- **The stoop** (Adrian, 18 Dec 2026: "when it falls with its rotors off... simulate the wind, as it has no
+  control, wobbly... its nose lower, and when the rotors start it goes level... like an eagle"): diving, its nose
+  goes down 25 degrees, 55 at its fastest (`Q_STOOP`), and the air tosses it, its bank this way and that (14 degrees
+  at most), its nose up and down (9), its heading wandering, the wind pushing it across up to 3 m/s; its camera
+  tipped with it (flown by the mouse too: the view down its nose). Its rotors on, it comes level in a quarter of a
+  second.
 - **Endless battery, for now** (Adrian, 18 Dec 2026: "for now make the drones' battery endless... while I test";
   `main.gd` `ENDLESS_BATTERY`): the quadcopters' battery is never spent in the game; the trials spend it as ever.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the

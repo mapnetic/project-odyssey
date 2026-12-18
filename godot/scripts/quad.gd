@@ -55,6 +55,14 @@ const Q_DROP := 6.0                 # m: dropped from under the glider, so far u
 const Q_RADIUS := 0.5               # m: it meets a tree this far from its middle (its rotors' reach, and a little)
 const Q_BOUNCE := 0.3               # its way into a tree turned back so much (gently),
 const Q_KNOCK_MIN := 0.5            # m/s: and at least this much (a nudge felt: off the tree, not stuck to it)
+const Q_STOOP := [deg_to_rad(25.0), deg_to_rad(55.0)]   # diving, its arms folded, its nose down so far: slow, fast
+                                    # (Adrian, 18 Dec 2026: "when it falls with its rotors off... simulate the wind,
+                                    # as it has no control, wobbly... its nose lower, and when the rotors start it
+                                    # goes level... like an eagle"): a stoop, and the air tossing it
+const Q_TOSS := [deg_to_rad(14.0), deg_to_rad(9.0), deg_to_rad(25.0)]   # the air's toss: its bank, its pitch (both
+                                    # at most), its heading's wander (a second)
+const Q_GUST := 3.0                 # m/s: the wind pushing it across, at most, as it dives
+const Q_LEVEL_SPIN := 0.25          # s: its rotors on, how slowly it comes level (within Q_SPIN)
 const Q_KNOCK_TAU := 0.5            # s: the knock's way, held back by its rotors in about so long
 const Q_SENSE_WAYS := 12            # its obstacle sensors: so many ways round it (30 degrees each), and over and under it
 const Q_SENSE_STEPS := [1.0, 2.0, 3.0, 4.0, 5.0, 6.5, 8.0, 10.0, 12.0, 15.0, 18.0, 22.0, 27.0, 33.0, 40.0, 48.0, 56.0]
@@ -73,6 +81,8 @@ const AUTO_THERE := 6.0             # m: there, within so much across the ground
 var strafe := 0                     # A D: -1 left, 1 right (main.gd sets it while it is flown by hand)
 var rise := 0                       # Space, Ctrl: 1 up, -1 down (flown by the mouse: the mouse only turns it)
 var side := 0.0                     # m/s: its way sideways now (right: +)
+var _toss := 0.0                    # s into its dive (the air's toss: as it goes)
+var _toss_at := 0.0                 # (each dive its own)
 var _restart := false               # (I while its rotors are off: on again)
 var sprint := false                 # SPRINT: fast, no scan (its LiDAR shows the way); else SURVEY (Q_V_AHEAD, the LiDAR scanning)
 var endless := false                # its battery never spent (main.gd: ENDLESS_BATTERY, while Adrian tries the game)
@@ -123,6 +133,7 @@ func cut_rotors() -> void:
 	spinning = 0.0
 	braking = false
 	side = 0.0
+	_toss = 0.0; _toss_at = randf() * 100.0
 	said.emit("The quadcopter's rotors off: diving, its arms folded; they start by themselves %d m over the ground. I: on now." % roundi(Q_HOVER_AT), false)
 
 
@@ -155,7 +166,7 @@ func launch(from: Object) -> void:          # (from: the glider)
 	v = 0.0; vz = 0.0; vset = 0.0; bank = 0.0; pitch = 0.0; path = 0.0; yaw_rate = 0.0; throttle = 0.0
 	brake = false; why = ""; time_air = 0.0; dist = 0.0; _low_said = fuel < Q_LOW
 	falling = false; spinning = 0.0; braking = false; _auto = false; knock = Vector3.ZERO; _hit_said = -99.0
-	side = 0.0; strafe = 0; rise = 0; _restart = false
+	side = 0.0; strafe = 0; rise = 0; _restart = false; _toss = 0.0; _toss_at = randf() * 100.0
 	if from.state == AIR and from.agl() > 25.0:
 		z = from.z - Q_DROP
 		v = from.v
@@ -333,7 +344,21 @@ func _fall(dt: float, start: bool) -> void:
 	vz += (-GRAV + (k_down if vz < 0.0 else -k) * vz * vz) * dt
 	vset = v
 	yaw_rate = 0.0
-	bank = 0.0; pitch = 0.0; path = 0.0
+	path = 0.0
+	_toss += dt
+	var t := _toss + _toss_at
+	var free := 1.0 if spinning <= 0.0 else 0.0           # (its rotors starting: no more tossed, coming level)
+	var fast := clampf(-vz / Q_DIVE_VT, 0.0, 1.0)
+	var calm := smoothstep(0.0, 1.2, _toss)               # (the toss coming on as it drops away)
+	var want_bank: float = free * calm * Q_TOSS[0] * (0.6 * sin(2.1 * t) + 0.4 * sin(5.3 * t + 1.7))
+	var want_pitch: float = free * (-lerpf(Q_STOOP[0], Q_STOOP[1], fast) * smoothstep(0.0, 0.8, _toss)
+			+ calm * Q_TOSS[1] * (0.6 * sin(1.7 * t + 0.4) + 0.4 * sin(4.4 * t + 2.9)))
+	var ease := minf(1.0, dt / (0.15 if spinning <= 0.0 else Q_LEVEL_SPIN))
+	bank += (want_bank - bank) * ease
+	pitch += (want_pitch - pitch) * ease
+	hdg = fposmod(hdg + free * calm * Q_TOSS[2] * sin(0.9 * t + 0.6) * dt, TAU)   # (turned a little by the air)
+	var gust := free * calm * Q_GUST * Vector2(sin(0.7 * t + 2.0), sin(0.53 * t + 4.1))
+	x += gust.x * dt; y += gust.y * dt                    # (the wind pushing it across)
 	_advance_quad(dt)
 
 
@@ -387,7 +412,10 @@ func _move(dt: float, turn_want: float, vz_want: float) -> void:
 				said.emit("The quadcopter hovering, %d m over the ground." % roundi(over), false)
 	else:
 		vz += (vz_want - vz) * minf(1.0, dt / Q_VZ_TAU)
-	bank = 0.0; pitch = 0.0; path = 0.0 # (its camera's gimbal holds the view level)
+	var lv := minf(1.0, dt / Q_LEVEL_SPIN)   # (its camera's gimbal holds the view level; after a dive, coming level)
+	bank -= bank * lv; pitch -= pitch * lv; path = 0.0
+	if absf(bank) + absf(pitch) < 1e-4:
+		bank = 0.0; pitch = 0.0
 	_advance_quad(dt)
 
 

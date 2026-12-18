@@ -16,6 +16,9 @@ var _pass := false
 var _ran := false
 
 
+var _banks := PackedFloat32Array()
+
+
 func check(what: String, value: float, lo: float, hi: float, unit := "") -> void:
 	var ok := value >= lo and value <= hi
 	if not ok:
@@ -138,11 +141,20 @@ func tick(_a: Node, _d: float) -> bool:
 	print("I: its rotors off, it dives; I again: on")
 	press(KEY_I)
 	says("I: rotors off, diving", q.falling, a._banner_text)
-	hold([], 3.0)
+	_banks = PackedFloat32Array()
+	for i in 6:
+		hold([], 0.5)
+		_banks.append(rad_to_deg(q.bank))
 	check("diving", q.vz, -40.0, -15.0, "m/s")
+	check("its nose down, as a stooping eagle", rad_to_deg(q.pitch), -70.0, -20.0, "°")
+	var swing := 0.0
+	for b in _banks:
+		swing = maxf(swing, absf(b))
+	check("tossed by the air: banked this way and that", swing, 3.0, 20.0, "° at most")
 	press(KEY_I)
 	hold([], 2.0)
 	says("I again: its rotors on, the dive stopped", not q.falling and q.vz > -20.0, "%.1f m/s" % q.vz)
+	check("and level again", absf(rad_to_deg(q.pitch)) + absf(rad_to_deg(q.bank)), 0.0, 0.5, "°")
 	print("the trial: %s" % ("all as it should be" if bad == 0 else "%d off" % bad))
 	a.get_tree().quit(1 if bad else 0)
 	return true
