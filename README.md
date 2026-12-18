@@ -140,7 +140,7 @@ camera; dropped with the two kinds.)
   quadcopter sent goes on by itself while the Mother is flown. The fleet's cards say AUTO · TO TARGET.
   **The quadcopter's two modes** (Adrian, 18 Dec 2026: "an exploration mode where it moves slowly... and a sport
   mode where everything goes on speed... at speed it cannot scan"; `quad.gd` `sprint`, `top_speed()`; `main.gd`
-  `set_sprint`): **SURVEY**, 65 km/h at most, its LiDAR ready; **SPRINT**, 144 km/h (40 m/s, reached in 10 s), its
+  `set_sprint`): **SURVEY**, 65 km/h at most, its LiDAR ready; **SPRINT**, 144 km/h (40 m/s, reached in 10 s; climbing 15 m/s, sinking 10: SURVEY 5 and 4, Adrian: "it climbs too slowly"), its
   scan refused (B: the scanner cannot keep up) but its LiDAR's view left on to see the way (Adrian: "leave the
   LiDAR on in sprint... I cannot see where I go in the fog"), the battery drawn as at SURVEY's full ahead (so a km
   costs less). **Z** switches them; a click sends it sprinting (its autopilot looking 310 m ahead, not 130), and once

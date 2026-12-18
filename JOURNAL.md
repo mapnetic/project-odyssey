@@ -4644,3 +4644,6 @@ communication windows (the station sees an area only while it passes over); the 
   A to Shift+R. Claude: not sure Cyberpunk 2077 has a drone you fly (as far as Claude knows, no); this is the usual
   layout of drone and helicopter games on a keyboard, with the mouse as the camera. New trial
   `controls.gd`.
+- **SPRINT climbs faster** (Adrian: "make the quad's climb rate bigger in sprint mode... it climbs too slowly"): 15
+  m/s up and 10 down in SPRINT (SURVEY keeps 5 and 4); the autopilot uses them too (a 2 km trip by a click: half of
+  SURVEY's time, not 0.7).
