@@ -4720,3 +4720,8 @@ kicks back with each shot. The left button fires, 8 shots a second, from the eye
 first (the ground, refined to a few cm, or a tree's trunk or crown), with a tracer, a flash and a scar that fades.
 Each shot kicks the aim up a little, so a long burst climbs. For now it hits only the ground and the trees: what
 the weapon is for, and whether it may hit the walkers, is Adrian's call.
+
+Asked what the weapon may hit, Adrian chose: "training targets". Done: a practice range set out ahead of BOT-1
+wherever it is set down, six orange steel plates on posts from 12 to 90 m, left and right, moved aside out of the
+trees and each turned to face it. A hit knocks a plate flat backwards and it stands up again 4 s later; a counter
+over the view reads how many are down and how many hits so far. The walkers stay out of it.

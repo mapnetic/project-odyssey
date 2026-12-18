@@ -88,6 +88,37 @@ func tick(_a: Node, _d: float) -> bool:
 	says("deployed: walked, under the Mother, on the ground", a.glider == r and a.bot_out and a.cockpit.other == p
 			and Vector2(r.x - p.x, r.y - p.y).length() < 1.0, "%s" % a.glider.kind())
 	check("its eye over the ground", a.cockpit._eye().z - g, 1.7, 1.8, "m")
+	print("its range, set out ahead of it")
+	check("plates set out", r.targets.size(), 6, 6, "")
+	var worst := 0.0
+	var aside := 0
+	var tr0: Object = a.scene.trees
+	for tg: Dictionary in r.targets:
+		worst = maxf(worst, absf(tg.at.z - a.scene.surface_at(tg.at.x, tg.at.y)))
+		var to := Vector2(r.x - tg.at.x, r.y - tg.at.y).normalized()
+		if Vector2(sin(tg.face), cos(tg.face)).dot(to) < 0.99:
+			aside += 1
+		for id in tr0.near(tg.at.x, tg.at.y, 1.0):
+			var t0: PackedFloat32Array = tr0.tree(id)
+			if tr0.outside(t0, tr0.foot(id, t0), tg.at + Vector3(0, 0, r.PLATE_UP)).w < 0.5:
+				aside += 1
+	check("…on the ground", worst, 0.0, 0.01, "m off")
+	says("…each facing it, out of the trees", aside == 0, "%d not" % aside)
+	var eye0 := Vector3(r.x, r.y, r.z + 1.0)
+	var pl: Array = r.plate(0)
+	var hit0: Array = r.shoot(eye0, (pl[0] - eye0).normalized())
+	says("a shot at the first plate's middle: it met it", hit0[1] == "target" and hit0[2] == 0, str(hit0))
+	r.targets[0].t = 0.0
+	r.hits += 1
+	r._tend_range(0.5)
+	says("…knocked flat", r.targets[0].fall >= 1.0)
+	var miss: Array = r.shoot(eye0, (pl[0] + Vector3(0, 0, 0.6) - eye0).normalized())
+	says("a shot over it (60 cm): not the plate", miss[1] != "target", str(miss[1]))
+	var flat: Array = r.shoot(eye0, (pl[0] - eye0).normalized())
+	says("a shot where it stood, flat: through", flat[1] != "target", str(flat[1]))
+	for k in 10:
+		r._tend_range(0.5)
+	says("up again after a while", r.targets[0].fall == 0.0 and r.targets[0].t < 0.0)
 	a._set_mouse_flight(false)
 	var h0: float = r.hdg
 	var at := Vector2(r.x, r.y)
