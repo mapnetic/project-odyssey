@@ -49,6 +49,15 @@ const Q_KNOCK_TAU := 0.5            # s: the knock's way, held back by its rotor
 const Q_SENSE_WAYS := 12            # its obstacle sensors: so many ways round it (30 degrees each), and over and under it
 const Q_SENSE_STEPS := [1.0, 2.0, 3.0, 4.0, 5.0, 6.5, 8.0, 10.0, 12.0, 15.0, 18.0, 22.0, 27.0, 33.0, 40.0, 48.0, 56.0]
 const Q_GROUND_IN_WAY := 0.5        # m: the ground round it in its way where it rises to within so much under it
+# its autopilot (Adrian, 18 Dec 2026: "click and the drone moves... the autopilot prudent, by hand you can go in
+# more dangerously"): sent by a click on the map, it flies there by itself, well clear of everything, and hovers
+# over the place; lower, closer, among the trees, only by hand
+const AUTO_GROUND := 40.0           # m: at least so high over the ground, on its way and over the place,
+const AUTO_TREES := 15.0            # and so high over the tallest tree near its way
+const AUTO_NEAR := 25.0             # m: the trees so near its way counted
+const AUTO_LOOK := [0.0, 15.0, 35.0, 60.0, 90.0, 130.0]  # m ahead: where the ground and the trees are looked at
+const AUTO_EVERY := 0.25            # s: its way ahead looked at again so often
+const AUTO_THERE := 6.0             # m: there, within so much across the ground
 
 var yaw_rate := 0.0                 # rad/s: how fast it turns now
 var falling := false                # dropped from the glider, its rotors not yet on
@@ -60,6 +69,12 @@ var knock := Vector3.ZERO           # m/s (east, north, up): its way off a tree 
 var trees_hit := 0                  # (the times it has met a tree, its way into the last and off it, m/s: for the
 var hit := Vector2.ZERO             # trials)
 var _hit_said := -99.0              # (time_air when one was last said)
+var auto_z := 0.0                   # m: the height its autopilot keeps now (the highest needed on its way ahead)
+var _auto_clock := 0.0              # s: flown by itself so long
+var _auto_next := 0.0               # s: its way ahead looked at again then (_auto_clock)
+var _auto_up := false               # (up at its height once: from then on, its least counted)
+var auto_least := INF               # m: the least it was over the ground and over the trees flown by itself (the
+var auto_least_trees := INF         # trials: over the trees whose crowns come within 5 m of it)
 
 
 func _init(s: SceneData) -> void:
@@ -177,6 +192,68 @@ func step_aim(dt: float, c_throttle: int, aim_hdg: float, aim_path: float, c_bra
 	_controls(dt, c_throttle, c_brake)
 	var up := clampf(aim_path / Q_AIM_FULL, -1.0, 1.0)
 	_move(dt, clampf(wrapf(aim_hdg - hdg, -PI, PI) * Q_YAW_PER, -Q_YAW, Q_YAW), up * (Q_UP if up > 0.0 else Q_DOWN))
+
+
+func auto_begin() -> void:          # sent somewhere new: its way ahead looked at afresh
+	auto_z = 0.0; _auto_clock = 0.0; _auto_next = 0.0; _auto_up = false
+
+
+## By itself, to where it was sent (goto: Adrian, 18 Dec 2026): turned to it, full ahead and slowing as it comes,
+## always at least AUTO_GROUND over the ground and AUTO_TREES over the trees on its way ahead (the highest of them,
+## climbing first where they rise: slower ahead while it is under that); there, hovering over the place at that
+## height. Dropped, its rotors start by themselves; set down, it rises. True when it is there, still.
+func step_auto(dt: float) -> bool:
+	if state == CRASHED or goto == null:
+		return false
+	var to := Vector2(goto.x - x, goto.y - y)
+	var far := to.length()
+	var way := to / far if far > 0.1 else Vector2(sin(hdg), cos(hdg))
+	_auto_clock += dt
+	if _auto_next <= _auto_clock or auto_z == 0.0:
+		_auto_next = _auto_clock + AUTO_EVERY
+		auto_z = _safe_height(way, far)
+	if falling:                         # (dropped: its rotors on in time to stop it at its safe height, not lower)
+		_fall(dt, spinning <= 0.0 and z - auto_z <= vz * vz / (2.0 * 0.8 * Q_BRAKE) + maxf(-vz, 0.0) * Q_SPIN)
+		return false
+	var off := wrapf(atan2(way.x, way.y) - hdg, -PI, PI) if far > AUTO_THERE else 0.0
+	var v_want := minf(Q_V_AHEAD, sqrt(2.0 * Q_DEC * 0.5 * maxf(far - AUTO_THERE * 0.5, 0.0)))
+	v_want *= clampf(cos(off), 0.0, 1.0) * clampf(1.0 - (auto_z - 1.0 - z) / 5.0, 0.0, 1.0)   # (under: up first)
+	throttle = sqrt(v_want / Q_V_AHEAD)
+	_controls(dt, 0, false)
+	var up := clampf(auto_z - z, -Q_DOWN, Q_UP)
+	if state == GROUND:
+		up = Q_UP
+	_move(dt, clampf(off * Q_YAW_PER, -Q_YAW, Q_YAW), up)
+	_auto_up = _auto_up or (z >= auto_z - 3.0 and not braking)
+	if state == AIR and _auto_up:
+		auto_least = minf(auto_least, agl())
+	return far <= AUTO_THERE and v < 0.5 and absf(z - auto_z) < 3.0
+
+
+## The height its autopilot keeps: AUTO_GROUND over the highest ground, AUTO_TREES over the tallest tree, along its
+## way ahead (AUTO_LOOK, as far as the place) and under it.
+func _safe_height(way: Vector2, far: float) -> float:
+	var need := 0.0
+	var tr := scene.trees
+	var trees_ok: bool = tr != null and tr.ready()
+	var tallest := -INF
+	for d: float in AUTO_LOOK:
+		var a := minf(d, far)
+		var px := x + way.x * a
+		var py := y + way.y * a
+		need = maxf(need, scene.surface_at(px, py) + AUTO_GROUND)
+		if trees_ok:
+			for id in tr.near(px, py, AUTO_NEAR):
+				var t := tr.tree(id)
+				var top: float = tr.foot(id, t) + t[2]
+				need = maxf(need, top + AUTO_TREES)
+				if d == 0.0 and Vector2(t[0] - x, t[1] - y).length() < t[3] + 5.0:   # (its crown within 5 m)
+					tallest = maxf(tallest, top)
+		if d >= far:
+			break
+	if tallest > -INF and _auto_up:
+		auto_least_trees = minf(auto_least_trees, z - tallest)
+	return need
 
 
 ## Falling, its rotors folded: the air's drag against its way (to Q_FALL_VT at most, straight down); its rotors

@@ -477,7 +477,8 @@ look. Light's meadows in a greener palette of their own, not the satellite's col
 Both: "the option of a click and the drone moves, but also the manual option, to fly manually". A click on the map
 sends a drone there on its own (it climbs, flies and keeps its distance from the ground and the trees by itself); a
 key takes it by hand at any moment, and gives it back to the autopilot.
-*Proposed by Claude, to be decided:* the autopilot plays safe (it keeps well clear of the ground and the crowns, does
-not go under the trees or into narrow gaps), so flying by hand is what gets you lower, closer and faster, at the
-risk of the drone; the scan, the investigation and the choice stay the game, the flight their tool.
+The autopilot plays safe (Adrian, 18 Dec 2026: "the autopilot prudent, by hand you can go in more dangerously"):
+it keeps well clear of the ground and the crowns (40 m over the ground, 15 m over the trees), does not go under the
+trees or into narrow gaps, so flying by hand is what gets you lower, closer and faster, at the risk of the drone; the
+scan, the investigation and the choice stay the game, the flight their tool.
 

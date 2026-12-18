@@ -118,6 +118,15 @@ camera; dropped with the two kinds.)
   its speed kept; the panel says "5240 m → 4500" on the way), flown by the keys or by the mouse (`step_aim`, as War Thunder's instructor: it banks and climbs or dives
   towards where the aim points, as steeply as its speed allows, never into a stall nor past its never-exceed; its
   roll and its climb eased in and out, never a jolt).
+- **Flown by a click, or by hand** (Adrian, 18 Dec 2026: "the option of a click and the drone moves, but also the
+  manual option... the autopilot prudent, by hand you can go in more dangerously"; `main.gd` `send`, `take_by_hand`,
+  `_auto_step`; `quad.gd` `step_auto`): a click on the map picks the target and sends the drone flown there by
+  itself. The quadcopter's autopilot keeps at least 40 m over the ground and 15 m over the tallest tree near its way
+  (looked at up to 130 m ahead, four times a second; dropped, its rotors start in time to stop at that height; under
+  it, it climbs first), slows as it comes and hovers over the place; lower, closer, among the trees: only by hand.
+  The Mother, sent, circles over the place (300 m round) at the height she had. A flight key (W S, the arrows,
+  Space) or the mouse moved 60 px takes it by hand, where it is; a right click on the map: no target, by hand. A
+  quadcopter sent goes on by itself while the Mother is flown. The fleet's cards say AUTO · TO TARGET.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
   air, drops one under the glider (on the ground: sets it down beside it), and it is flown instead; the glider
   circles over it on its own (300 m round it, at the height it had). **Dropped, it falls** with its rotors folded
@@ -650,7 +659,11 @@ picture the camera's (its layer alone, under its own sky, no fog), its own groun
 picture back. `target.gd` flies on the map (the probe where `map.json`'s formula puts it,
 its way flown, F letting it go and following it), picks a target by a click (back on the map it is the pixel clicked, and nothing
 nearer the eye hides it), locks the cockpit view on it with G (within a degree, still as the glider turns), frees
-it, clears it. `people.gd` checks the people near the strip: none before the LiDAR is first on, then six on its
+it, clears it. `autopilot.gd` flies by a click: the quadcopter dropped, a place picked 800 m up the slope (500 m higher):
+it goes there by itself, never under 38 m over the ground nor 12 m over the trees round it, meets no tree, hovers
+over the place 38-80 m up; the mouse moved 20 px leaves it by itself, 70 px takes it by hand, as W does; by hand it
+goes lower; sent again, then the Mother flown: it goes on by itself while she, sent 3 km off, circles there at her
+height; a right click: by hand. `people.gd` checks the people near the strip: none before the LiDAR is first on, then six on its
 tracks and paths, two together; five minutes of their walk (on the roads they walk all along, a foot set down
 never moving and its toe kept as it rolls onto it, the legs always reaching the feet, the knees bent forward, the
 hips rising and falling 1.5 to 6 cm, a step 0.35 to 0.46 of the height, stops and turns, the two still together,
@@ -664,7 +677,7 @@ top (seeing far), at its top (closing in, the sky fogged, all the land drawn), a
 3 m over it, halfway down to the ground by the strip (a cold grey, 0.3 to 0.6 bright, bluish), deep in it by the strip
 65 m over the ground (half a metre seen, a heavy gloom under 0.1 bright, no land, nothing drawn), the LiDAR on there
 (its dark view, all the land) and off again (the gloom). `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`, `people.gd`,
-`fog.gd`). A trial starts in
+`fog.gd`, `autopilot.gd`). A trial starts in
 the flight, not on the console. The last eight need a screen (on a machine without one: under `xvfb-run`, as the
 second line with `xvfb-run -a` before it).
 

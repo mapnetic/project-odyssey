@@ -60,6 +60,8 @@ func vehicles() -> Array[Dictionary]:
 		m_level = 2
 	elif p.state == Glider.GROUND:
 		m_mode = "ON THE STRIP"
+	elif p.goto != null:                # (sent by a click on the map: circling over it)
+		m_mode = "AUTO · TO TARGET"
 	elif game.recovering:
 		m_mode = "AUTO · RECOVERY ↓ %d m" % roundi(game.recovery_z())
 	elif game.quad_out:
@@ -86,7 +88,8 @@ func vehicles() -> Array[Dictionary]:
 			if game.quad_out:
 				c.flown = game.glider == q
 				c.at = Vector3(q.x, q.y, q.z)
-				c.mode = "DROPPING" if q.falling else ("LANDED" if q.state == Glider.GROUND else "MANUAL")
+				c.mode = "DROPPING" if q.falling else ("LANDED" if q.state == Glider.GROUND else
+						"AUTO · TO TARGET" if q.goto != null else "MANUAL")
 				c.rows = _flight_rows(q)
 				var d: float = q.draining()
 				var link: float = game.link()

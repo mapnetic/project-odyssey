@@ -200,6 +200,8 @@ func start(a: Node) -> void:
 	var tx: float = g.x + 4000.0 * sin(g.hdg + 2.0)
 	var ty: float = g.y + 4000.0 * cos(g.hdg + 2.0)
 	a._set_target(Vector3(tx, ty, sc.ground_at(tx, ty)))
+	says("the target picked: the Mother sent there by itself", g.goto != null)
+	a.take_by_hand()                    # (flown by hand: G keeps the aim on it, the mouse flies her)
 	key(KEY_G)
 	says("the aim on the target", c.locked)
 	for i in 30 * 50:

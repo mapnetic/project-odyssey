@@ -3097,9 +3097,10 @@ func _draw_hud() -> void:
 	if target != null:
 		_draw_target(w, h, hdg, per_deg)
 	if aim_on:                          # how it is flown, at the foot of the view
-		var what := "flying to the target  ·  move the mouse sideways: free" if locked else \
+		var what := "flying by itself to the target  ·  W S, the arrows or the mouse: by hand" if glider.goto != null else \
+				"flying to the target  ·  move the mouse sideways: free" if locked else \
 				"looking round (the right button)" if free_look else "the mouse: where to go"
-		_write(Vector2(w / 2.0, h - 26), what, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET if locked else INK)
+		_write(Vector2(w / 2.0, h - 26), what, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET if locked or glider.goto != null else INK)
 		var zoom := ("zoom ×%.1f  ·  " % (FOV / view_fov)) if view_fov < FOV - 0.5 else ""
 		_write(Vector2(w / 2.0, h - 11), zoom + "W S: throttle  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
 				10, HORIZONTAL_ALIGNMENT_CENTER, DIM)

@@ -84,6 +84,8 @@ var brake := false
 var state := GROUND
 var why := ""                       # why it crashed
 var air := Vector3.ZERO             # the air's rise where it is (scene.air_at)
+var goto: Variant = null            # where a click on the map sent it, flown by itself (main.gd): the scene's x, y,
+                                    # z; null: flown by hand
 var time_air := 0.0                 # s in the air
 var top := 0.0                      # the highest it has been
 var dist := 0.0                     # m flown

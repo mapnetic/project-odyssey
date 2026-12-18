@@ -3314,6 +3314,23 @@ His decision: both, "the option of a click and the drone moves, but also the man
 (DESIGN, "Flying: by a click, or by hand"). Proposed with it: the autopilot plays safe, flying by hand gets you
 closer at the drone's risk.
 
+## Flying by a click (18 Dec 2026)
+
+Adrian: "yes, make the flight by a click and, as you say, the autopilot prudent, by hand you can go in more
+dangerously".
+
+Done: a click on the map picks the target and sends the drone flown there by itself. The quadcopter keeps 40 m over
+the ground and 15 m over the tallest tree near its way (looked at up to 130 m ahead), climbing first where the ground
+rises, and hovers over the place; dropped, its rotors start in time to stop it at that height. The Mother, sent,
+circles over the place at her height. W S, the arrows, Space or the mouse moved well: by hand, where it is. A
+quadcopter sent goes on by itself while the Mother is flown. The trial (autopilot.gd): 800 m up a slope 500 m higher
+in 3 min (most of it the fall from the Mother), never under 38 m over the ground, 36 m over the trees round it, no
+tree met. The trials of the mouse flight, the target, the quadcopter, the recovery, the map and the flight pass;
+screens.gd had 2 off before this too (the SAR picture with no radar here).
+
+My view: this is the first piece of play over the frame; the danger of going by hand is only a promise while the
+drones cannot break (his 9 Dec rule), which is his to turn back on when the missions need it.
+
 ## Fine relief for all of Romania? (9 Dec 2026, a question)
 
 Adrian: "what if we do fine relief for all of Romania? would it be worth it?"
@@ -4520,3 +4537,5 @@ communication windows (the station sees an area only while it passes over); the 
 - **The council** (Adrian: "should I continue?"): four reviewers, all "continue, with changes": freeze the look,
   build one playable mission.
 - **Too much simulation?** (Adrian): yes, nothing to decide yet; flying by a click and by hand, both (his choice).
+- **Flying by a click** (Adrian: "the autopilot prudent, by hand more dangerously"): a click sends the drone, it
+  flies there well clear and hovers; a key or the mouse takes it by hand.
