@@ -127,6 +127,8 @@ camera; dropped with the two kinds.)
   The Mother, sent, circles over the place (300 m round) at the height she had. A flight key (W S, the arrows,
   Space) or the mouse moved 60 px takes it by hand, where it is; a right click on the map: no target, by hand. A
   quadcopter sent goes on by itself while the Mother is flown. The fleet's cards say AUTO · TO TARGET.
+- **Endless battery, for now** (Adrian, 18 Dec 2026: "for now make the drones' battery endless... while I test";
+  `main.gd` `ENDLESS_BATTERY`): the quadcopters' battery is never spent in the game; the trials spend it as ever.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
   air, drops one under the glider (on the ground: sets it down beside it), and it is flown instead; the glider
   circles over it on its own (300 m round it, at the height it had). **Dropped, it falls** with its rotors folded

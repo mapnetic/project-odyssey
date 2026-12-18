@@ -46,6 +46,8 @@ const WARN := Color("ffcf5a")
 const UP := Color("7fe0a8")
 const DOWN := Color("ff8a6a")
 const TARGET := Color(1.0, 0.45, 0.85)
+const ENDLESS_BATTERY := true       # the quadcopters' battery never spent (Adrian, 18 Dec 2026: "for now make the
+                                    # drones' battery endless... while I test"; the trials: spent, as ever)
 const HAND_PX := 60.0               # px: the mouse moved so far while a drone flies by itself: it is taken by hand
 const AIM_KEYS := deg_to_rad(50.0)  # a second: the aim moved by an arrow held, flown by the mouse
 const QUADS := 2                    # quadcopters aboard the glider at the start
@@ -142,6 +144,7 @@ func _ready() -> void:
 	plane.air_start = AIR_START
 	plane.start_alt = START_ALT if args.find("--trial") < 0 else 0.0   # (the trials fly from the old start, by the wall)
 	quad = Quad.new(scene)
+	quad.endless = ENDLESS_BATTERY and args.find("--trial") < 0
 	quad.said.connect(_say)
 	glider = plane
 

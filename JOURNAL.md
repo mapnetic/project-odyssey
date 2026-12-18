@@ -4541,3 +4541,5 @@ communication windows (the station sees an area only while it passes over); the 
   flies there well clear and hovers; a key or the mouse takes it by hand.
 - **Drones stay unbreakable** (Adrian: "for now the drones stay indestructible until we get further... so I can play
   with them"): the risk of flying by hand waits.
+- **Endless battery while testing** (Adrian: "for now make the drones' battery endless... while I test"):
+  `ENDLESS_BATTERY` in main.gd; the trials spend it as before.

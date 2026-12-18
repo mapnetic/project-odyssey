@@ -59,6 +59,7 @@ const AUTO_LOOK := [0.0, 15.0, 35.0, 60.0, 90.0, 130.0]  # m ahead: where the gr
 const AUTO_EVERY := 0.25            # s: its way ahead looked at again so often
 const AUTO_THERE := 6.0             # m: there, within so much across the ground
 
+var endless := false                # its battery never spent (main.gd: ENDLESS_BATTERY, while Adrian tries the game)
 var yaw_rate := 0.0                 # rad/s: how fast it turns now
 var falling := false                # dropped from the glider, its rotors not yet on
 var spinning := 0.0                 # s: its rotors starting, still falling (0: not)
@@ -286,7 +287,8 @@ func _fall(dt: float, start: bool) -> void:
 
 func _controls(dt: float, c_throttle: int, c_brake: bool) -> float:   # the push ahead, the battery
 	throttle = clampf(throttle + c_throttle * dt / Q_THROTTLE_S, 0.0, 1.0)
-	fuel = maxf(0.0, fuel - draining() / 60.0 * dt)
+	if not endless:
+		fuel = maxf(0.0, fuel - draining() / 60.0 * dt)
 	if fuel < Q_LOW and not _low_said and state == AIR:
 		_low_said = true
 		said.emit("The quadcopter's battery at %d%%: time to bring it back to the glider." % roundi(Q_LOW), false)
