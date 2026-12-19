@@ -11,6 +11,10 @@ extends RefCounted
 ## file behind the one leading from place to place; a herd of deer near, they hunt it (the deer bolt, the wolves
 ## gallop after them a while, then give up: nothing is caught); the drone near, they stop and watch it, nearer they
 ## slink off, a shot heard and they run.
+## Then the bears (Adrian, 19 Dec 2026: "on to the bears"): three, alone or a sow with her cubs, foraging slowly in
+## the forest, nose down; the drone near, they stop and rise on their hind legs to look at it; nearer, a lone bear
+## lumbers off, a sow with cubs charges it (a bluff: she stops short of it, stares, then leads the cubs away); a
+## shot heard and they run.
 ## Places: the scene's (x east, y north, z up); a heading in radians from the north, clockwise.
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -40,7 +44,16 @@ const HUNT_FOR := 20.0              # s: then they give up,
 const HUNT_REST := 90.0             # s: and rest from it so long
 const SCARE := Vector2(60.0, 140.0) # m: the deer bolt from a wolf so near (from a hunting one: the second)
 
-enum { GRAZE, WATCH, RUN, ROAM, HUNT }
+const BEARS := 3
+const BEAR_WARY := 110.0            # m: the drone so near, they stop and rise to look at it
+const BEAR_CLOSE := 40.0            # m: so near, off (alone), or a bluff charge (a sow with cubs)
+const FORAGE := 0.7                 # m/s: foraging on
+const BEAR_RUN := 9.0               # m/s: a shot heard; charging, a little more
+const CHARGE_STOP := 18.0           # m: a charge stops so short of the drone (she skids on some 6 m) (or after CHARGE_FOR s)
+const CHARGE_FOR := 4.0
+const BEAR_SCARE := 50.0            # m: the deer bolt from a bear so near
+
+enum { GRAZE, WATCH, RUN, ROAM, HUNT, CHARGE }
 
 
 class Animal:
@@ -49,6 +62,8 @@ class Animal:
 	var size := 1.0                 # (a fawn smaller, a stag bigger)
 	var stag := false
 	var wolf := false               # (a wolf; else a deer)
+	var bear := false               # (a bear, a cub if small)
+	var stand := 0.0                # (a bear) 0 on all fours, 1 up on its hind legs
 	var pos := Vector2.ZERO
 	var z := 0.0                    # the ground under it
 	var yaw := 0.0
@@ -83,11 +98,16 @@ class Herd:
 	var hunt_until := 0.0
 	var cool := 0.0
 	var watch_from := Vector2.ZERO
+	var bear := false               # (bears: alone, or a sow and her cubs; when she charged; foraging on or still)
+	var charged := -1.0
+	var until := 0.0
+	var foraging := false
 
 
 var animals: Array[Animal] = []
 var herds: Array[Herd] = []         # (the deer)
 var packs: Array[Herd] = []         # (the wolves)
+var bears: Array[Herd] = []         # (the bears)
 var scene: SceneData
 var rng := RandomNumberGenerator.new()
 var _left := 0.0
@@ -101,6 +121,7 @@ func start(a_scene: SceneData, at: Vector2) -> bool:
 	animals.clear()
 	herds.clear()
 	packs.clear()
+	bears.clear()
 	rng.seed = 20261219
 	if scene.trees == null or not scene.trees.ready():
 		return false
@@ -115,6 +136,12 @@ func start(a_scene: SceneData, at: Vector2) -> bool:
 		h.wolf = true
 		packs.append(h)
 		_place_pack(h, at, false)
+	for k in BEARS:
+		var h := Herd.new()
+		h.id = HERDS + PACKS + k
+		h.bear = true
+		bears.append(h)
+		_place_bears(h, at, false, Vector3.INF, k == 0 or rng.randf() < 0.3)
 	return true
 
 
@@ -188,6 +215,9 @@ func step(dt: float, drone: Vector3, near_ok: bool, shot: Vector3) -> void:
 		for h in packs:
 			if h.home.distance_to(Vector2(drone.x, drone.y)) > LEFT_FAR:
 				_place_pack(h, Vector2(drone.x, drone.y), true, drone)
+		for h in bears:
+			if h.home.distance_to(Vector2(drone.x, drone.y)) > LEFT_FAR:
+				_place_bears(h, Vector2(drone.x, drone.y), true, drone, h.members.size() > 1)
 	_left = minf(_left + dt, 1.0)
 	while _left >= STEP:
 		_left -= STEP
@@ -195,6 +225,8 @@ func step(dt: float, drone: Vector3, near_ok: bool, shot: Vector3) -> void:
 			_step_herd(h, STEP, drone, near_ok, shot)
 		for h in packs:
 			_step_pack(h, STEP, drone, near_ok, shot)
+		for h in bears:
+			_step_bears(h, STEP, drone, near_ok, shot)
 		shot = Vector3.INF               # (heard once)
 
 
@@ -221,6 +253,13 @@ func _step_herd(h: Herd, dt: float, drone: Vector3, near_ok: bool, shot: Vector3
 		for w: Animal in p.members:
 			var dd := middle.distance_to(w.pos)
 			if dd < (SCARE.y if p.mode == HUNT else SCARE.x) and dd < wolf_d:
+				wolf_d = dd
+				if dd < nearest:
+					from = w.pos
+	for b in bears:
+		for w: Animal in b.members:
+			var dd := middle.distance_to(w.pos)
+			if dd < BEAR_SCARE and dd < wolf_d:
 				wolf_d = dd
 				if dd < nearest:
 					from = w.pos
@@ -305,7 +344,7 @@ func _move(d: Animal, dt: float) -> void:
 		return
 	d.pos = to
 	d.z = scene.surface_at(d.pos.x, d.pos.y)
-	var stride := (3.6 if d.state == RUN or d.state == HUNT else (1.5 if d.wolf else 1.3)) * d.size
+	var stride := (3.6 if d.state == RUN or d.state == HUNT else (1.5 if d.wolf else (1.0 if d.bear else 1.3))) * d.size
 	d.phase = fposmod(d.phase + d.v * dt / stride, 1.0)
 
 
@@ -313,6 +352,8 @@ func _move(d: Animal, dt: float) -> void:
 func figure(d: Animal) -> Dictionary:
 	if d.wolf:
 		return _wolf_figure(d)
+	if d.bear:
+		return _bear_figure(d)
 	var s := d.size
 	var f2 := Vector2(sin(d.yaw), cos(d.yaw))
 	var f := Vector3(f2.x, f2.y, 0.0)
@@ -609,4 +650,166 @@ func _step_pack(h: Herd, dt: float, drone: Vector3, near_ok: bool, shot: Vector3
 						best = prey.pos
 				_go(d, best, WOLF_RUN * (0.85 + 0.1 * d.size), dt, 4.0)
 		_move(d, dt)
+
+
+## A bear's figure: heavy, a hump over the shoulders, the head low and the snout long, small round ears, a stub of
+## a tail; up on its hind legs (stand), the body upright on them, the forelegs hanging.
+func _bear_figure(d: Animal) -> Dictionary:
+	var s := d.size
+	var f2 := Vector2(sin(d.yaw), cos(d.yaw))
+	var f := Vector3(f2.x, f2.y, 0.0)
+	var r := Vector3(f2.y, -f2.x, 0.0)
+	var up := Vector3(0, 0, 1)
+	var base := Vector3(d.pos.x, d.pos.y, d.z)
+	var running := (d.state == RUN or d.state == CHARGE) and d.v > 2.5
+	var bob := (0.06 * absf(sin(TAU * d.phase)) if running else 0.0) * s
+	var st := d.stand
+	var hips := base - f * 0.6 * s * (1.0 - st) + up * lerpf(0.85 * s + bob, 0.62 * s, st)
+	var spine := (f * (1.0 - st) + up * st * 1.6).normalized()
+	var shoulders := hips + spine * 1.2 * s
+	var hump := hips + spine * 0.85 * s + (up * (1.0 - st) - f * st).normalized() * 0.16 * s
+	var lines := PackedVector3Array()
+	var below := (-up * (1.0 - st) + f * st).normalized()
+	var belly := 0.34 * s
+	lines.append_array([hips, hump, hump, shoulders])
+	lines.append_array([hips + below * belly * 0.6, shoulders + below * belly])
+	var h := d.head
+	var neck_top := shoulders + (spine * 0.5 + f * 0.5 + up * (-0.45 + 0.6 * h)).normalized() * 0.3 * s
+	var nose := neck_top + (f * 0.9 + up * (-0.35 + 0.25 * h + 0.3 * st)).normalized() * 0.34 * s
+	var chin := neck_top + below * 0.16 * s + f * 0.12 * s
+	lines.append_array([shoulders, neck_top, neck_top, nose, nose, chin, chin, shoulders + below * belly * 0.7])
+	for side in [-1.0, 1.0]:            # its ears: small, round (a short hook)
+		var e0: Vector3 = neck_top + r * side * 0.09 * s
+		var e1: Vector3 = e0 + (up * 0.8 - f * 0.3 + r * side * 0.4).normalized() * 0.09 * s
+		lines.append_array([e0, e1, e1, e1 - f * 0.06 * s])
+	lines.append_array([hips, hips - spine * 0.12 * s + up * 0.03 * s])
+	if st < 0.05:
+		_legs(lines, d, shoulders, hips, f, r, belly, 0.62 * s, running)
+	else:                                # (rising, or up on its hind legs: they hold it; the forelegs on the ground
+		for side in [-1.0, 1.0]:         # still, rising; up, hanging before it)
+			var top: Vector3 = hips + r * side * 0.15 * s
+			var foot := Vector3(top.x - f.x * 0.1 * s, top.y - f.y * 0.1 * s, d.z)
+			var knee: Vector3 = (top + foot) / 2.0 + f * 0.12 * s
+			lines.append_array([top, knee, knee, foot])
+			var sh: Vector3 = shoulders + below * belly * 0.6 + r * side * 0.16 * s
+			if st < 0.4:
+				var paw := Vector3(sh.x + f.x * 0.1 * s, sh.y + f.y * 0.1 * s, d.z)
+				var elbow: Vector3 = (sh + paw) / 2.0 - f * 0.08 * s
+				lines.append_array([sh, elbow, elbow, paw])
+			else:
+				var elbow: Vector3 = sh + (f * 0.6 - up * 0.8).normalized() * 0.3 * s
+				lines.append_array([sh, elbow, elbow, elbow + (f * 0.3 - up).normalized() * 0.25 * s])
+	return {"lines": lines, "head": nose, "top": maxf(neck_top.z, maxf(hump.z, nose.z)) + 0.09 * s}
+
+
+func _place_bears(h: Herd, at: Vector2, ahead: bool, eye := Vector3.INF, cubs := false) -> void:
+	var p := forest_near(at, Vector2(AROUND.y * 0.6, AROUND.y) if ahead else AROUND, eye)
+	h.home = p
+	for d: Animal in h.members:
+		animals.erase(d)
+	h.members.clear()
+	h.mode = ROAM
+	h.goal = p
+	h.until = 0.0
+	h.charged = -1.0
+	var n := (1 + rng.randi_range(1, 2)) if cubs else 1
+	for k in n:
+		var d := Animal.new()
+		d.bear = true
+		d.id = h.id * 10 + k
+		d.herd = h.id
+		d.size = rng.randf_range(0.95, 1.1) if k == 0 else rng.randf_range(0.42, 0.5)
+		d.pos = p + Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-3.0, 3.0)) * (0.0 if k == 0 else 1.0)
+		d.z = scene.surface_at(d.pos.x, d.pos.y)
+		d.yaw = rng.randf() * TAU
+		d.phase = rng.randf()
+		d.state = ROAM
+		h.members.append(d)
+		animals.append(d)
+
+
+func _step_bears(h: Herd, dt: float, drone: Vector3, near_ok: bool, shot: Vector3) -> void:
+	h.clock += dt
+	var sow: Animal = h.members[0]
+	var middle := sow.pos
+	h.home = middle
+	var dr := Vector2(drone.x, drone.y)
+	var nearest := middle.distance_to(dr) if near_ok else INF
+	var heard := middle.distance_to(Vector2(shot.x, shot.y)) if shot != Vector3.INF else INF
+	var cubs := h.members.size() > 1
+	if heard < SHOT_HEARD and h.mode != RUN:
+		_pack_off(h, middle, Vector2(shot.x, shot.y), BEAR_RUN, 250.0)
+	elif nearest < BEAR_CLOSE and (h.mode == ROAM or h.mode == WATCH) and h.charged < 0.0:
+		if cubs:                         # (a bluff: at it, then short of it)
+			_mode(h, CHARGE)
+			h.charged = h.clock
+		else:
+			_pack_off(h, middle, dr, BEAR_RUN * 0.5, 160.0)
+	elif nearest < BEAR_WARY and h.mode == ROAM:
+		_mode(h, WATCH)
+		h.until = h.clock + rng.randf_range(2.5, 5.0)     # (up on its hind legs so long)
+	if nearest < BEAR_WARY or heard < SHOT_HEARD:
+		h.calm_at = h.clock
+		h.watch_from = dr if nearest < BEAR_WARY else Vector2(shot.x, shot.y)
+	match h.mode:
+		ROAM:
+			if h.clock >= h.until:      # (foraging: a few steps on, nose down; still a while, rooting)
+				h.foraging = not h.foraging
+				if h.foraging:
+					h.goal = sow.pos + Vector2(sin(sow.yaw), cos(sow.yaw)).rotated(rng.randf_range(-1.0, 1.0)) \
+							* rng.randf_range(8.0, 25.0)
+					if not _in_forest(h.goal) and rng.randf() < 0.7:
+						h.goal = sow.pos - (h.goal - sow.pos)
+					h.until = h.clock + rng.randf_range(10.0, 30.0)
+				else:
+					h.until = h.clock + rng.randf_range(4.0, 12.0)
+		WATCH:
+			if h.charged >= 0.0 and h.clock - h.charged > CHARGE_FOR + 3.0:
+				_pack_off(h, middle, h.watch_from, BEAR_RUN * 0.4, 160.0)    # (the stare over: she leads them off)
+			elif h.clock - h.calm_at > 12.0:
+				_mode(h, ROAM)
+				h.charged = -1.0
+		CHARGE:
+			if nearest < CHARGE_STOP or h.clock - h.charged > CHARGE_FOR or nearest == INF:
+				_mode(h, WATCH)
+				h.until = h.clock + 1.5
+		RUN:
+			if middle.distance_to(h.goal) < 10.0:
+				_mode(h, ROAM)
+				h.charged = -1.0
+				h.until = h.clock + rng.randf_range(4.0, 12.0)
+	for k in h.members.size():
+		var d: Animal = h.members[k]
+		d.clock += dt
+		var grown := k == 0
+		var up_now := h.mode == WATCH and h.clock < h.until and h.charged < 0.0 and grown
+		d.stand = move_toward(d.stand, 1.0 if up_now else 0.0, dt / 0.5)
+		match h.mode:
+			ROAM:
+				d.head = move_toward(d.head, 0.1, dt)
+				if grown:
+					_go(d, h.goal if h.foraging else d.pos, FORAGE, dt, 1.0)
+				else:                    # (the cubs at her side, a little behind)
+					var side := -1.0 if k == 1 else 1.0
+					var spot := sow.pos + Vector2(sin(sow.yaw), cos(sow.yaw)).rotated(side * 2.3) * 2.5
+					_go(d, spot, clampf(d.pos.distance_to(spot) * 0.8, 0.0, 2.5), dt)
+			WATCH:
+				d.head = move_toward(d.head, 1.0, 2.0 * dt)
+				var to := h.watch_from - d.pos
+				_turn_to(d, atan2(to.x, to.y), 2.0 * dt)
+				d.v = move_toward(d.v, 0.0, 8.0 * dt)
+			CHARGE:
+				if grown:
+					d.head = move_toward(d.head, 0.4, 2.0 * dt)
+					_go(d, h.watch_from, BEAR_RUN * 1.2, dt, 5.0)
+				else:
+					d.v = move_toward(d.v, 0.0, 6.0 * dt)
+			RUN:
+				d.head = move_toward(d.head, 0.4, 2.0 * dt)
+				var aim := h.goal if grown else sow.pos - Vector2(sin(sow.yaw), cos(sow.yaw)) * 2.5 * k
+				_go(d, aim, h.pace if grown else h.pace * 1.2, dt, 4.0)
+		if d.stand < 0.05:
+			_move(d, dt)
+		else:
+			d.v = 0.0
 

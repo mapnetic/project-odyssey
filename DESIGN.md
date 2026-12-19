@@ -123,7 +123,10 @@ The design plays to the engine's strengths without forcing the integrated graphi
       the painted view; the weapon does not hit them.
     - **Then the wolves** (Adrian, 19 Dec 2026: "on to the wolves"): packs in the forest, trotting in a file; they
       hunt the deer (the deer bolt; nothing is caught), watch a drone near, slink off from it nearer, run from a
-      shot. Bears and birds later.
+      shot.
+    - **Then the bears** (Adrian, 19 Dec 2026: "on to the bears"): alone or a sow with cubs, foraging slowly in
+      the forest; a drone near, they rise on their hind legs to look; nearer, a lone bear goes off, a sow with
+      cubs makes a bluff charge (stops short, stares, leads them away); a shot: they run. Birds later.
   - **People:** **red vector** silhouettes / stick figures in the LiDAR layer; warm on the thermal if alive, cold
     if dead.
 - **Close-up detail on the LiDAR (without loading the GPU):**

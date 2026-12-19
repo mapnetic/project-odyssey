@@ -4767,4 +4767,10 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   sign that wolves are about). BOT-1 near: they stop and watch it; nearer, they slink off; a shot: they run.
   Drawn orange like the deer, a lower, longer figure, ears pricked, tail hanging; "WOLF ×4". In the code the
   deer's class became `Animal` (a deer or a wolf), the herds' `members`, all of them `animals`.
+- **Bears** (Adrian, after the wolves: "on to the bears"). Done: three in the forest, one at least a sow with one
+  or two cubs; they forage slowly, nose down, the cubs at her side; the deer bolt from a bear within 50 m. BOT-1
+  near: a grown bear rises on its hind legs to look, then watches on all fours; nearer, a lone bear lumbers off,
+  a sow with cubs charges it, a bluff (Claude's choice: she stops short, about 10 m, stares, then leads the cubs
+  away; she does not touch it, as the wolves catch nothing). A shot: they run. Drawn orange, heavy, a hump, a
+  long low snout; "BEAR + 2 CUBS".
 

@@ -69,7 +69,7 @@ func tick(_a: Node, _d: float) -> bool:
 	check("herds", fauna.herds.size(), F.HERDS, F.HERDS)
 	var n_deer := 0
 	for d: Object in fauna.animals:
-		n_deer += 0 if d.wolf else 1
+		n_deer += 0 if d.wolf or d.bear else 1
 	check("deer", n_deer, 3 * F.HERDS, 6 * F.HERDS)
 	check("packs of wolves", fauna.packs.size(), F.PACKS, F.PACKS)
 	var in_forest := 0
@@ -77,6 +77,14 @@ func tick(_a: Node, _d: float) -> bool:
 		if pk.members.size() >= 3 and pk.members.size() <= 6 and fauna._in_forest(pk.home):
 			in_forest += 1
 	check("…of 3 to 6, set down in the forest", in_forest, F.PACKS, F.PACKS)
+	var with_cubs := 0
+	var bears_in := 0
+	for b: Object in fauna.bears:
+		with_cubs += 1 if b.members.size() > 1 else 0
+		bears_in += 1 if fauna._in_forest(b.home) else 0
+	check("bears", fauna.bears.size(), F.BEARS, F.BEARS)
+	says("…one a sow with cubs (at least), all in the forest", with_cubs >= 1 and bears_in == F.BEARS,
+			"%d with cubs" % with_cubs)
 	var off := 0.0
 	var open := 0
 	for d: Object in fauna.animals:
@@ -199,6 +207,59 @@ func tick(_a: Node, _d: float) -> bool:
 	r.trigger = false
 	run(0.2)
 	says("a shot at 200 m: they run", pk2.mode == F.RUN and pk2.pace == F.WOLF_RUN)
+	print("the bears")
+	var lone: Object = null
+	var sow: Object = null
+	for b: Object in fauna.bears:
+		if b.members.size() > 1:
+			sow = b
+		else:
+			lone = b
+	a._set_robot_down(sow.home + Vector2(0.0, 800.0))
+	var sow0: Vector2 = sow.members[0].pos
+	var by := 0.0
+	for i in 40:
+		run(1.0)
+		for k in range(1, sow.members.size()):
+			by = maxf(by, sow.members[k].pos.distance_to(sow.members[0].pos))
+	var went: float = sow.members[0].pos.distance_to(sow0)
+	says("left alone 40 s: foraging, slowly", sow.mode == F.ROAM and went > 3.0 and went < 40.0, "%.0f m" % went)
+	check("…the cubs at her side", by, 0.5, 8.0, "m from her at most")
+	if lone != null:
+		var ml: Vector2 = lone.members[0].pos
+		a._set_robot_down(ml + Vector2(90.0, 0.0))
+		run(1.5)
+		says("a lone bear, BOT-1 90 m off: it stops and rises on its hind legs", lone.mode == F.WATCH
+				and lone.members[0].stand > 0.8, "%.2f" % lone.members[0].stand)
+		run(5.0)
+		says("…then down on all fours, watching", lone.members[0].stand < 0.1 and lone.mode == F.WATCH)
+		a._set_robot_down(lone.members[0].pos + Vector2(30.0, 0.0))
+		run(1.0)
+		says("30 m: it lumbers off", lone.mode == F.RUN)
+	var ms: Vector2 = sow.members[0].pos
+	a._set_robot_down(ms + Vector2(90.0, 0.0))
+	run(1.5)
+	var bot := Vector2(r.x, r.y)
+	a._set_robot_down(ms + Vector2(32.0, 0.0))
+	bot = Vector2(r.x, r.y)
+	run(0.3)
+	says("a sow with cubs, BOT-1 32 m off: she charges it", sow.mode == F.CHARGE)
+	var closest := INF
+	for i in 50:
+		run(0.1)
+		closest = minf(closest, sow.members[0].pos.distance_to(bot))
+	check("…a bluff: stopped short of it", closest, 6.0, 20.0, "m at the closest")
+	says("…staring", sow.mode == F.WATCH)
+	run(5.0)
+	says("…then off, the cubs with her", sow.mode == F.RUN)
+	run(15.0)
+	check("…15 s on", sow.members[0].pos.distance_to(bot), 60.0, 200.0, "m from it")
+	var bf: Dictionary = fauna.figure(sow.members[0])
+	check("a bear's figure: lines", bf.lines.size() / 2, 16, 26)
+	sow.members[0].stand = 1.0
+	bf = fauna.figure(sow.members[0])
+	check("…up on its hind legs: its head this high", bf.head.z - sow.members[0].z, 1.4, 2.4, "m")
+	sow.members[0].stand = 0.0
 	var wf: Dictionary = fauna.figure(pk2.members[0])
 	check("a wolf's figure: lines", wf.lines.size() / 2, 16, 24)
 	var fig: Dictionary = fauna.figure(h2.members[0])
