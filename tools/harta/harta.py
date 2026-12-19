@@ -178,6 +178,98 @@ class Tool:
                 return layer
         return None
 
+    def _map_ids(self, g, T):
+        """the ids of size T over this map's tiles: a finer size's in them, a coarser size's that holds them"""
+        tm, out = g['tile_m'], set()
+        for t in g['tiles']:
+            r, c = t['r'], t['c']
+            if T <= tm:
+                f = int(round(tm / T))
+                out.update(geo.tile_id(r * f + i, c * f + j) for i in range(f) for j in range(f))
+            else:
+                f = int(round(T / tm))
+                out.add(geo.tile_id(r // f, c // f))
+        return out
+
+    def wipe(self, layer, g, mpps=None):
+        """this map's tiles of a layer deleted, at every size (nest.py would cut or join them back from another
+        size's otherwise) and at the metres a pixel given (all by default): (files, bytes)"""
+        n = b = 0
+        with self.nest_lock:
+            for mpp in mpps or MPP:
+                for T, d in self.dirs(layer, mpp).items():
+                    if not d.exists():
+                        continue
+                    for tid in self._map_ids(g, T):
+                        for f in (d / f'{tid}.jpg', d / f'{tid}_s.jpg', d / f'{tid}.json'):
+                            if f.exists():
+                                b += f.stat().st_size
+                                f.unlink()
+                                n += 1
+        return n, b
+
+    def _current(self):
+        """the tile folders the code renders into now: {layer folder: its version folder}"""
+        cur = {}
+        for layer in ('radar', *FINALS):
+            _, _, name, v = self.tile_url(layer, 4000, 1).split('/')[:4]
+            cur[name] = v
+        for d in (products.forest_dir(self.data), products.settlements_dir(self.data)):
+            cur[d.parent.parent.name] = d.parent.name
+        return cur
+
+    def usage(self):
+        """what the data folder holds, in MB: each layer's tiles now and its old versions', the AI's products, the
+        downloads (cache)"""
+        def mb(p):
+            return round(sum(f.stat().st_size for f in p.rglob('*') if f.is_file()) / 1e6, 1) if p.exists() else 0
+        cur, out = self._current(), {}
+        t = self.data / 'tiles'
+        for d in sorted(t.iterdir()) if t.exists() else []:
+            if d.is_dir():
+                out[d.name] = dict(now=sum(mb(v) for v in d.iterdir() if v.name == cur.get(d.name)),
+                                   old=sum(mb(v) for v in d.iterdir() if v.name != cur.get(d.name)))
+        return dict(tiles=out, products=mb(self.data / 'products'), cache=mb(self.data / 'cache'))
+
+    def delete(self, q):
+        """the page's "Delete" buttons: what = map (this map's tiles of the layers given, every size and metres a
+        pixel), old (the tiles of versions the code no longer makes), all (every map's tiles and the AI's products;
+        the plans, the downloads and the settings kept), cache (the downloads: fetched again when needed)"""
+        import shutil
+        if self.job['running']:
+            return dict(error='a render is running: stop it first')
+        what = q.get('what')
+        before = self.usage()
+        if what == 'map':
+            layers = [x for x in q.get('layers', []) if x in ('radar', *FINALS)]
+            if not layers:
+                return dict(error='no layer chosen')
+            g = self.plan(q)
+            n, b = 0, 0
+            for layer in layers:
+                dn, db = self.wipe(layer, g)
+                n, b = n + dn, b + db
+            return dict(ok=True, msg=f'deleted {n} files ({b / 1e6:.0f} MB): {", ".join(layers)} of "{g["name"]}"')
+        with self.nest_lock:
+            if what == 'old':
+                cur = self._current()
+                t = self.data / 'tiles'
+                for d in t.iterdir() if t.exists() else []:
+                    for v in d.iterdir() if d.is_dir() else []:
+                        if v.is_dir() and v.name != cur.get(d.name):
+                            shutil.rmtree(v, ignore_errors=True)
+                mb_ = sum(x['old'] for x in before['tiles'].values())
+                return dict(ok=True, msg=f'deleted the old versions\' tiles ({mb_:.0f} MB)')
+            if what == 'all':
+                for d in (self.data / 'tiles', self.data / 'products'):
+                    shutil.rmtree(d, ignore_errors=True)
+                mb_ = sum(x['now'] + x['old'] for x in before['tiles'].values()) + before['products']
+                return dict(ok=True, msg=f'deleted every tile and the AI\'s data ({mb_:.0f} MB); the plans kept')
+            if what == 'cache':
+                shutil.rmtree(self.data / 'cache', ignore_errors=True)
+                return dict(ok=True, msg=f'deleted the downloads ({before["cache"]:.0f} MB): fetched again when needed')
+        return dict(error=f'unknown: {what}')
+
     def render(self, q):
         if self.job['running']:
             return dict(error='a render is already running')
@@ -188,11 +280,8 @@ class Tool:
             return dict(error='painted-map\'s folder is not found (the final look is its Blender\'s): write where it '
                               'is above (the folder studio.bat made, "painted-map") and press "Use"')
         g = self.plan(q)
-        if q.get('again'):                         # (asked: this map's tiles of this layer rendered anew)
-            d = self.tile_dir(layer, g['tile_m'], g['mpp'])
-            for t in g['tiles']:
-                for f in (d / f"{t['id']}.jpg", d / f"{t['id']}_s.jpg", d / f"{t['id']}.json"):
-                    f.unlink(missing_ok=True)
+        if q.get('again'):                         # (asked: this map's tiles of this layer rendered anew, at
+            self.wipe(layer, g, (g['mpp'],))       # every size: no other size's old tile brings them back)
         have = set() if q.get('again') else set(self.done(layer, g['tile_m'], g['mpp']))
         todo = [(t['r'], t['c']) for t in g['tiles'] if t['id'] not in have]
         if not todo:
@@ -423,6 +512,8 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith('/api/map/'):
             p = self.tool.load(self.path.split('/')[3].split('?')[0])
             return self._json(p or {}, 200 if p else 404)
+        if self.path.startswith('/api/usage'):
+            return self._json(self.tool.usage())
         if self.path.startswith('/api/status'):
             return self._json(self.tool.job)
         if self.path.startswith('/api/tiles'):
@@ -466,6 +557,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(self.tool.save(q))
             if self.path == '/api/render':
                 return self._json(self.tool.render(q))
+            if self.path == '/api/delete':
+                return self._json(self.tool.delete(q))
             if self.path == '/api/product':       # the AI's products' data, for this map's area (products.py)
                 s = self.tool.settings(q)
                 with self.tool.lock:

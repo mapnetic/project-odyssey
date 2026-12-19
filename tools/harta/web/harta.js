@@ -121,7 +121,7 @@ map.on('mousemove', 'tiles-fill', e => {
 map.on('mouseleave', 'tiles-fill', () => { map.setFilter('tiles-hover', ['==', ['get', 'k'], '']); $('tip').style.display = 'none'; });
 
 // the render: started here, run by the server in the background
-let job = null, lastDone = -1;
+let job = null, lastDone = -1, wasRunning = false;
 const PROG = { radar: 'rprog', final: 'fprog', final_light: 'fprog' };
 $('fq').addEventListener('change', () => { try { localStorage.setItem('harta_fq', $('fq').value); } catch (e) {} if (plan) show(); });
 try { const q_ = localStorage.getItem('harta_fq'); if (q_) $('fq').value = q_; } catch (e) {}
@@ -169,7 +169,9 @@ $('rstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', 
 async function poll() {
   job = await fetch('/api/status').then(r => r.json()).catch(() => null);
   if (!job) return;
-  for (const id of ['rdo', 'ragain', 'fdo', 'fagain']) $(id).disabled = job.running;
+  for (const id of ['rdo', 'ragain', 'fdo', 'fagain', 'ddel', 'dold', 'dall', 'dcache']) $(id).disabled = job.running;
+  if (!job.running && wasRunning) usage();
+  wasRunning = job.running;
   $('rstop').disabled = !(job.running && job.layer === 'radar'); $('fstop').disabled = !(job.running && job.layer.startsWith('final'));
   if (job.running || job.total) {
     const left = job.per ? Math.round((job.total - job.done) * job.per / 60) : null;
@@ -180,6 +182,37 @@ async function poll() {
   if (job.done !== lastDone) { lastDone = job.done; if (plan) update(); }
   if (job.running) setTimeout(poll, 1500);
 }
+
+// delete data: this map's tiles of a layer, the old versions' tiles, every tile, the downloads
+const NAMES = { radar: 'radar', final_light: 'final (light)', final: 'final (full)' };
+async function usage() {
+  const u = await fetch('/api/usage').then(r => r.json()).catch(() => null);
+  if (!u) return;
+  const t = u.tiles, sum = k => Object.values(t).reduce((a, x) => a + x[k], 0);
+  $('dusage').textContent = 'On disk: ' + (Object.entries(t).filter(([, x]) => x.now).map(([k, x]) => `${k} ${x.now.toFixed(0)} MB`).join(', ') || 'no tiles')
+    + `; old versions ${sum('old').toFixed(0)} MB; downloads ${u.cache.toFixed(0)} MB.`;
+  $('dold').textContent = `Old versions (${sum('old').toFixed(0)} MB)`;
+  $('dall').textContent = `Every tile (${(sum('now') + sum('old') + u.products).toFixed(0)} MB)`;
+  $('dcache').textContent = `Downloads (${u.cache.toFixed(0)} MB)`;
+}
+async function del(body, ask) {
+  if (!confirm(ask)) return;
+  $('dmsg').textContent = 'deleting...';
+  const r = await fetch('/api/delete', { method: 'POST', body: JSON.stringify(body) }).then(r => r.json())
+    .catch(e => ({ error: String(e) }));
+  $('dmsg').textContent = r.error || r.msg;
+  usage(); if (plan) update();
+}
+$('ddel').addEventListener('click', () => {
+  const layers = $('dlayer').value.split(',');
+  del({ ...settings(), what: 'map', layers }, `Delete the ${layers.map(l => NAMES[l]).join(', ')} tiles of the map "${$('name').value}"?`
+    + ' At every tile size and metres a pixel; the plan stays. "Render" makes them anew.'
+    + (layers.some(l => l.startsWith('final')) ? " (Blender's renders stay in painted-map: the tiles they cover are cut out again in seconds.)" : ''));
+});
+$('dold').addEventListener('click', () => del({ what: 'old' }, "Delete the tiles of the old versions (the ones the code no longer shows)?"));
+$('dall').addEventListener('click', () => del({ what: 'all' }, 'Delete EVERY tile of every map, and the AI\'s data? The plans stay; everything is rendered anew.'));
+$('dcache').addEventListener('click', () => del({ what: 'cache' }, 'Delete the downloads (relief, land cover, roads...)? They are fetched again when needed (some minutes, a few hundred MB).'));
+usage();
 
 $('save').addEventListener('click', async () => {
   const r = await fetch('/api/save', { method: 'POST', body: JSON.stringify(settings()) }).then(r => r.json());

@@ -111,6 +111,23 @@
     water. No houses, fences or wires. (Later.)</span></div>
   <div class="layer"><b>full</b><span>the quadcopter's: Blender, everything, houses included. A tile with no houses
     is rendered once for both. (Later.)</span></div>
+  <h2>Delete data</h2>
+  <p style="margin:4px 0 6px">A new map: write another name above and "Save the plan" (its own folder; the tiles
+    are shared by every map). When the code changes a layer's look, its tiles go into a new version folder by
+    themselves and are rendered anew; the old ones stay on disk, unused, until deleted here. To render a map again
+    with a newer painted-map: delete its final tiles. Nothing here deletes the plans or the settings.</p>
+  <div class="row"><select id="dlayer" style="flex:1;min-width:0">
+      <option value="radar">radar</option>
+      <option value="final_light">final, light</option>
+      <option value="final">final, full</option>
+      <option value="radar,final_light,final">all three</option>
+    </select><button id="ddel" type="button" title="This map's tiles of the layer, at every tile size and metres a pixel">Delete this map's tiles</button></div>
+  <div class="row" style="flex-wrap:wrap;gap:6px">
+    <button id="dold" type="button" title="The tiles of versions the code no longer makes">Old versions</button>
+    <button id="dall" type="button" title="Every map's tiles and the AI's data (the plans kept)">Every tile</button>
+    <button id="dcache" type="button" title="The downloaded relief, land cover, roads...: fetched again when needed">Downloads</button></div>
+  <div id="dusage" style="color:var(--dim)"></div>
+  <div id="dmsg" style="color:var(--dim)"></div>
   <p style="font-size:11px;margin-top:10px">The radar's data: ESA WorldCover 2021 (CC BY 4.0, Copernicus Sentinel
     data), OpenStreetMap contributors via Overture Maps (ODbL), Terrain Tiles (Mapzen, AWS Open Data).</p>
 </div>

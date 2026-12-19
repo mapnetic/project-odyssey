@@ -4788,3 +4788,13 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Claude's note: a 1 km row is 573.5 m, so at 1 m a pixel its picture rounds to 574 px and is half a pixel off at
   the seams (at 0.5 m it is exact); the same was true already of 2 km at 2 m.
 
+- **harta: deleting data** (19 Dec 2026). Adrian: "one more thing... if I want to delete data... can you make a
+  button to delete the data? I want to run an updated version and don't know how to delete them? or make a new
+  project? how do I do it? it's not intuitive". Added a "Delete data" section at the bottom of the page: this map's
+  tiles of a layer (every size and metres a pixel, and the coarser tiles holding them, since nest.py would cut them
+  back out), the old versions' tiles, every tile plus the AI's data, the downloads; each button shows its MB and
+  asks first, and is off while a render runs. Plans and settings are never deleted. "Again" now wipes the map's tiles
+  at every size too (before, the 4 km tiles left behind could still show under a 2 km "again").
+  Claude's note: an updated version mostly needs no delete: when a layer's look changes its version number goes up
+  and its tiles render into a new folder by themselves; the delete is for disk space and for the final layer after
+  a newer painted-map (its version does not change with painted-map's).
