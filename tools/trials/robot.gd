@@ -94,11 +94,11 @@ func tick(_a: Node, _d: float) -> bool:
 	hold([KEY_W], 3.0)
 	var moved := Vector2(r.x, r.y) - at
 	var ahead := Vector2(sin(h0), cos(h0))
-	check("W held 3 s: walked ahead", moved.dot(ahead), 2.0, 5.0, "m")
+	check("W held 3 s: walked ahead", moved.dot(ahead), 5.0, 9.0, "m")
 	says("its steps counted, its head bobbing", r.steps >= 3 and _bobs > 0.02, "%d steps, %.3f m" % [r.steps, _bobs])
 	check("its eye over the ground still", a.cockpit._eye().z - a.scene.surface_at(r.x, r.y), 1.7, 1.83, "m")
 	hold([KEY_SHIFT, KEY_W], 3.0)
-	check("Shift+W: running", r.v * 3.6, 7.0, 15.5, "km/h")
+	check("Shift+W: running", r.v * 3.6, 20.0, 28.0, "km/h")
 	hold([], 1.5)
 	check("let go: still", r.v, 0.0, 0.05, "m/s")
 	print("its legs")
@@ -113,9 +113,30 @@ func tick(_a: Node, _d: float) -> bool:
 	var ahead0 := Vector3(sin(r.hdg), cos(r.hdg), 0.0)
 	says("its knee between its hip and its foot, bent ahead", kn.z < r.hip(0).z and kn.z > r.feet[0].z
 			and (kn - (r.hip(0) + r.feet[0]) * 0.5).dot(ahead0) > 0.0)
+	print("its jump")
+	var h1: float = r.hdg
+	at = Vector2(r.x, r.y)
+	var g0: float = a.scene.surface_at(r.x, r.y)
+	var peak := 0.0
+	_key(KEY_W, true)
+	hold([KEY_SPACE], 0.1)
+	says("Space: off the ground", r.aloft and r.jumps == 1)
+	var t_air := 0.1
+	while r.aloft and t_air < 4.0:
+		hold([], 0.1)
+		t_air += 0.1
+		peak = maxf(peak, r.fz - g0)
+	_key(KEY_W, false)
+	var leap: float = (Vector2(r.x, r.y) - at).dot(Vector2(sin(h1), cos(h1)))
+	says("landed again", not r.aloft, "%.1f s in the air" % t_air)
+	check("jumped high (over where it left the ground)", peak, 4.5, 5.5, "m")
+	check("and far ahead (uphill here: landed early)", leap, 12.0, 28.0, "m")
+	hold([], 1.5)
+	r.set_down(at, h1)                   # (back where it jumped from: the rest as before)
+	check("landed: its eye over the ground again", a.cockpit._eye().z - a.scene.surface_at(r.x, r.y), 1.7, 1.83, "m")
 	at = Vector2(r.x, r.y)
 	hold([KEY_D], 2.0)
-	check("D held 2 s: sideways to its right", (Vector2(r.x, r.y) - at).dot(Vector2(cos(r.hdg), -sin(r.hdg))), 1.0, 3.0, "m")
+	check("D held 2 s: sideways to its right", (Vector2(r.x, r.y) - at).dot(Vector2(cos(r.hdg), -sin(r.hdg))), 2.5, 4.5, "m")
 	print("the mouse: it looks and turns")
 	a._set_mouse_flight(true)
 	a.cockpit.aim_yaw = r.hdg + deg_to_rad(30.0)

@@ -4798,3 +4798,11 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Claude's note: an updated version mostly needs no delete: when a layer's look changes its version number goes up
   and its tiles render into a new folder by themselves; the delete is for disk space and for the final layer after
   a newer painted-map (its version does not change with painted-map's).
+
+- **BOT-1 faster, and jumping** (19 Dec 2026). Adrian: "make the biped robot walk a bit faster and be able to jump
+  high into the air and go far ahead". Walking 5.8 -> 9 km/h, running 15 -> 25 km/h, quicker to its pace. Space
+  jumps: 10 m/s up, at least 12 m/s ahead (the way W A S D ask): some 5 m high and 24 m long on level ground, about
+  15 m on the 17-degree slope under the Mother in the trial. It keeps its speed in the air (the keys only turn it a
+  little), lands with a squat, its speed halved; feet tucked under it in the air; trees still keep it out at its
+  height. Claude's note: a robot can jump so with leg actuators storing energy, but 5 m is far past anything real;
+  kept as asked, easy to tone down (JUMP_UP, JUMP_AHEAD in robot.gd). No fall damage yet.

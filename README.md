@@ -172,8 +172,11 @@ camera; dropped with the two kinds.)
 - `scripts/robot.gd`: **BOT-1, the walking robot** (Adrian, 18 Dec 2026: "a biped robot that walks on the ground...
   first person"), in ROVER-1's place in the drones' bar: DEPLOY sets it down on the ground under the Mother, and it
   is walked in the first person, the Mother circling over it (300 m round it, at her height). The mouse turns it
-  where you look (down to its feet, 85 degrees; up 75), W S ahead and back, A D sideways, Shift running (5.8 km/h
-  walking, 15 running); its eye 1.75 m over the fine ground, its head bobbing 3.5 cm a step (1.4 m); it walks up
+  where you look (down to its feet, 85 degrees; up 75), W S ahead and back, A D sideways, Shift running (9 km/h
+  walking, 25 running; faster since 19 Dec 2026), **Space jumping** (Adrian, 19 Dec 2026: "able to jump high into
+  the air and go far ahead": 10 m/s up and at least 12 m/s the way the keys ask, some 5 m high and 24 m ahead on
+  level ground, less uphill; in the air the keys only turn its way a little; it lands with a squat of its hips, its
+  speed halved; its feet drawn up under it meanwhile; `tools/trials/robot.gd` checks it); its eye 1.75 m over the fine ground, its head bobbing 3.5 cm a step (1.4 m); it walks up
   no steeper than 38 degrees, slower uphill, and keeps out of the trees (their trunks, and their crowns where
   they come down to its height: at its knees and its head), sliding along them. Enter: back aboard (at once, for
   now). Under the sea of fog the painted view shows nothing, as for the drones: there it sees by its LiDAR (L).

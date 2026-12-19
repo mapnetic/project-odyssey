@@ -293,6 +293,7 @@ func _process(delta: float) -> void:
 		c_turn = k.call(KEY_RIGHT) - k.call(KEY_LEFT)
 		robot.walk = Vector2(k.call(KEY_D) - k.call(KEY_A), k.call(KEY_W) - k.call(KEY_S))
 		robot.running = Input.is_key_pressed(KEY_SHIFT)
+		robot.jump = Input.is_key_pressed(KEY_SPACE)
 	elif glider == quad:
 		c_throttle = k.call(KEY_W) - k.call(KEY_S)
 		c_turn = k.call(KEY_RIGHT) - k.call(KEY_LEFT)
@@ -558,7 +559,7 @@ func deploy_robot() -> void:
 	_fly(robot)
 	if not cockpit.aim_on:
 		_set_mouse_flight(true)
-	_say("BOT-1 set down " + where + ", %d m above the sea. W S A D: walk (Shift: run); the mouse: look; Enter: back aboard." % roundi(robot.z), false)
+	_say("BOT-1 set down " + where + ", %d m above the sea. W S A D: walk (Shift: run); Space: jump; the mouse: look; Enter: back aboard." % roundi(robot.z), false)
 
 
 ## Enter while it is walked: BOT-1 winched back aboard the Mother (at once, for now).

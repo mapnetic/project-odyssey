@@ -10,10 +10,16 @@ extends "res://scripts/glider.gd"
 ## z is its middle, EYE_M - 1 m over the ground (the cockpit's eye is 1 m over z), state GROUND always (it walks).
 
 const EYE_M := 1.75                 # m: its eye over the ground (the cockpit's eye: z + 1)
-const WALK := 1.6                   # m/s: walking (5.8 km/h)
-const RUN := 4.2                    # m/s: Shift held (15 km/h)
+const WALK := 2.5                   # m/s: walking (9 km/h; Adrian, 19 Dec 2026: "a bit faster")
+const RUN := 7.0                    # m/s: Shift held (25 km/h)
 const SIDE_K := 0.75                # sideways and back: so much of it
-const ACC := 6.0                    # m/s2: to its pace, and to a stop
+const ACC := 9.0                    # m/s2: to its pace, and to a stop
+# its jump (Adrian, 19 Dec 2026: "able to jump high into the air and go far ahead"): Space, from the ground
+const JUMP_UP := 10.0               # m/s: straight up (some 5 m high, 2 s in the air on level ground)
+const JUMP_AHEAD := 12.0            # m/s: ahead at least, the way the keys ask (ahead with none): ~24 m a jump
+const GRAVITY := 9.81
+const AIR_STEER := 0.15             # in the air: so much of its grip on the ground to turn its way (not slowed)
+const SQUAT := 0.3                  # m: its hips down so much as it lands, eased back up
 const STEEP := 38.0                 # degrees: no steeper ground walked up (down: as steep as it likes, carefully)
 const UP_SLOW := 0.5                # uphill at the steepest: so much of its pace
 const BODY := 0.35                  # m: its body's radius, against the trees
@@ -37,6 +43,13 @@ const MUZZLE := Vector3(0.22, 0.55, 1.35)   # m: its muzzle, from its middle on 
 
 var walk := Vector2.ZERO            # keys: x right (D +), y ahead (W +)
 var running := false
+var jump := false                   # Space held (a jump as it is pressed)
+var aloft := false                    # in the air, jumped
+var fz := 0.0                       # m: its feet's height (the sea's), in the air
+var up_v := 0.0                     # m/s: up, in the air
+var jumps := 0                      # (counted)
+var _jump_was := false
+var _squat := 0.0                   # m: its hips down now, landed
 var way := Vector2.ZERO             # m/s: its way over the ground now (east, north)
 var phase := 0.0                    # its steps: a whole one each 2 PI (two steps: left, right)
 var bob := 0.0                      # m: its head's bob now
@@ -71,7 +84,12 @@ func velocity() -> Vector3:
 
 
 func agl() -> float:                    # (its eye's height: the cockpit's AGL reads so)
-	return EYE_M
+	return EYE_M + off_ground()
+
+
+## m: its feet over the ground (in the air; 0 on it).
+func off_ground() -> float:
+	return maxf(fz - _ground(), 0.0) if aloft else 0.0
 
 
 ## Set down on the ground under a place (the Mother), facing as she faces, still.
@@ -79,6 +97,7 @@ func set_down(at: Vector2, facing: float) -> void:
 	x = at.x; y = at.y; hdg = facing
 	v = 0.0; vz = 0.0; vset = 0.0; bank = 0.0; pitch = 0.0; path = 0.0; throttle = 0.0
 	way = Vector2.ZERO; walk = Vector2.ZERO; phase = 0.0; bob = 0.0; blocked = ""
+	aloft = false; up_v = 0.0; _squat = 0.0; jump = false; _jump_was = false
 	state = GROUND; why = ""; time_air = 0.0; dist = 0.0; goto = null
 	_out_of_trees()
 	z = _ground() + EYE_M - 1.0
@@ -115,10 +134,32 @@ func _walk(dt: float) -> void:
 	var want := ahead * walk.y * (1.0 if walk.y > 0 else SIDE_K) + right * walk.x * SIDE_K
 	if want.length() > 1.0:
 		want = want.normalized()
+	if jump and not _jump_was and not aloft:       # (Space pressed, on the ground: up, and on the way asked)
+		var dir := want.normalized() if want.length() > 0.1 else ahead
+		var along := way.dot(dir)
+		way = dir * maxf(along, JUMP_AHEAD)
+		aloft = true
+		fz = _ground()
+		up_v = JUMP_UP
+		jumps += 1
+	_jump_was = jump
 	want *= pace
-	way = way.move_toward(want, ACC * dt)
+	if not aloft:
+		way = way.move_toward(want, ACC * dt)
+	elif want.length() > 0.1:            # (in the air: the keys turn its way a little, its speed kept)
+		way = way.move_toward(want.normalized() * way.length(), ACC * dt * AIR_STEER)
 	blocked = ""
-	if way.length() > 0.01:
+	if aloft:
+		x += way.x * dt; y += way.y * dt
+		up_v -= GRAVITY * dt
+		fz += up_v * dt
+		_out_of_trees()
+		if fz <= _ground():                      # (landed: its way eased, its hips down and back up)
+			aloft = false
+			_squat = SQUAT * clampf(-up_v / JUMP_UP, 0.3, 1.0)
+			way *= 0.5
+			up_v = 0.0
+	elif way.length() > 0.01:
 		var from := Vector2(x, y)
 		var to := from + way * dt
 		var rise := (scene.surface_at(to.x, to.y) - scene.surface_at(from.x, from.y)) / maxf((to - from).length(), 1e-4)
@@ -131,24 +172,40 @@ func _walk(dt: float) -> void:
 				to = from + way * dt * lerpf(1.0, UP_SLOW, deg / STEEP)
 			x = to.x; y = to.y
 			_out_of_trees()
+	_squat = move_toward(_squat, 0.0, dt * 1.2)
 	var moved := Vector2(x, y)
 	var speed := way.length()
 	v = speed
 	vset = speed
 	var was := phase
-	phase += speed / STRIDE * PI * dt    # (a step each STRIDE m: half a turn)
-	if floori(phase / PI) != floori(was / PI):
+	if not aloft:
+		phase += speed / STRIDE * PI * dt / (1.0 + 0.6 * clampf((speed - WALK) / (RUN - WALK), 0.0, 1.0))
+	if floori(phase / PI) != floori(was / PI):   # (a step each STRIDE m, longer running: half a turn)
 		steps += 1
 	var k := clampf(speed / WALK, 0.0, 1.0) * (2.0 if speed > WALK * 1.5 else 1.0)
-	bob = BOB * k * absf(sin(phase))     # (up as a foot is planted, twice a whole phase)
+	bob = 0.0 if aloft else BOB * k * absf(sin(phase))     # (up as a foot is planted, twice a whole phase)
 	var last := z
-	z = _ground() + EYE_M - 1.0 + bob
+	z = _ground() + off_ground() + EYE_M - 1.0 + bob - _squat
 	vz = (z - last) / maxf(dt, 1e-3)
 	dist += speed * dt
 	time_air += dt
 	pitch = 0.0; bank = 0.0; path = 0.0
 	x = moved.x; y = moved.y
-	_step_feet(dt, speed)
+	if aloft:
+		_tuck(dt)
+	else:
+		_step_feet(dt, speed)
+
+
+## Its feet in the air: drawn up under its hips, one a little ahead.
+func _tuck(dt: float) -> void:
+	var ahead := Vector2(sin(hdg), cos(hdg))
+	var h := hips()
+	for i in 2:
+		var at2 := _rest(i) + ahead * (0.25 if i == 0 else -0.1)
+		var want := Vector3(at2.x, at2.y, h.z - 0.7)
+		feet[i] = feet[i].lerp(want, minf(1.0, dt / 0.08))
+		swinging[i] = false
 
 
 func _rest(i: int) -> Vector2:          # a foot's place standing: under its hip
@@ -184,7 +241,7 @@ func _step_feet(dt: float, speed: float) -> void:
 
 ## Where its hips are (the scene's place): HIP_UP over the ground under its middle, down a little as it bobs.
 func hips() -> Vector3:
-	return Vector3(x, y, _ground() + HIP_UP + bob * 0.6)
+	return Vector3(x, y, _ground() + off_ground() + HIP_UP + bob * 0.6 - _squat)
 
 
 ## Its knee, leg i (the scene's place): where its two bones meet between its hip and its foot, bent ahead.
@@ -278,7 +335,7 @@ func _out_of_trees() -> void:
 	var tr := scene.trees
 	if tr == null or not tr.ready():
 		return
-	var foot := _ground()
+	var foot := _ground() + off_ground()
 	for round_ in 2:
 		var pushed := false
 		for id in tr.near(x, y, BODY):

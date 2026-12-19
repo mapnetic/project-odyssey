@@ -208,7 +208,9 @@ The design plays to the engine's strengths without forcing the integrated graphi
     - **The first ground drone is a biped robot, BOT-1, walked in the first person, a weapon in its hand**
       (Adrian, 18 Dec 2026: "how complex is it to make a biped robot that walks on the ground?", then "steps 1 and
       2... let's put a weapon in its hand too... and I want it first person"). Set down under the Mother, walked
-      by W S A D and the mouse; under the sea of fog it sees only by its LiDAR. Its legs step by IK; its weapon
+      by W S A D and the mouse, quick on its feet (9 km/h walking, 25 running) and jumping high and far with Space,
+      some 5 m up and 24 m ahead (Adrian, 19 Dec 2026: "walk a bit faster and be able to jump high into the air and go
+      far ahead"); under the sea of fog it sees only by its LiDAR. Its legs step by IK; its weapon
       fires from the left button, 8 a second, at the ground and the trees: no practice targets (Adrian, 18 Dec
       2026: "don't put target practice any more... it's fine without"). Its LiDAR view is its own: every tree round
       it as white lines, seen farther than the quad's (Adrian: "seen farther than at the quad"). It is set down

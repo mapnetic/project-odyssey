@@ -3125,7 +3125,7 @@ func _draw_hud() -> void:
 				"looking round (the right button)" if free_look else "the mouse: where to go"
 		_write(Vector2(w / 2.0, h - 26), what, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET if locked or glider.goto != null else INK)
 		var zoom := ("zoom ×%.1f  ·  " % (FOV / view_fov)) if view_fov < FOV - 0.5 else ""
-		_write(Vector2(w / 2.0, h - 11), zoom + ("W S: power  ·  A D: sideways  ·  Space Ctrl: up, down" if glider.kind() == "quad" else ("W S A D: walk  ·  Shift: run  ·  left button: fire  ·  Enter: aboard" if glider.kind() == "robot" else "+ -: power  ·  W S A D: nose, bank")) + "  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
+		_write(Vector2(w / 2.0, h - 11), zoom + ("W S: power  ·  A D: sideways  ·  Space Ctrl: up, down" if glider.kind() == "quad" else ("W S A D: walk  ·  Shift: run  ·  Space: jump  ·  left button: fire  ·  Enter: aboard" if glider.kind() == "robot" else "+ -: power  ·  W S A D: nose, bank")) + "  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
 				10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
 	elif locked:                        # kept on the target, and how to be free of it
 		_write(Vector2(w / 2.0, h - 26), "on the target", 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
