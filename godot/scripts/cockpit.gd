@@ -36,6 +36,7 @@ const Glider := preload("res://scripts/glider.gd")
 const Lidar := preload("res://scripts/lidar.gd")
 const RobotBody := preload("res://scripts/robot_body.gd")
 const People := preload("res://scripts/people.gd")
+const Fauna := preload("res://scripts/fauna.gd")
 
 const EARTH_R := 6.371e6           # m: the earth's radius (the horizon's dip from high up)
 const WIDE := 480.0                 # px: the window's width at first (at most 0.6 of the picture's), 16:10
@@ -190,6 +191,7 @@ const SENSE_RED := Vector2(5.0, 1.0)      # red within 5 m (or 1 s of its way),
 const SENSE_BLINK := 2.0                  # blinking within 2 m
 const AMBER := Color(1.0, 0.72, 0.18)
 const RED := Color(1.0, 0.24, 0.16)
+const ANIMAL := Color(1.0, 0.56, 0.12)   # an animal, as the sensors draw one (fauna.gd; the bible: orange)
 const PERSON := Color(1.0, 0.16, 0.12)   # a person, as the sensors draw one (people.gd)
 const TARGET := Color(1.0, 0.45, 0.85)
 const PILLAR := 400.0               # m: the target's pillar, up from its place
@@ -313,6 +315,8 @@ var pulse := -1.0                   # what the LiDAR's shaders were told: how fa
 var drone := Vector4.ZERO           # the drone's place (Godot's axes; w: 1 in the air)
 var obstacles := PackedFloat32Array()   # what the quadcopter's sensors see (quad.gd obstacles; empty: none, flying the
 var _sensed_at := -1.0              # glider or standing), and when they last read
+var fauna := Fauna.new()            # the deer round the one flown (set down when the LiDAR is first on)
+var _shots_heard := 0               # (BOT-1's shots: the fauna hears them)
 var people := People.new()          # people on the paths near the strip (set walking when the LiDAR is first on)
 var _beyond: MeshInstance3D
 var _far_levels: Array[Dictionary] = []   # the land beyond's levels (far.json): x0, y1, cell, nx, ny, unit, h (its bytes)
@@ -3141,6 +3145,7 @@ func _draw_hud() -> void:
 	if lidar_on or radar_view:          # the sensor's: the horizon, every 10 degrees off it, in the middle
 		_draw_ladder(w, h)
 	if lidar_on:
+		_draw_fauna()
 		_draw_people()
 	var agl := g.z - scene.surface_at(g.x, g.y)   # (and how high over the ground under it, by the middle)
 	_write(Vector2(w / 2.0, h / 2.0 + 58), "AGL %d m" % roundi(agl), 11, HORIZONTAL_ALIGNMENT_CENTER,
@@ -3228,11 +3233,31 @@ func _draw_obstacles(w: float, h: float) -> void:
 ## Time on for the people near the strip (dt s of the flight's): they walk, and hear the one flown; what the LiDAR
 ## makes of them, from the eye.
 func step_people(dt: float) -> void:
+	_step_fauna(dt)
 	if people.walkers.is_empty():
 		return
 	people.step(dt, Vector3(glider.x, glider.y, glider.z), glider.state == Glider.AIR)
 	if lidar_on:
 		people.sense(_eye(), dt)
+
+
+## Time on for the fauna: the deer graze, and watch or run from the one flown when it is near them (BOT-1 on the
+## ground, a quadcopter low over them; not the Mother, far up), or from BOT-1's shots.
+func _step_fauna(dt: float) -> void:
+	if fauna.deer.is_empty():
+		if lidar_on and scene.trees != null and scene.trees.ready():
+			fauna.start(scene, Vector2(glider.x, glider.y))
+		return
+	var at := Vector3(glider.x, glider.y, glider.z)
+	var near_ok := glider.kind() == "robot" or (glider.kind() == "quad" and glider.state == Glider.AIR
+			and glider.z - scene.surface_at(glider.x, glider.y) < Fauna.LOW)
+	var shot := Vector3.INF
+	if robot != null and robot.fired != _shots_heard:
+		_shots_heard = robot.fired
+		shot = Vector3(robot.x, robot.y, robot.z)
+	fauna.step(dt, at, near_ok, shot)
+	if lidar_on:
+		fauna.sense(_eye(), dt)
 
 
 func _on_view(p: Vector3) -> Vector2:   # a place of the scene on the view (the overlay's pixels)
@@ -3310,6 +3335,62 @@ func _draw_people() -> void:
 					moved = true
 		labels.append(label)
 		_write(Vector2(r.get_center().x, label.end.y - 1.0), what, 11, HORIZONTAL_ALIGNMENT_CENTER, PERSON)
+
+
+## The deer as the LiDAR's sensors make them out (orange, the bible's): from far, a return; seen a while nearer,
+## their figures, broken under the trees, and round the herd one bracket and what it is ("DEER ×5", how sure, how far).
+func _draw_fauna() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var tick := floori(now * 8.0)
+	var boxes := {}                      # (a herd: the box round its known deer, how many, how sure, the nearest)
+	for d: Fauna.Deer in fauna.deer:
+		var chest := Vector3(d.pos.x, d.pos.y, d.z + 0.8 * d.size)
+		if not d.in_sight or d.dist == INF or _cam.is_position_behind(_g(chest)):
+			continue
+		var c := _on_view(chest)
+		if not Rect2(Vector2.ZERO, _canvas.size).grow(40.0).has_point(c):
+			continue
+		if not fauna.known(d):
+			var a := 0.35 + 0.65 * _hash01(tick * 7 + d.id * 131 + 5)
+			_canvas.draw_circle(c, 3.5, Color(0, 0, 0, 0.5 * a))
+			_canvas.draw_circle(c, 2.2, Color(ANIMAL.r, ANIMAL.g, ANIMAL.b, a))
+			continue
+		var fig := fauna.figure(d)
+		var lines: PackedVector3Array = fig.lines
+		var flat := PackedVector2Array()
+		var box := Rect2(c, Vector2.ZERO)
+		for q in lines:
+			var v := _on_view(q)
+			flat.append(v)
+			box = box.expand(v)
+		var tall := maxf(box.size.y, 1.0)
+		if d.dist < Fauna.FIGURE_FAR and tall > 5.0:
+			var thick := clampf(tall / 40.0, 1.3, 3.0)
+			for pass_ in 2:
+				for k in range(0, flat.size(), 2):
+					if d.covered and _hash01(tick * 31 + k * 7 + d.id * 131) < 0.45:
+						continue
+					_canvas.draw_line(flat[k], flat[k + 1], Color(0, 0, 0, 0.55) if pass_ == 0 else ANIMAL,
+							thick + (2.0 if pass_ == 0 else 0.0), true)
+		else:
+			_canvas.draw_circle(c, 2.5, ANIMAL)
+		var was: Array = boxes.get(d.herd, [box, 0, 0.0, INF, false])
+		boxes[d.herd] = [was[0].merge(box), was[1] + 1, maxf(was[2], fauna.sure(d)), minf(was[3], d.dist),
+				was[4] or d.stag]
+	for herd: int in boxes:
+		var b: Array = boxes[herd]
+		var size: Vector2 = b[0].size.max(Vector2(18.0, 14.0)) + Vector2(12.0, 12.0)
+		var r := Rect2(b[0].get_center() - size / 2.0, size)
+		var arm := minf(8.0, size.x * 0.3)
+		for corner in 4:
+			var at := Vector2(r.position.x if corner % 2 == 0 else r.end.x, r.position.y if corner < 2 else r.end.y)
+			var sx := 1.0 if corner % 2 == 0 else -1.0
+			var sy := 1.0 if corner < 2 else -1.0
+			_line(at, at + Vector2(arm * sx, 0.0), ANIMAL)
+			_line(at, at + Vector2(0.0, arm * sy), ANIMAL)
+		var what := "DEER" + (" ×%d" % b[1] if b[1] > 1 else "") + (" · STAG" if b[4] else "")
+		_write(Vector2(r.get_center().x, r.position.y - 4.0), "%s  %d%%  ·  %s" % [what, roundi(b[2] * 100.0), _gap(b[3])],
+				11, HORIZONTAL_ALIGNMENT_CENTER, ANIMAL)
 
 
 static func _hash01(n: int) -> float:   # a number's own, between 0 and 1

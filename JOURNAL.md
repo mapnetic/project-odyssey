@@ -4748,3 +4748,17 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   million more vertices: Claude's note, to watch on the laptop's Intel graphics; if it stutters, the reach can come
   down (300 m would be less than half).
 - **Smooth on the laptop** (Adrian: "it runs smoothly"): the 450 m reach of BOT-1's lines and solid crowns stays.
+
+## 19 Dec 2026: the fauna, the deer first
+
+- **Fauna** (Adrian: "can we add fauna?"). Claude's proposal: begin with the deer, as the bible has the animals,
+  orange vector figures in the LiDAR layer (people red), not in the painted view, not hit by BOT-1's weapon; then
+  wolves, bears, birds. Adrian: "yes, start with the deer".
+- **Done** (`fauna.gd`): eight herds of 3 to 6 at the forest's edges and in clearings round the one flown, grazing,
+  heads down, a few steps now and then; BOT-1 within 90 m: heads up, turned to it; within 45 m: the herd bolts
+  together into the forest, 110 to 160 m, then watches and grazes again. Its shots are heard (look up within
+  250 m, run within 135 m). A quad low over them counts; the Mother high up does not. The sensors draw each deer's
+  figure (a stag's antlers, legs walking or bounding) and one bracket round the herd, "DEER ×6 · STAG 94% · 64 m".
+  Claude's note: at 60 to 100 m a deer is only some ten pixels tall on the 1080 screen, so the zoom (wheel) is what
+  shows them well; on Adrian's 4K screen they are twice as big.
+
