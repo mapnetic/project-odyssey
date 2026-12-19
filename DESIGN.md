@@ -126,7 +126,10 @@ The design plays to the engine's strengths without forcing the integrated graphi
       shot.
     - **Then the bears** (Adrian, 19 Dec 2026: "on to the bears"): alone or a sow with cubs, foraging slowly in
       the forest; a drone near, they rise on their hind legs to look; nearer, a lone bear goes off, a sow with
-      cubs makes a bluff charge (stops short, stares, leads them away); a shot: they run. Birds later.
+      cubs makes a bluff charge (stops short, stares, leads them away); a shot: they run.
+    - **Then the birds** (Adrian, 19 Dec 2026: "on to the birds"): flocks of small birds feeding in clearings,
+      flushed by a drone near or a shot, flying off together to land elsewhere; raptors soaring in wide circles
+      high over the forest.
   - **People:** **red vector** silhouettes / stick figures in the LiDAR layer; warm on the thermal if alive, cold
     if dead.
 - **Close-up detail on the LiDAR (without loading the GPU):**

@@ -4773,4 +4773,10 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   a sow with cubs charges it, a bluff (Claude's choice: she stops short, about 10 m, stares, then leads the cubs
   away; she does not touch it, as the wolves catch nothing). A shot: they run. Drawn orange, heavy, a hump, a
   long low snout; "BEAR + 2 CUBS".
+- **Birds** (Adrian, after the bears: "on to the birds"). Done: three flocks of 8 to 20 small birds feeding in
+  clearings; BOT-1 near (or a quad low) or a shot flushes them: up together, wheeling off over the land, down again
+  some 350 m away. Two raptors soar in wide circles high over the forest, drifting with the wind. Drawn orange,
+  beating wings or broad gliding ones; "BIRDS ×17", "RAPTOR". Claude's note: the small birds are a few pixels on
+  the screen, dots in a bracket unless zoomed; the flush is what the eye catches (the whole flock lifting at once).
+  With them the fauna the bible names (deer, wolves, bears, birds) is all in.
 

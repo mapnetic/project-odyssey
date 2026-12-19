@@ -69,7 +69,7 @@ func tick(_a: Node, _d: float) -> bool:
 	check("herds", fauna.herds.size(), F.HERDS, F.HERDS)
 	var n_deer := 0
 	for d: Object in fauna.animals:
-		n_deer += 0 if d.wolf or d.bear else 1
+		n_deer += 0 if d.wolf or d.bear or d.bird else 1
 	check("deer", n_deer, 3 * F.HERDS, 6 * F.HERDS)
 	check("packs of wolves", fauna.packs.size(), F.PACKS, F.PACKS)
 	var in_forest := 0
@@ -88,11 +88,12 @@ func tick(_a: Node, _d: float) -> bool:
 	var off := 0.0
 	var open := 0
 	for d: Object in fauna.animals:
-		off = maxf(off, absf(d.z - a.scene.surface_at(d.pos.x, d.pos.y)))
+		if not d.raptor:
+			off = maxf(off, absf(d.z - a.scene.surface_at(d.pos.x, d.pos.y)))
 	for h: Object in fauna.herds:
 		if fauna._open_edge(h.home):
 			open += 1
-	check("on the ground", off, 0.0, 0.05, "m off at worst")
+	check("on the ground (all but the raptors)", off, 0.0, 0.05, "m off at worst")
 	check("herds at the forest's edges (open ground, trees round)", open, F.HERDS - 1, F.HERDS)
 	var h: Object = fauna.herds[0]
 	var at0 := middle(h)
@@ -254,6 +255,59 @@ func tick(_a: Node, _d: float) -> bool:
 	says("…then off, the cubs with her", sow.mode == F.RUN)
 	run(15.0)
 	check("…15 s on", sow.members[0].pos.distance_to(bot), 60.0, 200.0, "m from it")
+	print("the birds")
+	var fl: Array = []
+	var hawks: Array = []
+	for b: Object in fauna.flocks:
+		if b.members[0].raptor:
+			hawks.append(b)
+		else:
+			fl.append(b)
+	check("flocks", fl.size(), F.FLOCKS, F.FLOCKS)
+	check("raptors", hawks.size(), F.RAPTORS, F.RAPTORS)
+	var fk: Object = fl[0]
+	var low := 0.0
+	for d: Object in fk.members:
+		low = maxf(low, absf(d.z - a.scene.surface_at(d.pos.x, d.pos.y)))
+	says("a flock of 8 to 20 feeding on the ground", fk.mode == F.FEED and fk.members.size() >= 8
+			and fk.members.size() <= 20 and low < 0.05, "%d birds" % fk.members.size())
+	var from: Vector2 = fk.home
+	a._set_robot_down(from + Vector2(40.0, 0.0))
+	run(0.3)
+	says("BOT-1 40 m off: up they go", fk.mode == F.FLY)
+	run(6.0)
+	var over := 0.0
+	for d: Object in fk.members:
+		over += d.z - a.scene.surface_at(d.pos.x, d.pos.y)
+	check("…6 s on, over the land", over / fk.members.size(), 8.0, 40.0, "m on average")
+	check("…away from it", fk.home.distance_to(Vector2(r.x, r.y)), 60.0, 200.0, "m")
+	var spread2 := 0.0
+	for d: Object in fk.members:
+		spread2 = maxf(spread2, d.pos.distance_to(fk.home))
+	check("…together, a flock", spread2, 1.0, 15.0, "m from its middle at most")
+	var t := 0.0
+	while fk.mode == F.FLY and t < 90.0:
+		run(1.0)
+		t += 1.0
+	says("down again in another clearing", fk.mode == F.FEED and fk.home.distance_to(from) > 200.0
+			and fk.home.distance_to(from) < 600.0, "%.0f m off, after %.0f s" % [fk.home.distance_to(from), t])
+	var fk2: Object = fl[1]
+	a._set_robot_down(fk2.home + Vector2(0.0, 280.0))
+	run(0.5)
+	r.trigger = true
+	run(0.3)
+	r.trigger = false
+	run(0.2)
+	says("a shot at 280 m: another flock up", fk2.mode == F.FLY)
+	var hk: Object = hawks[0]
+	var c0: Vector2 = hk.members[0].pos
+	run(10.0)
+	var hb: Object = hk.members[0]
+	check("a raptor soaring high", hb.z - a.scene.surface_at(hk.center.x, hk.center.y), 60.0, 150.0, "m over the land")
+	check("…round its circle", hb.pos.distance_to(hk.home), 49.0, 111.0, "m from its middle")
+	check("…on the wing (10 s)", hb.pos.distance_to(c0), 20.0, 230.0, "m on")
+	check("a small bird's figure on the wing: lines", fauna.figure(fk2.members[0]).lines.size() / 2, 5, 5)
+	check("a raptor's: lines", fauna.figure(hb).lines.size() / 2, 13, 13)
 	var bf: Dictionary = fauna.figure(sow.members[0])
 	check("a bear's figure: lines", bf.lines.size() / 2, 16, 26)
 	sow.members[0].stand = 1.0

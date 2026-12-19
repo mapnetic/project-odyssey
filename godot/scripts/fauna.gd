@@ -15,6 +15,10 @@ extends RefCounted
 ## the forest, nose down; the drone near, they stop and rise on their hind legs to look at it; nearer, a lone bear
 ## lumbers off, a sow with cubs charges it (a bluff: she stops short of it, stares, then leads the cubs away); a
 ## shot heard and they run.
+## Then the birds (Adrian, 19 Dec 2026: "on to the birds"): flocks of small birds feeding on the ground in the
+## clearings, flushed by the drone near or a shot (up together, a loose flock wheeling off at some 20 to 35 m over
+## the land, down again in another clearing a few hundred metres off); and raptors soaring in wide circles high over
+## the forest, drifting with the wind.
 ## Places: the scene's (x east, y north, z up); a heading in radians from the north, clockwise.
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -53,7 +57,15 @@ const CHARGE_STOP := 18.0           # m: a charge stops so short of the drone (s
 const CHARGE_FOR := 4.0
 const BEAR_SCARE := 50.0            # m: the deer bolt from a bear so near
 
-enum { GRAZE, WATCH, RUN, ROAM, HUNT, CHARGE }
+const FLOCKS := 3
+const RAPTORS := 2
+const BIRD_FLUSH := 45.0            # m: the drone so near, a flock is up
+const BIRD_HEARD := 300.0           # m: a shot so near, too
+const FLY_PACE := 13.0              # m/s: a flock on the wing
+const SOAR_PACE := 9.0              # m/s: a raptor circling
+const WIND := Vector2(0.5, 0.25)    # m/s: the raptors' circles drift so
+
+enum { GRAZE, WATCH, RUN, ROAM, HUNT, CHARGE, FEED, FLY, SOAR }
 
 
 class Animal:
@@ -64,6 +76,9 @@ class Animal:
 	var wolf := false               # (a wolf; else a deer)
 	var bear := false               # (a bear, a cub if small)
 	var stand := 0.0                # (a bear) 0 on all fours, 1 up on its hind legs
+	var bird := false               # (a bird: z its body's height, not the ground's; a raptor; its place in the flock)
+	var raptor := false
+	var off := Vector3.ZERO
 	var pos := Vector2.ZERO
 	var z := 0.0                    # the ground under it
 	var yaw := 0.0
@@ -102,12 +117,20 @@ class Herd:
 	var charged := -1.0
 	var until := 0.0
 	var foraging := false
+	var birds := false              # (birds: a flock or a raptor; the flock's middle in the air, its height over the
+	var center := Vector3.ZERO      # land, which way it flies, where it lands; a raptor's circle and where on it)
+	var cruise := 0.0
+	var yaw := 0.0
+	var land := Vector2.ZERO
+	var radius := 0.0
+	var turn := 0.0
 
 
 var animals: Array[Animal] = []
 var herds: Array[Herd] = []         # (the deer)
 var packs: Array[Herd] = []         # (the wolves)
 var bears: Array[Herd] = []         # (the bears)
+var flocks: Array[Herd] = []        # (the birds: flocks of small ones, and the raptors)
 var scene: SceneData
 var rng := RandomNumberGenerator.new()
 var _left := 0.0
@@ -122,6 +145,7 @@ func start(a_scene: SceneData, at: Vector2) -> bool:
 	herds.clear()
 	packs.clear()
 	bears.clear()
+	flocks.clear()
 	rng.seed = 20261219
 	if scene.trees == null or not scene.trees.ready():
 		return false
@@ -142,6 +166,15 @@ func start(a_scene: SceneData, at: Vector2) -> bool:
 		h.bear = true
 		bears.append(h)
 		_place_bears(h, at, false, Vector3.INF, k == 0 or rng.randf() < 0.3)
+	for k in FLOCKS + RAPTORS:
+		var h := Herd.new()
+		h.id = HERDS + PACKS + BEARS + k
+		h.birds = true
+		flocks.append(h)
+		if k < FLOCKS:
+			_place_flock(h, at, false)
+		else:
+			_place_raptor(h, at, false)
 	return true
 
 
@@ -215,6 +248,12 @@ func step(dt: float, drone: Vector3, near_ok: bool, shot: Vector3) -> void:
 		for h in packs:
 			if h.home.distance_to(Vector2(drone.x, drone.y)) > LEFT_FAR:
 				_place_pack(h, Vector2(drone.x, drone.y), true, drone)
+		for h in flocks:
+			if h.home.distance_to(Vector2(drone.x, drone.y)) > LEFT_FAR:
+				if h.members[0].raptor:
+					_place_raptor(h, Vector2(drone.x, drone.y), true, drone)
+				else:
+					_place_flock(h, Vector2(drone.x, drone.y), true, drone)
 		for h in bears:
 			if h.home.distance_to(Vector2(drone.x, drone.y)) > LEFT_FAR:
 				_place_bears(h, Vector2(drone.x, drone.y), true, drone, h.members.size() > 1)
@@ -227,6 +266,11 @@ func step(dt: float, drone: Vector3, near_ok: bool, shot: Vector3) -> void:
 			_step_pack(h, STEP, drone, near_ok, shot)
 		for h in bears:
 			_step_bears(h, STEP, drone, near_ok, shot)
+		for h in flocks:
+			if h.members[0].raptor:
+				_step_raptor(h, STEP)
+			else:
+				_step_flock(h, STEP, drone, near_ok, shot)
 		shot = Vector3.INF               # (heard once)
 
 
@@ -350,6 +394,8 @@ func _move(d: Animal, dt: float) -> void:
 
 ## Its figure, as the sensors draw it: lines (pairs of points), its head's place, its eye's height for brackets.
 func figure(d: Animal) -> Dictionary:
+	if d.bird:
+		return _bird_figure(d)
 	if d.wolf:
 		return _wolf_figure(d)
 	if d.bear:
@@ -396,13 +442,13 @@ func figure(d: Animal) -> Dictionary:
 ## What the sensors make of them from an eye (dt s on), as of the people.
 func sense(eye: Vector3, dt: float) -> void:
 	for d in animals:
-		var chest := Vector3(d.pos.x, d.pos.y, d.z + 0.8 * d.size)
-		d.dist = eye.distance_to(chest)
+		var body := chest(d)
+		d.dist = eye.distance_to(body)
 		d.sense_in -= dt
 		if d.sense_in <= 0.0:
 			d.sense_in = 0.1 + 0.05 * (d.id % 3)
-			d.in_sight = d.dist < SEEN_FAR and _clear(eye, chest)
-			d.covered = d.in_sight and _under_trees(d)
+			d.in_sight = d.dist < SEEN_FAR and _clear(eye, body)
+			d.covered = d.in_sight and _under_trees(d) and not (d.bird and d.state != FEED)
 		if d.in_sight and d.dist < KNOWN_FAR:
 			d.seen = minf(d.seen + dt, 4.0)
 		else:
@@ -812,4 +858,178 @@ func _step_bears(h: Herd, dt: float, drone: Vector3, near_ok: bool, shot: Vector
 			_move(d, dt)
 		else:
 			d.v = 0.0
+
+
+## Where the sensors look for it: a beast's chest, a bird's body.
+func chest(d: Animal) -> Vector3:
+	return Vector3(d.pos.x, d.pos.y, d.z + (0.06 if d.bird else 0.8 * d.size))
+
+
+func _place_flock(h: Herd, at: Vector2, ahead: bool, eye := Vector3.INF) -> void:
+	var p := edge_near(at, Vector2(AROUND.y * 0.6, AROUND.y) if ahead else AROUND, eye)
+	if p == Vector2.INF:
+		p = at + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)).normalized() * AROUND.y
+	h.home = p
+	h.land = p
+	for d: Animal in h.members:
+		animals.erase(d)
+	h.members.clear()
+	h.mode = FEED
+	for k in rng.randi_range(8, 20):
+		var d := Animal.new()
+		d.bird = true
+		d.id = h.id * 100 + k
+		d.herd = h.id
+		d.size = rng.randf_range(0.9, 1.1)
+		d.pos = p + Vector2(rng.randf_range(-5.0, 5.0), rng.randf_range(-5.0, 5.0))
+		d.z = scene.surface_at(d.pos.x, d.pos.y)
+		d.yaw = rng.randf() * TAU
+		d.phase = rng.randf()
+		d.until = rng.randf_range(0.3, 3.0)
+		d.state = FEED
+		h.members.append(d)
+		animals.append(d)
+
+
+func _place_raptor(h: Herd, at: Vector2, ahead: bool, eye := Vector3.INF) -> void:
+	var a := rng.randf() * TAU
+	var p := at + Vector2(sin(a), cos(a)) * (AROUND.y * 0.8 if ahead else rng.randf_range(AROUND.x, AROUND.y))
+	h.home = p
+	h.center = Vector3(p.x, p.y, 0.0)
+	h.radius = rng.randf_range(50.0, 110.0)
+	h.cruise = rng.randf_range(70.0, 140.0)
+	h.turn = rng.randf() * TAU
+	h.mode = SOAR
+	for d: Animal in h.members:
+		animals.erase(d)
+	h.members.clear()
+	var d := Animal.new()
+	d.bird = true
+	d.raptor = true
+	d.id = h.id * 100
+	d.herd = h.id
+	d.size = rng.randf_range(0.95, 1.1)
+	d.state = SOAR
+	h.members.append(d)
+	animals.append(d)
+	_step_raptor(h, 0.0)
+
+
+func _step_raptor(h: Herd, dt: float) -> void:
+	h.turn = fposmod(h.turn + SOAR_PACE / h.radius * dt, TAU)
+	h.center += Vector3(WIND.x, WIND.y, 0.0) * dt
+	h.home = Vector2(h.center.x, h.center.y)
+	var d: Animal = h.members[0]
+	d.pos = h.home + Vector2(sin(h.turn), cos(h.turn)) * h.radius
+	d.yaw = atan2(cos(h.turn), -sin(h.turn))
+	d.z = scene.surface_at(h.center.x, h.center.y) + h.cruise + 6.0 * sin(h.turn * 2.0)
+	d.v = SOAR_PACE
+	d.phase = fposmod(d.phase + dt * 0.15, 1.0)     # (a few wingbeats now and then)
+
+
+func _step_flock(h: Herd, dt: float, drone: Vector3, near_ok: bool, shot: Vector3) -> void:
+	h.clock += dt
+	if h.mode == FEED:
+		var middle := Vector2.ZERO
+		for d: Animal in h.members:
+			middle += d.pos
+		middle /= maxf(h.members.size(), 1)
+		h.home = middle
+		var nearest := middle.distance_to(Vector2(drone.x, drone.y)) if near_ok else INF
+		var heard := middle.distance_to(Vector2(shot.x, shot.y)) if shot != Vector3.INF else INF
+		if nearest < BIRD_FLUSH or heard < BIRD_HEARD:      # (flushed: up together, away)
+			var from := Vector2(drone.x, drone.y) if nearest < BIRD_FLUSH else Vector2(shot.x, shot.y)
+			var away := (middle - from).normalized() if middle.distance_to(from) > 0.1 else Vector2(0, 1)
+			h.land = edge_near(middle + away * 350.0, Vector2(0.0, 150.0), drone)
+			if h.land == Vector2.INF:
+				h.land = middle + away * 350.0
+			h.center = Vector3(middle.x, middle.y, scene.surface_at(middle.x, middle.y) + 0.5)
+			h.yaw = atan2(away.x, away.y)
+			h.cruise = rng.randf_range(20.0, 35.0)
+			h.mode = FLY
+			for d: Animal in h.members:
+				d.state = FLY
+				d.off = Vector3(d.pos.x - middle.x, d.pos.y - middle.y, 0.0) * 0.8 \
+						+ Vector3(rng.randf_range(-3.0, 3.0), rng.randf_range(-3.0, 3.0), rng.randf_range(-2.0, 2.0))
+				d.phase = rng.randf()
+			return
+		for d: Animal in h.members:     # (feeding: pecking, now and then a hop)
+			d.clock += dt
+			if d.clock >= d.until:
+				d.until = d.clock + rng.randf_range(0.4, 3.0)
+				var hop := Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
+				if (d.pos + hop).distance_to(h.land) < 7.0:
+					d.pos += hop
+					d.yaw = atan2(hop.x, hop.y)
+				d.z = scene.surface_at(d.pos.x, d.pos.y)
+			d.head = 0.0 if fposmod(d.clock * 1.7 + d.phase, 1.0) < 0.3 else 1.0
+		return
+	var to := h.land - Vector2(h.center.x, h.center.y)
+	var dist := to.length()
+	var g := scene.surface_at(h.center.x, h.center.y)
+	var want := g + h.cruise * clampf(dist / 90.0, 0.03, 1.0)
+	var wobble := 0.35 * sin(h.clock * 0.7)            # (a flock wheels as it goes)
+	h.yaw = fposmod(h.yaw + clampf(wrapf(atan2(to.x, to.y) + wobble * clampf(dist / 150.0, 0.0, 1.0) - h.yaw, -PI, PI),
+			-0.9 * dt, 0.9 * dt), TAU)
+	var pace := minf(FLY_PACE, 2.0 + dist * 0.25)
+	var ahead := Vector2(sin(h.yaw), cos(h.yaw))
+	h.center += Vector3(ahead.x, ahead.y, 0.0) * pace * dt
+	h.center.z = maxf(move_toward(h.center.z, want, 5.0 * dt), g + 0.3)
+	h.home = Vector2(h.center.x, h.center.y)
+	var r := Vector2(ahead.y, -ahead.x)
+	var landing := dist < 4.0
+	for d: Animal in h.members:
+		d.clock += dt
+		var o := d.off
+		var sway := Vector3(sin(h.clock * 1.3 + d.phase * TAU), cos(h.clock * 1.1 + d.phase * 5.0), sin(h.clock * 0.9 + d.phase * 3.0))
+		var at := Vector2(h.center.x, h.center.y) + r * (o.x + sway.x) + ahead * (o.y + sway.y)
+		d.pos = at
+		d.yaw = h.yaw
+		d.v = pace
+		d.z = maxf(h.center.z + o.z * 0.6 + sway.z * 0.8, scene.surface_at(at.x, at.y) + 0.1)
+		d.phase = fposmod(d.phase + dt * 9.0, 1.0)
+		if landing:
+			d.state = FEED
+			d.v = 0.0
+			d.z = scene.surface_at(d.pos.x, d.pos.y)
+			d.until = d.clock + rng.randf_range(0.5, 3.0)
+	if landing:
+		h.mode = FEED
+		h.land = Vector2(h.center.x, h.center.y)
+
+
+## A bird's figure: small ones on the ground a body, a head pecking, on the wing two beating wings; a raptor
+## gliding, its wings broad and long, a little raised, its fingered tips, a fanned tail.
+func _bird_figure(d: Animal) -> Dictionary:
+	var s := d.size
+	var f2 := Vector2(sin(d.yaw), cos(d.yaw))
+	var f := Vector3(f2.x, f2.y, 0.0)
+	var r := Vector3(f2.y, -f2.x, 0.0)
+	var up := Vector3(0, 0, 1)
+	var body := Vector3(d.pos.x, d.pos.y, d.z)
+	var lines := PackedVector3Array()
+	if d.state == FEED:
+		var mid := body + up * 0.07 * s
+		var head := mid + f * 0.07 * s + up * (0.05 if d.head > 0.5 else -0.05) * s
+		lines.append_array([mid - f * 0.09 * s + up * 0.02 * s, mid, mid, head, mid, body])
+		return {"lines": lines, "head": head, "top": head.z + 0.03}
+	if d.raptor:
+		var span := 0.62 * s
+		var flap := sin(TAU * d.phase * 6.0) * 0.4 if fposmod(d.phase, 1.0) < 0.08 else 0.0
+		lines.append_array([body - f * 0.3 * s, body + f * 0.25 * s])
+		for side in [-1.0, 1.0]:
+			var elbow: Vector3 = body + r * side * span * 0.45 + up * (0.08 + flap * 0.2) * s + f * 0.06 * s
+			var tip: Vector3 = body + r * side * span + up * (0.16 + flap * 0.5) * s - f * 0.02 * s
+			lines.append_array([body + f * 0.05 * s, elbow, elbow, tip, tip, elbow - f * 0.16 * s, elbow - f * 0.16 * s, body - f * 0.08 * s])
+			lines.append_array([tip, tip + r * side * 0.07 * s - f * 0.05 * s])     # (its fingers)
+			lines.append_array([body - f * 0.3 * s, body - f * 0.42 * s + r * side * 0.07 * s])
+		return {"lines": lines, "head": body + f * 0.25 * s, "top": body.z + 0.25 * s}
+	var flap := sin(TAU * d.phase)
+	var span := 0.2 * s
+	lines.append_array([body - f * 0.09 * s, body + f * 0.08 * s])
+	for side in [-1.0, 1.0]:
+		var elbow: Vector3 = body + r * side * span * 0.5 + up * flap * 0.06 * s
+		var tip: Vector3 = body + r * side * span * cos(flap * 0.6) + up * flap * 0.14 * s
+		lines.append_array([body, elbow, elbow, tip])
+	return {"lines": lines, "head": body + f * 0.08 * s, "top": body.z + 0.15 * s}
 

@@ -220,7 +220,14 @@ camera; dropped with the two kinds.)
   a few seconds to look, then watches on all fours; within 40 m a lone bear lumbers off, 160 m; a sow with cubs
   charges it, a bluff: she stops some 10 m short, stares, then leads the cubs away. A shot heard within 250 m:
   they run. Drawn orange: heavy, a hump over the shoulders, the snout long and low, small round ears; upright on
-  its hind legs, the forelegs hanging; "BEAR + 2 CUBS · 92% · 95 m". The trial `tools/trials/fauna.gd`.
+  its hind legs, the forelegs hanging; "BEAR + 2 CUBS · 92% · 95 m". **Then the birds** (Adrian: "on to the
+  birds"): three flocks of 8 to 20 small birds feeding on the ground in clearings (pecking, hopping); BOT-1 within
+  45 m (or a quad low) or a shot within 300 m flushes them: up together, a loose flock wheeling off at 20 to 35 m
+  over the land, some 45 km/h, down again in another clearing about 350 m away. Two raptors soar in wide circles
+  (50 to 110 m across) 70 to 140 m over the land, drifting with the wind, a few wingbeats now and then. Drawn
+  orange: a small bird on the ground a body and a pecking head, on the wing two beating wings (from far, a dot each,
+  "BIRDS ×17" round the flock); a raptor gliding, broad wings a little raised, fingered tips, a fanned tail,
+  "RAPTOR". The trial `tools/trials/fauna.gd`.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
   air, drops one under the glider (on the ground: sets it down beside it), and it is flown instead; the glider
   circles over it on its own (300 m round it, at the height it had). **Dropped, it falls** with its rotors folded
@@ -800,7 +807,9 @@ off in 10 s); its shots heard at 200 m (they look up) and at 110 m (they run); t
 file; a herd 150 m off: they hunt it, the deer bolt, the wolves gallop, then give up (nothing caught); BOT-1 100 m off (they
 watch), 40 m (they slink off); a shot at 200 m (they run); three bears in the forest, one a sow with cubs; she forages slowly, the
 cubs at her side; a lone bear, BOT-1 90 m off: up on its hind legs, then down, watching; 30 m: off; the sow, BOT-1 32 m off:
-a bluff charge (stopped 6 to 20 m short), a stare, then off with the cubs; the Mother 300 m over a herd (it grazes on). A trial starts in
+a bluff charge (stopped 6 to 20 m short), a stare, then off with the cubs; three flocks feeding on the ground, two raptors;
+BOT-1 40 m off a flock: up, over the land 6 s on, together, down again 200 to 600 m off; a shot at 280 m flushes another; a raptor
+soaring 60 to 150 m up, round its circle; the Mother 300 m over a herd (it grazes on). A trial starts in
 the flight, not on the console. The last eight need a screen (on a machine without one: under `xvfb-run`, as the
 second line with `xvfb-run -a` before it).
 
