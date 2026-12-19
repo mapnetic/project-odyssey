@@ -420,6 +420,9 @@ class Tool:
                 j['per'] = (time.time() - t0) / max(1, j['done'] - n0)
             if any(w in line for w in keep) and 'EGL' not in line and 'EW initialization' not in line:
                 self._log(line[:200])
+            elif line.strip():                     # (every other line: in this window, and the page's last line, so
+                print(line, flush=True)            #  a long step, the data's download, shows it is going on)
+                j['msg'] = line.strip()[:200]
         if p.wait() != 0 and not self.stop.is_set():
             for line in tail:
                 self._log('    | ' + line[:200])
