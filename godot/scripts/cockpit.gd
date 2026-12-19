@@ -3244,7 +3244,7 @@ func step_people(dt: float) -> void:
 ## Time on for the fauna: the deer graze, and watch or run from the one flown when it is near them (BOT-1 on the
 ## ground, a quadcopter low over them; not the Mother, far up), or from BOT-1's shots.
 func _step_fauna(dt: float) -> void:
-	if fauna.deer.is_empty():
+	if fauna.animals.is_empty():
 		if lidar_on and scene.trees != null and scene.trees.ready():
 			fauna.start(scene, Vector2(glider.x, glider.y))
 		return
@@ -3337,13 +3337,13 @@ func _draw_people() -> void:
 		_write(Vector2(r.get_center().x, label.end.y - 1.0), what, 11, HORIZONTAL_ALIGNMENT_CENTER, PERSON)
 
 
-## The deer as the LiDAR's sensors make them out (orange, the bible's): from far, a return; seen a while nearer,
+## The deer and the wolves as the LiDAR's sensors make them out (orange, the bible's): from far, a return; seen a while nearer,
 ## their figures, broken under the trees, and round the herd one bracket and what it is ("DEER ×5", how sure, how far).
 func _draw_fauna() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	var tick := floori(now * 8.0)
 	var boxes := {}                      # (a herd: the box round its known deer, how many, how sure, the nearest)
-	for d: Fauna.Deer in fauna.deer:
+	for d: Fauna.Animal in fauna.animals:
 		var chest := Vector3(d.pos.x, d.pos.y, d.z + 0.8 * d.size)
 		if not d.in_sight or d.dist == INF or _cam.is_position_behind(_g(chest)):
 			continue
@@ -3374,9 +3374,9 @@ func _draw_fauna() -> void:
 							thick + (2.0 if pass_ == 0 else 0.0), true)
 		else:
 			_canvas.draw_circle(c, 2.5, ANIMAL)
-		var was: Array = boxes.get(d.herd, [box, 0, 0.0, INF, false])
+		var was: Array = boxes.get(d.herd, [box, 0, 0.0, INF, false, d.wolf])
 		boxes[d.herd] = [was[0].merge(box), was[1] + 1, maxf(was[2], fauna.sure(d)), minf(was[3], d.dist),
-				was[4] or d.stag]
+				was[4] or d.stag, d.wolf]
 	for herd: int in boxes:
 		var b: Array = boxes[herd]
 		var size: Vector2 = b[0].size.max(Vector2(18.0, 14.0)) + Vector2(12.0, 12.0)
@@ -3388,7 +3388,7 @@ func _draw_fauna() -> void:
 			var sy := 1.0 if corner < 2 else -1.0
 			_line(at, at + Vector2(arm * sx, 0.0), ANIMAL)
 			_line(at, at + Vector2(0.0, arm * sy), ANIMAL)
-		var what := "DEER" + (" ×%d" % b[1] if b[1] > 1 else "") + (" · STAG" if b[4] else "")
+		var what := ("WOLF" if b[5] else "DEER") + (" ×%d" % b[1] if b[1] > 1 else "") + (" · STAG" if b[4] else "")
 		_write(Vector2(r.get_center().x, r.position.y - 4.0), "%s  %d%%  ·  %s" % [what, roundi(b[2] * 100.0), _gap(b[3])],
 				11, HORIZONTAL_ALIGNMENT_CENTER, ANIMAL)
 

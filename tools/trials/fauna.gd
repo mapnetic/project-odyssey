@@ -36,14 +36,14 @@ func run(seconds: float) -> void:     # the game stepping so long, as it does
 
 func middle(h: Object) -> Vector2:
 	var m := Vector2.ZERO
-	for d: Object in h.deer:
+	for d: Object in h.members:
 		m += d.pos
-	return m / maxf(h.deer.size(), 1)
+	return m / maxf(h.members.size(), 1)
 
 
 func states(h: Object, state: int) -> int:
 	var n := 0
-	for d: Object in h.deer:
+	for d: Object in h.members:
 		if d.state == state:
 			n += 1
 	return n
@@ -63,14 +63,23 @@ func tick(_a: Node, _d: float) -> bool:
 	var fauna: Object = a.cockpit.fauna
 	a._reset(true)
 	print("the LiDAR on: the deer set down")
-	says("none before the LiDAR is on", fauna.deer.is_empty())
+	says("none before the LiDAR is on", fauna.animals.is_empty())
 	a._set_lidar(true, true)
 	run(0.2)
 	check("herds", fauna.herds.size(), F.HERDS, F.HERDS)
-	check("deer", fauna.deer.size(), 3 * F.HERDS, 6 * F.HERDS)
+	var n_deer := 0
+	for d: Object in fauna.animals:
+		n_deer += 0 if d.wolf else 1
+	check("deer", n_deer, 3 * F.HERDS, 6 * F.HERDS)
+	check("packs of wolves", fauna.packs.size(), F.PACKS, F.PACKS)
+	var in_forest := 0
+	for pk: Object in fauna.packs:
+		if pk.members.size() >= 3 and pk.members.size() <= 6 and fauna._in_forest(pk.home):
+			in_forest += 1
+	check("…of 3 to 6, set down in the forest", in_forest, F.PACKS, F.PACKS)
 	var off := 0.0
 	var open := 0
-	for d: Object in fauna.deer:
+	for d: Object in fauna.animals:
 		off = maxf(off, absf(d.z - a.scene.surface_at(d.pos.x, d.pos.y)))
 	for h: Object in fauna.herds:
 		if fauna._open_edge(h.home):
@@ -80,15 +89,15 @@ func tick(_a: Node, _d: float) -> bool:
 	var h: Object = fauna.herds[0]
 	var at0 := middle(h)
 	var pos0: Array = []
-	for d: Object in h.deer:
+	for d: Object in h.members:
 		pos0.append(d.pos)
 	run(12.0)
 	var walked := 0
-	for k in h.deer.size():
-		if h.deer[k].pos.distance_to(pos0[k]) > 0.2:
+	for k in h.members.size():
+		if h.members[k].pos.distance_to(pos0[k]) > 0.2:
 			walked += 1
-	says("left alone 12 s: grazing (all), a few steps on (some)", states(h, F.GRAZE) == h.deer.size() and walked > 0,
-			"%d of %d stepped" % [walked, h.deer.size()])
+	says("left alone 12 s: grazing (all), a few steps on (some)", states(h, F.GRAZE) == h.members.size() and walked > 0,
+			"%d of %d stepped" % [walked, h.members.size()])
 	check("…kept together", middle(h).distance_to(at0), 0.0, 8.0, "m")
 	print("BOT-1 set down near the first herd")
 	a.deploy_robot()
@@ -96,29 +105,29 @@ func tick(_a: Node, _d: float) -> bool:
 	var m := middle(h)
 	a._set_robot_down(m + Vector2(70.0, 0.0))
 	run(1.5)
-	says("at 70 m: they look up at it, not running", states(h, F.WATCH) == h.deer.size() and states(h, F.RUN) == 0)
+	says("at 70 m: they look up at it, not running", states(h, F.WATCH) == h.members.size() and states(h, F.RUN) == 0)
 	var head := 0.0
-	for d: Object in h.deer:
+	for d: Object in h.members:
 		head += d.head
-	check("…their heads up", head / h.deer.size(), 0.8, 1.0)
+	check("…their heads up", head / h.members.size(), 0.8, 1.0)
 	var sure := 0
-	for d: Object in h.deer:
+	for d: Object in h.members:
 		if fauna.known(d):
 			sure += 1
-	says("…the sensors know them (some at least: under trees, the others)", sure > 0, "%d of %d" % [sure, h.deer.size()])
+	says("…the sensors know them (some at least: under trees, the others)", sure > 0, "%d of %d" % [sure, h.members.size()])
 	a._set_robot_down(m + Vector2(30.0, 0.0))
 	run(0.5)
-	says("at 30 m: they run", states(h, F.RUN) == h.deer.size())
+	says("at 30 m: they run", states(h, F.RUN) == h.members.size())
 	run(1.5)
 	var fast := 0.0
-	for d: Object in h.deer:
+	for d: Object in h.members:
 		fast = maxf(fast, d.v)
 	check("…fast", fast * 3.6, 25.0, 45.0, "km/h at most")
 	run(10.0)
 	var from_bot := middle(h).distance_to(Vector2(r.x, r.y))
 	check("10 s on: away from it, together", from_bot, 100.0, 220.0, "m")
 	var spread := 0.0
-	for d: Object in h.deer:
+	for d: Object in h.members:
 		spread = maxf(spread, d.pos.distance_to(middle(h)))
 	check("…the herd kept", spread, 0.0, 40.0, "m from its middle at worst")
 	print("BOT-1's shots heard")
@@ -131,27 +140,80 @@ func tick(_a: Node, _d: float) -> bool:
 	run(0.3)
 	r.trigger = false
 	run(0.2)
-	says("a shot at 200 m: they look up", states(h2, F.WATCH) == h2.deer.size(), "%d watching" % states(h2, F.WATCH))
+	says("a shot at 200 m: they look up", states(h2, F.WATCH) == h2.members.size(), "%d watching" % states(h2, F.WATCH))
 	a._set_robot_down(m2 + Vector2(0.0, 110.0))
 	run(0.2)
 	r.trigger = true
 	run(0.3)
 	r.trigger = false
 	run(0.2)
-	says("a shot at 110 m: they run", states(h2, F.RUN) == h2.deer.size(), "%d running" % states(h2, F.RUN))
-	var fig: Dictionary = fauna.figure(h2.deer[0])
+	says("a shot at 110 m: they run", states(h2, F.RUN) == h2.members.size(), "%d running" % states(h2, F.RUN))
+	print("the wolves")
+	var pk: Object = fauna.packs[0]
+	a._set_robot_down(middle(pk) + Vector2(0.0, 900.0))
+	pk.cool = 999.0
+	var lead0: Vector2 = pk.members[0].pos
+	run(20.0)
+	var file := 0.0
+	for k in range(1, pk.members.size()):
+		file = maxf(file, pk.members[k].pos.distance_to(pk.members[k - 1].pos))
+	says("left alone 20 s: on the move", pk.mode == F.ROAM and pk.members[0].pos.distance_to(lead0) > 25.0,
+			"%.0f m" % pk.members[0].pos.distance_to(lead0))
+	check("…in a file, each behind the one ahead", file, 1.0, 8.0, "m apart at most")
+	var h4: Object = fauna.herds[3]
+	for d: Object in h4.members:
+		d.state = F.GRAZE
+	a._set_robot_down(middle(h4) + Vector2(0.0, 700.0))
+	var lair := middle(h4) + Vector2(150.0, 0.0)
+	for k in pk.members.size():
+		var w: Object = pk.members[k]
+		w.pos = lair + Vector2(2.6 * k, 0.0)
+		w.z = a.scene.surface_at(w.pos.x, w.pos.y)
+	pk.cool = 0.0
+	var n0: int = h4.members.size()
+	run(0.5)
+	says("a herd of deer 150 m off: they hunt it", pk.mode == F.HUNT, str(pk.mode))
+	run(2.5)
+	says("…the deer bolt", states(h4, F.RUN) == h4.members.size(), "%d running" % states(h4, F.RUN))
+	var fastest := 0.0
+	for w: Object in pk.members:
+		fastest = maxf(fastest, w.v)
+	check("…the wolves galloping", fastest * 3.6, 30.0, 45.0, "km/h at most")
+	run(22.0)
+	says("in 25 s: given up, resting from it, nothing caught", pk.mode != F.HUNT and pk.cool > 0.0 and h4.members.size() == n0)
+	var pk2: Object = fauna.packs[1]
+	pk2.cool = 999.0
+	var mp := middle(pk2)
+	a._set_robot_down(mp + Vector2(100.0, 0.0))
+	run(1.0)
+	says("BOT-1 100 m off: they stop and watch it", pk2.mode == F.WATCH)
+	a._set_robot_down(mp + Vector2(40.0, 0.0))
+	run(1.0)
+	says("40 m: they slink off", pk2.mode == F.RUN and absf(pk2.pace - F.TROT * 2.0) < 0.1)
+	run(10.0)
+	check("…10 s on, at a trot", middle(pk2).distance_to(Vector2(r.x, r.y)), 70.0, 250.0, "m from it")
+	a._set_robot_down(middle(pk2) + Vector2(0.0, 200.0))
+	run(0.5)
+	r.trigger = true
+	run(0.3)
+	r.trigger = false
+	run(0.2)
+	says("a shot at 200 m: they run", pk2.mode == F.RUN and pk2.pace == F.WOLF_RUN)
+	var wf: Dictionary = fauna.figure(pk2.members[0])
+	check("a wolf's figure: lines", wf.lines.size() / 2, 16, 24)
+	var fig: Dictionary = fauna.figure(h2.members[0])
 	check("its figure: lines (a body, a neck, a head, four legs)", fig.lines.size() / 2, 14, 30)
 	print("the Mother over a herd")
 	a._reset(true)
 	run(0.2)
 	var p: Object = a.plane
 	var h3: Object = fauna.herds[2]
-	for d: Object in h3.deer:
+	for d: Object in h3.members:
 		d.state = F.GRAZE
 	var drone := Vector3(middle(h3).x, middle(h3).y, a.scene.surface_at(middle(h3).x, middle(h3).y) + 300.0)
 	for i in 30:
 		fauna.step(1.0 / 30.0, drone, false, Vector3.INF)
-	says("the Mother 300 m over them: they graze on", states(h3, F.GRAZE) == h3.deer.size())
+	says("the Mother 300 m over them: they graze on", states(h3, F.GRAZE) == h3.members.size())
 	a._set_lidar(false)
 	print("the trial: %s" % ("all as it should be" if bad == 0 else "%d off" % bad))
 	a.get_tree().quit(1 if bad else 0)

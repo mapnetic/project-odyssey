@@ -4761,4 +4761,10 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   figure (a stag's antlers, legs walking or bounding) and one bracket round the herd, "DEER ×6 · STAG 94% · 64 m".
   Claude's note: at 60 to 100 m a deer is only some ten pixels tall on the 1080 screen, so the zoom (wheel) is what
   shows them well; on Adrian's 4K screen they are twice as big.
+- **Wolves** (Adrian, after the pictures of the deer: "on to the wolves"). Done: two packs of 3 to 6 in the forest,
+  trotting in a file behind the one leading; a herd near, they hunt it, the deer bolt and the wolves gallop after
+  them for 20 s, then give up (Claude's choice: nothing is caught, no kills for now; the deer's flight is the
+  sign that wolves are about). BOT-1 near: they stop and watch it; nearer, they slink off; a shot: they run.
+  Drawn orange like the deer, a lower, longer figure, ears pricked, tail hanging; "WOLF ×4". In the code the
+  deer's class became `Animal` (a deer or a wolf), the herds' `members`, all of them `animals`.
 

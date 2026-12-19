@@ -120,7 +120,10 @@ The design plays to the engine's strengths without forcing the integrated graphi
     - **The deer first** (Adrian, 19 Dec 2026: "can we add fauna?" … "yes, start with the deer"): herds at the
       forest's edges, grazing; a drone near on the ground (or low over them) makes them look up, then run off
       together into the forest; BOT-1's shots are heard. Orange figures in the LiDAR layer of every drone, none in
-      the painted view; the weapon does not hit them. Wolves, bears and birds later.
+      the painted view; the weapon does not hit them.
+    - **Then the wolves** (Adrian, 19 Dec 2026: "on to the wolves"): packs in the forest, trotting in a file; they
+      hunt the deer (the deer bolt; nothing is caught), watch a drone near, slink off from it nearer, run from a
+      shot. Bears and birds later.
   - **People:** **red vector** silhouettes / stick figures in the LiDAR layer; warm on the thermal if alive, cold
     if dead.
 - **Close-up detail on the LiDAR (without loading the GPU):**

@@ -7,6 +7,10 @@ extends RefCounted
 ## fired at near, they bound away from it, into the trees, and settle again further off. Not hit by the weapon (the
 ## ground and the trees only, Adrian). What the sensors make of them, as of the people: a return from far, the shape
 ## known as a deer once seen a while nearer, the figure drawn near; none behind a hill, broken under the trees.
+## Then the wolves (Adrian, 19 Dec 2026: "on to the wolves"): two packs of 3 to 6 in the forest, trotting in a
+## file behind the one leading from place to place; a herd of deer near, they hunt it (the deer bolt, the wolves
+## gallop after them a while, then give up: nothing is caught); the drone near, they stop and watch it, nearer they
+## slink off, a shot heard and they run.
 ## Places: the scene's (x east, y north, z up); a heading in radians from the north, clockwise.
 
 const SceneData := preload("res://scripts/scene_data.gd")
@@ -26,15 +30,25 @@ const KNOWN_FAR := 350.0            # m: known as a deer, once seen KNOWN_AFTER 
 const KNOWN_AFTER := 1.0
 const FIGURE_FAR := 220.0           # m: the figure drawn
 const STEP := 1.0 / 30.0            # s
+const PACKS := 2                    # the wolves
+const PACK_WARY := 130.0            # m: the drone so near, they stop and watch it
+const PACK_BACK := 55.0             # m: so near, they slink off (a trot, looking back)
+const TROT := 2.4                   # m/s: on the move
+const WOLF_RUN := 11.0              # m/s: hunting, or a shot heard
+const HUNT_NEAR := 170.0            # m: a herd of deer so near, they hunt it
+const HUNT_FOR := 20.0              # s: then they give up,
+const HUNT_REST := 90.0             # s: and rest from it so long
+const SCARE := Vector2(60.0, 140.0) # m: the deer bolt from a wolf so near (from a hunting one: the second)
 
-enum { GRAZE, WATCH, RUN }
+enum { GRAZE, WATCH, RUN, ROAM, HUNT }
 
 
-class Deer:
+class Animal:
 	var id := 0
 	var herd := 0
 	var size := 1.0                 # (a fawn smaller, a stag bigger)
 	var stag := false
+	var wolf := false               # (a wolf; else a deer)
 	var pos := Vector2.ZERO
 	var z := 0.0                    # the ground under it
 	var yaw := 0.0
@@ -58,11 +72,22 @@ class Deer:
 class Herd:
 	var id := 0
 	var home := Vector2.ZERO        # its middle
-	var deer: Array = []
+	var members: Array = []
+	var wolf := false               # (a pack: its mode, where it is going, how fast, what it hunts)
+	var mode := ROAM
+	var goal := Vector2.ZERO
+	var pace := 0.0
+	var prey: Herd = null
+	var clock := 0.0
+	var calm_at := 0.0
+	var hunt_until := 0.0
+	var cool := 0.0
+	var watch_from := Vector2.ZERO
 
 
-var deer: Array[Deer] = []
-var herds: Array[Herd] = []
+var animals: Array[Animal] = []
+var herds: Array[Herd] = []         # (the deer)
+var packs: Array[Herd] = []         # (the wolves)
 var scene: SceneData
 var rng := RandomNumberGenerator.new()
 var _left := 0.0
@@ -73,8 +98,9 @@ var _check := 0.0
 ## read yet).
 func start(a_scene: SceneData, at: Vector2) -> bool:
 	scene = a_scene
-	deer.clear()
+	animals.clear()
 	herds.clear()
+	packs.clear()
 	rng.seed = 20261219
 	if scene.trees == null or not scene.trees.ready():
 		return false
@@ -83,6 +109,12 @@ func start(a_scene: SceneData, at: Vector2) -> bool:
 		h.id = k
 		herds.append(h)
 		_place(h, at, false)
+	for k in PACKS:
+		var h := Herd.new()
+		h.id = HERDS + k
+		h.wolf = true
+		packs.append(h)
+		_place_pack(h, at, false)
 	return true
 
 
@@ -124,12 +156,12 @@ func _place(h: Herd, at: Vector2, ahead: bool, eye := Vector3.INF) -> void:
 	if p == Vector2.INF:
 		p = at + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)).normalized() * AROUND.y
 	h.home = p
-	for d: Deer in h.deer:
-		deer.erase(d)
-	h.deer.clear()
+	for d: Animal in h.members:
+		animals.erase(d)
+	h.members.clear()
 	var n := rng.randi_range(3, 6)
 	for k in n:
-		var d := Deer.new()
+		var d := Animal.new()
 		d.id = h.id * 10 + k
 		d.herd = h.id
 		d.stag = k == 0 and rng.randf() < 0.6
@@ -140,8 +172,8 @@ func _place(h: Herd, at: Vector2, ahead: bool, eye := Vector3.INF) -> void:
 		d.phase = rng.randf()
 		d.until = rng.randf_range(1.0, 8.0)
 		d.clock = rng.randf() * 10.0
-		h.deer.append(d)
-		deer.append(d)
+		h.members.append(d)
+		animals.append(d)
 
 
 ## Time on (dt s): they graze, watch, run. drone: the one flown (the scene's place), near: whether it counts as near
@@ -153,11 +185,16 @@ func step(dt: float, drone: Vector3, near_ok: bool, shot: Vector3) -> void:
 		for h in herds:
 			if h.home.distance_to(Vector2(drone.x, drone.y)) > LEFT_FAR:
 				_place(h, Vector2(drone.x, drone.y), true, drone)
+		for h in packs:
+			if h.home.distance_to(Vector2(drone.x, drone.y)) > LEFT_FAR:
+				_place_pack(h, Vector2(drone.x, drone.y), true, drone)
 	_left = minf(_left + dt, 1.0)
 	while _left >= STEP:
 		_left -= STEP
 		for h in herds:
 			_step_herd(h, STEP, drone, near_ok, shot)
+		for h in packs:
+			_step_pack(h, STEP, drone, near_ok, shot)
 		shot = Vector3.INF               # (heard once)
 
 
@@ -165,9 +202,9 @@ func _step_herd(h: Herd, dt: float, drone: Vector3, near_ok: bool, shot: Vector3
 	var nearest := INF
 	var from := Vector2.ZERO
 	var middle := Vector2.ZERO
-	for d: Deer in h.deer:
+	for d: Animal in h.members:
 		middle += d.pos
-	middle /= maxf(h.deer.size(), 1)
+	middle /= maxf(h.members.size(), 1)
 	h.home = middle
 	if near_ok:
 		nearest = middle.distance_to(Vector2(drone.x, drone.y))
@@ -179,11 +216,21 @@ func _step_herd(h: Herd, dt: float, drone: Vector3, near_ok: bool, shot: Vector3
 	var watch := nearest < WARY or heard < SHOT_HEARD
 	if heard < SHOT_HEARD and nearest == INF:
 		from = Vector2(shot.x, shot.y)
+	var wolf_d := INF                    # (a wolf near: they bolt from it)
+	for p in packs:
+		for w: Animal in p.members:
+			var dd := middle.distance_to(w.pos)
+			if dd < (SCARE.y if p.mode == HUNT else SCARE.x) and dd < wolf_d:
+				wolf_d = dd
+				if dd < nearest:
+					from = w.pos
+	if wolf_d < INF:
+		run = true
 	var flee_to := Vector2.INF
 	if run:                              # (the herd away together, the same way: each keeps its place in it)
 		var away := (middle - from).normalized() if middle.distance_to(from) > 0.1 else Vector2(1, 0)
 		flee_to = middle + away.rotated(rng.randf_range(-0.3, 0.3)) * rng.randf_range(110.0, 160.0)
-	for d: Deer in h.deer:
+	for d: Animal in h.members:
 		d.clock += dt
 		if run and d.state != RUN:
 			d.state = RUN
@@ -220,7 +267,7 @@ func _step_herd(h: Herd, dt: float, drone: Vector3, near_ok: bool, shot: Vector3
 		_move(d, dt)
 
 
-func _graze(d: Deer, h: Herd, dt: float) -> void:
+func _graze(d: Animal, h: Herd, dt: float) -> void:
 	d.head = maxf(d.head - dt / 0.8, 0.0) if not d.stepping or d.v < 0.2 else minf(d.head + dt / 0.6, 0.45)
 	if d.clock >= d.until:
 		d.stepping = not d.stepping
@@ -245,11 +292,11 @@ func _graze(d: Deer, h: Herd, dt: float) -> void:
 		d.v = maxf(d.v - 1.0 * dt, 0.0)
 
 
-func _turn_to(d: Deer, yaw: float, most: float) -> void:
+func _turn_to(d: Animal, yaw: float, most: float) -> void:
 	d.yaw = fposmod(d.yaw + clampf(wrapf(yaw - d.yaw, -PI, PI), -most, most), TAU)
 
 
-func _move(d: Deer, dt: float) -> void:
+func _move(d: Animal, dt: float) -> void:
 	var ahead := Vector2(sin(d.yaw), cos(d.yaw))
 	var to := d.pos + ahead * d.v * dt
 	var rise := scene.surface_at(to.x, to.y) - d.z
@@ -258,12 +305,14 @@ func _move(d: Deer, dt: float) -> void:
 		return
 	d.pos = to
 	d.z = scene.surface_at(d.pos.x, d.pos.y)
-	var stride := (1.3 if d.state != RUN else 3.6) * d.size
+	var stride := (3.6 if d.state == RUN or d.state == HUNT else (1.5 if d.wolf else 1.3)) * d.size
 	d.phase = fposmod(d.phase + d.v * dt / stride, 1.0)
 
 
 ## Its figure, as the sensors draw it: lines (pairs of points), its head's place, its eye's height for brackets.
-func figure(d: Deer) -> Dictionary:
+func figure(d: Animal) -> Dictionary:
+	if d.wolf:
+		return _wolf_figure(d)
 	var s := d.size
 	var f2 := Vector2(sin(d.yaw), cos(d.yaw))
 	var f := Vector3(f2.x, f2.y, 0.0)
@@ -299,8 +348,59 @@ func figure(d: Deer) -> Dictionary:
 			lines.append_array([b0, b1, b1, b2, b1, b1 + (f * 0.8 + up * 0.6).normalized() * 0.14 * s])
 	var tail := hips + (-f * 0.8 + up * (0.4 if running else -0.4)).normalized() * 0.15 * s
 	lines.append_array([hips, tail])
+	_legs(lines, d, shoulders, hips, f, r, belly, 0.55 * s, running)
+	return {"lines": lines, "head": nose, "top": maxf(neck_top.z, (ear.z)) + (0.3 * s if d.stag else 0.0)}
+
+
+## What the sensors make of them from an eye (dt s on), as of the people.
+func sense(eye: Vector3, dt: float) -> void:
+	for d in animals:
+		var chest := Vector3(d.pos.x, d.pos.y, d.z + 0.8 * d.size)
+		d.dist = eye.distance_to(chest)
+		d.sense_in -= dt
+		if d.sense_in <= 0.0:
+			d.sense_in = 0.1 + 0.05 * (d.id % 3)
+			d.in_sight = d.dist < SEEN_FAR and _clear(eye, chest)
+			d.covered = d.in_sight and _under_trees(d)
+		if d.in_sight and d.dist < KNOWN_FAR:
+			d.seen = minf(d.seen + dt, 4.0)
+		else:
+			d.seen = maxf(d.seen - 0.5 * dt, 0.0)
+
+
+func known(d: Animal) -> bool:
+	return d.seen >= KNOWN_AFTER
+
+
+func sure(d: Animal) -> float:
+	var near := 1.0 - clampf(d.dist / KNOWN_FAR, 0.0, 1.0)
+	return clampf(0.55 + 0.4 * near + 0.03 * minf(d.seen - KNOWN_AFTER, 2.0) - (0.2 if d.covered else 0.0), 0.3, 0.99)
+
+
+func _clear(eye: Vector3, p: Vector3) -> bool:
+	var n := clampi(int(eye.distance_to(p) / 12.0), 6, 50)
+	for k in range(1, n):
+		var q := eye.lerp(p, float(k) / n)
+		if scene.surface_at(q.x, q.y) > q.z + 0.2:
+			return false
+	return true
+
+
+func _under_trees(d: Animal) -> bool:
+	for id in scene.trees.near(d.pos.x, d.pos.y, 0.0):
+		var t := scene.trees.tree(id)
+		if int(t[4]) != 2 and t[2] > 2.0:
+			return true
+	return false
+
+
+## Four legs (pairs of points onto lines) from the shoulders and the hips: walking or trotting, two by two across
+## (the left fore with the right hind); running, bounding (the fores, then the hinds).
+func _legs(lines: PackedVector3Array, d: Animal, shoulders: Vector3, hips: Vector3, f: Vector3, r: Vector3, belly: float,
+		leg: float, running: bool) -> void:
+	var s := d.size
+	var up := Vector3(0, 0, 1)
 	# the legs: walking, two by two across (left fore with right hind); running, bounding (the fores, then the hinds)
-	var leg := 0.55 * s
 	for k in 4:
 		var fore := k < 2
 		var side := -1.0 if k % 2 == 0 else 1.0
@@ -322,46 +422,191 @@ func figure(d: Deer) -> Dictionary:
 		var hoof := knee + low_dir * leg * 0.55
 		hoof.z = maxf(hoof.z, d.z + lift * 0.2 * s)
 		lines.append_array([top, knee, knee, hoof])
-	return {"lines": lines, "head": nose, "top": maxf(neck_top.z, (ear.z)) + (0.3 * s if d.stag else 0.0)}
 
 
-## What the sensors make of them from an eye (dt s on), as of the people.
-func sense(eye: Vector3, dt: float) -> void:
-	for d in deer:
-		var chest := Vector3(d.pos.x, d.pos.y, d.z + 0.8 * d.size)
-		d.dist = eye.distance_to(chest)
-		d.sense_in -= dt
-		if d.sense_in <= 0.0:
-			d.sense_in = 0.1 + 0.05 * (d.id % 3)
-			d.in_sight = d.dist < SEEN_FAR and _clear(eye, chest)
-			d.covered = d.in_sight and _under_trees(d)
-		if d.in_sight and d.dist < KNOWN_FAR:
-			d.seen = minf(d.seen + dt, 4.0)
-		else:
-			d.seen = maxf(d.seen - 0.5 * dt, 0.0)
+## A wolf's figure: lower and longer than a deer's, its head carried forward (low, on the move; up, watching), its
+## ears pricked, its tail hanging (straight out behind, running).
+func _wolf_figure(d: Animal) -> Dictionary:
+	var s := d.size
+	var f2 := Vector2(sin(d.yaw), cos(d.yaw))
+	var f := Vector3(f2.x, f2.y, 0.0)
+	var r := Vector3(f2.y, -f2.x, 0.0)
+	var up := Vector3(0, 0, 1)
+	var base := Vector3(d.pos.x, d.pos.y, d.z)
+	var running := (d.state == RUN or d.state == HUNT) and d.v > 3.0
+	var bob := (0.05 * absf(sin(TAU * d.phase)) if running else 0.0) * s
+	var shoulders := base + f * 0.5 * s + up * (0.76 * s + bob)
+	var hips := base - f * 0.5 * s + up * (0.72 * s + bob)
+	var lines := PackedVector3Array()
+	var belly := 0.2 * s
+	lines.append_array([hips, shoulders, hips - up * belly * 0.5, shoulders - up * belly])
+	var h := d.head
+	var neck_top := shoulders + (f * (0.9 - 0.3 * h) + up * (-0.1 + 0.7 * h)).normalized() * 0.32 * s
+	var nose := neck_top + (f * 0.95 + up * (-0.3 + 0.15 * h)).normalized() * 0.3 * s
+	var jaw := neck_top - up * 0.09 * s + f * 0.05 * s
+	lines.append_array([shoulders, neck_top, neck_top, nose, nose, jaw])
+	for side in [-1.0, 1.0]:            # its ears: pricked, pointed
+		var e0: Vector3 = neck_top + r * side * 0.05 * s
+		var tip: Vector3 = e0 + (up * 0.9 - f * 0.25 + r * side * 0.15).normalized() * 0.13 * s
+		lines.append_array([e0, tip, tip, e0 - f * 0.07 * s])
+	var t1 := hips + (-f * 0.6 + up * (0.1 if running else -0.75)).normalized() * 0.24 * s
+	var t2 := t1 + (-f * 0.8 + up * (0.05 if running else -0.6)).normalized() * 0.24 * s
+	lines.append_array([hips, t1, t1, t2])
+	_legs(lines, d, shoulders, hips, f, r, belly, 0.5 * s, running)
+	return {"lines": lines, "head": nose, "top": maxf(neck_top.z, nose.z) + 0.13 * s}
 
 
-func known(d: Deer) -> bool:
-	return d.seen >= KNOWN_AFTER
-
-
-func sure(d: Deer) -> float:
-	var near := 1.0 - clampf(d.dist / KNOWN_FAR, 0.0, 1.0)
-	return clampf(0.55 + 0.4 * near + 0.03 * minf(d.seen - KNOWN_AFTER, 2.0) - (0.2 if d.covered else 0.0), 0.3, 0.99)
-
-
-func _clear(eye: Vector3, p: Vector3) -> bool:
-	var n := clampi(int(eye.distance_to(p) / 12.0), 6, 50)
-	for k in range(1, n):
-		var q := eye.lerp(p, float(k) / n)
-		if scene.surface_at(q.x, q.y) > q.z + 0.2:
+## A spot in the forest: trees round (eight within 25 m), a gap for a wolf (no trunk within 2.5 m), not steep.
+func _in_forest(p: Vector2) -> bool:
+	var tr := scene.trees
+	var round_it := 0
+	for id in tr.near(p.x, p.y, 25.0):
+		var t := tr.tree(id)
+		var d := Vector2(t[0] - p.x, t[1] - p.y).length()
+		if d < 2.5 and int(t[4]) != 2:
+			return false
+		if d < 25.0:
+			round_it += 1
+	if round_it < 8:
+		return false
+	var g := scene.surface_at(p.x, p.y)
+	for o: Vector2 in [Vector2(6, 0), Vector2(-6, 0), Vector2(0, 6), Vector2(0, -6)]:
+		if absf(scene.surface_at(p.x + o.x, p.y + o.y) - g) > 3.5:
 			return false
 	return true
 
 
-func _under_trees(d: Deer) -> bool:
-	for id in scene.trees.near(d.pos.x, d.pos.y, 0.0):
-		var t := scene.trees.tree(id)
-		if int(t[4]) != 2 and t[2] > 2.0:
-			return true
-	return false
+func forest_near(at: Vector2, reach: Vector2, away_from := Vector3.INF) -> Vector2:
+	for tries in 60:
+		var a := rng.randf() * TAU
+		var p := at + Vector2(sin(a), cos(a)) * rng.randf_range(reach.x, reach.y)
+		if away_from != Vector3.INF and Vector2(away_from.x, away_from.y).distance_to(p) < reach.x:
+			continue
+		if _in_forest(p):
+			return p
+	return at + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)).normalized() * reach.y
+
+
+func _place_pack(h: Herd, at: Vector2, ahead: bool, eye := Vector3.INF) -> void:
+	var p := forest_near(at, Vector2(AROUND.y * 0.6, AROUND.y) if ahead else AROUND, eye)
+	h.home = p
+	for d: Animal in h.members:
+		animals.erase(d)
+	h.members.clear()
+	h.mode = ROAM
+	h.goal = forest_near(p, Vector2(250.0, 700.0))
+	h.cool = rng.randf_range(0.0, 30.0)
+	h.prey = null
+	var n := rng.randi_range(3, 6)
+	for k in n:
+		var d := Animal.new()
+		d.wolf = true
+		d.id = h.id * 10 + k
+		d.herd = h.id
+		d.size = 1.1 if k == 0 else rng.randf_range(0.9, 1.0)
+		var back := (p - h.goal).normalized()
+		d.pos = p + back * 2.6 * k + Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
+		d.z = scene.surface_at(d.pos.x, d.pos.y)
+		d.yaw = atan2(-back.x, -back.y)
+		d.phase = rng.randf()
+		d.head = 0.35
+		d.state = ROAM
+		h.members.append(d)
+		animals.append(d)
+
+
+func _mode(h: Herd, mode: int) -> void:
+	h.mode = mode
+	for d: Animal in h.members:
+		d.state = mode
+
+
+## A pack off (away from a place), so fast, so far: together, the way it is going.
+func _pack_off(h: Herd, middle: Vector2, from: Vector2, pace: float, far: float) -> void:
+	var away := (middle - from).normalized() if middle.distance_to(from) > 0.1 else Vector2(1, 0)
+	h.goal = middle + away.rotated(rng.randf_range(-0.3, 0.3)) * far
+	h.pace = pace
+	_mode(h, RUN)
+
+
+func _go(d: Animal, to: Vector2, pace: float, dt: float, turn := 3.0) -> void:
+	var gap := to - d.pos
+	if gap.length() > 0.3:
+		_turn_to(d, atan2(gap.x, gap.y), turn * dt)
+	var want := pace if gap.length() > 0.3 else 0.0
+	d.v = move_toward(d.v, want, 6.0 * dt)
+
+
+func _step_pack(h: Herd, dt: float, drone: Vector3, near_ok: bool, shot: Vector3) -> void:
+	h.clock += dt
+	h.cool -= dt
+	var middle := Vector2.ZERO
+	for d: Animal in h.members:
+		middle += d.pos
+	middle /= maxf(h.members.size(), 1)
+	h.home = middle
+	var dr := Vector2(drone.x, drone.y)
+	var nearest := middle.distance_to(dr) if near_ok else INF
+	var heard := middle.distance_to(Vector2(shot.x, shot.y)) if shot != Vector3.INF else INF
+	if heard < SHOT_HEARD:
+		_pack_off(h, middle, Vector2(shot.x, shot.y), WOLF_RUN, 250.0)
+	elif nearest < PACK_BACK and h.mode != RUN:
+		_pack_off(h, middle, dr, TROT * 2.0, 170.0)
+	elif nearest < PACK_WARY and (h.mode == ROAM or h.mode == HUNT):
+		_mode(h, WATCH)
+	if nearest < PACK_WARY or heard < SHOT_HEARD:
+		h.calm_at = h.clock
+		h.watch_from = dr if nearest < PACK_WARY else Vector2(shot.x, shot.y)
+	match h.mode:
+		ROAM:
+			if h.cool <= 0.0:
+				for prey in herds:
+					if prey.home.distance_to(middle) < HUNT_NEAR:
+						h.prey = prey
+						h.hunt_until = h.clock + HUNT_FOR
+						_mode(h, HUNT)
+						break
+			if h.members[0].pos.distance_to(h.goal) < 8.0:
+				h.goal = forest_near(h.goal, Vector2(250.0, 700.0))
+		WATCH:
+			if h.clock - h.calm_at > 10.0:
+				_mode(h, ROAM)
+		RUN:
+			if middle.distance_to(h.goal) < 10.0:
+				_mode(h, WATCH)
+				h.calm_at = h.clock - 4.0
+		HUNT:
+			if h.clock > h.hunt_until or h.prey == null or h.prey.home.distance_to(middle) > 260.0:
+				_mode(h, ROAM)
+				h.cool = HUNT_REST
+				h.prey = null
+				h.goal = forest_near(middle, Vector2(250.0, 700.0))
+	for k in h.members.size():
+		var d: Animal = h.members[k]
+		d.clock += dt
+		match h.mode:
+			ROAM:
+				d.head = move_toward(d.head, 0.35, dt)
+				if k == 0:
+					_go(d, h.goal, TROT, dt, 1.5)
+				else:                    # (in a file, each behind the one ahead)
+					var ahead: Animal = h.members[k - 1]
+					var spot := ahead.pos - Vector2(sin(ahead.yaw), cos(ahead.yaw)) * 2.6
+					_go(d, spot, clampf(d.pos.distance_to(spot) * 1.2, 0.0, TROT * 1.6), dt)
+			WATCH:
+				d.head = move_toward(d.head, 1.0, 2.5 * dt)
+				var to := h.watch_from - d.pos
+				_turn_to(d, atan2(to.x, to.y), 2.0 * dt)
+				d.v = move_toward(d.v, 0.0, 5.0 * dt)
+			RUN:
+				d.head = move_toward(d.head, 0.3, 2.0 * dt)
+				_go(d, h.goal + (d.pos - middle) * 0.5, h.pace * (0.95 + 0.05 * d.size), dt, 4.0)
+			HUNT:
+				d.head = move_toward(d.head, 0.2, 2.0 * dt)
+				var best := Vector2.INF
+				for prey: Animal in h.prey.members:
+					if best == Vector2.INF or prey.pos.distance_to(d.pos) < best.distance_to(d.pos):
+						best = prey.pos
+				_go(d, best, WOLF_RUN * (0.85 + 0.1 * d.size), dt, 4.0)
+		_move(d, dt)
+

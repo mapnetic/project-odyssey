@@ -207,7 +207,14 @@ camera; dropped with the two kinds.)
   people red), as the people: a flickering return from far, then, seen a second within 350 m, each deer's figure
   (body, neck and head down to the grass or up, ears, a stag's antlers, the tail, four legs walking or bounding),
   broken under the trees, and round the herd one bracket: "DEER ×5 · STAG 93% · 67 m". The weapon does not hit
-  them. The trial `tools/trials/fauna.gd`.
+  them. **Then the wolves** (Adrian: "on to the wolves"): two packs of 3 to 6 set down in the forest (trees round,
+  a gap among them), trotting some 9 km/h in a file behind the one leading, from place to place in it. A herd of
+  deer within 170 m: they hunt it, galloping some 40 km/h; the deer bolt from a hunting wolf within 140 m (from
+  any wolf within 60 m); after 20 s, or the herd 260 m off, they give up and rest from hunting a minute and a half:
+  nothing is caught. BOT-1 within 130 m (or a quad low): they stop and watch it, heads up; within 55 m they slink
+  off at a trot, 170 m; a shot heard within 250 m: they run, 250 m. Drawn as the deer (orange): a lower, longer
+  figure, the head carried forward, the ears pricked, the tail hanging or straight out running; "WOLF ×4 · 91%
+  · 120 m". The trial `tools/trials/fauna.gd`.
 - `scripts/quad.gd`: **the quadcopter** (step 5), carried by the glider (two aboard) for a close look: D, in the
   air, drops one under the glider (on the ground: sets it down beside it), and it is flown instead; the glider
   circles over it on its own (300 m round it, at the height it had). **Dropped, it falls** with its rotors folded
@@ -783,7 +790,9 @@ top (seeing far), at its top (closing in, the sky fogged, all the land drawn), a
 (its dark view, all the land) and off again (the gloom). `--out <folder>` for pictures (`map.gd`, `console.gd`, `lidar.gd`, `target.gd`, `quad.gd`, `people.gd`,
 `fog.gd`, `autopilot.gd`). `fauna.gd` checks the deer: eight herds at the forest's edges once the LiDAR is on, on the ground, grazing and kept
 together; BOT-1 set down 70 m off (they look up, the sensors know them), then 30 m (they run, fast, together, 100 to 220 m
-off in 10 s); its shots heard at 200 m (they look up) and at 110 m (they run); the Mother 300 m over a herd (it grazes on). A trial starts in
+off in 10 s); its shots heard at 200 m (they look up) and at 110 m (they run); two packs of wolves in the forest, on the move in a
+file; a herd 150 m off: they hunt it, the deer bolt, the wolves gallop, then give up (nothing caught); BOT-1 100 m off (they
+watch), 40 m (they slink off); a shot at 200 m (they run); the Mother 300 m over a herd (it grazes on). A trial starts in
 the flight, not on the console. The last eight need a screen (on a machine without one: under `xvfb-run`, as the
 second line with `xvfb-run -a` before it).
 
