@@ -4779,4 +4779,12 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   beating wings or broad gliding ones; "BIRDS ×17", "RAPTOR". Claude's note: the small birds are a few pixels on
   the screen, dots in a bracket unless zoomed; the flush is what the eye catches (the whole flock lifting at once).
   With them the fauna the bible names (deer, wolves, bears, birds) is all in.
+- **The map tool: made stays made, and 1 km squares** (Adrian, with a picture of harta.bat: "if I pick 4 km squares
+  they show as made, if I pick 2 km they vanish... can't the data, once made, stay made in the project whatever
+  the squares' size? can we make 1 km squares too?"). Done (`tools/harta/nest.py`): the sizes nest exactly, so a
+  tile made at one size counts as made at every size, a finer one cut out of a coarser one, a coarser one joined
+  from its finer ones once all are made; its file is written in its size's folder the first time it is wanted
+  (shown on the page or the joined view, or a render's turn), nothing rendered again. 1 km added to the sizes.
+  Claude's note: a 1 km row is 573.5 m, so at 1 m a pixel its picture rounds to 574 px and is half a pixel off at
+  the seams (at 0.5 m it is exact); the same was true already of 2 km at 2 m.
 

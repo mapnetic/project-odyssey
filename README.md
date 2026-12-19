@@ -1193,8 +1193,13 @@ camera) for ever, so each tile has an id, "row-column" (rows counting north, col
 west of the origin), and is always the same box of the picture: as the camera is parallel, its picture does not
 depend on the area it was rendered for, and an area made larger or smaller only adds or leaves tiles, never
 renders one again. A tile is 4 km of x by 2294 m of the picture's height (round(4000 sin 35), whole pixels), 4000 x
-2294 px at 1 m a pixel; 2 km and 8 km tiles nest exactly (a 4 km tile is four 2 km ones, pixel for pixel), so
-those are the only sizes. On the ground a row's edges are where the slanting view meets the relief, so they bend
+2294 px at 1 m a pixel; 1 km, 2 km and 8 km tiles nest exactly (a 4 km tile is four 2 km ones, pixel for pixel;
+a 1 km row, 573.5 m, is whole pixels at 0.5 m, at 1 m it rounds to 574 px, half a pixel off at the seams), so
+those are the only sizes. **What is made stays made, whatever the size** (Adrian, 19 Dec 2026: "can't the data,
+once made, stay made in the project whatever the squares' size?"; `nest.py`): a tile made at one size counts as
+made at all of them, a finer one cut out of a coarser one made, a coarser one joined from its finer ones when all
+are made; its file in that size's folder is written the first time it is wanted (shown, or a render's turn), so
+switching the squares from 4 km to 2 km or 1 km renders nothing again. On the ground a row's edges are where the slanting view meets the relief, so they bend
 where the mountains rise; the area takes the tiles whose ground meets it. The default (45.36-45.70 N, 25.10-25.72
 E: Piatra Craiului, Bucegi, Brasov) needs 130 tiles (rows 96-106, columns 94-106), 1.19 billion pixels a layer,
 about 420 MB as JPEG. "Save the plan" writes `harta/<name>/plan.json` (with the list of its tiles' ids); "Open..."

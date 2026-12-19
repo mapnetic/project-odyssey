@@ -8,7 +8,9 @@ u in [c T - OFF, (c+1) T - OFF), row r is v in [r R - OFF_V, (r+1) R - OFF_V), T
 its height (2294 m of v at 4 km, a whole number of pixels). As the camera is parallel, a tile's picture is the same
 whatever area it was rendered for: adding to an area or taking from it never renders a tile again. Rows count up to
 the north, columns to the east; the ids "rrr-ccc". The sizes nest: a 4 km tile is exactly four 2 km tiles (rows
-2r, 2r+1; columns 2c, 2c+1), an 8 km one four 4 km ones, pixel for pixel at the same metres a pixel.
+2r, 2r+1; columns 2c, 2c+1), an 8 km one four 4 km ones, a 2 km one four 1 km ones, pixel for pixel at the same
+metres a pixel (where a row is a whole number of pixels: a 1 km row, 573.5 m, is at 0.5 m a pixel; at 1 m its
+picture rounds to 574 px, half a pixel off at the seams). nest.py: a tile made at one size is made at all.
 
 On the ground a row's edge is where the slanting view meets the relief, so it bends where the mountains rise; the
 tiles an area needs are those whose ground meets it.
@@ -93,7 +95,7 @@ ORIGIN = (45.5, 25.4)                   # the grid's local metres' origin (lat, 
 PITCH = 35.0                            # degrees down
 OFF = 400000.0                          # m: the ids start 400 km west and south of the origin (all positive in Romania)
 ROW_4KM = 2294.0                        # m of v: a 4 km row's height (round(4000 sin 35)), whole pixels at 0.5-2 m
-TILE_SIZES = (2000.0, 4000.0, 8000.0)   # the sizes that nest
+TILE_SIZES = (1000.0, 2000.0, 4000.0, 8000.0)   # the sizes that nest (1 km: Adrian, 19 Dec 2026)
 Z_LO, Z_HI = -50.0, 2700.0             # m: the ground's heights a ray is followed through (Romania: 0 to 2544)
 
 

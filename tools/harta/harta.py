@@ -32,6 +32,7 @@ import geo  # noqa: E402
 import radar  # noqa: E402
 import products  # noqa: E402
 import final  # noqa: E402
+import nest  # noqa: E402
 
 WEB = HERE / 'web'
 # the first area (Adrian, 12 Dec: "Piatra Craiului, Bucegi, Brasov as the city"): Rucar to Sacele, Busteni and
@@ -140,6 +141,7 @@ class Tool:
         self.lock = threading.Lock()
         self.job = dict(running=False, layer='', done=0, total=0, current='', msg='', log=[], t0=0, per=0)
         self.stop = threading.Event()
+        self.nest_lock = threading.Lock()
 
     # ------------------------------------------------------------------ the layers' tiles
     def tile_dir(self, layer, tile_m, mpp):
@@ -150,15 +152,31 @@ class Tool:
     def tile_url(self, layer, tile_m, mpp):
         return final.tile_url(tile_m, mpp, FINALS[layer]) if layer in FINALS else radar.tile_url(tile_m, mpp, layer)
 
+    def dirs(self, layer, mpp):
+        """a layer's folders, every size's, at a number of metres a pixel"""
+        return {T: self.tile_dir(layer, T, mpp) for T in TILE_M}
+
     def done(self, layer, tile_m, mpp, drafts=False):
-        """the tiles made; of the final layer, without its drafts (cut from a coarser render: shown, but to be
-        rendered still) unless asked"""
-        d = self.tile_dir(layer, tile_m, mpp)
-        ids = sorted(f.stem for f in d.glob('*.jpg') if not f.stem.endswith('_s') and '.tmp' not in f.name) \
-            if d.exists() else []
-        if layer == 'final' and not drafts:
-            ids = [i for i in ids if not final.is_draft(d, i)]
-        return ids
+        """the tiles made, at this size or at another (nest.py: cut out of a coarser one, joined from finer ones);
+        of the final layer, without its drafts (cut from a coarser render: shown, but to be rendered still) unless
+        asked"""
+        got = nest.made(self.dirs(layer, mpp), tile_m)
+        return sorted(k for k, (draft, _) in got.items() if drafts or layer != 'final' or not draft)
+
+    def write_tile(self, layer, tile_m, mpp, tid):
+        """a tile another size has, written into this size's folder (the first time it is wanted)"""
+        dirs = self.dirs(layer, mpp)
+        got = nest.made(dirs, tile_m)
+        if tid not in got:
+            return False
+        with self.nest_lock:
+            return nest.write(dirs, tile_m, mpp, tid, got[tid][1], got[tid][0], meta=layer in FINALS)
+
+    def layer_of_dir(self, name):
+        for layer in ('radar', *FINALS):
+            if self.tile_url(layer, 4000, 1).split('/')[2] == name:
+                return layer
+        return None
 
     def render(self, q):
         if self.job['running']:
@@ -175,7 +193,7 @@ class Tool:
             for t in g['tiles']:
                 for f in (d / f"{t['id']}.jpg", d / f"{t['id']}_s.jpg", d / f"{t['id']}.json"):
                     f.unlink(missing_ok=True)
-        have = set(self.done(layer, g['tile_m'], g['mpp']))
+        have = set() if q.get('again') else set(self.done(layer, g['tile_m'], g['mpp']))
         todo = [(t['r'], t['c']) for t in g['tiles'] if t['id'] not in have]
         if not todo:
             return dict(ok=True, msg='every tile of this map is rendered already')
@@ -418,6 +436,11 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith('/tiles/'):                 # the rendered tiles, from the data folder
             rel = self.path.split('?')[0][len('/tiles/'):]
             f = (self.tool.data / 'tiles' / rel).resolve()
+            if (self.tool.data / 'tiles').resolve() in f.parents and not f.is_file():   # (another size has it?)
+                m = re.fullmatch(r'([^/]+)/v\d+/(\d+)km_([\d.]+)m/(\d{3}-\d{3})(_s)?\.jpg', rel)
+                layer = self.tool.layer_of_dir(m.group(1)) if m else None
+                if layer:
+                    self.tool.write_tile(layer, float(m.group(2)) * 1000, float(m.group(3)), m.group(4))
             if (self.tool.data / 'tiles').resolve() not in f.parents or not f.is_file():
                 return self._json(dict(error='no such tile'), 404)
             b = f.read_bytes()
