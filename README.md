@@ -727,6 +727,11 @@ it opens).
   the land in long waves, each tree a little its own; the crowns' points flutter a few centimetres besides
   (lidar_common's `wind`, in the shaders: nothing more for the processor). Only seen: the trees the drone may hit
   stand still where they are.
+  **The quadcopter sees the trees as BOT-1 does** (Adrian, 20 Dec 2026: "let's try the biped bot's view on the quad...
+  I don't like that the lines are white and the fill green... the lines greenish or orange, but another shade than
+  the fill"): every tree within 450 m drawn as its web of lines over a solid crown, the lines now a pale mint green
+  over the crowns' muted green-grey (BOT-1's too); what the quadcopter is about to hit turns amber, then red, on its
+  lines (bright) and its crown (muted), as the points do.
 
 **Trials** (`tools/trials/`; the game takes a script with `-- --trial <its full path>`):
 

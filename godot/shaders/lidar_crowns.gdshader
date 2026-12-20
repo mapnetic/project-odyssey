@@ -70,5 +70,7 @@ void fragment() {   // (shaded by its face, worked out here: no values passed on
 	float lit = 0.72 + 0.4 * abs(dot(nrm, from_nw));
 	float far_k = smoothstep(0.6 * walker.w, walker.w, length(world.xz - walker.xz));
 	vec3 col = vec3(0.40, 0.47, 0.39) * lit;     // a muted green-grey, shaded
+	float warn = obstacle(world, vec2(-12.0, -2.0));   // (what the quadcopter is about to hit: amber, red)
+	col = mix(col, warning(warn) * 0.7 * lit, 0.55 * smoothstep(0.3, 0.8, warn));
 	ALBEDO = SHOWN(mix(col, fade_to, 0.9 * far_k));
 }

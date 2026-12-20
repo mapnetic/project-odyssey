@@ -1563,10 +1563,11 @@ func refresh(show_thermals: bool) -> void:
 		RenderingServer.global_shader_parameter_set("drone_at", drone)   # (what it is about to hit: obstacle)
 		var way := glider.velocity()
 		RenderingServer.global_shader_parameter_set("drone_way", Vector4(way.x, way.z, -way.y, 0.0))
-		var walked := glider.kind() == "robot"
-		lidar.set_walker(walked, eye)       # (BOT-1: every tree round it, lines and solid crowns, by chunks)
-		lidar.show_hulls(Vector3(glider.x, glider.y, glider.z), way.length(),   # (the trees it would hit, as lines)
-				not walked and glider.touches_trees() and glider.state == Glider.AIR)
+		var walked := glider.kind() == "robot" or glider.kind() == "quad"   # (BOT-1's view, the quadcopter's too:
+		lidar.set_walker(walked, eye)       # Adrian, 20 Dec 2026, "let's try the biped bot's view on the quad": every
+		lidar.show_hulls(Vector3(glider.x, glider.y, glider.z), way.length(),   # tree round it, lines and solid
+				not walked and glider.touches_trees() and glider.state == Glider.AIR)   # crowns, by chunks; what it
+											# is about to hit turning amber and red on them)
 		lidar.ground_param("rings", 0.0)    # (the sensor's rings near the ground taken out: Adrian, 18 Dec 2026, "the
 											# white lines in half circles... wouldn't it be less disturbing without
 											# them?")

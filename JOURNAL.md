@@ -4868,3 +4868,16 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   The red trees and ground (the shaders' `obstacle`) stay as they were.
 - Claude's notes: the wind is only drawn: the trees the drone bounces off (trees.gd) stand still, a 20 m tree's top
   being at most some 40 cm off in a gust, about its rotors' reach.
+
+## 20 Dec 2026: BOT-1's view on the quadcopter; green lines
+
+- Adrian: "it's OK for now... what next: let's try that biped bot's view on the quad... only I don't like that the
+  lines are white and the fill green... shall we make the lines greenish too, or orange, but another shade than the
+  fill?"
+- Done: the quadcopter flown, its LiDAR shows every tree within 450 m as BOT-1's does (lines over solid crowns, by
+  chunks). The lines are a pale mint green (0.70, 0.90, 0.58) over the crowns' muted green-grey, for BOT-1 too. What
+  it is about to hit turns amber, then red, on the lines and the crowns (lidar_common's obstacle, as the points and
+  the ground do), the crowns' red muted so a crown near it is not a wall of red.
+- Claude's notes: green rather than orange for the lines, orange being the animals' and the warnings'. The old
+  "trees it would hit as lines" (show_hulls, listed near the drone) is not used while BOT-1's view is on; kept
+  for now.
