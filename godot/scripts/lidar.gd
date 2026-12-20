@@ -22,6 +22,8 @@ const HOUSE_STEP := 32
 const HOUSE_CORNERS := 42                       # vertices a building (14 triangles: its walls and roof)
 const WALKER_REACH := 130.0                    # m: BOT-1's trees' lines seen so far (fading from 70 %: the quad's reach
                                                # at a hover is some 64 m; Adrian, 18 Dec 2026: "farther than the quad's")
+const QUAD_FAR := 160.0                        # m: the same for the quadcopter, nearer (Adrian, 20 Dec 2026: "it runs
+                                               # rather jerkily... shall we bring the filled trees nearer?"); past it, points
 const WALKER_FAR := 450.0                      # m: BOT-1's view: every tree so far round it drawn as lines and a solid
 											   # crown (Adrian, 18 Dec 2026: "can we make the ones farther off look the
 											   # same?"), by chunks as the points are; fading from 60 % (crowns), 70 % (lines)
@@ -72,6 +74,7 @@ var _crowns: MeshInstance3D                     # BOT-1's: the same trees' crown
 var _crown_material: ShaderMaterial
 var _crown_chunks: ShaderMaterial               # the same two by chunks (BOT-1's view: all the trees round it)
 var _line_chunks: ShaderMaterial
+var walker_far := WALKER_FAR                    # (BOT-1's, or the quadcopter's QUAD_FAR)
 var walker_view := false                        # BOT-1 walked, its LiDAR on: its trees by chunks
 var crowns_shown := 0                           # the trees drawn so (counted)
 var _hull_ids: Image                            # their trees' records (RGBA8, a tree a texel), and its texture
@@ -240,15 +243,16 @@ func show_hulls(at: Vector3, speed: float, on: bool, walker := false) -> void:
 
 ## BOT-1's view (on: walked, its LiDAR on; eye: its eye, the scene's): every tree round it as lines and a solid crown,
 ## by chunks; the chunks chosen again when it is turned on or off.
-func set_walker(on: bool, eye: Vector3) -> void:
+func set_walker(on: bool, eye: Vector3, far := WALKER_FAR) -> void:
 	if not loaded:
 		return
-	if on != walker_view:
+	if on != walker_view or far != walker_far:
 		walker_view = on
+		walker_far = far
 		_was = Vector3(INF, INF, INF)
 	if not on:
 		return
-	var w := Vector4(eye.x, eye.z, -eye.y, WALKER_FAR)
+	var w := Vector4(eye.x, eye.z, -eye.y, walker_far)
 	_crown_chunks.set_shader_parameter("walker", w)
 	_line_chunks.set_shader_parameter("walker", w)
 	for c: Dictionary in _chunks.values():
@@ -435,7 +439,7 @@ func update(eye: Vector3) -> void:
 			var h: Array = info.chunk.houses[c]
 			var trees := mini(t[1], ceili(t[1] * _share(d)) + 1) if d < TREES_REACH.y and t[1] > 0 else 0
 			var houses: int = h[1] if d < HOUSES_REACH.y and h[1] > 0 else 0
-			var whole: int = t[1] if walker_view and d < WALKER_FAR and t[1] > 0 else 0
+			var whole: int = t[1] if walker_view and d < walker_far and t[1] > 0 else 0
 			if trees > 0 or houses > 0 or whole > 0:
 				want[c] = [trees, houses, x0, y1, Vector2(low, high), whole]
 	for c: int in _chunks.keys():

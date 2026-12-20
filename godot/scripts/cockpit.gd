@@ -1564,7 +1564,7 @@ func refresh(show_thermals: bool) -> void:
 		var way := glider.velocity()
 		RenderingServer.global_shader_parameter_set("drone_way", Vector4(way.x, way.z, -way.y, 0.0))
 		var walked := glider.kind() == "robot" or glider.kind() == "quad"   # (BOT-1's view, the quadcopter's too:
-		lidar.set_walker(walked, eye)       # Adrian, 20 Dec 2026, "let's try the biped bot's view on the quad": every
+		lidar.set_walker(walked, eye, Lidar.QUAD_FAR if glider.kind() == "quad" else Lidar.WALKER_FAR)   # Adrian, 20 Dec 2026, "let's try the biped bot's view on the quad": every
 		lidar.show_hulls(Vector3(glider.x, glider.y, glider.z), way.length(),   # tree round it, lines and solid
 				not walked and glider.touches_trees() and glider.state == Glider.AIR)   # crowns, by chunks; what it
 											# is about to hit turning amber and red on them)

@@ -729,7 +729,7 @@ it opens).
   stand still where they are.
   **The quadcopter sees the trees as BOT-1 does** (Adrian, 20 Dec 2026: "let's try the biped bot's view on the quad...
   I don't like that the lines are white and the fill green... the lines greenish or orange, but another shade than
-  the fill"): every tree within 450 m drawn as its web of lines over a solid crown, the lines now a pale mint green
+  the fill"): every tree within 160 m drawn as its web of lines over a solid crown (450 m at first: too jerky on Adrian's laptop; past it, the points; BOT-1 keeps 450 m), the lines now a pale mint green
   over the crowns' muted green-grey (BOT-1's too); what the quadcopter is about to hit turns amber, then red, on its
   lines (bright) and its crown (muted), as the points do.
 

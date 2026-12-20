@@ -4881,3 +4881,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Claude's notes: green rather than orange for the lines, orange being the animals' and the warnings'. The old
   "trees it would hit as lines" (show_hulls, listed near the drone) is not used while BOT-1's view is on; kept
   for now.
+- Adrian: "it runs rather jerkily... :( shall we bring the filled trees nearer?" Done: the quadcopter's filled trees
+  out to 160 m (lidar.gd QUAD_FAR) instead of 450 m, some eight times fewer trees drawn whole; past it, the points.
+  BOT-1 keeps 450 m (no complaint there). If still jerky: 100 m next, or the lines left out past some 80 m.
