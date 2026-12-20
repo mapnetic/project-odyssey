@@ -7,7 +7,7 @@ extends RefCounted
 ## together, stops and turns, and cheap; the drone near, flying: one stops, turns to it, watches, waves or points;
 ## gone, it walks on; set down near them: not heard. The sensors: a return from 450 m (not yet known), known as a
 ## person after a second within 350 m, the figure drawn within 180 m (red on the view), none behind a hill, under a
-## tree's crown: covered. P: the LiDAR's look off and on again (webs, the frame split). It prints the lines, then quits (exit code 1 when something is off). With --out <folder>:
+## tree's crown: covered. P: the LiDAR's look on and off again (webs, the frame split; off for now). It prints the lines, then quits (exit code 1 when something is off). With --out <folder>:
 ## pictures on the way.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
@@ -334,11 +334,11 @@ func near_them() -> void:                # the quadcopter by the two: their figu
 	shot("people_1_near")
 
 
-func the_look() -> void:                 # P: the LiDAR's look (webs, a split and trembling frame) off and on again
+func the_look() -> void:                 # P: the LiDAR's look (webs, a split and trembling frame) on and off again
 	var m: ShaderMaterial = c._view.material
-	var was_on: bool = c.plexus and m.get_shader_parameter("glitch") == 1.0
+	var was_off: bool = not c.plexus and m.get_shader_parameter("glitch") == 0.0
 	key(KEY_P)
-	var off: bool = not c.plexus and m.get_shader_parameter("glitch") == 0.0
+	var on: bool = c.plexus and m.get_shader_parameter("glitch") == 1.0
 	key(KEY_P)
-	says("P: the LiDAR's look off (stick figures, the frame clean) and on again (webs, the frame split)",
-			was_on and off and c.plexus and m.get_shader_parameter("glitch") == 1.0)
+	says("P: the LiDAR's look on (webs, the frame split) and off again (stick figures, the frame clean: as for now)",
+			was_off and on and not c.plexus and m.get_shader_parameter("glitch") == 0.0)

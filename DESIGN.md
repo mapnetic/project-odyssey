@@ -135,7 +135,12 @@ The design plays to the engine's strengths without forcing the integrated graphi
   - **The LiDAR's look, on probation (Adrian, 20 Dec 2026):** "as a style, to make the LiDAR look cooler... lines
     that move like that... I saw these lines in Crimson Desert": the figures (people red, animals orange) as moving
     plexus webs, the frame's colours split and trembling a little; P switches back to stick figures and a clean
-    frame. Next, if it holds: the scan's wave joining points briefly as it passes, and particles.
+    frame. Adrian, the same day: "we keep the effect but don't use it yet... that's not quite what I meant": what he
+    meant is the vegetation itself moving a little (below).
+  - **The LiDAR's trees in the wind (Adrian, 20 Dec 2026):** the points and lines of the vegetation move a little,
+    a gentle sway, for more life in the view.
+  - **No proximity arcs (Adrian, 20 Dec 2026):** the half-circle proximity alerts are dropped; only the sensors'
+    warnings stay: the trees and the ground turning amber, then red, when the drone is too near.
 - **Close-up detail on the LiDAR (without loading the GPU):**
   - **90% of the flying at 100 to 400 m (for the low probes):** the best height, where the 4 m-a-pixel ground, the
     white houses and the green forest look clean; going down near the ground is only occasional (downloading a

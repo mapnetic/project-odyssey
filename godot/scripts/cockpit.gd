@@ -185,11 +185,6 @@ const SEEN := 2                     # the glider's own layer: the sun lights it 
 const PULSE_EVERY := 4.0            # s: the LiDAR's sweep runs out from the drone this often (vivid; a scan asked
                                     # for, B: once, in either style)
 const PULSE_SPEED := 1200.0         # m/s
-const SENSE_EVERY := 0.1            # s: the quadcopter's obstacle sensors read so often (quad.gd obstacles)
-const SENSE_REACH := Vector2(15.0, 3.0)   # m: their bars show what is within 15 m (faster: within 3 s of its way),
-const SENSE_RED := Vector2(5.0, 1.0)      # red within 5 m (or 1 s of its way),
-const SENSE_BLINK := 2.0                  # blinking within 2 m
-const AMBER := Color(1.0, 0.72, 0.18)
 const RED := Color(1.0, 0.24, 0.16)
 const ANIMAL := Color(1.0, 0.56, 0.12)   # an animal, as the sensors draw one (fauna.gd; the bible: orange)
 const PERSON := Color(1.0, 0.16, 0.12)   # a person, as the sensors draw one (people.gd)
@@ -223,8 +218,8 @@ var model: MeshInstance3D           # the glider's model: seen from its quadcopt
 var _full_before := false           # filling the picture before the mouse flew it
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
-var plexus := true                  # the LiDAR's look (P; Adrian, 20 Dec, Crimson Desert's lines): its figures as
-                                    # living webs, its frame's colours split and trembling; off: stick figures, clean
+var plexus := false                 # the LiDAR's look (P; Adrian, 20 Dec, Crimson Desert's lines): its figures as
+                                    # living webs, its frame's colours split and trembling; off (as for now: kept, not used): stick figures
 var radar: Node2D = null            # the Mother's radar (radar_layer.gd, on the map), when there is one: set_radar
 var radar_shadow_ready := false     # the radar's shadow worked out and shown (_radar_shadow)
 var radar_wanted := false           # L: her radar's picture instead of her camera in real light (the camera: at first)
@@ -315,8 +310,6 @@ var _fine_core_at := Vector4i.ZERO  # (and of its core: its first point, its poi
 var _scan_at := -1.0                # s: when a scan was asked for (B), its sweep running out; below 0: none
 var pulse := -1.0                   # what the LiDAR's shaders were told: how far the sweep is out (m; below 0: none),
 var drone := Vector4.ZERO           # the drone's place (Godot's axes; w: 1 in the air)
-var obstacles := PackedFloat32Array()   # what the quadcopter's sensors see (quad.gd obstacles; empty: none, flying the
-var _sensed_at := -1.0              # glider or standing), and when they last read
 var fauna := Fauna.new()            # the deer round the one flown (set down when the LiDAR is first on)
 var _shots_heard := 0               # (BOT-1's shots: the fauna hears them)
 var people := People.new()          # people on the paths near the strip (set walking when the LiDAR is first on)
@@ -1577,14 +1570,6 @@ func refresh(show_thermals: bool) -> void:
 		lidar.ground_param("rings", 0.0)    # (the sensor's rings near the ground taken out: Adrian, 18 Dec 2026, "the
 											# white lines in half circles... wouldn't it be less disturbing without
 											# them?")
-	if glider.state == Glider.AIR and glider.touches_trees():   # (the quadcopter's obstacle sensors, either view)
-		var now := Time.get_ticks_msec() / 1000.0
-		if _sensed_at < 0.0 or now - _sensed_at >= SENSE_EVERY:
-			_sensed_at = now
-			obstacles = glider.obstacles(_sense_reach())
-	else:
-		obstacles = PackedFloat32Array()
-		_sensed_at = -1.0
 	_static.visible = link < 0.98
 	if _static.visible:
 		(_static.material as ShaderMaterial).set_shader_parameter("amount", 1.0 - link)
@@ -3163,8 +3148,6 @@ func _draw_hud() -> void:
 	var agl := g.z - scene.surface_at(g.x, g.y)   # (and how high over the ground under it, by the middle)
 	_write(Vector2(w / 2.0, h / 2.0 + 58), "AGL %d m" % roundi(agl), 11, HORIZONTAL_ALIGNMENT_CENTER,
 			DOWN if agl < 15.0 and g.state == Glider.AIR else DIM)
-	if not obstacles.is_empty():
-		_draw_obstacles(w, h)
 	# speed on the left; height and climb on the right
 	_write(Vector2(12, h / 2.0 + 5), "%d" % roundi(g.v * Glider.KMH), 16, HORIZONTAL_ALIGNMENT_LEFT)
 	_write(Vector2(12, h / 2.0 + 19), "km/h", 10, HORIZONTAL_ALIGNMENT_LEFT)
@@ -3184,63 +3167,6 @@ func _draw_hud() -> void:
 				INK if up else DOWN)
 	elif g.state == Glider.CRASHED:
 		_write(Vector2(w / 2.0, h * 0.72), "CRASHED", 15, HORIZONTAL_ALIGNMENT_CENTER, DOWN)
-
-
-func _sense_reach() -> float:           # how far the obstacle bars look (the faster, the farther)
-	return maxf(SENSE_REACH.x, SENSE_REACH.y * glider.velocity().length())
-
-
-## The quadcopter's obstacle sensors, as a drone's own screen shows them (Adrian: "yes, do the bars with the distance
-## too"): a bar towards each way something is near, on a ring round the middle as the view looks (ahead at its top,
-## behind at its foot, right and left at its sides), amber within reach, red when near, blinking when nearly
-## touching; how far by the nearest in each quarter round; a tree over it or under it, a bar over or under the middle.
-func _draw_obstacles(w: float, h: float) -> void:
-	var speed := glider.velocity().length()
-	var reach := _sense_reach()
-	var red := maxf(SENSE_RED.x, SENSE_RED.y * speed)
-	var blink := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 22.0)
-	var colour := func(d: float) -> Color:
-		return AMBER.lerp(RED, smoothstep(red * 1.6, red, d))
-	var ways := obstacles.size() - 2
-	var mid := Vector2(w, h) / 2.0
-	var ring := Vector2(w * 0.40, h * 0.37)
-	var hdg := deg_to_rad(view_heading())
-	var nearest := [INF, INF, INF, INF]    # each quarter round: ahead, right, behind, left
-	var where := [0.0, 0.0, 0.0, 0.0]
-	for k in ways:
-		var d := obstacles[k]
-		if d > reach:
-			continue
-		var turn := wrapf(k * TAU / ways - hdg, -PI, PI)    # (from the way the view looks, clockwise)
-		var arc := PackedVector2Array()
-		for s in 9:                     # (24 of its 30 degrees)
-			var a := turn + deg_to_rad(-12.0 + 3.0 * s)
-			arc.append(mid + Vector2(sin(a) * ring.x, -cos(a) * ring.y))
-		var thick := 6.0 if d < red else 4.0
-		_canvas.draw_polyline(arc, Color(0.0, 0.0, 0.0, 0.5), thick + 3.0, true)
-		var c: Color = colour.call(d)
-		_canvas.draw_polyline(arc, Color(c.r, c.g, c.b, blink if d < SENSE_BLINK else 1.0), thick, true)
-		var q := posmod(roundi(turn / (PI / 2.0)), 4)
-		if d < nearest[q]:
-			nearest[q] = d
-			where[q] = turn
-	for q in 4:                         # how far, inside the ring by its nearest bar
-		if nearest[q] < INF:
-			var a: float = where[q]
-			var out := Vector2(sin(a) * ring.x, -cos(a) * ring.y)
-			_write(mid + out * (1.0 - 42.0 / out.length()) + Vector2(0, 5), _gap(nearest[q]), 13,
-					HORIZONTAL_ALIGNMENT_CENTER, colour.call(nearest[q]))
-	for v in 2:                         # over it, under it: a chevron over or under the middle, pointing that way
-		var d := obstacles[ways + v]
-		if d > reach:
-			continue
-		var y := mid.y + (-32.0 if v == 0 else 32.0)
-		var tip := -6.0 if v == 0 else 6.0
-		var chevron := PackedVector2Array([Vector2(mid.x - 22.0, y), Vector2(mid.x, y + tip), Vector2(mid.x + 22.0, y)])
-		_canvas.draw_polyline(chevron, Color(0.0, 0.0, 0.0, 0.5), 7.0, true)
-		var c: Color = colour.call(d)
-		_canvas.draw_polyline(chevron, Color(c.r, c.g, c.b, blink if d < SENSE_BLINK else 1.0), 4.0, true)
-		_write(Vector2(mid.x + 30.0, y + 4.0 + tip * 0.5), _gap(d), 12, HORIZONTAL_ALIGNMENT_LEFT, colour.call(d))
 
 
 ## Time on for the people near the strip (dt s of the flight's): they walk, and hear the one flown; what the LiDAR

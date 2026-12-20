@@ -255,14 +255,7 @@ camera; dropped with the two kinds.)
   aslant), the knock fading in about half a second as its rotors hold it; the speed it is flown at taken down to
   what is left of it ahead, so with W still held it meets the tree again, slower, and bounces off again; sunk onto
   a broadleaf's top it stays on it (a conifer's top is a point: it slides off between the trees). "The quadcopter
-  bounced off a tree at 29 km/h", over 7 km/h. **Its obstacle sensors** (`obstacles`, ten times a second): how far
-  to the nearest tree or ground rising to its height each of 12 ways round it, and to a tree over it and under it.
-  **The cockpit view shows them as a drone's own screen does** (either view, the painted 3D too, where the trees are
-  only painted on the ground; Adrian: "yes, do the bars with the distance too"): a bar towards each way something is
-  near, on a ring round the middle as the view looks (ahead at its top, behind at its foot), amber within 15 m
-  (faster: within 3 s of its way), red within 5 m (or 1 s), blinking within 2 m, how far written by the nearest in
-  each quarter round ("2.7 m"); a chevron over or under the middle for a crown over it or under it (a reading: 0.5 ms
-  within 15 m, 1 ms within 54 m, in a forest). **Flown by the mouse at first** (D turns the mouse flight on, as V does, and
+  bounced off a tree at 29 km/h", over 7 km/h. What it is about to hit shows in the LiDAR itself: the trees and the ground near it turn amber, then red (the ring of proximity bars round the middle taken out: Adrian, 20 Dec 2026, "we will drop the half-circle proximity alerts; only the sensors' warnings stay, the trees turning red when too near, and the ground"). **Flown by the mouse at first** (D turns the mouse flight on, as V does, and
   the glider's way of flying comes back when it is aboard again). Four rotors: it hovers, turns where it stands (90
   degrees a second), goes up to 65 km/h (gently: the throttle takes 2.5 s from naught to full, and the speed asked
   goes with its square, so half the throttle is a quarter of the speed, some 16 km/h, for tight places), rises 5 m/s and sinks 4, holds its height when nothing asks; its camera (the cockpit
@@ -723,12 +716,17 @@ it opens).
 - Not moved yet: the two colour maps (the wind on the slopes, the heights) and the ground's height under the
   pointer.
 
-  **The LiDAR's look (P**, Adrian, 20 Dec 2026, after Crimson Desert's moving lines; on by default**)**: the people and
+  **The LiDAR's look (P**, Adrian, 20 Dec 2026, after Crimson Desert's moving lines; kept, off for now**)**: the people and
   the animals the sensors know are drawn not as stick figures but as living webs over their bones (points sliding
   along each bone and breathing out from it, each joined to its neighbours by lines fainter the longer they are,
   some flickering; red for a person, orange for an animal), and the whole LiDAR frame has its red and blue drawn
   apart a little everywhere, trembling slightly, now and then a thin band thrown sideways (camera_feed.gdshader's
-  `glitch`: no extra pass, the same three reads). **P** again: the stick figures and a clean frame, to compare.
+  `glitch`: no extra pass, the same three reads). **P**: the webs and the split frame, to compare; off for now (Adrian: "we keep the effect but don't use it yet").
+  **The wind in the trees** (Adrian, 20 Dec 2026: "the points and lines that make the vegetation move a little, a
+  gentle movement"): every tree's points, lines and crowns sway from its foot, more the higher up, as gusts pass over
+  the land in long waves, each tree a little its own; the crowns' points flutter a few centimetres besides
+  (lidar_common's `wind`, in the shaders: nothing more for the processor). Only seen: the trees the drone may hit
+  stand still where they are.
 
 **Trials** (`tools/trials/`; the game takes a script with `-- --trial <its full path>`):
 
@@ -862,7 +860,7 @@ glider with an engine whose fuel runs down, thermals to stay up on, take-off and
   relief Blender draws, in the painted 3D and the LiDAR and under the wheels; the LiDAR's sweep, depth, round points,
   obstacles, ladder and the radio's static; the trees solid to the quadcopter, which bounces off them gently, and
   drawn as white lines in the LiDAR where they turn red (their own points joined, not their simple shapes); its
-  obstacle bars (a drone's own, with the distance).
+  obstacle bars (a drone's own, with the distance: taken out on 20 Dec, the LiDAR's red trees and ground enough).
 - **10 Dec 2026:** **people** on the tracks and paths near the strip (a probe), walking as bodies walk, stopping to
   watch the drone (some wave, some point), drawn by the LiDAR's sensors as red stick figures (`people.gd`, above);
   the trees' trunks as four lines in the LiDAR; **a sea of fog** over the area up to 2000 m (then 2050 m), only the peaks out of

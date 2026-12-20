@@ -4851,3 +4851,20 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   glance) rather than all orange as in the reference picture. Cost: a few hundred short lines a figure, drawn in
   three batched calls; the frame's split costs nothing more (the camera feed already read the view three times).
   The HUD and the weapon stay sharp (they are drawn over the feed): readable.
+
+## 20 Dec 2026: the trees in the wind; the proximity arcs gone
+
+- Adrian: "we keep the effect but don't use it for now... that's not quite what I meant... rather, could we make the
+  points and lines that make up the vegetation move a little, a gentle movement? does it make sense? would it be
+  worth it? more dynamic?" Claude: yes, and cheap: every LiDAR tree (points, white lines, solid crowns) is drawn
+  from one formula on the graphics card (lidar_common's tree_point), so a sway added there moves them all together,
+  consistent. Done: `wind()`, each tree swaying from its foot by up to some 2 per cent of its height at the top,
+  more in gusts that run over the land in long waves from the west-south-west, each tree its own time; the crown's
+  points fluttering some 5 cm. The plexus look (P) kept but off by default.
+- Adrian (a picture of the quadcopter's ring of amber and red arcs with distances): "and we'll drop the half-circle
+  proximity alerts; only the sensors' warnings will stay, the trees turn red when they are too near, and the ground".
+  Done: the bars, their distances and the chevrons over and under the middle taken out, and with them what fed them
+  (quad.gd obstacles, its sensing ten times a second, the cockpit's constants); the quad trial's checks of them too.
+  The red trees and ground (the shaders' `obstacle`) stay as they were.
+- Claude's notes: the wind is only drawn: the trees the drone bounces off (trees.gd) stand still, a 20 m tree's top
+  being at most some 40 cm off in a gust, about its rotors' reach.
