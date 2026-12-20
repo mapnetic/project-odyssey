@@ -246,7 +246,7 @@ func village() -> void:                 # near over the biggest town scanned (th
 		if q.x >= 0 and q.y >= 0 and q.x < r.seen.get_width() and q.y < r.seen.get_height() \
 				and r.seen.get_pixelv(Vector2i(q)).r > 0.6:
 			at = p.at
-			says("near over %s, scanned" % p.n, true)
+			says("near over a town, scanned (unnamed: %d people)" % p.pop, true)
 			break
 	says("a town scanned to look at", at != Vector2.ZERO)
 	town = at

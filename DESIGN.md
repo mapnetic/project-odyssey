@@ -83,7 +83,7 @@ The design plays to the engine's strengths without forcing the integrated graphi
       one, which the small drones confirm or correct down in the fog (and which the story can use: what the AI
       chooses not to see).
       *The settlements (Adrian, 13 Dec 2026: "make the villages as an AI product"):* the **built-up areas**,
-      outlined, with the towns' and villages' names matched from the old registry (the map from before the fall).
+      outlined, each place marked by a dot, **unnamed** (Adrian, 20 Dec 2026, below: no names of anything).
       Inside them only **noise**, a faint grain (what a 10 to 30 m radar makes of houses; Adrian: "as a grain, round
       points do not look real"): likely dwellings, **nothing individual**. *No single buildings from the SAR (Adrian, 13 Dec 2026: "individual buildings
       we can map when we get there with the small drones"):* a house is a radar pixel, its outline is not in the
@@ -362,7 +362,9 @@ zones** (loaded separately for performance on integrated Intel):
 
 - **No real names in the game:** although the ground is rendered precisely after real places, the UI and the
   console show **no real names of towns or mountains**: the corporation uses only cold codes (`SECTOR 01` to `03`,
-  `GRID-XX`). Curious players can discover for themselves that the places exist.
+  `GRID-XX`). Curious players can discover for themselves that the places exist. **Not even on the map** (Adrian,
+  20 Dec 2026: "we will have to take all the names off the map... I don't want us to have names of anything... let
+  where the action happens be a mystery"): the AI's settlements carry no names, only their dots.
 
 1. **Sector 01 *(Piatra Craiului and Zarnesti)*:** limestone, caves, steep mountains, forests, small villages (the
    starting zone, and perhaps the Steam demo).

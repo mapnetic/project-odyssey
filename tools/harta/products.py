@@ -204,8 +204,8 @@ def settlements(data: Path, rect, tile_m=4000.0, log=print) -> dict:
         z = hts(lat, lon).astype(np.float64)
         hid = _hidden(loc, hts, np.asarray(x, float), np.asarray(y, float), z)
         for p, zz, hh in zip(ps, z, hid):
-            places.append(dict(c=p[0], n=p[1], pop=p[2], p=[p[3], p[4]], z=round(float(zz), 1),
-                               hidden=round(float(hh), 1)))
+            places.append(dict(c=p[0], n='', pop=p[2], p=[p[3], p[4]], z=round(float(zz), 1),   # (unnamed: Adrian,
+                               hidden=round(float(hh), 1)))     # 20 Dec 2026, where it happens a mystery)
     d = data / 'products'
     d.mkdir(parents=True, exist_ok=True)
     doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.OVERTURE_CREDIT, places=places)

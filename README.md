@@ -687,9 +687,10 @@ it opens).
   areas as a white grain fixed to the ground, no outline, fading out at the area's edge (soft value noise on a
   10 m lattice, dark gaps and bright patches, some blocks brighter; what a 10 m radar makes of houses: nothing individual; far off, its mean,
   so no shimmer)
-  (`shaders/ai_settlements.gdshader`, from the map tool's settlement tiles, laid as the forest's), and the towns', villages' and hamlets' names on the screen's pixels (towns in capitals; the hamlets only
-  nearer; none over another; those behind a ridge left out): "BUILT-UP AREAS 95% CONFIDENCE · 26 names (the old
-  registry)". No single buildings: a house is a radar pixel; they are for the small drones, once in the area (Adrian,
+  (`shaders/ai_settlements.gdshader`, from the map tool's settlement tiles, laid as the forest's), and the towns', villages' and hamlets' places as dots on the screen's pixels, **unnamed** (Adrian, 20 Dec 2026:
+  "no names of anything... let where the action happens be a mystery"; `ai_layer.gd`'s NAMED; the hamlets only
+  nearer; none over another; those behind a ridge left out): "BUILT-UP AREAS 95% CONFIDENCE · 26 settlements,
+  unnamed". No single buildings: a house is a radar pixel; they are for the small drones, once in the area (Adrian,
   13 Dec 2026; the map tool keeps preparing their outlines, `buildings.bin`, for then).
 - `shaders/map_piece.gdshader`: the map's pieces fade into what is under them (the coarser level, or the land
   round them) at the blocks' outer edges, and into the block beside them where they overlap.
@@ -1271,7 +1272,7 @@ areas, grounds, hidden, then the points in the grid's local metres) and `buildin
 117,293 buildings (197 behind ridges), 7 MB, in 3 s; the settlements: the share of the ground under buildings
 round every place (a 20 m raster, blurred over ~150 m; from 3.5% to 7% it turns built up, so a farm alone is not a
 settlement), laid by the radar's camera as tiles like the forest's (`tiles\settlements\v1\4km_8m`, 130 tiles in
-50 s, made again when the area changes), and the places' names from Overture Maps' divisions (OpenStreetMap's
+50 s, made again when the area changes), and the places from Overture Maps' divisions (their names left out since 20 Dec 2026) (OpenStreetMap's
 localities: city, town, village, hamlet; with their ground and whether a ridge hides them) into `settlements.json`:
 41 for the first area. The game's AI menu draws them (above).
 

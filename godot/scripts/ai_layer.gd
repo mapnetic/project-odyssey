@@ -26,6 +26,9 @@ extends Node2D
 ##   the screen's pixels, the smaller ones only nearer, none over another.
 
 const RadarLayer := preload("res://scripts/radar_layer.gd")
+## no place is named (Adrian, 20 Dec 2026: "we will have to take all the names off the map... I don't want us to
+## have names of anything... let where the action happens be a mystery"): the settlements' places marked, unnamed
+const NAMED := false
 
 const KINDS := {                        # each road class: its colour, its width (screen px), the share the AI misses
 	motorway = {c = Color(1.0, 0.72, 0.28), w = 3.2, miss = 0.0},
@@ -116,7 +119,7 @@ func setup(a_map: Control, dir: String, keep: bool) -> void:
 	contours = _product("contours", "CONTOURS (50 m)", "user://ai_contours_%s.png" % name if keep else "")
 	water = _product("water", "WATER (lakes, rivers, streams)", "user://ai_water_%s.png" % name if keep else "")
 	forest = _product("forest", "FOREST (from open ground)", "user://ai_forest_%s.png" % name if keep else "")
-	settlements = _product("settlements", "SETTLEMENTS (built-up areas, names)",
+	settlements = _product("settlements", "SETTLEMENTS (built-up areas)",
 			"user://ai_settlements_%s.png" % name if keep else "")
 	material = _clip("res://shaders/ai_lines.gdshader", roads)
 	_forest = Node2D.new()
@@ -598,7 +601,7 @@ func _draw_names() -> void:             # the places' names, on the screen's pix
 		if q.x < 0 or q.y < 0 or q.x >= cover.get_width() or q.y >= cover.get_height() \
 				or cover.get_pixelv(Vector2i(q)).r < 0.5:
 			continue
-		var text: String = (p.n as String).to_upper() if kind.caps else p.n
+		var text: String = ((p.n as String).to_upper() if kind.caps else p.n) if NAMED else ""
 		var fs := int(kind.size)
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var s: Vector2 = map.view_o + (p.at as Vector2) * map.view_s
@@ -607,6 +610,8 @@ func _draw_names() -> void:             # the places' names, on the screen's pix
 			continue
 		taken.append(box)
 		_names.draw_circle(s, 2.5, PLACE_INK)
+		if text == "":
+			continue
 		var o := Vector2(s.x - w / 2.0, s.y - 6.0)
 		_names.draw_string_outline(font, o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, CASING)
 		_names.draw_string(font, o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PLACE_INK)
@@ -778,7 +783,7 @@ func _refresh_panel() -> void:
 					text = "ROADS %d%% CONFIDENCE  ·  RAILWAYS %d%%" % [int(confidence.get("road", 0)),
 							int(confidence.get("rail", 0))]
 				elif p.id == "settlements":
-					text = "BUILT-UP AREAS 95%% CONFIDENCE  ·  %d names (the old registry)" % places.size()
+					text = "BUILT-UP AREAS 95%% CONFIDENCE  ·  %d settlements, unnamed" % places.size()
 				elif p.id == "forest":
 					text = "FOREST 90% CONFIDENCE  ·  10 m (tree cover against open ground)"
 				elif p.id == "water":

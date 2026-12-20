@@ -4806,3 +4806,13 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   little), lands with a squat, its speed halved; feet tucked under it in the air; trees still keep it out at its
   height. Claude's note: a robot can jump so with leg actuators storing energy, but 5 m is far past anything real;
   kept as asked, easy to tone down (JUMP_UP, JUMP_AHEAD in robot.gd). No fall damage yet.
+
+- **No names on the map** (20 Dec 2026). Adrian: "one more thing... we will have to take all the names off the
+  map... I don't want us to have names of anything... let where the action happens be a mystery". The only names the
+  game showed were the AI layer's settlements (Overture's localities): now only their dots, the line reads
+  "N settlements, unnamed" (`ai_layer.gd` NAMED = false), and the map tool writes `settlements.json` without names
+  (press "Prepare the data" again to clean an old file). Claude's note: DESIGN already said "no real names in the UI";
+  the settlement names had slipped past it. Searched the game's texts for other real names (towns, mountains,
+  Romania, the time zone's name): none shown. Left as they are: the files' coordinates (scene.json's origin, the
+  places' lat/lon), the data folder's name "craiului", and the sun's latitude: not shown, but a curious player
+  digging in the files could find the place; to be hidden later if wanted.
