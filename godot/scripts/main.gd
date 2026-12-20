@@ -32,7 +32,7 @@ const GcsWindow := preload("res://scripts/gcs_window.gd")
 const SarFeed := preload("res://scripts/sar_feed.gd")
 const DroneBar := preload("res://scripts/drone_bar.gd")
 
-const SCENE_DIR := "res://data/craiului"
+const SCENE_DIR := "res://data/sector01"
 const SIDE := 300.0                 # px: the instruments' panel, beside the map (it hides none of it)
 const AIR := false                  # the air (the thermals, the wind on the slopes): left out for now (Adrian, 8 Dec:
                                     # a freer flight first); the scene's air stays in it, true brings it back

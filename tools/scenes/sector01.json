@@ -1,0 +1,23 @@
+{
+ "note": "What the game must not carry (tools/hide.py): its real name, origin and sources.",
+ "origin": [
+  45.54,
+  25.25
+ ],
+ "title": "Piatra Craiului",
+ "kept": {
+  "fine/fine.json:source": [
+   "rts_map",
+   "rts_map_m1_0",
+   "rts_map_m1_m1"
+  ],
+  "lidar.json:source": "painted-map diorama glider_craiului_top",
+  "maps/-1_-1/map.json:source": "glider_craiului",
+  "maps/-1_0/map.json:source": "glider_craiului",
+  "maps/0_0/map.json:source": "glider_craiului",
+  "maps/4m_0_0/map.json:source": "glider_craiului",
+  "maps_north/0_0/map.json:source": "glider_craiului",
+  "scene.json:title": "Piatra Craiului",
+  "scene.json:source": "painted-map diorama"
+ }
+}

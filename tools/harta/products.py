@@ -43,16 +43,24 @@ import sources
 MINOR, MAJOR = 50.0, 250.0              # m between the contours, and between the major ones
 
 
+def _grid(a):
+    """a line's points (longitude, latitude) as the grid's local metres, x, y flat (tools/hide.py: no latitude or
+    longitude in what the game reads)"""
+    a = np.asarray(a, float)
+    x, y = geo.Local(*geo.ORIGIN).xy(a[:, 1], a[:, 0])
+    return [round(float(v), 1) for v in np.c_[x, y].ravel()]
+
+
 def roads_rails(data: Path, rect, log=print) -> dict:
     s, w, n, e = rect
     ls = sources.lines(s, w, n, e, data / 'cache', log)
     out = []
     for kind, a in ls:
         k = kind.split(':')[-1]
-        out.append(dict(k=k, p=[round(float(v), 6) for v in a[:, :2].ravel()]))
+        out.append(dict(k=k, p=_grid(a)))
     d = data / 'products'
     d.mkdir(parents=True, exist_ok=True)
-    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.OVERTURE_CREDIT, lines=out)
+    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), frame='grid', credit=sources.OVERTURE_CREDIT, lines=out)
     tmp = d / 'roads_rails.tmp.json'
     tmp.write_text(json.dumps(doc, separators=(',', ':')), encoding='utf-8')
     tmp.replace(d / 'roads_rails.json')
@@ -65,12 +73,12 @@ def roads_rails(data: Path, rect, log=print) -> dict:
 def water(data: Path, rect, log=print) -> dict:
     s, w, n, e = rect
     ws = sources.water(s, w, n, e, data / 'cache', log)
-    flat = lambda r: [round(float(v), 6) for v in np.asarray(r)[:, :2].ravel()]   # noqa: E731
+    flat = _grid
     lines = [dict(k=k, p=flat(rs[0])) for k, rs in ws if k != 'area']
     areas = [dict(r=[flat(r) for r in rs]) for k, rs in ws if k == 'area']
     d = data / 'products'
     d.mkdir(parents=True, exist_ok=True)
-    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.OVERTURE_CREDIT, lines=lines,
+    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), frame='grid', credit=sources.OVERTURE_CREDIT, lines=lines,
                areas=areas)
     tmp = d / 'water.tmp.json'
     tmp.write_text(json.dumps(doc, separators=(',', ':')), encoding='utf-8')
@@ -203,12 +211,13 @@ def settlements(data: Path, rect, tile_m=4000.0, log=print) -> dict:
         x, y = loc.xy(lat, lon)
         z = hts(lat, lon).astype(np.float64)
         hid = _hidden(loc, hts, np.asarray(x, float), np.asarray(y, float), z)
-        for p, zz, hh in zip(ps, z, hid):
-            places.append(dict(c=p[0], n='', pop=p[2], p=[p[3], p[4]], z=round(float(zz), 1),   # (unnamed: Adrian,
+        gx, gy = geo.Local(*geo.ORIGIN).xy(lat, lon)
+        for p, zz, hh, xx, yy in zip(ps, z, hid, gx, gy):
+            places.append(dict(c=p[0], n='', pop=p[2], p=[round(float(xx), 1), round(float(yy), 1)], z=round(float(zz), 1),   # (unnamed: Adrian,
                                hidden=round(float(hh), 1)))     # 20 Dec 2026, where it happens a mystery)
     d = data / 'products'
     d.mkdir(parents=True, exist_ok=True)
-    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.OVERTURE_CREDIT, places=places)
+    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), frame='grid', credit=sources.OVERTURE_CREDIT, places=places)
     (d / 'settlements.json').write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
     kinds = {}
     for p in places:
@@ -281,12 +290,11 @@ def buildings(data: Path, rect, log=print) -> dict:
             + hid.astype('<f4').tobytes() + xy.astype('<f4').tobytes())
     (d / 'buildings.tmp.bin').write_bytes(blob)
     (d / 'buildings.tmp.bin').replace(d / 'buildings.bin')
-    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.BUILDINGS_CREDIT,
-               origin=list(geo.ORIGIN), pitch=geo.PITCH, buildings=int(nb), points=int(len(xy)),
+    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), frame='grid', credit=sources.BUILDINGS_CREDIT, pitch=geo.PITCH, buildings=int(nb), points=int(len(xy)),
                hidden=int((hid > 0).sum()),
                note='buildings.bin: int32 nb, np; then for each building int32 its points, float32 its area (m2), '
                     'float32 its ground (m), float32 hidden (m: over 0, behind a ridge from the radar); then '
-                    'float32 x, y of every point (np), the grid\'s local metres round origin')
+                    'float32 x, y of every point (np), the grid\'s local metres')
     (d / 'buildings.json').write_text(json.dumps(doc), encoding='utf-8')
     return dict(ok=True, buildings=int(nb), hidden=int((hid > 0).sum()), mb=round(len(blob) / 1e6, 1))
 
@@ -371,9 +379,8 @@ def contours(data: Path, rect, log=print) -> dict:
     allxy = np.concatenate(chunks, 0).astype('<f4') if chunks else np.zeros((0, 4), '<f4')
     (d / 'contours.tmp.bin').write_bytes(allxy.tobytes())
     (d / 'contours.tmp.bin').replace(d / 'contours.bin')
-    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), rect=list(rect), credit=sources.DEM_CREDIT,
-               origin=list(geo.ORIGIN), minor=MINOR, major=MAJOR, segments=at, levels=levels,
-               note='contours.bin: float32 x1, y1, x2, y2 per segment, the grid\'s local metres round origin')
+    doc = dict(made=time.strftime('%Y-%m-%d %H:%M'), frame='grid', credit=sources.DEM_CREDIT, minor=MINOR, major=MAJOR, segments=at, levels=levels,
+               note='contours.bin: float32 x1, y1, x2, y2 per segment, the grid\'s local metres')
     (d / 'contours.json').write_text(json.dumps(doc), encoding='utf-8')
     return dict(ok=True, levels=len(levels), segments=at, mb=round(allxy.nbytes / 1e6, 1))
 

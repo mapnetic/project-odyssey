@@ -435,6 +435,8 @@ def main():
         scene['land'], land = land_of(pm, pdir, relief, xs, ys, sun_az, sun_alt)
     land_pieces(scene['land'], land, gd)
     (gd / 'scene.json').write_text(json.dumps(scene, indent=1), encoding='utf-8')
+    import hide                                             # (no name, source or origin in the game: tools/scenes)
+    hide.scrub(gd)
     for file, grid in (('depth.u16', q), ('ground.u16', g), ('ridge.u16', ridge)):
         np.ascontiguousarray(grid).tofile(gd / file)
     land_desc = scene.pop('land')                           # (the browser's scene does not use it)

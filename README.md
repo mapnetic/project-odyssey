@@ -58,7 +58,18 @@ real-time strategy games show theirs ("The map as a whole", below): the glider o
 click on the land picks a target that the cockpit view can keep its eye on (**G**). The land in the cockpit view is
 the scene's final render seen from straight above ("The land from above"). It starts on **the station's console**:
 the game is played as Operator 3742, flying probe 45 from orbit. No real names on screen (DESIGN.md): the scene is
-shown by its code, `SECTOR 01` (scene.json's `code`; its `title`, the real name, is not shown). **No airstrip in
+shown by its code, `SECTOR 01` (scene.json's `code`). **Where it happens is a mystery, in the files too** (Adrian,
+20 Dec 2026: "hide everything that can be hidden and delete everything that can be deleted"): the game's folder
+(`godot/`, what ships) holds no place name, no painted-map project's name and no latitude or longitude. The scene
+folder is `data/sector01`; its `scene.json` keeps only its code and, instead of an origin, `grid` (its place on the
+map tool's grid, in metres: `[sx, ox, oy]`); the map tool's products (roads, water, settlements, contours,
+buildings) are written in the grid's metres (`"frame": "grid"`; older ones, in degrees, are refused: "Prepare the
+data" again); the sky photos are `sky_<hour>.png`; the sun's path keeps only a latitude (45.5) and its hour ahead of
+UTC. What the tools need to make the scene again (its origin, its real name, the projects it came from) is kept in
+`tools/scenes/<scene>.json`, outside the game, by `tools/hide.py`, which every export tool calls when it is done
+(`python tools/hide.py godot/data/<scene>` by hand). The licences' credits stay (they name the data's makers, not
+the place). The scripts' comments still name places: Godot's export writes scripts as binary tokens, without
+comments (keep "GDScript export mode" on binary tokens when the export is set up). **No airstrip in
 the game** (Adrian, 13 Dec 2026: "take the landing strip out of the landscape entirely"): the scene's strip is
 dropped when the game starts (not drawn on the map, in the cockpit view or the LiDAR; R and A both put the Mother
 back in the air; landing anywhere says "Landed"); the people still walk round where it was (`people_at`). The
@@ -972,10 +983,10 @@ Here, three blocks of 7 x 7 km, 7000 x 4015 px each at 1 m a pixel:
 ```
 # in painted-map, on its branch claude/magical-davinci-5b946l:
 python ../project-odyssey/tools/map_render.py . glider_craiului rts_map 3900,2000 7000 35 --square 3584 \
-    --out ../project-odyssey/godot/data/craiului/maps/0_0
+    --out ../project-odyssey/godot/data/sector01/maps/0_0
 # the block west of it: its window 6872 px west of the first's (7000 less the 128 over it), the first's gain
 python ../project-odyssey/tools/map_render.py --square 3584 --window=-6472,-243.6670579238912 --gain 8.23 \
-    --out ../project-odyssey/godot/data/craiului/maps/-1_0 -- . glider_craiului rts_map_m1_0 -2972,1400 7000 35
+    --out ../project-odyssey/godot/data/sector01/maps/-1_0 -- . glider_craiului rts_map_m1_0 -2972,1400 7000 35
 ```
 
 - `-1_-1`, south of `-1_0`, 128 px over it: the ridge's southern half, its south-eastern face (the first blocks
@@ -993,10 +1004,10 @@ camera never sees. 7400 x 4244 px, 1.07 million trees; 68 minutes (the preparati
 ```
 # the ridge's southern half, south of -1_0 (its v0 the block's less 4015 px, plus the 128 over it)
 python ../project-odyssey/tools/map_render.py --square 3584 --window=-6472,-4130.69873904 --gain 8.23 \
-    --out ../project-odyssey/godot/data/craiului/maps/-1_-1 -- . glider_craiului rts_map_m1_m1 -2972,-5500 7000 35
+    --out ../project-odyssey/godot/data/sector01/maps/-1_-1 -- . glider_craiului rts_map_m1_m1 -2972,-5500 7000 35
 # the ridge seen from the north
 python ../project-odyssey/tools/map_render.py --square 3780 --gain 8.23 --heading 180 \
-    --out ../project-odyssey/godot/data/craiului/maps_north/0_0 -- . glider_craiului rts_map_north -2150,-1850 7400 35
+    --out ../project-odyssey/godot/data/sector01/maps_north/0_0 -- . glider_craiului rts_map_north -2150,-1850 7400 35
 ```
 
 **The coarser level under them** (`4m_0_0`): 24 x 24 km at 4 m a pixel, 6000 x 3441 px, holding both blocks with
@@ -1014,7 +1025,7 @@ python ../project-odyssey/tools/map_render.py --mpp 4 --square 2048 --window=-98
     --out projects/rts_map_4m/game -- . glider_craiului rts_map_4m 2200,-2000 24000 35
 # its colours matched to the 1 m blocks over their ground, exported for the game
 python ../project-odyssey/tools/map_match.py . rts_map_4m rts_map rts_map_m1_0 \
-    --out ../project-odyssey/godot/data/craiului/maps/4m_0_0
+    --out ../project-odyssey/godot/data/sector01/maps/4m_0_0
 ```
 
 (`<x,y>`: the map's middle in the source project's local metres; then its side in metres and the angle; `--mpp 1`
@@ -1064,7 +1075,7 @@ python ../project-odyssey/tools/blender_heights.py --out projects/fine_heights -
 python ../project-odyssey/tools/blender_heights.py --out projects/fine_heights --rect=-6720,-3300,780,-9900 -- . rts_map_m1_m1 2000
 python ../project-odyssey/tools/blender_heights.py --out projects/fine_heights --rect=150,6200,7650,-3200 -- . rts_map 2000
 # in project-odyssey
-python tools/export_fine.py ../painted-map/projects/fine_heights godot/data/craiului
+python tools/export_fine.py ../painted-map/projects/fine_heights godot/data/sector01
 ```
 
 ### The LiDAR view's data (7 Dec 2026; the roads 9 Dec)
@@ -1078,7 +1089,7 @@ its half-width and 12 m of the square), which the ground's shader measures its d
 sharp however near. 22 MB in gzip files that the game makes textures of. Five seconds:
 
 ```
-python tools/export_lidar.py ../painted-map glider_craiului_top craiului
+python tools/export_lidar.py ../painted-map glider_craiului_top sector01
 ```
 
 ### The land beyond the scene (9 Dec 2026)
@@ -1094,7 +1105,7 @@ turned each its own way), each one of the scene's own fields' colours; near the 
 own colour there. 8 MB; about two minutes the first time (the downloads), seconds after:
 
 ```
-python tools/export_far.py ../painted-map godot/data/craiului
+python tools/export_far.py ../painted-map godot/data/sector01
 ```
 
 Then the sea of fog's top over it, varying (`fog.json`: over all of the land, 80 m at least, in broad swells
@@ -1102,9 +1113,9 @@ following it; or with `--out-share 0.01` and no `--cover`, 1% of the ground with
 seconds; numpy and scipy):
 
 ```
-python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0 --flat 1.0 --fill 1.0 --raise 80
-python tools/fog_sky_bake.py godot/data/craiului --px 2048 --samples 64 --lift 12
-python tools/fog_volume_bake.py godot/data/craiului --px 2048 --samples 64 --density 0.004 --blur 150
+python tools/fog_field.py godot/data/sector01 --cover 80 --radius 1500 --heap 1.0 --flat 1.0 --fill 1.0 --raise 80
+python tools/fog_sky_bake.py godot/data/sector01 --px 2048 --samples 64 --lift 12
+python tools/fog_volume_bake.py godot/data/sector01 --px 2048 --samples 64 --density 0.004 --blur 150
 ```
 
 A tile of a cumulus deck drawn by Blender as a volume (seamless, 1024 m; lit picture and height; bpy 5.2.3;

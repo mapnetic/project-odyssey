@@ -5,7 +5,7 @@ picture over all of the field (no tile, nothing repeats). Where it lies open to 
 the foot of its mounds, less (the sky partly hidden by them; its slopes too, facing part of the sky). Its heights
 lifted LIFT times for the bake alone, so its broad mounds (a few hundred metres over kilometres) show.
 
-    python tools/fog_sky_bake.py godot/data/craiului [--px 2048] [--samples 64] [--lift 3]
+    python tools/fog_sky_bake.py godot/data/sector01 [--px 2048] [--samples 64] [--lift 3]
 
 Out, beside fog.json: fog_sky.png (8 bits, grey: the light, 0 to 1) and fog_sky.json (its extent). The fog's
 shader (fog_top.gdshaderinc's fog_colour) makes it cooler and darker where it is less than 1.

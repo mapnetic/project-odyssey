@@ -7,8 +7,8 @@ off the mountains, raised so that the hills stay under it.
 Written as fog.json beside the scene's scene.json; cockpit.gd reads it (without it, its top is level, FOG_TOP;
 past its edge, its edge's).
 
-    python tools/fog_field.py godot/data/craiului [--out-share 0.01] [--radius 5000]
-    python tools/fog_field.py godot/data/craiului --cover 80 --radius 1500 --heap 1.0 --flat 1.0 --fill 1.0 --raise 80
+    python tools/fog_field.py godot/data/sector01 [--out-share 0.01] [--radius 5000]
+    python tools/fog_field.py godot/data/sector01 --cover 80 --radius 1500 --heap 1.0 --flat 1.0 --fill 1.0 --raise 80
 """
 import argparse
 import json

@@ -264,6 +264,8 @@ def main():
                            houses=[[int(a_), int(b_)] for a_, b_ in zip(h_first, h_count)],
                            z=[[int(math.floor(l_)), int(math.ceil(u_))] if k_ else [0, 0] for l_, u_, k_ in zip(lo, hi, has)]))
     (out / 'lidar.json').write_text(json.dumps(info, separators=(',', ':')))
+    import hide                                             # (no source named in the game: tools/scenes)
+    hide.scrub(out)
     print('%d trees, %d buildings in %d x %d chunks of %d m (at most %d trees in one) -> %s' % (
         len(t), len(h), nx, ny, CHUNK, t_count.max(), out))
     print('the roads: %d pieces in %d x %d squares of %d m (at most %d in one)' % (pieces, rnx, rny, ROAD_CELL, most))

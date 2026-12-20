@@ -211,6 +211,10 @@ def export(meta, im, out):
     sm.save(out / 'map_small.jpg', quality=90)
     game = dict(meta, cols_at=cols, rows_at=rows, pieces=pieces, small='map_small.jpg')
     (out / 'map.json').write_text(json.dumps(game, indent=1))
+    if (out.parent.parent / 'scene.json').exists():         # (a scene's map: no source named in the game)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import hide
+        hide.scrub(out.parent.parent)
     mb = sum(f.stat().st_size for f in out.glob('map_*.jpg')) / 1e6
     say(f'the game\'s map: {out} ({len(rows) - 1} x {len(cols) - 1} pieces, {mb:.1f} MB)')
 

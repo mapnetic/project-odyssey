@@ -1,6 +1,5 @@
 {
- "name": "craiului",
- "title": "Piatra Craiului",
+ "name": "sector01",
  "W": 3840,
  "H": 2160,
  "cam": {
@@ -18,10 +17,6 @@
   "from_deg": 315.0,
   "tilt_deg": 33.0
  },
- "origin": [
-  45.54,
-  25.25
- ],
  "depth": {
   "step": 4,
   "nx": 960,
@@ -40,8 +35,7 @@
   "az": 96.29250498999745,
   "alt": 36.85235224018782
  },
- "source": "painted-map diorama",
- "credit": "Scene: painted-map diorama. Map data \u00a9 OpenStreetMap contributors (ODbL); relief and colours contain modified Copernicus data; canopy height \u00a9 Meta and World Resources Institute (CC BY 4.0).",
+ "credit": "Scene: painted-map diorama. Map data © OpenStreetMap contributors (ODbL); relief and colours contain modified Copernicus data; canopy height © Meta and World Resources Institute (CC BY 4.0).",
  "strip": {
   "x": 7000.0,
   "y": 2300.0,
@@ -428,5 +422,11 @@
     }
    ]
   ]
- }
+ },
+ "grid": [
+  1.00070883,
+  -11723.717,
+  4445.662
+ ],
+ "code": "SECTOR 01"
 }

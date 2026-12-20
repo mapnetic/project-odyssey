@@ -7,7 +7,7 @@ land, even where it is thinnest, 167 m over the ridges), white, scattering the l
 (no sun: it goes with any time of day). Where it is thin, over the ridges, the land shows through, darkened and
 greyed; where it is thick, in the deep valleys, a soft white. One picture over all of its field: nothing repeats.
 
-    python tools/fog_volume_bake.py godot/data/craiului [--px 2048] [--samples 64] [--density 0.004]
+    python tools/fog_volume_bake.py godot/data/sector01 [--px 2048] [--samples 64] [--density 0.004]
 
 Out, beside fog.json: fog_volume.png (8 bits, sRGB: its colour under the sky, over that of open, thick fog:
 1 where it is so) and fog_volume.json (its extent). fog_top.gdshaderinc's fog_colour tints its light by it.

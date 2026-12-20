@@ -153,7 +153,7 @@ func ai_order() -> void:                # the AI's menu: roads and railways, and
 			ai.wlines.filter(func(l: Dictionary) -> bool: return not l.kept).size()], ai.water.ok and ai.wareas.size() > 0,
 			ai.water.why)
 	says("its forest read (%d tiles)" % ai.ftiles.size(), ai.forest.ok, ai.forest.why)
-	says("its settlements read (%d tiles, %d names)" % [ai.stiles.size(), ai.places.size()], ai.settlements.ok,
+	says("its settlements read (%d tiles, %d places)" % [ai.stiles.size(), ai.places.size()], ai.settlements.ok,
 			ai.settlements.why)
 	says("not computed yet: nothing drawn, its menu says so", ai.roads.state == "none" and ai.contours.state == "none"
 			and not ai.visible and not ai._major.visible and ai._panel.visible and ai.roads.ui.do.text == "Compute")

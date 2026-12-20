@@ -81,29 +81,29 @@ const HOOP := 300.0                 # m: a thermal's hoops this far apart
 const SKY_TOP := Color(0.16, 0.33, 0.68)   # (overhead, high up: a deep blue)
 const HORIZON := Color(0.76, 0.83, 0.90)
 const PHOTO_DAY := [                       # (the sky through the day and the night, photographed: Poly Haven's,
-	["qwantani_dawn", 6.15, 0.6],             # CC0, the "Qwantani" series, one place through a day and a night,
-	["qwantani_sunrise", 6.75, 0.6002],       # with Rocky Ridge's cirrus at sunrise; made ready by
-	["rocky_ridge", 7.1, 0.6393],             # tools/photo_sky.py; Adrian, 12 Dec): each one's name, the hour our
-	["qwantani_morning", 8.4, 0.6002],        # sun (or moon) stands as high as the photo's (its height in the
-	["qwantani_mid_morning", 10.25, 0.6002],  # picture a little lowered at midday: the photos' noon is 50 degrees
-	["qwantani_noon", 12.0, 0.6005],          # up, ours in October 36), where its sun is across it (0 to 1), and
-	["qwantani_afternoon", 13.7, 0.6002],     # whether it is turned by the moon, not the sun. Between two, one
-	["qwantani_late_afternoon", 15.7, 0.6002],   # fades into the other; past midnight, hours over 24; after the
-	["qwantani_sunset", 16.9, 0.6],           # last, the first again
-	["qwantani_dusk_1", 17.85, 0.6],
-	["qwantani_dusk_2", 18.4, 0.6, false],    # (the night: Adrian, 12 Dec, "now do the night with the moon")
-	["qwantani_moonrise", 19.4, 0.6007, true],
-	["qwantani_night", 22.0, 0.6, true],      # (its Milky Way)
-	["qwantani_moon_noon", 24.6, 0.6014, true],
-	["qwantani_night", 27.2, 0.6, true],
-	["qwantani_moonrise", 29.0, 0.6007, true],   # (the moon setting, low in the west)
+	["sky_dawn", 6.15, 0.6],             # CC0 photos of one place through a day and a night,
+	["sky_sunrise", 6.75, 0.6002],       # with another's cirrus at sunrise (sky_cirrus); made ready by
+	["sky_cirrus", 7.1, 0.6393],             # tools/photo_sky.py; Adrian, 12 Dec): each one's name, the hour our
+	["sky_morning", 8.4, 0.6002],        # sun (or moon) stands as high as the photo's (its height in the
+	["sky_mid_morning", 10.25, 0.6002],  # picture a little lowered at midday: the photos' noon is 50 degrees
+	["sky_noon", 12.0, 0.6005],          # up, ours in October 36), where its sun is across it (0 to 1), and
+	["sky_afternoon", 13.7, 0.6002],     # whether it is turned by the moon, not the sun. Between two, one
+	["sky_late_afternoon", 15.7, 0.6002],   # fades into the other; past midnight, hours over 24; after the
+	["sky_sunset", 16.9, 0.6],           # last, the first again
+	["sky_dusk_1", 17.85, 0.6],
+	["sky_dusk_2", 18.4, 0.6, false],    # (the night: Adrian, 12 Dec, "now do the night with the moon")
+	["sky_moonrise", 19.4, 0.6007, true],
+	["sky_night", 22.0, 0.6, true],      # (its Milky Way)
+	["sky_moon_noon", 24.6, 0.6014, true],
+	["sky_night", 27.2, 0.6, true],
+	["sky_moonrise", 29.0, 0.6007, true],   # (the moon setting, low in the west)
 ]
-const PHOTO_START := 7.1                    # the hour a trial starts at (Rocky Ridge's cirrus at sunrise; the game's:
+const PHOTO_START := 7.1                    # the hour a trial starts at (the cirrus at sunrise; the game's:
                                             # the real one, live_hour)
 const PHOTO_EXPOSURE := 0.9                 # (Forward+ draws the fog's white a little brighter: as on GL)
 const SEEN_FAR := 15000.0           # m: the view's rays followed so far at most (ground_seen: what it sees, on the map)
-const LATITUDE := 45.5              # degrees: the scene's (Piatra Craiului), for the sun's path through the day
-const LONGITUDE := 25.2             # degrees east: its, for the sun's hour in Romania's time zone (live_hour)
+const LATITUDE := 45.5              # degrees: the sun's path through the day (the scene's)
+const SUN_AHEAD_H := 1.68           # h: the sun's hour ahead of UTC there (live_hour)
 const SUN_DECL := -8.0              # degrees: the sun's declination, mid October (the season of the seas of fog): the
                                     # photos' hours (PHOTO_DAY) are by its path, and a trial's sun is on it; the
                                     # game's sun is on the real date's (sun_decl)
@@ -112,7 +112,7 @@ const FOG := true                   # the sea of fog (Adrian, 10 Dec: "a sea of 
                                     # to the mountains' tops ... over the fog the normal camera works, in the fog the
                                     # visibility is 0, so all white, and in the fog only the LiDAR works")
 const FOG_TOP := 2050.0             # m above the sea: its top, level, where the scene has no fog.json; with it (Adrian,
-                                    # 10 Dec: "1% of Piatra Craiului seen ... the fog's height varying ... only 1%
+                                    # 10 Dec: "1% of the ridge seen ... the fog's height varying ... only 1%
                                     # seen at every mountain group"; tools/fog_field.py), at each place the height
                                     # over which 1% of the ground within 5 km stands (fog_base)
 const FOG_PAST := 0.05              # past fog.json's edge (60 km round), its top rising so much a metre out: the land
@@ -1652,9 +1652,8 @@ func set_photo(on: bool) -> void:
 ## on 0.04 degrees in that time; its shade on the fog is baked again each time). Over remote desktop, the clock of
 ## the computer the game runs on: the player's own when the connection passes on their time zone (Windows: "time
 ## zone redirection").
-## In Romania's time zone (UTC+2, its standard time) the sun's own hour at the scene (Adrian, 12 Dec: "do the
-## 20 minutes' correction for Romania"): the zone's clock is the 30th meridian's, the scene is at 25.2 degrees east,
-## so the sun's noon comes some 19 minutes after the clock's.
+## The sun's own hour at the scene (Adrian, 12 Dec: "do the 20 minutes' correction"): UTC and SUN_AHEAD_H, its
+## noon some 19 minutes after its zone's clock's.
 func live_hour() -> float:
 	var t := Time.get_datetime_dict_from_system()
 	var dst: bool = t.get("dst", false)
@@ -1662,7 +1661,7 @@ func live_hour() -> float:
 	var standard := roundi((Time.get_unix_time_from_datetime_dict(t) - now) / 60.0) - (60 if dst else 0)   # (min)
 	var h: float = float(t.hour) + t.minute / 60.0 + t.second / 3600.0 - (1.0 if dst else 0.0)
 	if standard == 120:
-		h = now / 3600.0 + LONGITUDE / 15.0
+		h = now / 3600.0 + SUN_AHEAD_H
 	return fposmod(h + hour_shift, 24.0)
 
 

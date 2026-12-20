@@ -15,10 +15,9 @@ extends Node2D
 ## the tiles in view when the view is near (at most FULL_MOST at once).
 ## The two frames: the grid's picture plane (tools/harta/geo.py: local metres round ORIGIN, a parallel camera from
 ## the south PITCH degrees down: u = x, v = y sin + z cos) and the map's (rts_map.gd: the scene's local metres round
-## its own origin, the same camera). Both linear in latitude and longitude, so one goes to the other by a scale and
-## a shift: x_grid = SX x + OX, and v_grid = v + OY sin (the scale in y differs by 1e-5: left out).
+## its own origin, the same camera). One goes to the other by a scale and a shift, scene.json's "grid" (tools/hide.py:
+## no latitude or longitude in the game): x_grid = SX x + OX, and v_grid = v + OY sin (the scale in y: left out).
 
-const ORIGIN := Vector2(45.5, 25.4)     # the grid's origin (lat, lon): geo.ORIGIN
 const PITCH := 35.0                     # geo.PITCH
 const OFF := 400000.0                   # geo.OFF
 const ROW_4KM := 2294.0                 # geo.ROW_4KM
@@ -66,14 +65,17 @@ var _map: Control                       # rts_map.gd
 
 
 ## Lays the tiles over the map's frame (info: its first block's map.json) within bounds (the map's px), the mask
-## over bounds; dir: the scene's folder (its scene.json: the origin), name: the scene's (the mask's file).
+## over bounds; dir: the scene's folder (its scene.json: its place on the grid), name: the scene's (the mask's file).
 func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: bool) -> void:
 	_map = map
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var sj: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("scene.json")))
-	if not (sj is Dictionary) or not sj.has("origin"):
-		why = "the scene has no origin"
+	if not (sj is Dictionary) or not sj.has("grid"):    # (its place on the grid, in metres: tools/hide.py; no
+		why = "the scene has no place on the grid"      #  latitude or longitude in the game)
 		return
+	sx = float(sj.grid[0])
+	ox = float(sj.grid[1])
+	oy = float(sj.grid[2])
 	folder = _find_folder()
 	if folder == "":
 		return
@@ -83,11 +85,6 @@ func setup(map: Control, dir: String, info: Dictionary, bounds: Rect2, keep: boo
 	var t_m := float(size_name.get_slice("km_", 0)) * 1000.0
 	var sp := sin(deg_to_rad(PITCH))
 	var R := ROW_4KM * t_m / 4000.0
-	var lat0 := float(sj.origin[0])
-	var lon0 := float(sj.origin[1])
-	sx = kx(ORIGIN.x) / kx(lat0)
-	ox = (lon0 - ORIGIN.y) * kx(ORIGIN.x)
-	oy = (lat0 - ORIGIN.x) * ky(ORIGIN.x)
 	var mpp := float(info.mpp)
 	var top_v := float(info.v0) + float(info.size) * sp
 	var shader := load("res://shaders/radar_tile.gdshader")
@@ -212,16 +209,6 @@ static func harta_root() -> String:
 	if at >= 0 and at + 1 < args.size():
 		return args[at + 1]
 	return ProjectSettings.globalize_path("res://").path_join("../../harta").simplify_path()
-
-
-static func kx(lat: float) -> float:   # m in a degree of longitude (painted-map's panorama.Local)
-	var p := deg_to_rad(lat)
-	return 111412.84 * cos(p) - 93.5 * cos(3.0 * p)
-
-
-static func ky(lat: float) -> float:   # m in a degree of latitude
-	var p := deg_to_rad(lat)
-	return 111132.954 - 559.822 * cos(2.0 * p) + 1.175 * cos(4.0 * p)
 
 
 func _show(s: Sprite2D, tex: Texture2D, rect: Rect2) -> void:   # a texture on the tile's place, whatever its size

@@ -3160,11 +3160,6 @@
    22
   ]
  ],
- "source": [
-  "rts_map",
-  "rts_map_m1_0",
-  "rts_map_m1_m1"
- ],
  "feather": 300.0,
  "edge": 150.0,
  "strip_pad": 30.0

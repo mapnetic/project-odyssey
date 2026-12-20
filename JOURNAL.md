@@ -4816,3 +4816,22 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Romania, the time zone's name): none shown. Left as they are: the files' coordinates (scene.json's origin, the
   places' lat/lon), the data folder's name "craiului", and the sun's latitude: not shown, but a curious player
   digging in the files could find the place; to be hidden later if wanted.
+
+- **Where it happens: hidden in the files too** (20 Dec 2026). Adrian: "hide everything that can be hidden and
+  delete everything that can be deleted". What ships (godot/) no longer names the place or says where it is:
+  - the scene folder `data/craiului` is `data/sector01`; scene.json lost its title ("Piatra Craiului"), its source
+    and its origin (latitude, longitude): instead `grid`, its place on the map tool's grid in metres; lidar.json's,
+    the maps' and the fine heights' sources (the painted-map projects' names) dropped;
+  - the map tool's products are written in the grid's metres (`frame: grid`), no latitude, longitude or area box;
+    old ones are refused with "Prepare the data again";
+  - the sky photos renamed `sky_<hour>.png` (they were named after the photos' place); the sun keeps a latitude
+    (45.5, a band round the world) and its hour ahead of UTC instead of a longitude; comments naming places in
+    cockpit.gd and rts_map.gd reworded; `SceneData.place` (the real name, never shown) removed;
+  - `tools/hide.py` keeps what the tools need (the origin, the real name, the projects) in tools/scenes/, outside the
+    game; every export tool calls it when done, so a new export stays clean.
+  Claude's notes: kept on purpose: the licences' credits (OpenStreetMap, Copernicus, Meta: required, and they name the
+  data's makers, not the place); the scripts' comments in general (Adrian's words and the design's history; Godot's
+  export writes scripts as binary tokens, without comments); the repository's docs and tools (they are the
+  workshop, not the game); the browser prototype's copy (flight/data/craiului), not part of the game. The land
+  itself is real and a determined player could still recognise the mountains: that is the "curious players can
+  discover" of DESIGN.md.

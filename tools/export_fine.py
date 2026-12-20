@@ -201,6 +201,8 @@ def main():
                 x0=gx0, y1=gy1, cell=cell, per=FINE, unit=UNIT, tile=TILE, tiles=tiles,
                 source=sorted(by), feather=a.feather, edge=a.edge, strip_pad=a.strip_pad if st else None)
     (out / 'fine.json').write_text(json.dumps(info, indent=1))
+    import hide                                             # (no source named in the game: tools/scenes)
+    hide.scrub(scene_dir)
     print(f'{len(tiles)} tiles, {size / 1e6:.1f} MB; over the ground: mean {d.mean():+.2f} m, RMS '
           f'{np.sqrt((d * d).mean()):.2f} m, {np.abs(d).max():.0f} m at most ({time.time() - t0:.0f} s)')
 

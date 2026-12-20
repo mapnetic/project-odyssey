@@ -364,7 +364,9 @@ zones** (loaded separately for performance on integrated Intel):
   console show **no real names of towns or mountains**: the corporation uses only cold codes (`SECTOR 01` to `03`,
   `GRID-XX`). Curious players can discover for themselves that the places exist. **Not even on the map** (Adrian,
   20 Dec 2026: "we will have to take all the names off the map... I don't want us to have names of anything... let
-  where the action happens be a mystery"): the AI's settlements carry no names, only their dots.
+  where the action happens be a mystery"): the AI's settlements carry no names, only their dots. And not in the
+  game's files either (Adrian, 20 Dec 2026: "hide everything that can be hidden and delete everything that can be
+  deleted"): no names, no source projects, no latitude or longitude in what ships (README: `tools/hide.py`).
 
 1. **Sector 01 *(Piatra Craiului and Zarnesti)*:** limestone, caves, steep mountains, forests, small villages (the
    starting zone, and perhaps the Steam demo).

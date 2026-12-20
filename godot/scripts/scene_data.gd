@@ -12,7 +12,6 @@ const TH_CAP := 300.0               # m: and fades over its last 300
 
 var name := ""
 var title := ""                     # its code, all the game shows (DESIGN.md: no real names in the UI)
-var place := ""                     # its real name (scene.json's title): not shown
 var credit := ""
 # the ground: its heights on a grid, rows from the north, uint16 of g_unit m
 var ground: PackedByteArray
@@ -73,7 +72,6 @@ func open(a_dir: String) -> String:
 	if typeof(s) != TYPE_DICTIONARY:
 		return "scene.json in %s is not a scene" % dir
 	name = s.name
-	place = s.title
 	title = s.get("code", "SECTOR 01")
 	credit = s.credit
 	var far_text := FileAccess.get_file_as_string(dir.path_join("far.json"))

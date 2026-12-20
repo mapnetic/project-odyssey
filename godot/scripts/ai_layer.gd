@@ -29,6 +29,7 @@ const RadarLayer := preload("res://scripts/radar_layer.gd")
 ## no place is named (Adrian, 20 Dec 2026: "we will have to take all the names off the map... I don't want us to
 ## have names of anything... let where the action happens be a mystery"): the settlements' places marked, unnamed
 const NAMED := false
+const OLD_DATA := "old data (in degrees): harta.bat, \"Prepare the data\" again"
 
 const KINDS := {                        # each road class: its colour, its width (screen px), the share the AI misses
 	motorway = {c = Color(1.0, 0.72, 0.28), w = 3.2, miss = 0.0},
@@ -229,14 +230,12 @@ func _start_cover(p: Dictionary) -> void:   # what the product covers: nothing y
 func _read_roads() -> void:
 	var path := RadarLayer.harta_root().path_join("products/roads_rails.json")
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	var sj: Variant = JSON.parse_string(FileAccess.get_file_as_string(_scene_dir.path_join("scene.json")))
-	if not (doc is Dictionary) or not doc.has("lines") or not (sj is Dictionary):
+	if not (doc is Dictionary) or not doc.has("lines"):
 		roads.why = "no data: harta.bat, \"Prepare the data\""
 		return
-	var lat0 := float(sj.origin[0])
-	var lon0 := float(sj.origin[1])
-	var kx := RadarLayer.kx(lat0)
-	var ky := RadarLayer.ky(lat0)
+	if doc.get("frame", "") != "grid":
+		roads.why = OLD_DATA
+		return
 	var bounds: Rect2 = radar.seen_at
 	var counts := {}
 	var missed := {}
@@ -248,9 +247,8 @@ func _read_roads() -> void:
 		var p: Array = l.p
 		var pts := PackedVector2Array()
 		for i in range(0, p.size() - 1, 2):
-			var x := (float(p[i]) - lon0) * kx
-			var y := (float(p[i + 1]) - lat0) * ky
-			pts.append(map.map_px(x, y, map.scene.ground_at(x, y)))
+			var at := _scene_xy(p[i], p[i + 1])
+			pts.append(map.map_px(at.x, at.y, map.scene.ground_at(at.x, at.y)))
 		if pts.size() < 2:
 			continue
 		var box := Rect2(pts[0], Vector2.ZERO)
@@ -312,26 +310,23 @@ func _read_contours() -> void:
 		contours.why = "no contours over this scene"
 
 
-## The water: its lines as the roads' (the scene's metres from longitude and latitude, laid on the ground), its lakes
+## The water: its lines as the roads' (the scene's metres from the grid's, laid on the ground), its lakes
 ## as their outer rings (the holes, islands, left out).
 func _read_water() -> void:
 	var path := RadarLayer.harta_root().path_join("products/water.json")
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	var sj: Variant = JSON.parse_string(FileAccess.get_file_as_string(_scene_dir.path_join("scene.json")))
-	if not (doc is Dictionary) or not doc.has("lines") or not (sj is Dictionary):
+	if not (doc is Dictionary) or not doc.has("lines"):
 		water.why = "no data: harta.bat, \"Prepare the data\""
 		return
-	var lat0 := float(sj.origin[0])
-	var lon0 := float(sj.origin[1])
-	var kx := RadarLayer.kx(lat0)
-	var ky := RadarLayer.ky(lat0)
+	if doc.get("frame", "") != "grid":
+		water.why = OLD_DATA
+		return
 	var bounds: Rect2 = radar.seen_at
 	var to_px := func(p: Array) -> PackedVector2Array:
 		var out := PackedVector2Array()
 		for i in range(0, p.size() - 1, 2):
-			var x := (float(p[i]) - lon0) * kx
-			var y := (float(p[i + 1]) - lat0) * ky
-			out.append(map.map_px(x, y, map.scene.ground_at(x, y)))
+			var at := _scene_xy(p[i], p[i + 1])
+			out.append(map.map_px(at.x, at.y, map.scene.ground_at(at.x, at.y)))
 		return out
 	var counts := {}
 	var missed := {}
@@ -412,27 +407,29 @@ func _read_settlements() -> void:
 	stiles = _read_tiles("settlements", false)
 	var path := RadarLayer.harta_root().path_join("products/settlements.json")
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	var sj: Variant = JSON.parse_string(FileAccess.get_file_as_string(_scene_dir.path_join("scene.json")))
-	if stiles.is_empty() or not (doc is Dictionary) or not doc.has("places") or not (sj is Dictionary):
+	if stiles.is_empty() or not (doc is Dictionary) or not doc.has("places"):
 		settlements.why = "no data: harta.bat, \"Prepare the data\""
 		return
-	var lat0 := float(sj.origin[0])
-	var lon0 := float(sj.origin[1])
-	var kx := RadarLayer.kx(lat0)
-	var ky := RadarLayer.ky(lat0)
+	if doc.get("frame", "") != "grid":
+		settlements.why = OLD_DATA
+		return
 	var bounds: Rect2 = radar.seen_at
 	for p: Dictionary in doc.places:
 		if not PLACE.has(p.c) or float(p.hidden) > 0.0:
 			continue
-		var x := (float(p.p[0]) - lon0) * kx
-		var y := (float(p.p[1]) - lat0) * ky
-		var at: Vector2 = map.map_px(x, y, float(p.z))
+		var xy := _scene_xy(p.p[0], p.p[1])
+		var at: Vector2 = map.map_px(xy.x, xy.y, float(p.z))
 		if bounds.has_point(at):
 			places.append({c = p.c, n = p.n, at = at, pop = int(p.pop) if p.pop != null else 0})
 	var order := PLACE.keys()
 	places.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return order.find(a.c) < order.find(b.c) or (a.c == b.c and a.pop > b.pop))
 	settlements.ok = true
+
+
+## A product's point (the map tool's grid metres, tools/hide.py) in the scene's metres (the radar's frame).
+func _scene_xy(gx: Variant, gy: Variant) -> Vector2:
+	return Vector2((float(gx) - radar.ox) / radar.sx, float(gy) - radar.oy)
 
 
 static func _hash(n: int) -> float:     # 0 to 1, fixed for a line

@@ -3,7 +3,7 @@
 data, so the land seen from high up carries on past the scene's 30 km to where the eye can see (from 6000 m the
 horizon is some 300 km off) instead of ending in a wall of haze.
 
-  python tools/export_far.py <painted-map> <scene folder, e.g. godot/data/craiului> [--offline]
+  python tools/export_far.py <painted-map> <scene folder, e.g. godot/data/sector01> [--offline]
 
 Two levels, each a square round the scene's middle (its local metres, x east, y north: painted-map's projection):
   near   60 km each way: heights every 100 m, the picture at 50 m a pixel
@@ -124,7 +124,8 @@ def main():
     import panorama as pa
     import worldcover as wc
     scene = json.loads((sdir / 'scene.json').read_text(encoding='utf-8'))
-    loc = pa.Local(*scene['origin'])
+    import hide                         # (the origin kept out of the game: tools/scenes)
+    loc = pa.Local(*hide.origin(sdir))
     az, alt = float(scene['sun']['az']), float(scene['sun']['alt'])
     g = scene['ground']
     sx0, sy1, scell = float(g['x0']), float(g['y1']), float(g['cell'])

@@ -51,7 +51,7 @@ const RAY_STEP := 4.0           # m down at a time, then halved to the ground
 const BEYOND := 120.0           # m: beyond the detailed map, the land laid on the ground's heights this far apart
 const FEATHER := 150.0          # px: the detailed map fades into the land beyond over its last pixels
 const BEYOND_TINT := Color(0.88, 0.89, 0.62)   # the land beyond brought to the map's colours: their means over the
-                                               # map's ground (Piatra Craiului: the render from above is bluer, paler)
+                                               # map's ground (this scene: the render from above is bluer, paler)
 const SPAN := 18.0              # m: the glider's wing
 const WING_PX := 52.0           # px: its wing on the screen at least this wide
 const INK := Color("e8eef0")

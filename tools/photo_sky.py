@@ -20,9 +20,9 @@ Haven puts every sun 0.6 across).
 
 The day's skies (4k .hdr from polyhaven.com/a/<name>; --calm 2,10 --keep 1.5 for all; --gain as given):
 
-    python tools/photo_sky.py rocky_ridge_puresky_4k.hdr godot/data/skies/rocky_ridge.png --calm 2,10 --keep 1.5 \
+    python tools/photo_sky.py rocky_ridge_puresky_4k.hdr godot/data/skies/sky_cirrus.png --calm 2,10 --keep 1.5 \
         --unsun 2,6
-    python tools/photo_sky.py qwantani_<part>_puresky_4k.hdr godot/data/skies/qwantani_<part>.png --calm 2,10 \
+    python tools/photo_sky.py qwantani_<part>_puresky_4k.hdr godot/data/skies/sky_<part>.png --calm 2,10 \
         --keep 1.5 --gain G --unsun U
         (G: dawn 0.2, sunrise 0.25, sunset 0.47, dusk_1 0.12, the rest 1; U: morning, mid_morning, noon,
          afternoon, late_afternoon 14,24; sunrise, sunset and Rocky Ridge 2,6, their glow kept; dawn, dusk none)
