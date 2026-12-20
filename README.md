@@ -723,6 +723,13 @@ it opens).
 - Not moved yet: the two colour maps (the wind on the slopes, the heights) and the ground's height under the
   pointer.
 
+  **The LiDAR's look (P**, Adrian, 20 Dec 2026, after Crimson Desert's moving lines; on by default**)**: the people and
+  the animals the sensors know are drawn not as stick figures but as living webs over their bones (points sliding
+  along each bone and breathing out from it, each joined to its neighbours by lines fainter the longer they are,
+  some flickering; red for a person, orange for an animal), and the whole LiDAR frame has its red and blue drawn
+  apart a little everywhere, trembling slightly, now and then a thin band thrown sideways (camera_feed.gdshader's
+  `glitch`: no extra pass, the same three reads). **P** again: the stick figures and a clean frame, to compare.
+
 **Trials** (`tools/trials/`; the game takes a script with `-- --trial <its full path>`):
 
 ```

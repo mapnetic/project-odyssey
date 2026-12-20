@@ -223,6 +223,8 @@ var model: MeshInstance3D           # the glider's model: seen from its quadcopt
 var _full_before := false           # filling the picture before the mouse flew it
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
+var plexus := true                  # the LiDAR's look (P; Adrian, 20 Dec, Crimson Desert's lines): its figures as
+                                    # living webs, its frame's colours split and trembling; off: stick figures, clean
 var radar: Node2D = null            # the Mother's radar (radar_layer.gd, on the map), when there is one: set_radar
 var radar_shadow_ready := false     # the radar's shadow worked out and shown (_radar_shadow)
 var radar_wanted := false           # L: her radar's picture instead of her camera in real light (the camera: at first)
@@ -1483,9 +1485,21 @@ func set_lidar(on: bool, calm := true) -> bool:
 		lidar.set_resolution(sub.size.y)
 	camera.environment = _lidar_env if on else null
 	camera.cull_mask = LIDAR_LAYERS if on else CAMERA_LAYERS
+	_feed_look()
 	_frame.queue_redraw()
 	_overlay.queue_redraw()
 	return true
+
+
+## The LiDAR's look on (the webs and the split, trembling frame) or off (stick figures, the frame clean).
+func set_plexus(on: bool) -> void:
+	plexus = on
+	_feed_look()
+	_overlay.queue_redraw()
+
+
+func _feed_look() -> void:
+	(_view.material as ShaderMaterial).set_shader_parameter("glitch", 1.0 if plexus and lidar_on else 0.0)
 
 
 ## The LiDAR's sky: calm, muted, paling to its haze; vivid, the dark.
@@ -3297,7 +3311,13 @@ func _draw_people() -> void:
 		var hr := maxf(float(fig.head_r) * per_m, 1.5)
 		box = box.expand(head - Vector2(hr, hr)).expand(head + Vector2(hr, hr))
 		var drawn := p.dist < People.FIGURE_FAR and tall > 6.0
-		if drawn:
+		if drawn and plexus:
+			var ring := PackedVector2Array()
+			for k in 7:                 # (the head: a ring of points, turning)
+				var a := now * 0.9 + k * TAU / 7.0
+				ring.append(head + Vector2(cos(a), sin(a)) * hr)
+			_plexus(flat, ring, PERSON, p.id, tall, p.covered, tick, now)
+		elif drawn:
 			var thick := clampf(tall / 45.0, 1.4, 3.0)
 			for k in range(0, flat.size(), 2):
 				if p.covered and _hash01(tick * 31 + k * 7 + p.id * 131) < 0.45:
@@ -3363,7 +3383,9 @@ func _draw_fauna() -> void:
 			flat.append(v)
 			box = box.expand(v)
 		var tall := maxf(box.size.y, 1.0)
-		if d.dist < Fauna.FIGURE_FAR and tall > 5.0:
+		if d.dist < Fauna.FIGURE_FAR and tall > 5.0 and plexus:
+			_plexus(flat, PackedVector2Array(), ANIMAL, d.id + 7919, tall, d.covered, tick, now)
+		elif d.dist < Fauna.FIGURE_FAR and tall > 5.0:
 			var thick := clampf(tall / 40.0, 1.3, 3.0)
 			for pass_ in 2:
 				for k in range(0, flat.size(), 2):
@@ -3393,6 +3415,76 @@ func _draw_fauna() -> void:
 			what = "BEAR + %d CUB%s" % [b[1] - 1, "S" if b[1] > 2 else ""]
 		_write(Vector2(r.get_center().x, r.position.y - 4.0), "%s  %d%%  ·  %s" % [what, roundi(b[2] * 100.0), _gap(b[3])],
 				11, HORIZONTAL_ALIGNMENT_CENTER, ANIMAL)
+
+
+## A figure as the LiDAR's look draws it (P): not its bones but a web over them, alive. Its points: the joints, and
+## more along each bone, sliding up and down it and breathing out from it; each joined to those near it by a line
+## fainter the longer it is, some flickering in and out; the points bright. Its colours split a little, as the
+## frame's (camera_feed.gdshader's glitch). Under the trees: what the leaves let through. (flat: the bones, in
+## pairs, on the view; more: points besides, the head's; tall: the figure's height on the view, in pixels.)
+func _plexus(flat: PackedVector2Array, more: PackedVector2Array, col: Color, seed: int, tall: float, covered: bool,
+		tick: int, now: float) -> void:
+	var pts := PackedVector2Array()
+	var near := maxf(tall * 0.03, 0.6)
+	var add := func(v: Vector2) -> void:
+		for q in pts:
+			if q.distance_squared_to(v) < near * near:
+				return
+		pts.append(v)
+	var breath := tall * 0.035
+	for k in range(0, flat.size(), 2):
+		var a := flat[k]
+		var b := flat[k + 1]
+		add.call(a)
+		add.call(b)
+		var along := b - a
+		if along.length() < 2.0:
+			continue
+		var side := along.orthogonal().normalized()
+		var many := clampi(int(along.length() / maxf(tall * 0.12, 4.0)), 1, 3)
+		for i in many:
+			var z := float(seed * 13 + k * 5 + i * 3)
+			var t := (i + 0.5 + 0.35 * sin(now * 1.3 + z)) / many
+			add.call(a + along * t + side * breath * sin(now * 2.1 + z * 1.7))
+	for v in more:
+		add.call(v)
+	var reach := tall * 0.3
+	var lines := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in pts.size():
+		for j in range(i + 1, pts.size()):
+			var dd := pts[i].distance_to(pts[j])
+			if dd > reach or dd < 0.5:
+				continue
+			var h := _hash01(tick * 17 + seed * 131 + i * 31 + j * 7)
+			if h < (0.45 if covered else 0.12):
+				continue                # (flickering; under the trees, much more of it gone)
+			var a := pow(1.0 - dd / reach, 1.4) * 0.9
+			lines.append_array([pts[i], pts[j]])
+			cols.append(Color(col.r, col.g, col.b, a))   # (one a line)
+	if lines.is_empty():
+		return
+	var thin := clampf(tall / 120.0, 0.8, 1.6)
+	var split := maxf(1.0, tall / 90.0)
+	var shift := Vector2(split, 0.0)
+	var tint := func(c: Color, m: Color) -> PackedColorArray:   # (the web's red and blue drawn apart)
+		var out := PackedColorArray()
+		for q in cols:
+			out.append(Color(m.r, m.g, m.b, q.a * c.a))
+		return out
+	var moved := func(by: Vector2) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for q in lines:
+			out.append(q + by)
+		return out
+	_canvas.draw_multiline_colors(moved.call(-shift), tint.call(Color(1, 1, 1, 0.45), Color(1.0, 0.1, 0.25)), thin)
+	_canvas.draw_multiline_colors(moved.call(shift), tint.call(Color(1, 1, 1, 0.35), Color(0.1, 0.7, 1.0)), thin)
+	_canvas.draw_multiline_colors(lines, cols, thin)
+	var dot := clampf(tall / 70.0, 1.0, 2.6)
+	for k in pts.size():
+		var glow := 0.55 + 0.45 * sin(now * 3.0 + k * 1.7 + seed)
+		_canvas.draw_circle(pts[k], dot * 1.8, Color(col.r, col.g, col.b, 0.18 * glow))
+		_canvas.draw_circle(pts[k], dot, Color(1.0, lerpf(col.g, 1.0, 0.4), lerpf(col.b, 0.8, 0.4), 0.6 + 0.4 * glow))
 
 
 static func _hash01(n: int) -> float:   # a number's own, between 0 and 1

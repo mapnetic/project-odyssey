@@ -132,6 +132,10 @@ The design plays to the engine's strengths without forcing the integrated graphi
       high over the forest.
   - **People:** **red vector** silhouettes / stick figures in the LiDAR layer; warm on the thermal if alive, cold
     if dead.
+  - **The LiDAR's look, on probation (Adrian, 20 Dec 2026):** "as a style, to make the LiDAR look cooler... lines
+    that move like that... I saw these lines in Crimson Desert": the figures (people red, animals orange) as moving
+    plexus webs, the frame's colours split and trembling a little; P switches back to stick figures and a clean
+    frame. Next, if it holds: the scan's wave joining points briefly as it passes, and particles.
 - **Close-up detail on the LiDAR (without loading the GPU):**
   - **90% of the flying at 100 to 400 m (for the low probes):** the best height, where the 4 m-a-pixel ground, the
     white houses and the green forest look clean; going down near the ground is only occasional (downloading a

@@ -500,6 +500,10 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				_say("SPRINT: no scan at this speed (the LiDAR only shows the way). Z: SURVEY, and B scans.", false)
 			elif cockpit.lidar_on:
 				cockpit.scan()
+		KEY_P:                          # the LiDAR's look: webs and a trembling, split frame, or clean (Adrian, 20 Dec)
+			cockpit.set_plexus(not cockpit.plexus)
+			_say("The LiDAR's look: %s." % ("webs, the frame split and trembling" if cockpit.plexus
+					else "stick figures, the frame clean"), false)
 		KEY_G:
 			_lock_on_target()
 		KEY_V:

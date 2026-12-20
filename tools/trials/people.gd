@@ -7,7 +7,7 @@ extends RefCounted
 ## together, stops and turns, and cheap; the drone near, flying: one stops, turns to it, watches, waves or points;
 ## gone, it walks on; set down near them: not heard. The sensors: a return from 450 m (not yet known), known as a
 ## person after a second within 350 m, the figure drawn within 180 m (red on the view), none behind a hill, under a
-## tree's crown: covered. It prints the lines, then quits (exit code 1 when something is off). With --out <folder>:
+## tree's crown: covered. P: the LiDAR's look off and on again (webs, the frame split). It prints the lines, then quits (exit code 1 when something is off). With --out <folder>:
 ## pictures on the way.
 ##   godot --path godot --rendering-driver opengl3 -- --trial <this file's full path> [--out <folder>]
 ## (a screen is needed: on a machine without one, under xvfb-run)
@@ -60,7 +60,7 @@ func start(a_game: Node) -> void:
 	if at >= 0 and at + 1 < args.size():
 		out = args[at + 1]
 	c = game.cockpit
-	steps = [set_walking, five_minutes, the_drone, the_sensors, near_them]
+	steps = [set_walking, five_minutes, the_drone, the_sensors, near_them, the_look]
 
 
 func tick(_game: Node, _delta: float) -> bool:   # (the game held: the trial runs time on itself)
@@ -332,3 +332,13 @@ func near_them() -> void:                # the quadcopter by the two: their figu
 		game.refresh()
 		shot("people_2_far"))
 	shot("people_1_near")
+
+
+func the_look() -> void:                 # P: the LiDAR's look (webs, a split and trembling frame) off and on again
+	var m: ShaderMaterial = c._view.material
+	var was_on: bool = c.plexus and m.get_shader_parameter("glitch") == 1.0
+	key(KEY_P)
+	var off: bool = not c.plexus and m.get_shader_parameter("glitch") == 0.0
+	key(KEY_P)
+	says("P: the LiDAR's look off (stick figures, the frame clean) and on again (webs, the frame split)",
+			was_on and off and c.plexus and m.get_shader_parameter("glitch") == 1.0)

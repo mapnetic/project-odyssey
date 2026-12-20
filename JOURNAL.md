@@ -4835,3 +4835,19 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   workshop, not the game); the browser prototype's copy (flight/data/craiului), not part of the game. The land
   itself is real and a determined player could still recognise the mountains: that is the "curious players can
   discover" of DESIGN.md.
+
+## 20 Dec 2026: the LiDAR's look, a probe (plexus webs and split colours)
+
+- Adrian (showing a picture of orange plexus lines with chromatic edges): "as a style, to make the LiDAR look
+  cooler... should we use lines that move like that... I saw these lines in Crimson Desert and thought of our LiDAR
+  style... but I don't know how, or if it could be done". Claude proposed a small probe (the figures as webs, the
+  frame's colours split, a key to compare), then the scan wave and particles if he liked it. Adrian: "Do the probe".
+- Done: cockpit.gd `_plexus` draws a known figure as a web over its bones (points sliding along the bones and
+  breathing, linked to near ones, fading with length, some flickering, its own red and blue copies shifted a pixel
+  or two); camera_feed.gdshader got a `glitch` uniform (colours split everywhere, a slight tremble of the frame, now
+  and then a band thrown sideways, a wider split in short pulses). P toggles both (main.gd); on by default with the
+  LiDAR. The people trial checks the key.
+- Claude's notes: people kept red and animals orange (the bible's colours, and the player must tell them apart at a
+  glance) rather than all orange as in the reference picture. Cost: a few hundred short lines a figure, drawn in
+  three batched calls; the frame's split costs nothing more (the camera feed already read the view three times).
+  The HUD and the weapon stay sharp (they are drawn over the feed): readable.
