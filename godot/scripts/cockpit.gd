@@ -218,6 +218,8 @@ var model: MeshInstance3D           # the glider's model: seen from its quadcopt
 var _full_before := false           # filling the picture before the mouse flew it
 var lidar: Lidar                    # the LiDAR view (L)
 var lidar_on := false
+var echo := true                    # BOT-1's LiDAR as an echo of the shapes (O; Adrian, 21 Dec 2026, a probe: dark, the
+var _echo: MeshInstance3D           # edges glowing ice blue; lidar_edges.gdshader), or as before
 var plexus := false                 # the LiDAR's look (P; Adrian, 20 Dec, Crimson Desert's lines): its figures as
                                     # living webs, its frame's colours split and trembling; off (as for now: kept, not used): stick figures
 var radar: Node2D = null            # the Mother's radar (radar_layer.gd, on the map), when there is one: set_radar
@@ -1461,6 +1463,8 @@ func set_lidar(on: bool, calm := true) -> bool:
 				m.layers = Lidar.LAYER
 				m.visible = false
 	lidar_on = on
+	if not on:
+		_echo_on(false)
 	if on:
 		lidar.set_calm(calm)
 		if people.walkers.is_empty():
@@ -1482,6 +1486,29 @@ func set_lidar(on: bool, calm := true) -> bool:
 	_frame.queue_redraw()
 	_overlay.queue_redraw()
 	return true
+
+
+## BOT-1's LiDAR as the shapes' echo (a pass over the whole view, after it is drawn), or not.
+func _echo_on(on: bool) -> void:
+	if on and _echo == null:
+		var q := QuadMesh.new()
+		q.size = Vector2(2.0, 2.0)
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/lidar_edges.gdshader")
+		_echo = MeshInstance3D.new()
+		_echo.mesh = q
+		_echo.material_override = mat
+		_echo.extra_cull_margin = 16384.0   # (never culled: it covers the screen wherever the camera looks)
+		_echo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_echo.layers = Lidar.LAYER
+		camera.add_child(_echo)
+		_echo.position = Vector3(0, 0, -1.0)
+	if _echo != null:
+		_echo.visible = on
+
+
+func set_echo(on: bool) -> void:
+	echo = on
 
 
 ## The LiDAR's look on (the webs and the split, trembling frame) or off (stick figures, the frame clean).
@@ -1568,6 +1595,7 @@ func refresh(show_thermals: bool) -> void:
 		lidar.show_hulls(Vector3(glider.x, glider.y, glider.z), way.length(),   # quadcopter: the trees it would hit,
 				not walked and glider.touches_trees() and glider.state == Glider.AIR)   # as lines: Adrian, 21 Dec
 											# 2026, "we take the filled trees out on the quad, as it was before")
+		_echo_on(walked and echo)
 		RenderingServer.global_shader_parameter_set("lidar_wind", 1.0 if walked else 0.0)   # (the trees in the wind:
 											# BOT-1's view only; Adrian, 21 Dec: "on the quad we'll take the wind out")
 		lidar.ground_param("rings", 0.0)    # (the sensor's rings near the ground taken out: Adrian, 18 Dec 2026, "the

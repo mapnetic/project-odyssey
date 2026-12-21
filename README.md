@@ -749,6 +749,15 @@ it opens).
   wind out on the quad, and the filled trees too... as it was before the wind: much smoother, and for what we need it
   is fine as it is". The quadcopter: the points, and white lines on the trees it is about to hit, as they always
   were; the trees still.)
+  **BOT-1's LiDAR as the shapes' echo** (a probe, on by default, O: on and off; Adrian, 21 Dec 2026, a picture of
+  a game's "eye" view, dark stones and figures, their edges glowing ice blue: "would the LiDAR cost much if we made
+  it look like this?", then "do the probe on BOT-1"): `shaders/lidar_edges.gdshader`, one pass over the whole view
+  after it is drawn (a quad on the camera, the LiDAR's layer). From the depth alone (Compatibility gives no normals)
+  each pixel's place is made again: where the depth breaks (an outline) it glows ice blue, where its slope breaks
+  (a fold, a few pixels wide) softer, the faces turned away a little (a rim); a frost of fine sparks fixed to the
+  world, thick on the edges; the rest near black; what the LiDAR drew brightly (its lines, its points) shows through,
+  tinted; past some 90 m it fades, by 260 m gone. Nine reads of the depth and one of the view a pixel: about a
+  millisecond or two on integrated graphics at 1080 lines (estimated, not measured on the laptop).
 
 **Trials** (`tools/trials/`; the game takes a script with `-- --trial <its full path>`):
 

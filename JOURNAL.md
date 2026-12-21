@@ -4916,3 +4916,15 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   so it is easy to fly and hard to break; a real snap roll or a flat spin would need more. Not yet: flying it by a
   click on the map, its LiDAR scan (B), WING-2.
 
+## 21 Dec 2026: BOT-1's LiDAR as the shapes' echo (a probe)
+
+- Adrian sent a picture of a game's "eye" view (a stone room, a man, everything dark, the edges glowing ice blue, a
+  frost of sparks) and asked: "would the LiDAR cost much if we made it look like this?"
+- Claude's view: the effect itself is cheap (one full-screen pass: edges from the depth, a rim, the rest dark); what
+  makes that picture rich is its dense geometry (every brick a shape). Ours: the relief, the houses and BOT-1's
+  filled crowns have shapes for it; the points do not. Best suited to BOT-1, on the ground.
+- Adrian: "do the probe on BOT-1". Done: lidar_edges.gdshader, on by default for BOT-1's LiDAR, O toggles it. The
+  ridge lines, the ground's folds and the crowns' outlines glow; the ground is dark with a fine frost; the trunks
+  and the LiDAR's own points show through. Its weapon stays as it was (drawn in its own little world).
+- To see on the laptop: how it looks moving (the frost should stay put on the ground), and whether the frames hold.
+

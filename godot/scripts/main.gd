@@ -531,6 +531,10 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			cockpit.set_plexus(not cockpit.plexus)
 			_say("The LiDAR's look: %s." % ("webs, the frame split and trembling" if cockpit.plexus
 					else "stick figures, the frame clean"), false)
+		KEY_O:                          # BOT-1's LiDAR: the shapes' echo (dark, the edges ice blue) or as before
+			cockpit.set_echo(not cockpit.echo)
+			_say("BOT-1's LiDAR: %s." % ("the shapes' echo, their edges glowing" if cockpit.echo
+					else "points and lines, as before"), false)
 		KEY_G:
 			_lock_on_target()
 		KEY_V:
@@ -1326,6 +1330,7 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 	if glider == robot:
 		own = [["W S", "BOT-1 walks ahead, back"], ["A D", "sideways, left, right"], ["Shift", "held: it runs (15 km/h)"],
 				["Mouse", "it looks and turns where you look (← → without the mouse); left button: it fires (held: 8 a second)"],
+				["O", "its LiDAR as the shapes' echo (dark, the edges ice blue: the probe) or as before"],
 				["Enter", "BOT-1 back aboard the Mother"]]
 	var flown := ("fly with the mouse: it turns where you look; Space, Ctrl: up, down" if m else
 			"fly with the mouse (as War Thunder): she goes where you aim") + "; right button: look round; wheel: zoom; G: to the target; V again: the map"
