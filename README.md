@@ -198,6 +198,22 @@ camera; dropped with the two kinds.)
   tree), swaying with its steps: the left button fires, held 8 shots a second, each from its eye's line (spread
   0.35 degrees) to the ground or the tree it meets (400 m at most), a tracer, a flash where it struck, a scar
   there fading in 6 s; each shot kicks the aim up 0.6 degrees. It hits only the ground and the trees for now.
+- `scripts/wing.gd`: **WING-1, the fast fixed-wing drone** (Adrian, 21 Dec 2026: "an agile and very fast drone that
+  flies, has fixed wings and reaches high speeds"; dropped from the Mother, up to some 300 km/h, its camera and its
+  LiDAR; "all the aerobatics an aerobatic plane can do"). J (the Mother in the air, 80 m over the ground at least):
+  dropped 8 m under her at 140 km/h at least and flown, the Mother circling where it was dropped meanwhile; J again
+  (or its card's RECOVER): back aboard at once. It flies on all three axes, its attitude its own frame (ahead, right,
+  up), not the Mother's held bank and path: the mouse is its stick (right, left: it rolls, 240 degrees a second at
+  the most; back, forward: its wing pulls or pushes, up to 9 g and -6 g, never more than its speed gives: 1 g at its
+  stall's 90 km/h); the stick goes back to the middle by itself in about a second; A D roll, ↓ ↑ pull, push, ← → the
+  rudder; W S its throttle (1.6 g of thrust: it climbs straight up; 306 km/h level on full); Space its airbrakes;
+  I its engine off. Hands off, its wing carries its weight along its own up, so it flies straight where it points,
+  the right way up or upside down; its nose follows its way, no faster than 4 radians a second (a hammerhead: slow
+  at the top, its nose falls through). Its camera is fixed to it (round the loop, upside down), the right button
+  turning the head; the HUD shows its pull in g. Left to itself (another drone flown) it circles where it was left,
+  the right way up, 45 degrees banked, its height held. Its card in the fleet: LAUNCH, RECOVER, MANUAL or AUTO ·
+  LOITER. `tools/trials/wing.gd` flies it: 306 km/h, a roll in 1.5 s, a loop at 9 g back where it began, 10 s
+  upside down hands off, a hammerhead that falls through, never broken.
   Its LiDAR view is its own (Adrian, 18 Dec 2026: "the white lines joining the green points... seen farther than
   the quad's", then "make the trees' crowns opaque... like the houses", then "can we make the ones farther off look
   the same?"): every tree within 450 m of it is drawn as white lines (its crown's web and its trunk, the side
@@ -326,7 +342,7 @@ camera; dropped with the two kinds.)
 - `scripts/fleet.gd`: **the fleet's window** (FLEET, on the right under the camera): a card per drone, as the
   multi-vehicle stations show them. The Mother's (SOLAR GLIDER: ON THE STRIP, MANUAL, AUTO · ORBIT while a
   quadcopter is out, LOST), QUAD-1's and QUAD-2's (DOCKED · READY or CHARGING, DROPPING, LANDED, MANUAL, LOST and
-  why), and the fleet's four places not aboard yet, dim (WING-1, WING-2, ROVER-2: DESIGN's 2 + 2 + 2; BOT-1 took ROVER-1's place). On a
+  why), WING-1's (DOCKED · READY, MANUAL, AUTO · LOITER; LAUNCH, RECOVER), and the fleet's places not aboard yet, dim (WING-2, ROVER-2: DESIGN's 2 + 2 + 2; BOT-1 took ROVER-1's place). On a
   live card: its height (ALT, AGL), speed, heading, climb; its fuel or battery as a bar and how long it lasts as it
   flies now (or when it is charged); its link (the Mother's SATCOM; the quadcopter's to her, and how far from her).
   Grey while all is well, amber a caution (a battery under a quarter, a weak link, 30 m over the ground), red a

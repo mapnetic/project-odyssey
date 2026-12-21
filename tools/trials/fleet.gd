@@ -81,7 +81,9 @@ func tick(_game: Node, _delta: float) -> bool:
 			says("QUAD-1 aboard, ready, LAUNCH on its card; QUAD-2 the spare", q.mode == "DOCKED · READY"
 					and q.button == "LAUNCH" and info("quad2").mode == "DOCKED · READY" and info("quad2").button == "",
 					"%s / %s" % [q.mode, info("quad2").mode])
-			says("the places not aboard dim, no button", not info("wing-1").live and not info("rover-2").live)
+			says("WING-1 aboard, ready, LAUNCH on its card", info("wing-1").live and info("wing-1").mode == "DOCKED · READY"
+					and info("wing-1").button == "LAUNCH", info("wing-1").mode)
+			says("the places not aboard dim, no button", not info("wing-2").live and not info("rover-2").live)
 			shot("fleet_1_strip")
 			click((card("quad1").button as Rect2).get_center())
 		8:

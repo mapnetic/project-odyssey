@@ -21,6 +21,7 @@ const SceneData := preload("res://scripts/scene_data.gd")
 const Glider := preload("res://scripts/glider.gd")
 const Quad := preload("res://scripts/quad.gd")
 const Robot := preload("res://scripts/robot.gd")
+const Wing := preload("res://scripts/wing.gd")
 const Cockpit := preload("res://scripts/cockpit.gd")
 const RtsMap := preload("res://scripts/rts_map.gd")
 const Console := preload("res://scripts/console.gd")
@@ -73,6 +74,9 @@ var quad: Quad
 var quads := QUADS                  # quadcopters left (one may be out)
 var quad_out := false
 var robot: Robot                    # BOT-1, the walking robot (aboard the Mother till set down)
+var wing: Wing                      # WING-1, the fast fixed-wing drone (wing.gd; J: dropped, J again: back aboard)
+var wing_out := false
+var _wing_mid := Vector2.ZERO       # (where the Mother circles while it flies: where it was dropped)
 var bot_out := false
 var _seen_next := 0                 # (ms: when the camera's view on the map is worked out again)
 var recovering := false             # the Mother coming down to meet the quadcopter, to take it aboard (Adrian, 14 Dec
@@ -157,6 +161,8 @@ func _ready() -> void:
 	quad.said.connect(_say)
 	robot = Robot.new(scene)
 	robot.said.connect(_say)
+	wing = Wing.new(scene)
+	wing.said.connect(_say)
 	glider = plane
 
 	desk = Desk.new()                   # (Adrian, 14 Dec 2026: the ground station, windows on a remote desktop)
@@ -294,6 +300,13 @@ func _process(delta: float) -> void:
 		robot.walk = Vector2(k.call(KEY_D) - k.call(KEY_A), k.call(KEY_W) - k.call(KEY_S))
 		robot.running = Input.is_key_pressed(KEY_SHIFT)
 		robot.jump = Input.is_key_pressed(KEY_SPACE)
+	elif glider == wing:                # (WING-1, flown on all three axes: the mouse its stick; A D roll; ↑ ↓ pull, push;
+		c_throttle = k.call(KEY_W) - k.call(KEY_S)   # ← → its rudder; W S its throttle; Space its airbrakes)
+		c_brake = Input.is_key_pressed(KEY_SPACE)
+		wing.keys = Vector3(k.call(KEY_D) - k.call(KEY_A), k.call(KEY_DOWN) - k.call(KEY_UP),
+				k.call(KEY_RIGHT) - k.call(KEY_LEFT))
+		if glider.goto != null and wing.keys != Vector3.ZERO:
+			take_by_hand()
 	elif glider == quad:
 		c_throttle = k.call(KEY_W) - k.call(KEY_S)
 		c_turn = k.call(KEY_RIGHT) - k.call(KEY_LEFT)
@@ -330,6 +343,15 @@ func _process(delta: float) -> void:
 ## What goes on besides what is flown, a step of dt: the glider circling while the quadcopter is out, the quadcopter
 ## lost (broken, or down with its battery empty), or charged aboard.
 func tend(dt: float) -> void:
+	if wing_out and glider != wing:     # (WING-1 left to itself: it circles where it is)
+		wing.loiter(dt)
+	if glider == wing:                  # (WING-1 flown: the Mother circles where it was dropped, too slow to follow
+		_circle_step(dt, _wing_mid, ORBIT, _orbit_z)   # it; a quadcopter out hovers)
+		if quad_out:
+			quad.step(dt, -1, 0, 0, true)
+		else:
+			quad.fuel = minf(100.0, quad.fuel + CHARGE / 60.0 * dt)
+		return
 	if glider == robot:                 # (BOT-1 walked: the Mother circles over it; a quadcopter out hovers)
 		_circle_step(dt, Vector2(robot.x, robot.y), ORBIT, _orbit_z)
 		if quad_out:
@@ -367,7 +389,10 @@ func _input(e: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			take_by_hand()
-		cockpit.aim_by(e.screen_relative)
+		if glider == wing and not cockpit.free_look:   # (WING-1: the mouse its stick, not an aim)
+			wing.stick_by(e.screen_relative)
+		else:
+			cockpit.aim_by(e.screen_relative)
 	elif e is InputEventMouseButton:
 		match e.button_index:
 			MOUSE_BUTTON_RIGHT:
@@ -496,7 +521,9 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 			cockpit.set_hour(cockpit.live_hour() if cockpit.day_flow else cockpit.day_hour + (-1.0 if e.shift_pressed else 1.0))
 			_say("The time: %s." % _time_said(), false)
 		KEY_B:                          # the LiDAR's scan: a sweep out from the drone now (not sprinting)
-			if cockpit.lidar_on and glider == quad and quad.sprint:
+			if cockpit.lidar_on and glider == wing:
+				_say("WING-1: no scan at its speed (the LiDAR only shows the way).", false)
+			elif cockpit.lidar_on and glider == quad and quad.sprint:
 				_say("SPRINT: no scan at this speed (the LiDAR only shows the way). Z: SURVEY, and B scans.", false)
 			elif cockpit.lidar_on:
 				cockpit.scan()
@@ -532,6 +559,11 @@ func _unhandled_key_input(e: InputEvent) -> void:   # (the map takes its own fir
 				set_sprint(not quad.sprint)
 			else:
 				_say("Z: the quadcopter's mode, SURVEY or SPRINT, once it is out (Enter: launched).", false)
+		KEY_J:                          # WING-1, the fast fixed-wing drone: dropped from the Mother, or back aboard
+			if wing_out:
+				recover_wing()
+			else:
+				launch_wing()
 		KEY_ENTER, KEY_KP_ENTER:        # a quadcopter out, or back aboard (D till 18 Dec 2026: now its sideways)
 			if glider == robot:         # (BOT-1 walked: winched back aboard)
 				recover_robot()
@@ -587,6 +619,42 @@ func recover_robot() -> void:
 	if cockpit.aim_on != _mouse_before:
 		_set_mouse_flight(_mouse_before)
 	_say("BOT-1 back aboard the Mother (%s walked)." % _far(robot.dist), false)
+
+
+## J: WING-1 dropped from under the Mother (in the air, high enough over the ground) and flown, by the mouse; she
+## circles where it was dropped, holding her height (too slow to follow it: 220 km/h to its 306).
+func launch_wing() -> void:
+	if plane.state != Glider.AIR or wing_out:
+		_say("WING-1 is dropped from the Mother in the air.", false)
+		return
+	if glider == robot or glider == quad:
+		_say("Fly the Mother to drop WING-1 (her button in the bar).", false)
+		return
+	if plane.agl() < 80.0:
+		_say("Too low to drop WING-1: at least 80 m over the ground.", false)
+		return
+	_mouse_before = cockpit.aim_on
+	wing.launch(plane)
+	wing_out = true
+	_wing_mid = Vector2(plane.x, plane.y)
+	_orbit_z = plane.z
+	_fly(wing)
+	cockpit.aim_yaw = wing.hdg
+	cockpit.aim_pitch = 0.0
+	if not cockpit.aim_on:
+		_set_mouse_flight(true)
+
+
+## J again: WING-1 back aboard (at once, from wherever it is, for now) and the Mother flown again.
+func recover_wing() -> void:
+	if not wing_out:
+		return
+	wing_out = false
+	if glider == wing:
+		_fly(plane)
+		if cockpit.aim_on != _mouse_before:
+			_set_mouse_flight(_mouse_before)
+	_say("WING-1 back aboard the Mother (%s flown, the fastest %d km/h)." % [_far(wing.dist), roundi(wing.fastest * Glider.KMH)], false)
 
 
 ## D: a quadcopter launched from the glider and flown; the glider circles over it, holding its height.
@@ -688,15 +756,17 @@ func quad_name() -> String:             # the quadcopter in use, as the fleet's 
 ## hovers where it is; the Mother left to herself circles over it (as ever).
 func fly_drone(key: String) -> void:
 	var c: Glider = plane if key == "mother" else (quad if quad_out and key == "quad%d" % (quads_lost.size() + 1) else
-			(robot if bot_out and key == "bot1" else null))
+			(robot if bot_out and key == "bot1" else (wing if wing_out and key == "wing-1" else null)))
 	if c == null or c == glider or c.state == Glider.CRASHED:
 		return
 	if c == plane and recovering:
 		cancel_recovery()
 	if c != plane:                      # (she circles over it at the height she is at)
 		_orbit_z = plane.z
+	if c == wing:
+		_wing_mid = Vector2(plane.x, plane.y)
 	_fly(c)
-	var name_ := "MOTHER" if c == plane else ("BOT-1" if c == robot else quad_name())
+	var name_ := "MOTHER" if c == plane else ("BOT-1" if c == robot else ("WING-1" if c == wing else quad_name()))
 	_say("%s flown.%s" % [name_, (" %s hovers where it is." % quad_name() if quad_out else "")
 			if c == plane else " The Mother circles over it."], false)
 	if one_view and map_screen:
@@ -716,9 +786,9 @@ func _fly(c: Glider) -> void:           # what is flown now: the cockpit view, t
 	rts_map.set_follow(true, true)
 	_name_rows()
 	_fill_help()
-	cockpit.quad_name = "BOT-1" if c == robot else quad_name()
+	cockpit.quad_name = "BOT-1" if c == robot else ("WING-1" if c == wing else quad_name())
 	cockpit._frame.queue_redraw()        # (its title: the drone flown)
-	flight_win.source = "BOT-1" if c == robot else (quad_name() if c == quad else "MOTHER")
+	flight_win.source = "BOT-1" if c == robot else ("WING-1" if c == wing else (quad_name() if c == quad else "MOTHER"))
 	flight_win.queue_redraw()
 	if c == plane and cockpit.lidar_on:  # (the LiDAR is the quadcopter's: the Mother has her camera and her SAR)
 		_set_lidar(false)
@@ -829,7 +899,7 @@ func set_one_view(on: bool) -> void:
 ## The drone's other sight (L): the Mother's camera to her radar's picture (SAR) and back; the quadcopter's to its
 ## LiDAR and back (Shift+L in it: calm or vivid). In the camera's own view: one picture drawn.
 func _switch_sight(style := false) -> void:
-	if glider == quad or glider == robot:
+	if glider == quad or glider == robot or glider == wing:
 		if cockpit.lidar_on and style:
 			_set_lidar(true, not cockpit.lidar.calm)
 		else:
@@ -916,6 +986,9 @@ func set_sprint(on: bool, quiet := false) -> void:
 
 func send(c: Glider, where: Vector3) -> void:
 	if c == null or c.state == Glider.CRASHED:
+		return
+	if c == wing:                       # (WING-1 by hand only, for now)
+		_say("WING-1 is flown by hand, for now (its own autopilot: later).", false)
 		return
 	c.goto = where
 	_auto_said = false
@@ -1036,6 +1109,7 @@ func _far(metres: float) -> String:
 ## charged.
 func _reset(in_air: bool) -> void:
 	quad_out = false
+	wing_out = false
 	bot_out = false
 	cockpit.robot = null
 	plane.goto = null
@@ -1242,6 +1316,13 @@ func _fill_help() -> void:              # the keys, as what is flown takes them
 			["A D", "bank (also ← →; it stays banked and circles); the other levels it"],
 			["Space", "airbrakes; on the ground, the brake"], ["I", "the engine off (she glides); again: on"],
 			["Enter", "a quadcopter dropped, to look close: it falls, then hovers (the glider circles over it)"]]
+	if glider == wing:
+		own = [["Mouse", "WING-1's stick, as an aerobatic plane's: right, left: it rolls; back, forward: it pulls, pushes (9 g, -6 g); let go: back to the middle, it flies straight where it points"],
+				["A D", "roll left, right (round once in 1.5 s)"], ["↑ ↓", "push, pull (↓ held: a loop)"], ["← →", "its rudder"],
+				["W S", "its throttle up, down (full: 306 km/h level)"], ["Space", "its airbrakes"], ["I", "its engine off: it glides"],
+				["J", "WING-1 back aboard the Mother"]]
+	elif not m:
+		own.append(["J", "WING-1 dropped, the fast fixed-wing drone (306 km/h); the Mother circles where it was dropped"])
 	if glider == robot:
 		own = [["W S", "BOT-1 walks ahead, back"], ["A D", "sideways, left, right"], ["Shift", "held: it runs (15 km/h)"],
 				["Mouse", "it looks and turns where you look (← → without the mouse); left button: it fires (held: 8 a second)"],

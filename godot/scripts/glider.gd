@@ -106,6 +106,16 @@ var _roll_stop := false
 var _lifted := 0.0                  # s since it left the ground
 var _roll_rate := 0.0               # rad/s: the bank's way, flown by the mouse (smooth: AIM_ROLL_*)
 var _path_rate := 0.0               # rad/s: the path's
+# What it flies by (the Mother's own constants; wing.gd, the fixed-wing drone, sets its own in its _init)
+var v_stall := V_STALL
+var v_ne := V_NE
+var eng_climb := ENG_CLIMB
+var bank_max := BANK_MAX            # (by the keys)
+var bank_rate := BANK_RATE
+var aim_bank_max := AIM_BANK_MAX    # (by the mouse)
+var aim_bank_per := AIM_BANK_PER
+var roll_k := [AIM_ROLL_TAU, AIM_ROLL_RATE, AIM_ROLL_ACC]
+var path_k := [AIM_PATH_TAU, AIM_PATH_RATE, AIM_PATH_ACC, AIM_PATH_MAX]
 
 
 func _init(s: SceneData) -> void:
@@ -114,6 +124,10 @@ func _init(s: SceneData) -> void:
 
 static func sink_at(speed: float, load := 1.0, brakes := false) -> float:
 	return POLAR_A * speed * speed * speed * (BRAKE_A if brakes else 1.0) + load * load * POLAR_B / speed
+
+
+func _sink(speed: float, load: float, brakes: bool) -> float:   # its sink in still air (wing.gd: its own polar)
+	return sink_at(speed, load, brakes)
 
 
 func power() -> float:
@@ -299,7 +313,7 @@ func _fly(dt: float, pw: float, c_turn: int, c_nose: int) -> void:
 			_roll_stop = false
 		if not _roll_stop:
 			var was := bank
-			bank = clampf(bank + c_turn * BANK_RATE * dt, -BANK_MAX, BANK_MAX)
+			bank = clampf(bank + c_turn * bank_rate * dt, -bank_max, bank_max)
 			if was * c_turn < 0.0 and bank * c_turn >= 0.0:
 				bank = 0.0
 				_roll_stop = true
@@ -309,12 +323,12 @@ func _fly(dt: float, pw: float, c_turn: int, c_nose: int) -> void:
 		if absf(bank) < deg_to_rad(4.0):
 			bank = 0.0
 	var n := 1.0 / cos(bank)
-	var vmin := V_STALL * sqrt(n) * 1.04
+	var vmin := v_stall * sqrt(n) * 1.04
 	# the nose sets a speed; the glider goes to it, trading height for speed and back
-	vset = clampf(vset + c_nose * 9.0 * dt, V_STALL * 1.06, V_NE)
+	vset = clampf(vset + c_nose * 9.0 * dt, v_stall * 1.06, v_ne)
 	var acc := clampf((maxf(vset, vmin) - v) / 1.8, -3.5, 3.5)
 	air = scene.air_at(x, y, z)
-	var energy := -sink_at(v, n, brake) + pw * ENG_CLIMB + air.x + air.y + air.z   # m/s of height, were the speed held
+	var energy := -_sink(v, n, brake) + pw * eng_climb + air.x + air.y + air.z   # m/s of height, were the speed held
 	vz = energy - v * acc / GRAV
 	v += acc * dt
 	hdg = fposmod(hdg + GRAV * tan(bank) / v * dt, TAU)
@@ -334,33 +348,33 @@ func _fly(dt: float, pw: float, c_turn: int, c_nose: int) -> void:
 # more or less by how far the speed is from either
 func _fly_aim(dt: float, pw: float, aim_hdg: float, aim_path: float) -> void:
 	air = scene.air_at(x, y, z)
-	var n_most := maxf(1.0, pow(v / (1.04 * 1.06 * V_STALL), 2.0))
-	var steepest := minf(AIM_BANK_MAX, acos(1.0 / n_most))
+	var n_most := maxf(1.0, pow(v / (1.04 * 1.06 * v_stall), 2.0))
+	var steepest := minf(aim_bank_max, acos(1.0 / n_most))
 	var off := wrapf(aim_hdg - hdg, -PI, PI)
-	bank = _ease(bank, clampf(off * AIM_BANK_PER, -steepest, steepest), "_roll_rate", AIM_ROLL_TAU, AIM_ROLL_RATE,
-			AIM_ROLL_ACC, dt)
-	bank = clampf(bank, -AIM_BANK_MAX, AIM_BANK_MAX)
+	bank = _ease(bank, clampf(off * aim_bank_per, -steepest, steepest), "_roll_rate", roll_k[0], roll_k[1],
+			roll_k[2], dt)
+	bank = clampf(bank, -aim_bank_max, aim_bank_max)
 	var n := 1.0 / cos(bank)
-	var vmin := V_STALL * sqrt(n) * 1.04
+	var vmin := v_stall * sqrt(n) * 1.04
 	var brakes := brake
 	if aim_path < 0.0:                  # (aimed down: near its never-exceed the engine eases off and the airbrakes
-		pw *= clampf((V_NE - AIM_SPARE - v) / 12.0, 0.0, 1.0)   # come out by themselves, so it goes down however
-		brakes = brakes or v > V_NE - 2.0 * AIM_SPARE           # strong its engine: Adrian, "it won't let me down")
-	var energy := -sink_at(v, n, brakes) + pw * ENG_CLIMB + air.x + air.y + air.z   # m/s of height, were the speed held
+		pw *= clampf((v_ne - AIM_SPARE - v) / 12.0, 0.0, 1.0)   # come out by themselves, so it goes down however
+		brakes = brakes or v > v_ne - 2.0 * AIM_SPARE           # strong its engine: Adrian, "it won't let me down")
+	var energy := -_sink(v, n, brakes) + pw * eng_climb + air.x + air.y + air.z   # m/s of height, were the speed held
 	var hold := asin(clampf(energy / v, -1.0, 1.0))
-	var most := minf(AIM_PATH_MAX, hold + AIM_SPEED_K * (v - (vmin + AIM_SPARE)))
-	var least := maxf(-AIM_PATH_MAX, hold + AIM_SPEED_K * (v - (V_NE - AIM_SPARE)))
+	var most := minf(path_k[3], hold + AIM_SPEED_K * (v - (vmin + AIM_SPARE)))
+	var least := maxf(-path_k[3], hold + AIM_SPEED_K * (v - (v_ne - AIM_SPARE)))
 	var want := clampf(aim_path, least, maxf(most, least))
 	if _lifted < 3.0 or (_lifted < 20.0 and agl() < 30.0):
 		want = maxf(want, deg_to_rad(6.0))          # (just off the ground: up to 30 m over it, not back onto it)
 	if lift_to >= 0.0:
 		want = 0.0                      # (the debug hand taking it up or down: level, the aim only turns it)
-	path = _ease(path, want, "_path_rate", AIM_PATH_TAU, AIM_PATH_RATE, AIM_PATH_ACC, dt)
+	path = _ease(path, want, "_path_rate", path_k[0], path_k[1], path_k[2], dt)
 	vz = v * sin(path)
 	if lift_to >= 0.0:                  # (up or down there, its speed kept)
 		vz = _lift_step(dt)
 	else:
-		v = clampf(v + GRAV * (energy - vz) / v * dt, V_STALL, V_NE)
+		v = clampf(v + GRAV * (energy - vz) / v * dt, v_stall, v_ne)
 	vset = v
 	hdg = fposmod(hdg + GRAV * tan(bank) / v * dt, TAU)
 	var vh := v * cos(path)

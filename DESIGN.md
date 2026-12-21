@@ -202,6 +202,14 @@ The design plays to the engine's strengths without forcing the integrated graphi
       (`[UNRESOLVED STRUCTURE]`).
     - *Limits:* it flies too fast and too high: it cannot hold a fixed point and cannot resolve buildings, caves or
       what hides under the trees.
+    - **The first aeroplane drone is WING-1, small, agile and very fast** (Adrian, 21 Dec 2026: "let's make an agile
+      and very fast drone that flies, has fixed wings and reaches high speeds"; his choices: dropped from the Mother,
+      up to some 300 km/h, its camera and its LiDAR; then: "I want it to be able to do all the aerobatics an
+      aerobatic plane can do"). J drops it from under the Mother and flies it; it flies on all three axes, as an
+      aerobatic plane: the mouse is its stick (roll, pull and push, up to 9 g and -6 g), A D roll, the arrows pull,
+      push and the rudder; loops, rolls, inverted flight, Immelmanns, split-Ss, hammerheads, knife-edge. Hands off
+      it flies straight where it points, the right way up or upside down. Left to itself it circles where it is; J
+      again: back aboard. By hand only, for now.
   - **2 quadcopter drones (precision and caves: Layer 2, buildings, villages and caves):**
     - *On the map:* flying on a fixed point (hover, a 360-degree gimbal), it "develops" the real buildings and
       villages (`blender_full`), the entrances of **caves**, the wrecks and the cut clearings; it scans bodies and

@@ -2171,6 +2171,9 @@ func _aim_camera() -> void:
 	if locked and target != null:
 		var want := atan2(target.x - glider.x, target.y - glider.y)
 		aim_yaw = fposmod(aim_yaw + wrapf(want - aim_yaw, -PI, PI) * (1.0 - exp(-LOCK_TURN * dt)), TAU)
+	if glider.kind() == "wing":         # (WING-1, flown on all three axes: its camera fixed to it, round the loop and
+		_wing_camera(dt)                # upside down, the head turned only by the right button)
+		return
 	_lead()
 	if not free_look:
 		_free = _free.lerp(Vector2.ZERO, 1.0 - exp(-LOOK_BACK * dt))
@@ -2193,6 +2196,26 @@ func _aim_camera() -> void:
 	var at := _g(Vector3(glider.x, glider.y,
 			maxf(glider.z, _surface_height(glider.x, glider.y) + STRIP_UP + Glider.GEAR_M)))
 	model.transform = Transform3D(Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0])), at)
+	var eye := at + b.z * CHASE + b.y * CHASE_UP
+	eye.y = maxf(eye.y, _surface_height(eye.x, -eye.z) + EYE)
+	camera.transform = Transform3D(b, eye)
+
+
+func _wing_camera(dt: float) -> void:
+	aim_yaw = glider.hdg                # (the aim at its nose: it flies where it points)
+	aim_pitch = glider.pitch
+	if not free_look:
+		_free = _free.lerp(Vector2.ZERO, 1.0 - exp(-LOOK_BACK * dt))
+	look_yaw = _free.x
+	look_pitch = clampf(_free.y, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+	var ax := glider.axes()
+	var seat := Basis(_g(ax[1]), _g(ax[2]), _g(-ax[0]))
+	var b := seat * Basis(Vector3.UP, -look_yaw) * Basis(Vector3.RIGHT, look_pitch)
+	if not BEHIND:
+		camera.transform = Transform3D(b, _g(_eye()))
+		return
+	var at := _g(Vector3(glider.x, glider.y, glider.z))
+	model.transform = Transform3D(seat, at)
 	var eye := at + b.z * CHASE + b.y * CHASE_UP
 	eye.y = maxf(eye.y, _surface_height(eye.x, -eye.z) + EYE)
 	camera.transform = Transform3D(b, eye)
@@ -3123,10 +3146,10 @@ func _draw_hud() -> void:
 	if aim_on:                          # how it is flown, at the foot of the view
 		var what := "flying by itself to the target  ·  a flight key or the mouse: by hand" if glider.goto != null else \
 				"flying to the target  ·  move the mouse sideways: free" if locked else \
-				"looking round (the right button)" if free_look else "the mouse: where to go"
+				"looking round (the right button)" if free_look else ("the mouse: its stick" if glider.kind() == "wing" else "the mouse: where to go")
 		_write(Vector2(w / 2.0, h - 26), what, 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET if locked or glider.goto != null else INK)
 		var zoom := ("zoom ×%.1f  ·  " % (FOV / view_fov)) if view_fov < FOV - 0.5 else ""
-		_write(Vector2(w / 2.0, h - 11), zoom + ("W S: power  ·  A D: sideways  ·  Space Ctrl: up, down" if glider.kind() == "quad" else ("W S A D: walk  ·  Shift: run  ·  Space: jump  ·  left button: fire  ·  Enter: aboard" if glider.kind() == "robot" else "+ -: power  ·  W S A D: nose, bank")) + "  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
+		_write(Vector2(w / 2.0, h - 11), zoom + ("W S: power  ·  A D: sideways  ·  Space Ctrl: up, down" if glider.kind() == "quad" else ("W S A D: walk  ·  Shift: run  ·  Space: jump  ·  left button: fire  ·  Enter: aboard" if glider.kind() == "robot" else ("mouse: the stick  ·  A D: roll  ·  ↑ ↓: pull, push  ·  ← →: rudder  ·  W S: throttle  ·  Space: airbrakes  ·  J: aboard" if glider.kind() == "wing" else "+ -: power  ·  W S A D: nose, bank"))) + "  ·  right button: look round  ·  wheel: zoom  ·  G: to the target  ·  V: the map",
 				10, HORIZONTAL_ALIGNMENT_CENTER, DIM)
 	elif locked:                        # kept on the target, and how to be free of it
 		_write(Vector2(w / 2.0, h - 26), "on the target", 12, HORIZONTAL_ALIGNMENT_CENTER, TARGET)
@@ -3157,6 +3180,10 @@ func _draw_hud() -> void:
 	if g.kind() == "quad":        # its mode (Z): SURVEY, the LiDAR scanning; SPRINT, fast, no scan
 		_write(Vector2(12, h / 2.0 - 16), "SPRINT" if g.get("sprint") else "SURVEY", 11, HORIZONTAL_ALIGNMENT_LEFT,
 				TARGET if g.get("sprint") else DIM)
+	elif g.kind() == "wing":            # its wing's pull, in g (9 at the most, -6 pushed)
+		var gl: float = g.get("g_load")
+		_write(Vector2(12, h / 2.0 - 16), "%.1f g" % gl, 11, HORIZONTAL_ALIGNMENT_LEFT,
+				DOWN if gl > 7.0 or gl < -4.0 else DIM)
 	_write(Vector2(w - 12, h / 2.0 + 5), "%d" % roundi(g.z), 16, HORIZONTAL_ALIGNMENT_RIGHT)
 	_write(Vector2(w - 12, h / 2.0 + 19), "m", 10, HORIZONTAL_ALIGNMENT_RIGHT)
 	if view_fov < FOV - 0.5 and not aim_on:     # zoomed (the wheel over the view)

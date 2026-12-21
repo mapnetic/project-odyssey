@@ -4897,3 +4897,22 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   and turn amber and red with the points (the same shader as BOT-1's lines). Easy to make white again if wanted.
 - Adrian: "make them as they were". Done: the quadcopter's lines white again (lidar_hulls: white unless BOT-1's
   view); BOT-1's stay mint.
+
+## 21 Dec 2026: WING-1, the fast fixed-wing drone, with all the aerobatics
+
+- Adrian: "let's also make an agile and very fast drone that flies, has fixed wings and reaches high speeds". Asked,
+  he chose: dropped from the Mother; up to some 300 km/h; its camera and its LiDAR.
+- Then, while it was being built: "and the new fixed-wing drone, I want it to be able to do all the aerobatics an
+  aerobatic plane can do".
+- Done: WING-1 (wing.gd, extending the glider). J drops it from under the Mother and flies it; J again takes it back.
+  A first version flew as the Mother does (by the mouse's aim, banked 80 degrees at the most): fast (295 km/h) and
+  quick to turn, but it could not loop or fly upside down. So its flight was made again on all three axes: its own
+  frame, the mouse a stick (roll 240 degrees a second; pull 9 g, push -6 g), A D roll, the arrows pull, push and
+  rudder, W S throttle; its camera fixed to it. The Mother circles where it was dropped while it flies; left to
+  itself it circles where it was left. Its card in the fleet is live (LAUNCH, RECOVER).
+- The trial (tools/trials/wing.gd): 305 km/h on full; a roll in 1.5 s; a loop at 9 g, 20 m from where it began,
+  heading the same; 10 s upside down hands off, 31 m lower; a hammerhead, its nose falling through, still flying.
+- Claude's notes: the model is simple on purpose (no angle of attack, no spin of its own: its nose follows its way),
+  so it is easy to fly and hard to break; a real snap roll or a flat spin would need more. Not yet: flying it by a
+  click on the map, its LiDAR scan (B), WING-2.
+

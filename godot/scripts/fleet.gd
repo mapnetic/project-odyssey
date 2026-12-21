@@ -114,8 +114,24 @@ func vehicles() -> Array[Dictionary]:
 			c.rows = [["", "ABOARD THE MOTHER · SPARE", 0]]
 			c.bars = [["BATT", 1.0, "100%", 0]]
 		out.append(c)
-	for n: String in ["WING-1", "WING-2"]:
-		out.append({key = n.to_lower(), name = n, kind = "FIXED-WING", mode = "NOT ABOARD", live = false})
+	# WING-1, the fast fixed-wing drone (Adrian, 21 Dec 2026): aboard, LAUNCH drops it (J); out, RECOVER (J again)
+	var wg: Glider = game.wing
+	var wc := {key = "wing-1", name = "WING-1", kind = "FIXED-WING", live = true, flown = false, at = null, rows = [],
+			bars = [["BATT", 1.0, "100%", 0]], button = "", act = Callable(), level = 0}
+	if game.wing_out:
+		wc.flown = game.glider == wg
+		wc.at = Vector3(wg.x, wg.y, wg.z)
+		wc.mode = "MANUAL" if wc.flown else "AUTO · LOITER"
+		wc.rows = _flight_rows(wg)
+		wc.button = "RECOVER"
+		wc.act = game.recover_wing
+	else:
+		wc.mode = "DOCKED · READY"
+		wc.rows = [["", "ABOARD THE MOTHER", 0]]
+		wc.button = "LAUNCH"
+		wc.act = game.launch_wing
+	out.append(wc)
+	out.append({key = "wing-2", name = "WING-2", kind = "FIXED-WING", mode = "NOT ABOARD", live = false})
 	# BOT-1, the walking robot (Adrian, 18 Dec 2026), in ROVER-1's place: aboard, DEPLOY sets it down under her
 	var r: Glider = game.robot
 	var bot := {key = "bot1", name = "BOT-1", kind = "BIPED ROBOT", live = true, flown = false, at = null, rows = [],

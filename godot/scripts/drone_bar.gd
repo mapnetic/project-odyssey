@@ -56,7 +56,7 @@ func act_for(v: Dictionary) -> Callable:
 	if v.at != null:                    # (out: flown)
 		return func() -> void: game.fly_drone(v.key)
 	if v.get("button", "") == "LAUNCH":
-		return game._launch_quad
+		return v.act if (v.act as Callable).is_valid() else game._launch_quad
 	if v.get("button", "") == "DEPLOY":
 		return game.deploy_robot
 	return Callable()
