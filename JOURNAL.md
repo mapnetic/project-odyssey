@@ -4928,3 +4928,13 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   and the LiDAR's own points show through. Its weapon stays as it was (drawn in its own little world).
 - To see on the laptop: how it looks moving (the frost should stay put on the ground), and whether the frames hold.
 
+## 21 Dec 2026: Hedera, a community settlement project (a plan of its own)
+
+- Adrian, over a painted tile near Zărnești: "if I drop an NPC... and it starts to live there?"; then a wild valley,
+  the houses taken out, people putting little men in it who live, cut trees, build; then his older idea, Hedera Villa
+  (real LEGO houses in his garden, live), made digital: a small subscription, construction points, your house placed
+  on a 2D map, natural paths between the houses, a village growing.
+- "Hedera - a community settlement project, it will be called for now; make the plan for what we talked about so far
+  and I'll make a new chat with this project". The plan: `docs/hedera/PLAN.md` (to move to a repository of its own
+  when the project gets one).
+
