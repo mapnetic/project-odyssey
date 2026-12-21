@@ -731,8 +731,8 @@ it opens).
   green... another shade than the fill"), over the crowns' muted green-grey; what is about to be hit turns amber,
   then red, on the lines and the crowns. (Tried on the quadcopter too, 20 Dec, then taken out, 21 Dec: "we take the
   wind out on the quad, and the filled trees too... as it was before the wind: much smoother, and for what we need it
-  is fine as it is". The quadcopter: the points, and lines on the trees it is about to hit, turning amber and red
-  with them; the trees still.)
+  is fine as it is". The quadcopter: the points, and white lines on the trees it is about to hit, as they always
+  were; the trees still.)
 
 **Trials** (`tools/trials/`; the game takes a script with `-- --trial <its full path>`):
 

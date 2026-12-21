@@ -93,6 +93,10 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = SHOWN(mix(LINE, warning(warn), 0.9 * smoothstep(0.2, 0.6, warn)));
+	if (walker.w > 0.0) {             // BOT-1's: mint, turning amber and red
+		ALBEDO = SHOWN(mix(LINE, warning(warn), 0.9 * smoothstep(0.2, 0.6, warn)));
+	} else {                          // the quadcopter's: white, as they were (Adrian, 21 Dec 2026: "make them as they were")
+		ALBEDO = SHOWN(vec3(0.92, 0.96, 1.0));
+	}
 	ALPHA = shown * (calm > 0.5 ? 0.7 : 0.8);
 }

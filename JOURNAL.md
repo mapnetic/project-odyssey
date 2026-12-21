@@ -4895,3 +4895,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   it was (QUAD_FAR gone). BOT-1 keeps its filled trees, mint lines and wind.
 - Claude's notes: one thing is not quite as before: the quadcopter's lines were white; they now take the mint green
   and turn amber and red with the points (the same shader as BOT-1's lines). Easy to make white again if wanted.
+- Adrian: "make them as they were". Done: the quadcopter's lines white again (lidar_hulls: white unless BOT-1's
+  view); BOT-1's stay mint.
