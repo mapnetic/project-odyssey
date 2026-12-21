@@ -4885,3 +4885,13 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   out to 160 m (lidar.gd QUAD_FAR) instead of 450 m, some eight times fewer trees drawn whole; past it, the points.
   BOT-1 keeps 450 m (no complaint there). If still jerky: 100 m next, or the lines left out past some 80 m.
 - Adrian, 21 Dec: "it runs smoothly now". The quadcopter's filled trees stay at 160 m.
+
+## 21 Dec 2026: the quadcopter back as it was
+
+- Adrian: "on the quad side... we'll take the wind out after all... and take out the filled trees too... as it was
+  before the wind... it's much smoother, and for what we need it's fine as it is".
+- Done: the quadcopter's LiDAR as before the wind (its points, and lines only on the trees it is about to hit); the
+  wind is BOT-1's only (a global `lidar_wind`, 1 for BOT-1, 0 otherwise; the shaders skip it at 0); lidar.gd back as
+  it was (QUAD_FAR gone). BOT-1 keeps its filled trees, mint lines and wind.
+- Claude's notes: one thing is not quite as before: the quadcopter's lines were white; they now take the mint green
+  and turn amber and red with the points (the same shader as BOT-1's lines). Easy to make white again if wanted.

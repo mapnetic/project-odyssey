@@ -141,9 +141,11 @@ The design plays to the engine's strengths without forcing the integrated graphi
     a gentle sway, for more life in the view.
   - **No proximity arcs (Adrian, 20 Dec 2026):** the half-circle proximity alerts are dropped; only the sensors'
     warnings stay: the trees and the ground turning amber, then red, when the drone is too near.
-  - **The quadcopter with BOT-1's view (Adrian, 20 Dec 2026):** the trees round it as lines over solid crowns; the
-    lines not white but green, another shade than the fill (a pale mint over the muted green-grey; not orange:
-    orange is the animals' and the warnings').
+  - **Lines green, not white (Adrian, 20 Dec 2026):** BOT-1's trees' lines another shade than the fill (a pale mint
+    over the muted green-grey; not orange: orange is the animals' and the warnings').
+  - **The quadcopter stays as it was (Adrian, 21 Dec 2026):** "on the quad we'll take the wind out, and the filled
+    trees too... as before the wind: much smoother, and for what we need it is fine as it is": points, lines only on
+    what it is about to hit, trees still. The wind and the filled trees are BOT-1's.
 - **Close-up detail on the LiDAR (without loading the GPU):**
   - **90% of the flying at 100 to 400 m (for the low probes):** the best height, where the 4 m-a-pixel ground, the
     white houses and the green forest look clean; going down near the ground is only occasional (downloading a

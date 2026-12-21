@@ -131,8 +131,12 @@ float crown_base(int id, float h, int kind) {   // m over the foot
 // from the west-south-west (stronger and weaker in long waves), each its own a little (its own time); its crown's
 // points flutter besides, a few centimetres. Only seen: the trees the drone may hit are where they stand
 // (trees.gd), some 2 per cent of the height off at the top in a gust.
+global uniform float lidar_wind;                      // 1: the wind on (BOT-1's view), 0: still (the quadcopter's)
 const float WIND_SWAY = 0.012;                        // of the tree's height, at its top
 vec3 wind(int id, int j, vec3 foot, float up, float h) {
+	if (lidar_wind <= 0.0) {
+		return vec3(0.0);
+	}
 	float k = clamp(up / max(h, 1.0), 0.0, 1.0);
 	k *= k;
 	vec3 dir = normalize(vec3(0.85, 0.0, -0.53));
@@ -140,7 +144,7 @@ vec3 wind(int id, int j, vec3 foot, float up, float h) {
 	float own = hash01(id * 7 + 3) * 6.2831853;
 	float sway = (0.6 + sin(TIME * (1.1 + 0.4 * hash01(id)) + own)) * gust;
 	vec3 flutter = vec3(sin(TIME * 4.3 + float(j) * 1.7 + own), 0.0, cos(TIME * 3.7 + float(j) * 2.3 + own));
-	return dir * (WIND_SWAY * h * k * sway) + flutter * (0.05 * k * gust);
+	return (dir * (WIND_SWAY * h * k * sway) + flutter * (0.05 * k * gust)) * lidar_wind;
 }
 
 

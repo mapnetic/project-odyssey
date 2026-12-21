@@ -722,16 +722,17 @@ it opens).
   some flickering; red for a person, orange for an animal), and the whole LiDAR frame has its red and blue drawn
   apart a little everywhere, trembling slightly, now and then a thin band thrown sideways (camera_feed.gdshader's
   `glitch`: no extra pass, the same three reads). **P**: the webs and the split frame, to compare; off for now (Adrian: "we keep the effect but don't use it yet").
-  **The wind in the trees** (Adrian, 20 Dec 2026: "the points and lines that make the vegetation move a little, a
+  **The wind in the trees** (BOT-1's view only, from 21 Dec; Adrian, 20 Dec 2026: "the points and lines that make the vegetation move a little, a
   gentle movement"): every tree's points, lines and crowns sway from its foot, more the higher up, as gusts pass over
   the land in long waves, each tree a little its own; the crowns' points flutter a few centimetres besides
   (lidar_common's `wind`, in the shaders: nothing more for the processor). Only seen: the trees the drone may hit
   stand still where they are.
-  **The quadcopter sees the trees as BOT-1 does** (Adrian, 20 Dec 2026: "let's try the biped bot's view on the quad...
-  I don't like that the lines are white and the fill green... the lines greenish or orange, but another shade than
-  the fill"): every tree within 160 m drawn as its web of lines over a solid crown (450 m at first: too jerky on Adrian's laptop; past it, the points; BOT-1 keeps 450 m), the lines now a pale mint green
-  over the crowns' muted green-grey (BOT-1's too); what the quadcopter is about to hit turns amber, then red, on its
-  lines (bright) and its crown (muted), as the points do.
+  **BOT-1's trees' lines pale mint green** (Adrian, 20 Dec 2026: "I don't like that the lines are white and the fill
+  green... another shade than the fill"), over the crowns' muted green-grey; what is about to be hit turns amber,
+  then red, on the lines and the crowns. (Tried on the quadcopter too, 20 Dec, then taken out, 21 Dec: "we take the
+  wind out on the quad, and the filled trees too... as it was before the wind: much smoother, and for what we need it
+  is fine as it is". The quadcopter: the points, and lines on the trees it is about to hit, turning amber and red
+  with them; the trees still.)
 
 **Trials** (`tools/trials/`; the game takes a script with `-- --trial <its full path>`):
 
