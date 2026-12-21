@@ -4884,3 +4884,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian: "it runs rather jerkily... :( shall we bring the filled trees nearer?" Done: the quadcopter's filled trees
   out to 160 m (lidar.gd QUAD_FAR) instead of 450 m, some eight times fewer trees drawn whole; past it, the points.
   BOT-1 keeps 450 m (no complaint there). If still jerky: 100 m next, or the lines left out past some 80 m.
+- Adrian, 21 Dec: "it runs smoothly now". The quadcopter's filled trees stay at 160 m.
