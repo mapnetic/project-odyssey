@@ -33,6 +33,7 @@ import radar  # noqa: E402
 import products  # noqa: E402
 import final  # noqa: E402
 import nest  # noqa: E402
+import sources  # noqa: E402
 
 WEB = HERE / 'web'
 # the first area (Adrian, 12 Dec: "Piatra Craiului, Bucegi, Brasov as the city"): Rucar to Sacele, Busteni and
@@ -162,6 +163,50 @@ class Tool:
         asked"""
         got = nest.made(self.dirs(layer, mpp), tile_m)
         return sorted(k for k, (draft, _) in got.items() if drafts or layer != 'final' or not draft)
+
+    def names(self, layer, tile_m, mpp):
+        """the towns', villages' and hamlets' names over a layer's rendered tiles (Adrian, 24 Dec 2026: "at harta.bat,
+        put the places' names too, so I can find my way better"), each where it is in the oblique picture: u (east)
+        and v (the picture's up, geo's), and whether a ridge south of it hides it from the view. Only the map tool's
+        page shows them; the game's maps stay unnamed (Adrian, 20 Dec 2026)"""
+        ids = self.done(layer, tile_m, mpp, drafts=True)
+        if not ids:
+            return []
+        key = (layer, tile_m, mpp, tuple(ids))
+        if getattr(self, '_names_key', None) == key:
+            return self._names
+        import numpy as np
+        T, R, U_OFF, V_OFF = geo.grid(tile_m)
+        rc = [tuple(map(int, i.split('-'))) for i in ids]
+        r0, r1 = min(a for a, _ in rc), max(a for a, _ in rc)
+        c0, c1 = min(b for _, b in rc), max(b for _, b in rc)
+        p = np.radians(geo.PITCH)
+        sp, cp = float(np.sin(p)), float(np.cos(p))
+        x0, x1 = c0 * T - U_OFF, (c1 + 1) * T - U_OFF
+        v0, v1 = r0 * R - V_OFF, (r1 + 1) * R - V_OFF
+        y0, y1 = (v0 - geo.Z_HI * cp) / sp, (v1 - geo.Z_LO * cp) / sp
+        loc = geo.Local(*geo.ORIGIN)
+        s, w = (float(a) for a in loc.ll(x0, y0))
+        n, e = (float(a) for a in loc.ll(x1, y1))
+        ps = sources.places(s, w, n, e, self.data / 'cache', print)
+        out = []
+        if ps:
+            rel = geo.Relief(self.cache, s - 0.05, w, n, e)
+            lon = np.asarray([q[3] for q in ps], float)
+            lat = np.asarray([q[4] for q in ps], float)
+            x, y = loc.xy(lat, lon)
+            x, y = np.asarray(x, float), np.asarray(y, float)
+            z = rel.at(lat, lon).astype(np.float64)
+            hid = products._hidden(loc, rel.at, x, y, z)
+            v = y * sp + z * cp
+            have = set(ids)
+            for q, u, vv, hh in zip(ps, x, v, hid):
+                r, c = int(np.floor((vv + V_OFF) / R)), int(np.floor((u + U_OFF) / T))
+                if geo.tile_id(r, c) in have:
+                    out.append(dict(n=q[1], c=q[0], pop=q[2], u=round(float(u), 1), v=round(float(vv), 1),
+                                    hidden=bool(hh > 15.0)))
+        self._names_key, self._names = key, out
+        return out
 
     def write_tile(self, layer, tile_m, mpp, tid):
         """a tile another size has, written into this size's folder (the first time it is wanted)"""
@@ -527,6 +572,16 @@ class Handler(SimpleHTTPRequestHandler):
             T, R, _, _ = geo.grid(tm)
             return self._json(dict(ids=ids, tile_px=[int(round(T / mpp)), int(round(R / mpp))],
                                    dir=self.tool.tile_url(a.get('layer', 'radar'), tm, mpp)))
+        if self.path.startswith('/api/names'):              # the places' names over the rendered tiles (view.html)
+            from urllib.parse import parse_qs, urlparse
+            a = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+            tm, mpp = float(a.get('tile_m', 4000)), float(a.get('mpp', 1))
+            try:
+                names = self.tool.names(a.get('layer', 'radar'), tm, mpp)
+            except Exception as ex:                         # (no network, no Overture: the map without names)
+                return self._json(dict(names=[], error=str(ex)))
+            T, R, U_OFF, V_OFF = geo.grid(tm)
+            return self._json(dict(names=names, grid=dict(T=T, R=R, u_off=U_OFF, v_off=V_OFF)))
         if self.path.startswith('/tiles/'):                 # the rendered tiles, from the data folder
             rel = self.path.split('?')[0][len('/tiles/'):]
             f = (self.tool.data / 'tiles' / rel).resolve()

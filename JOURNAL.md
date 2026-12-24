@@ -4938,3 +4938,14 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   and I'll make a new chat with this project". The plan: `docs/hedera/PLAN.md` (to move to a repository of its own
   when the project gets one).
 
+## 24 Dec 2026: the places' names in the map tool's view
+
+- Adrian: "at harta.bat... put the places' names too, please, so I can find my way better".
+- Done: the map tool's view (view.html, "View it") draws the towns', villages' and hamlets' names over the rendered
+  tiles, where each lies in the oblique picture (`/api/names` in harta.py: Overture's places, the same as the
+  settlements product, placed by the fixed grid); the towns always, the villages and hamlets as one zooms in; behind a
+  ridge, dimmer. N toggles them. The game's own maps stay unnamed (his choice of 20 Dec).
+- Checked on the grid round Zărnești (1 km tiles): Zărnești, Poiana Mărului, Șinca Nouă, Holbav, Tohanu Nou, Paltin,
+  Între Văi found and placed; not seen over his real painted tiles here (none in this machine), so to look at on the
+  laptop. The first time, the tool reads Overture's index (some seconds, once).
+

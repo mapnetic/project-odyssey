@@ -14,22 +14,28 @@
          border: 1px solid var(--line); border-radius: 6px; }
   #bar b { letter-spacing: 0.04em; }
   #bar span { color: var(--dim); }
+  #nm { margin-left: 10px; color: var(--dim); cursor: pointer; user-select: none; }
+  #nm input { vertical-align: -2px; margin: 0 4px 0 0; }
   #lbl { position: absolute; z-index: 2; pointer-events: none; padding: 2px 6px; background: rgba(20, 24, 28, 0.85);
          border-radius: 4px; display: none; font-size: 12px; }
 </style>
 </head>
 <body>
 <canvas id="stage"></canvas>
-<div id="bar"><b>ODYSSEY · MAP</b> <span id="info">…</span></div>
+<div id="bar"><b>ODYSSEY · MAP</b> <span id="info">…</span>
+  <label id="nm"><input type="checkbox" id="names" checked> names (N)</label></div>
 <div id="lbl"></div>
 <script>
 // The rendered tiles of a layer, joined as the game's map: column c to the right, row r upwards (the fixed grid).
-// Drawn on one canvas (each tile on whole screen pixels, so no seams show): the small copies (1/8) when seen
+// The places' names over it (N: on, off), from /api/names. Drawn on one canvas (each tile on whole screen pixels, so no seams show): the small copies (1/8) when seen
 // whole, the tiles themselves when zoomed in. Drag to move, the wheel to zoom.
 const q = new URLSearchParams(location.search);
 const layer = q.get('layer') || 'radar', tileM = +(q.get('tile_m') || 4000), mpp = +(q.get('mpp') || 1);
 const cv = document.getElementById('stage'), cx = cv.getContext('2d');
-let W = 1, H = 1, k = 0.1, ox = 0, oy = 0, tiles = [], queued = false;
+let W = 1, H = 1, k = 0.1, ox = 0, oy = 0, tiles = [], queued = false, names = [];
+// the places' names (Adrian, 24 Dec 2026: "put the places' names too, so I can find my way better"): the towns
+// always, the villages closer, the hamlets closer still; behind a ridge (not in the picture), dimmer and in italics
+const SHOW = { city: 0, town: 0, village: 0.06, hamlet: 0.2 }, RANK = { city: 0, town: 1, village: 2, hamlet: 3 };
 
 function load(t, which) {
   const key = 'im_' + which;
@@ -54,7 +60,29 @@ function draw() {
       if (!im || !im.complete || !im.naturalWidth) im = load(t, 'small');
       if (im.complete && im.naturalWidth) cx.drawImage(im, x0, y0, x1 - x0, y1 - y0);
     }
+    if (document.getElementById('names').checked) drawNames();
   });
+}
+
+function drawNames() {
+  const taken = [];
+  cx.textBaseline = 'middle';
+  for (const p of names) {
+    if (k < SHOW[p.c]) continue;
+    const x = ox + p.x * k, y = oy + p.y * k;
+    if (x < -100 || y < -20 || x > innerWidth + 100 || y > innerHeight + 20) continue;
+    const big = p.c === 'city' || p.c === 'town', size = big ? 15 : p.c === 'village' ? 13 : 11.5;
+    cx.font = `${p.hidden ? 'italic ' : ''}${big ? 600 : 500} ${size}px system-ui, "Segoe UI", sans-serif`;
+    const w = cx.measureText(p.n).width, box = [x + 6, y - size * 0.7, x + 10 + w, y + size * 0.7];
+    if (taken.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+    taken.push(box);
+    cx.globalAlpha = p.hidden ? 0.6 : 1;
+    cx.fillStyle = '#fff'; cx.strokeStyle = 'rgba(12, 14, 16, 0.9)';
+    cx.beginPath(); cx.arc(x, y, big ? 3.5 : 2.5, 0, 7); cx.lineWidth = 2; cx.stroke(); cx.fill();
+    cx.lineWidth = 3.5; cx.lineJoin = 'round';
+    cx.strokeText(p.n, x + 8, y); cx.fillText(p.n, x + 8, y);
+    cx.globalAlpha = 1;
+  }
 }
 
 fetch(`/api/tiles?layer=${layer}&tile_m=${tileM}&mpp=${mpp}`).then(r => r.json()).then(d => {
@@ -69,6 +97,16 @@ fetch(`/api/tiles?layer=${layer}&tile_m=${tileM}&mpp=${mpp}`).then(r => r.json()
   document.getElementById('info').textContent =
     `${layer} · ${d.ids.length} tiles · ${tileM / 1000} km, ${mpp} m a pixel · seen from the south, 35° down`;
   k = Math.min(innerWidth / (cols * W), innerHeight / (rows * H)) * 0.95;
+  fetch(`/api/names?layer=${layer}&tile_m=${tileM}&mpp=${mpp}`).then(r => r.json()).then(n => {
+    const g = n.grid;
+    if (!g) return;
+    names = n.names.map(p => {      // (by its tile, as the tiles are laid: whole pixels a row)
+      const r = Math.floor((p.v + g.v_off) / g.R), c = Math.floor((p.u + g.u_off) / g.T);
+      return { ...p, x: (c - c0) * W + (p.u + g.u_off - c * g.T) / mpp, y: (r1 - r) * H + ((r + 1) * g.R - g.v_off - p.v) / mpp };
+    })
+      .sort((a, b) => RANK[a.c] - RANK[b.c] || (b.pop || 0) - (a.pop || 0));
+    draw();
+  }).catch(() => {});
   ox = (innerWidth - cols * W * k) / 2; oy = (innerHeight - rows * H * k) / 2;
   draw();
 });
@@ -91,6 +129,9 @@ cv.addEventListener('wheel', e => {
   ox = e.clientX - (e.clientX - ox) * nk / k; oy = e.clientY - (e.clientY - oy) * nk / k; k = nk; draw();
 }, { passive: false });
 addEventListener('resize', draw);
+document.getElementById('names').addEventListener('change', draw);
+addEventListener('keydown', e => { if (e.key === 'n' || e.key === 'N') {
+  const b = document.getElementById('names'); b.checked = !b.checked; draw(); } });
 </script>
 </body>
 </html>
