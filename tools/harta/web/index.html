@@ -32,6 +32,13 @@
   .tlabel { color: rgba(255, 255, 255, 0.85); font: 600 10px system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 0 2px #000;
             pointer-events: none; white-space: nowrap; }
   #base { position: absolute; right: 12px; top: 12px; z-index: 2; }
+  #names { position: absolute; right: 12px; top: 44px; z-index: 2; color: #e8ecef; font: 12px system-ui, sans-serif;
+           background: rgba(20, 24, 28, 0.85); padding: 3px 8px; border-radius: 4px; cursor: pointer; }
+  .plabel { color: #ffe3a3; font: 600 12px system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 0 2px #000, 0 0 1px #000;
+            pointer-events: none; white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+  .plabel::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #ffe3a3; box-shadow: 0 0 2px #000; }
+  .plabel.city { font-size: 15px; font-weight: 700; } .plabel.town { font-size: 13.5px; font-weight: 700; }
+  .plabel.hamlet { font-size: 11px; font-weight: 500; opacity: 0.85; }
   #tip { position: absolute; z-index: 3; pointer-events: none; padding: 3px 8px; background: rgba(20, 24, 28, 0.92);
          border: 1px solid var(--line); border-radius: 4px; display: none; }
   @media (max-width: 700px) { #panel { width: auto; right: 12px; bottom: auto; max-height: 45vh; } }
@@ -45,6 +52,7 @@
   <option value="topo">Topographic</option>
   <option value="sat">Satellite</option>
 </select>
+<label id="names" title="The towns' and villages' names (OpenStreetMap's, via Overture)"><input type="checkbox" id="nm" checked> names</label>
 <div id="panel">
   <h1>ODYSSEY · MAP TILES</h1>
   <p>The game's map, made in tiles: drag the two white corners over the area. The grid is fixed for good: each tile

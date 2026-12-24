@@ -4949,3 +4949,11 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Între Văi found and placed; not seen over his real painted tiles here (none in this machine), so to look at on the
   laptop. The first time, the tool reads Overture's index (some seconds, once).
 
+- Then, over the planning map's screenshot: "the places' names on this map I wanted to appear, not in the render".
+  Done: the tool's first page (the relief with the grid) shows the cities, towns, villages and hamlets, each from its
+  zoom, in warm yellow beside the white tile ids; a "names" box turns them off. Checked over Brașov's area (2229
+  places read, Zărnești, Râșnov, Bran, Predeal... where they are).
+- Also today: the final render stopped in Blender ("No module named 'scipy'": Blender's own Python has numpy alone);
+  painted-map now installs scipy and Pillow into it once (painted-map main 3b326e1, with his go-ahead). An Overpass
+  server's 504 after it is only a note: the next server is asked.
+

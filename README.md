@@ -1274,7 +1274,10 @@ wheel to zoom (the 1/8 copies seen whole, the tiles themselves close up); **the 
 Dec 2026: "put the places' names too, so I can find my way better"; N or the box: on, off): the towns always, the
 villages closer, the hamlets closer still, each where it lies in the oblique picture (OpenStreetMap's, via Overture's
 divisions, `/api/names`; the relief from Terrain Tiles), dimmer and in italics when a ridge hides it from the view.
-Only the tool's view shows them: the game's maps stay unnamed. The tiles: `harta/tiles/radar/v2/4km_1m/
+The planning map (the tool's first page) shows them too, over the relief and the grid (24 Dec 2026, Adrian: "the
+places' names on this map I wanted, not in the render"; the "names" box at the top right): the towns from zoom 8.6,
+the villages from 10.2, the hamlets from 11.6 (`/api/places`, read for the view in cells of half a degree). Only the
+tool shows them: the game's maps stay unnamed. The tiles: `harta/tiles/radar/v2/4km_1m/
 <id>.jpg` (and `<id>_s.jpg`, the 1/8 copy). What it draws, all of it fixed to the ground's own coordinates (the tiles join without seams, and a tile is the
 same whichever map rendered it), real data wherever there is some (13 Dec 2026, Adrian: "maximum reality in the
 results"):

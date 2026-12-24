@@ -34,6 +34,8 @@ import products  # noqa: E402
 import final  # noqa: E402
 import nest  # noqa: E402
 import sources  # noqa: E402
+import threading as _th  # noqa: E402
+PLACES_LOCK = _th.Lock()
 
 WEB = HERE / 'web'
 # the first area (Adrian, 12 Dec: "Piatra Craiului, Bucegi, Brasov as the city"): Rucar to Sacele, Busteni and
@@ -572,6 +574,15 @@ class Handler(SimpleHTTPRequestHandler):
             T, R, _, _ = geo.grid(tm)
             return self._json(dict(ids=ids, tile_px=[int(round(T / mpp)), int(round(R / mpp))],
                                    dir=self.tool.tile_url(a.get('layer', 'radar'), tm, mpp)))
+        if self.path.startswith('/api/places'):             # the places' names on the planning map (index.html)
+            from urllib.parse import parse_qs, urlparse
+            a = {k: float(v[0]) for k, v in parse_qs(urlparse(self.path).query).items() if k in 'swne'}
+            try:
+                with PLACES_LOCK:                           # (one reader: Overture's index made once, not per request)
+                    ps = sources.places(a['s'], a['w'], a['n'], a['e'], self.tool.cache)
+            except Exception as ex:                         # (no network, no Overture: the map without names)
+                return self._json(dict(places=[], error=str(ex)))
+            return self._json(dict(places=[[c, nm, pop, round(lon, 5), round(lat, 5)] for c, nm, pop, lon, lat in ps]))
         if self.path.startswith('/api/names'):              # the places' names over the rendered tiles (view.html)
             from urllib.parse import parse_qs, urlparse
             a = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}

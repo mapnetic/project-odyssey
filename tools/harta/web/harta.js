@@ -109,6 +109,44 @@ function show() {
 function labelsShown() { for (const m of labels) m.getElement().style.display = map.getZoom() >= 9.3 ? '' : 'none'; }
 map.on('zoom', labelsShown);
 
+// the places' names (towns always, villages and hamlets closer in): read for the view, in cells of half a degree
+const PLACE_ZOOM = { city: 7, town: 8.6, village: 10.2, hamlet: 11.6 }, CELL = 0.5;
+const placeCells = new Set(), placeMarks = [];
+function placesShown() {
+  const z = map.getZoom(), on = $('nm').checked;
+  for (const m of placeMarks) m.getElement().style.display = on && z >= PLACE_ZOOM[m._kind] ? '' : 'none';
+}
+let placesBusy = false, placesAgain = false;
+async function loadPlaces() {
+  if (placesBusy) { placesAgain = true; return; }
+  placesBusy = true;
+  try { do { placesAgain = false; await loadPlacesOnce(); } while (placesAgain); } finally { placesBusy = false; }
+}
+async function loadPlacesOnce() {
+  if (!$('nm').checked || map.getZoom() < 7) return;
+  const b = map.getBounds(), f = v => Math.floor(v / CELL) * CELL;
+  for (let la = f(b.getSouth()); la < b.getNorth(); la += CELL)
+    for (let lo = f(b.getWest()); lo < b.getEast(); lo += CELL) {
+      const k = la.toFixed(1) + ',' + lo.toFixed(1);
+      if (placeCells.has(k)) continue;
+      placeCells.add(k);
+      const r = await fetch(`/api/places?s=${la}&w=${lo}&n=${la + CELL}&e=${lo + CELL}`).then(r => r.json())
+        .catch(() => ({ places: [], error: 'no answer' }));
+      if (r.error) { placeCells.delete(k); continue; }
+      for (const [c, nm, pop, x, y] of r.places) {
+        if (!(c in PLACE_ZOOM)) continue;
+        const d = document.createElement('div'); d.className = 'plabel ' + c; d.textContent = nm;
+        const m = new maplibregl.Marker({ element: d, anchor: 'left', offset: [-3, 0] }).setLngLat([x, y]).addTo(map);
+        m._kind = c; placeMarks.push(m);
+      }
+      placesShown();
+    }
+}
+map.on('zoom', placesShown);
+map.on('moveend', loadPlaces);
+map.on('load', loadPlaces);
+$('nm').addEventListener('change', () => { placesShown(); loadPlaces(); });
+
 // a tile under the mouse
 map.on('mousemove', 'tiles-fill', e => {
   const f = e.features[0]; if (!f) return;
