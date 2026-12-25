@@ -4957,3 +4957,14 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   painted-map now installs scipy and Pillow into it once (painted-map main 3b326e1, with his go-ahead). An Overpass
   server's 504 after it is only a note: the next server is asked.
 
+## 25 Dec 2026: a seam between two final tiles
+
+- Adrian, with the first final tiles (Cheile Turzii): "it's a different tile": 523-264 paler than 523-263, a straight
+  edge across the fields.
+- Found: painted-map prepares the map in chunks, and each chunk read its fields' July day off its own Sentinel-2 tile:
+  chunk 43_23 off 34TFS (1 July 2025, the cereals still golden), 43_24 off 34TGS (26 July 2025, harvested). The seam
+  is the chunks' edge.
+- Fixed in painted-map (sentinel2.area_days, ortho.area_s2): one day for the whole map, the best every tile over it
+  saw clear (here 1 July 2025); a chunk prepared before on another day is prepared again and its tiles redone, and
+  final.py deletes and makes again the tool's tiles cut from it (here 523-264 and 523-265; 43_23 kept as it is).
+

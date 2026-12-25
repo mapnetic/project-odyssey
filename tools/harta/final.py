@@ -435,6 +435,23 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
                     t[l_]['state'] = 'todo'
     st = ortho.update(proj, fn)
     out = tile_dir(data, tile_m, mpp, quality)
+    if hasattr(ortho, 'area_s2'):                    # (painted-map's one Sentinel-2 day for the whole area: a chunk
+        st = ortho.area_s2(proj, st)                 # read on another is prepared again, its tiles redone here)
+        tiles = list(tiles)
+        for k_, t_ in st['tiles'].items():
+            if t_.get('full', {}).get('redo') != 's2_day':
+                continue
+            R_, C_ = (int(v) for v in k_.split('_'))
+            rc_ = ((ro - R_) // n, C_ // n)
+            f_ = out / f'{geo.tile_id(*rc_)}.jpg'
+            if f_.exists():
+                f_.unlink()
+                for x_ in (f_.with_name(f_.stem + '_s.jpg'), f_.with_suffix('.json')):
+                    x_.unlink(missing_ok=True)
+                print(f'  {geo.tile_id(*rc_)}: made again (its chunk read the fields on another day than '
+                      'the rest of the map)', flush=True)
+            if rc_ not in tiles:
+                tiles.append(rc_)
     T, R, _, _ = geo.grid(tile_m)
     W, H = int(round(T / mpp)), int(round(R / mpp))
     Tp, Rp, _, _ = geo.grid(piece_m)
