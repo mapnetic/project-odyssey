@@ -72,6 +72,7 @@ async function update() {
 
 const fmt = n => n.toLocaleString('en-GB');
 function show() {
+  if (+$('tile').value !== plan.tile_m) $('tile').value = plan.tile_m;   // (0.1 m: 1 km tiles only)
   const p = plan, [W, H] = p.tile_px, n = p.tiles.length;
   $('stats').innerHTML =
     `<b>${p.area_km[0].toFixed(0)} × ${p.area_km[1].toFixed(0)} km</b> (${fmt(Math.round(p.area_km[0] * p.area_km[1]))} km²; ` +
@@ -79,7 +80,9 @@ function show() {
     `<b>${n} tiles</b> of the fixed grid, ${p.tile_m / 1000} km: ${fmt(W)} × ${fmt(H)} px each (${p.mpp} m a pixel); ` +
     `rows ${p.row_range[0]}-${p.row_range[1]}, columns ${p.col_range[0]}-${p.col_range[1]}<br>` +
     `a layer: ${(p.pixels / 1e9).toFixed(2)} billion pixels, about ${p.disk_mb >= 1000 ? (p.disk_mb / 1000).toFixed(1) + ' GB' : p.disk_mb + ' MB'} ` +
-    `as JPEG`;
+    `as JPEG` + (p.mpp < 0.5 ? `<br><b>${p.mpp} m a pixel: a test.</b> 1 km tiles only; the final layer a ` +
+    `painted-map project of its own, each tile ${fmt(Math.round((0.5 / p.mpp) ** 2))} times the pixels of 0.5 m's ` +
+    `(about that many times the time: hours a tile on a laptop). Try one or two tiles first.` : '');
   const nd = (p.done.radar || []).length;
   $('rprog').textContent = job && job.running ? $('rprog').textContent :
     nd === n ? `radar: all ${n} tiles rendered` : `radar: ${nd} of ${n} tiles rendered, ${n - nd} to go`;

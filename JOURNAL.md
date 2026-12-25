@@ -4968,3 +4968,11 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   saw clear (here 1 July 2025); a chunk prepared before on another day is prepared again and its tiles redone, and
   final.py deletes and makes again the tool's tiles cut from it (here 523-264 and 523-265; 43_23 kept as it is).
 
+- Adrian: "put it in, I want to test a resolution of 0.1 m a pixel too".
+  Done: 0.1 m in the map tool's Pixel list; at it the tiles are 1 km only and the final layer its own painted-map
+  project, prepared at 0.1 m (the 0.5 m one untouched). Claude's view, told him: 25 times the pixels of 0.5 m, so
+  about 25 times the render (his 0.5 m tiles take ~10 min: a 0.1 m tile some hours); what gets sharper is what
+  Blender builds (the trees, the houses, the walls), while the ground's colour maps stay at 2 m, so the fields
+  themselves will not gain much. A small map of one or two tiles first. Checked here: the plan (10000 x 5735 px a
+  tile) and the page; no Blender render at 0.1 m tried.
+

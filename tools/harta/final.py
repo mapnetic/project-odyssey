@@ -327,9 +327,15 @@ def engine_of(pm: Path):
     return None
 
 
-def project_name(map_slug, quality='full'):
+def project_name(map_slug, quality='full', mpp=None):
+    """the map's painted-map project (finer than FINE_OWN m a pixel: one of its own, prepared at that pixel: a test
+    beside the map's own, Adrian 25 Dec 2026: "I want to test 0.1 m a pixel too")"""
     return 'grid_' + ''.join(ch if ch.isalnum() else '_' for ch in map_slug.lower()).strip('_') + (
-        '' if quality == 'full' else '_' + quality)
+        '' if quality == 'full' else '_' + quality) + (
+        '_%sm' % ('%g' % mpp).replace('.', 'p') if mpp is not None and mpp < FINE_OWN else '')
+
+
+FINE_OWN = 0.5             # m a pixel: under this, a painted-map project of its own (see project_name)
 
 
 def window_size(tile_m, mpp, frame):
@@ -348,7 +354,7 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
     """the tiles (r, c) rendered through painted-map's ortho.py, each in pieces of piece_m (the grid's own smaller
     tiles: a window of its own each, a Blender each), cut out and joined; prints one line a tile made:
     "  <id>: cut from ..." (harta.py counts them)"""
-    proj = project_name(map_slug, quality)
+    proj = project_name(map_slug, quality, mpp)
     if quality == 'light':                           # (its settings outside ortho's look: every step reads them from
         os.environ.update(LIGHT_ENV)                 #  the environment, ours, each run the same)
         spp = min(spp, LIGHT_SPP)

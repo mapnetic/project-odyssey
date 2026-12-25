@@ -1277,7 +1277,11 @@ divisions, `/api/names`; the relief from Terrain Tiles), dimmer and in italics w
 The planning map (the tool's first page) shows them too, over the relief and the grid (24 Dec 2026, Adrian: "the
 places' names on this map I wanted, not in the render"; the "names" box at the top right): the towns from zoom 8.6,
 the villages from 10.2, the hamlets from 11.6 (`/api/places`, read for the view in cells of half a degree). Only the
-tool shows them: the game's maps stay unnamed. The tiles: `harta/tiles/radar/v2/4km_1m/
+tool shows them: the game's maps stay unnamed. **0.1 m a pixel, a test** (25 Dec 2026, Adrian: "I want to test a
+resolution of 0.1 m a pixel too"): the Pixel list has it beside 0.5, 1 and 2 m; at 0.1 m the tiles are 1 km only
+(10000 x 5735 px; a 2 km one would be 20000 px, a 4 km one past what a JPEG holds) and the final layer is a painted-map
+project of its own (`grid_<map>_0p1m`, prepared at 0.1 m), each tile 25 times 0.5 m's pixels: hours a tile on a
+laptop's processor. The page says so under the sizes. The tiles: `harta/tiles/radar/v2/4km_1m/
 <id>.jpg` (and `<id>_s.jpg`, the 1/8 copy). What it draws, all of it fixed to the ground's own coordinates (the tiles join without seams, and a tile is the
 same whichever map rendered it), real data wherever there is some (13 Dec 2026, Adrian: "maximum reality in the
 results"):

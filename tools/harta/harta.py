@@ -42,7 +42,9 @@ WEB = HERE / 'web'
 # Sinaia to Codlea (south, west, north, east)
 DEFAULT = dict(name='Odyssey', rect=[45.36, 25.10, 45.70, 25.72], tile_m=4000.0, mpp=1.0, sun='09:30',
                season='summer')
-MPP = (0.5, 1.0, 2.0)
+MPP = (0.1, 0.5, 1.0, 2.0)
+FINEST_TILE = {0.1: 1000.0}      # (0.1 m a pixel, a test: 1 km tiles only, 10000 x 5735 px each; 2 km would be 20000,
+#                                  4 and 8 km past what a JPEG holds)
 TILE_M = geo.TILE_SIZES
 
 
@@ -445,13 +447,13 @@ class Tool:
         la = [q[1] for t in g['tiles'] for q in t['ring']]
         rect = (min(la) - 0.015, min(lo) - 0.02, max(la) + 0.015, max(lo) + 0.02)
         ms = slug(g['name'])
-        self.child_pid = self.pm / 'projects' / final.project_name(ms, quality) / 'maptiles' / 'child.pid'
+        self.child_pid = self.pm / 'projects' / final.project_name(ms, quality, mpp) / 'maptiles' / 'child.pid'
         cmd = [sys.executable, '-u', str(HERE / 'final.py'), str(self.data), str(self.pm), 'ortho',
                *[geo.tile_id(r, c) for r, c in left], '--map', ms, '--name', g['name'],
                '--rect', ','.join(f'{v:.5f}' for v in rect), '--tile_m', repr(tile_m), '--mpp', repr(mpp),
                '--quality', quality]
         self._log(f'  {len(left)} tiles to render through painted-map\'s Map tiles (its project '
-                  f'{final.project_name(ms, quality)})')
+                  f'{final.project_name(ms, quality, mpp)})')
         p = self._popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8',
                         errors='replace', bufsize=1)
         tail, t0, n0 = [], time.time(), j['done']
@@ -501,6 +503,8 @@ class Tool:
             s['rect'][1], s['rect'][3] = s['rect'][3], s['rect'][1]
         s['tile_m'] = min(TILE_M, key=lambda t: abs(t - float(s['tile_m'])))
         s['mpp'] = min(MPP, key=lambda m: abs(m - float(s['mpp'])))
+        if s['mpp'] in FINEST_TILE:
+            s['tile_m'] = min(s['tile_m'], FINEST_TILE[s['mpp']])
         return s
 
     def plan(self, q):
