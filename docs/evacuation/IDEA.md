@@ -28,7 +28,8 @@ what is marked "Claude" is Claude's view, to be argued with. Where section 0 and
 
 **Built so far** (the drive probe, README): the car on one village; its engine, fuel, water, heat and tyres; the seat's
 view with its dashboard; getting out and walking; a petrol station with a hand crank; 65 of the village's houses open,
-with rooms, furniture and things to find. **Not built**: any network, the journey between places, a reason to eat or
+with rooms, furniture and things to find; the village's own goal: a broken car to make ready, the way out, an end that
+says how far it went. **Not built**: any network, the journey between places, a reason to eat or
 sleep, people.
 
 ## 1. The idea, in Adrian's words

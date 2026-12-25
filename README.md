@@ -1419,6 +1419,12 @@ Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's 
   counter the radiator starts to leak. Nails lie mostly in the grass; a hard bump can burst a tyre. In the boot: a
   spare, a can, 3 l of water; by the roads, elsewhere at each start: three cans, a wheel, a well (`scripts/things.gd`;
   amber in the LiDAR).
+- **The village's goal** (`scripts/goal.gd`; Adrian: "Make the village's goal"): the last car left there has a flat tyre,
+  a leaking hose, 1.2 l of petrol and no spare. The next petrol is 200 km away: 16 l, four good tyres, the hose bound,
+  the radiator full, something for a puncture. **J** folds the list. On the main road in the east (blue on the small map)
+  it asks: leave, or not yet. One may leave unready; the end says how far the car went and what stopped it. **R**: again.
+  Those 200 km are worked out, not driven. `--free`: the sound car and no goal.
+  Its check: `godot --headless --path drive --fixed-fps 60 res://trials/village.tscn` (a whole game among the rest).
 - **On foot** (`scripts/person.gd`, `crew.gd`): one thing is carried at a time, in the hands: a can, a wheel, the water
   bottle; the boot keeps them. Small finds (tape, a patch kit, jars, notes) go in the pockets.
 - **The houses** (Adrian: "to be able to enter houses, to find things"; `scripts/house.gd`): 65 of this village's, each

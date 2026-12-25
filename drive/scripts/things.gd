@@ -9,7 +9,7 @@ var all := []                             # {kind, pos, node, node2}
 var by_road := []
 
 
-func open(place: RefCounted, w: Callable, mat: Material, blob: Material, rng: RandomNumberGenerator) -> void:
+func open(place: RefCounted, w: Callable, mat: Material, blob: Material, rng: RandomNumberGenerator, kinds := ["well", "can", "can", "can", "wheel"]) -> void:
 	for r: Array in place.d.roads:
 		for i in r.size() - 1:
 			var a := Vector2(r[i][0], r[i][1])
@@ -21,7 +21,7 @@ func open(place: RefCounted, w: Callable, mat: Material, blob: Material, rng: Ra
 						var p := a.lerp(b, minf(1.0, k * 4.0 / maxf(a.distance_to(b), 0.1))) + side * s * off
 						if place.surface_at(p) == 0 and place.free_at(p) > 0.9:
 							by_road.append(p)
-	for kind: String in ["well", "can", "can", "can", "wheel"]:
+	for kind: String in kinds:
 		for tries in 200:
 			if by_road.is_empty():
 				return

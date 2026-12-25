@@ -5032,3 +5032,9 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   of them open. Checked by the trial (60 lines): every house lets one in and out, all their 315 chests and cupboards can be
   reached, the station fills the car and a can, a second person takes the second seat and walks by its own orders. Not
   checked: how it feels to a hand, its speed on Adrian's laptop, anything over a network (there is none).
+- Adrian: "Make the village's goal". A broken car, a list of five things for 200 km, the way out in the east; one may
+  leave unready and learns how far it went. Found while checking: the village has one wheel, so whoever put it on in place
+  of the flat could never tick "a spare wheel"; a patch kit now counts too, and the station's shelf always has one.
+  Checked by a trial, a whole game of it through what is offered (the trial moves the player from place to place). Not
+  known: how long it takes a person, and whether it is fun. Claude's view: that is what to learn next, from Adrian's play,
+  before anything else is built.

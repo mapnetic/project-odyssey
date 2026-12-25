@@ -5,6 +5,7 @@
 
 stops.json   houses: [{at, angle, half (along, across), floor (z), wall (its height), door (along, side), step (where one
              stands before the door)}], those of one floor whose real door (houses3d.py's) can be walked to from a road;
+             way_out: {at, angle}: where the asphalt leaves the place in the east, and where it heads
              station: {at, angle, z}: the freest ground by the asphalt, its front to the road
 """
 import json
@@ -90,5 +91,19 @@ for j in range(60, n - 60, 4):
         if best is None or score < best[0]:
             best = (score, c, float(np.arctan2(g[1], g[0])), float(np.median(zs)), float(np.ptp(zs)))
 print('station', best)
-(out / 'stops.json').write_text(json.dumps(dict(houses=houses, station=best and dict(
+# the way out: the asphalt's last point in the east
+way = None
+for r in pl['roads']:
+    r = np.array(r, float)
+    t = np.r_[0, np.cumsum(np.hypot(*np.diff(r, axis=0).T))]
+    q = np.arange(0, t[-1], 1.0)
+    q = np.c_[np.interp(q, t, r[:, 0]), np.interp(q, t, r[:, 1])]
+    ok = [i for i in range(1, len(q)) if u0 < q[i][0] < u0 + size - 8 and y0 + 8 < q[i][1] < y0 + size - 8 and surf[ij(q[i])] == 1]
+    if ok:
+        i = max(ok, key=lambda k: q[k][0])
+        if way is None or q[i][0] > way[0][0]:
+            d = (q[i] - q[i - 1]) * (1 if q[i][0] > q[i - 1][0] else -1)
+            way = (q[i], float(np.arctan2(d[1], d[0])))
+print('way out', way)
+(out / 'stops.json').write_text(json.dumps(dict(houses=houses, way_out=way and dict(at=[round(float(v), 2) for v in way[0]], angle=round(way[1], 4)), station=best and dict(
     at=[round(float(v), 2) for v in best[1]], angle=round(best[2], 4), z=round(best[3], 2)))))
