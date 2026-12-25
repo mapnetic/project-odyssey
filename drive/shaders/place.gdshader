@@ -42,8 +42,9 @@ void fragment() {
 	float gy = texture(ground_y_t, uv).r;
 	// the opening: only through what stands in front of the car
 	vec3 g = vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP);     // the ground at this pixel
-	float k = open_at(p) * step(0.3, h) * smoothstep(-1.0, 0.5, car.y - (gy - h));
-	col = mix(col, texture(under_t, uv).rgb, k * 0.9);
+	float k = open_at(p) * step(0.3, h) * smoothstep(-1.0, 0.5, who.y - (gy - h));
+	k = max(k * 0.9, step(0.3, h) * gone(vec2(p.x, gy - h)));
+	col = mix(col, texture(under_t, uv).rgb, k);
 	// the car's shadow, where the ground is seen and the sun is on it
 	vec2 r = g.xy - car.xy;
 	if (dot(r, r) < 100.0) {

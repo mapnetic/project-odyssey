@@ -12,9 +12,7 @@ const Motor := preload("res://scripts/motor.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Things := preload("res://scripts/things.gd")
 const Dash := preload("res://scripts/dash.gd")
-const TYRES := ["front left", "front right", "back left", "back right"]
-const BOTTLE := 3.0                      # l of water, carried
-const CAN := 5.0                         # l of petrol in one
+const Crew := preload("res://scripts/crew.gd")
 const HALF := Vector2(2.18, 0.80)
 const BASE := 2.44
 #              grass, asphalt, a village street
@@ -47,13 +45,14 @@ var sound := Sound.new()
 var things := Things.new()
 var dash := Dash.new()
 var steam := CPUParticles3D.new()
-var has := {"wheel": 1, "can": 1, "bottle": BOTTLE}     # in the boot
-var out_ := false                        # stopped, the driver out of it: what can be done is listed
-var doing := {}                          # {say, t, all, then}
-var choices := []                        # [text, seconds, what it does]
+var has := {"wheel": 1, "can": 1, "empty": 0, "bottle": Crew.BOTTLE}     # in the boot
+var crew := Crew.new()
+var choices := []                        # what can be done here: [text, seconds, what, arg]
+var said_l := Label.new()
 var list_l := RichTextLabel.new()
 var hint_l := Label.new()
 var key_held := false                    # (a trial's hand on the key)
+var test_move := Vector2.ZERO             # (a trial's feet)
 
 var cam := Camera3D.new()
 var body := Node3D.new()
@@ -223,6 +222,8 @@ func _ready() -> void:
 
 	_hud()
 	_start()
+	crew.open_place(self, dir, _mat("car", to_sun), _mat("car", to_sun))
+	add_child(crew)
 	lidar = Lidar.new()
 	hud.add_child(lidar)
 	lidar.z_index = -1
@@ -235,6 +236,7 @@ func _ready() -> void:
 	at = _uv(pos)
 	if lidar:
 		at += lidar.aside() * Vector2(width, width * 0.5625)
+	crew.add_station(lidar.scan if lidar else null)
 
 
 func _mat(name_: String, to_sun: Vector3) -> ShaderMaterial:
@@ -295,6 +297,7 @@ func _to_road() -> void:                                     # back on the neare
 func _physics_process(dt: float) -> void:
 	if place.loop.is_empty() and place.height.is_empty():
 		return
+	var out_ := crew.driver() == null                        # (nobody at the wheel)
 	var gas := Input.get_action_strength("ui_up")
 	var brk := Input.get_action_strength("ui_down")
 	var turn := Input.get_action_strength("ui_left") - Input.get_action_strength("ui_right")
@@ -309,7 +312,7 @@ func _physics_process(dt: float) -> void:
 		var jx := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
 		if absf(jx) > 0.12: turn = -jx
 		hand = hand or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
-	motor.key((Input.is_physical_key_pressed(KEY_E) or key_held) and not out_, dt)
+	motor.key((Input.is_physical_key_pressed(KEY_E) or key_held) and crew.me.seat == 0, dt)
 	if auto > 0.0:
 		motor.running = true
 		var c := _auto(dt)
@@ -318,6 +321,8 @@ func _physics_process(dt: float) -> void:
 	var fwd := Vector2.from_angle(yaw)
 	var left := fwd.orthogonal() * -1.0
 	if left.dot(Vector2(-fwd.y, fwd.x)) < 0: left = -left
+	if crew.me.seat < 0 and not out_:                        # (this one's keys are not the driver's)
+		gas = 0.0; brk = 0.0; turn = 0.0
 	if out_:
 		gas = 0.0; brk = 0.0; turn = 0.0; hand = true
 	if not motor.running and vel.length() < 0.15:            # (left in gear: it does not roll)
@@ -407,9 +412,30 @@ func _bump() -> void:
 
 # --- the picture
 
+## the keys of the one at this keyboard, on foot: where it looks is ahead; with no window, the picture's own directions
+func _ask() -> void:
+	var p := crew.me
+	var k := func(c: Key) -> float: return 1.0 if Input.is_physical_key_pressed(c) else 0.0
+	var v := Vector2(k.call(KEY_D) - k.call(KEY_A), k.call(KEY_W) - k.call(KEY_S))
+	v += Vector2(Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"), Input.get_action_strength("ui_up") - Input.get_action_strength("ui_down"))
+	if Input.get_connected_joypads().size():
+		var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+		if j.length() > 0.2: v = j
+	v = v.limit_length(1.0)
+	if lidar and lidar.visible:
+		v = v.rotated(p.yaw - PI / 2)
+	elif v.length() > 0.1 and p.seat < 0:
+		p.yaw = lerp_angle(p.yaw, v.angle(), 0.25)
+	p.ask = {"move": v if test_move == Vector2.ZERO else test_move, "run": Input.is_physical_key_pressed(KEY_SHIFT)}
+
+
 func _process(dt: float) -> void:
 	if place.height.is_empty():
 		return
+	_ask()
+	crew.live(dt)
+	var me := crew.me
+	var on_foot := me.seat < 0
 	var z := place.z_at(pos)
 	var sl := place.slope_at(pos)
 	var fwd := Vector2.from_angle(yaw)
@@ -431,17 +457,22 @@ func _process(dt: float) -> void:
 	var hid := 0.0
 	for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1), Vector2(0, 0)]:
 		if place.hidden(pos + fwd * c.x * 1.7 + side * c.y * 0.6, 0.7): hid += 0.2
+	if on_foot:
+		hid = 1.0 if place.hidden(me.pos, 1.0 + me.z - place.z_at(me.pos)) else 0.0
 	xray = lerpf(xray, clampf(hid * 1.6, 0.0, 1.0), 1.0 - exp(-dt * 7.0))
 	for m in mats:
 		m.set_shader_parameter("car", Vector4(pos.x, pos.y, z, yaw))
 		m.set_shader_parameter("xray", xray)
+		m.set_shader_parameter("who", Vector4(me.pos.x, me.pos.y, me.z, 0) if on_foot else Vector4(pos.x, pos.y, z, 0))
 	car_mat.set_shader_parameter("brake", braking)
 
 	if lidar:
 		if auto_look != 0.0:
 			lidar.head.x = auto_look
 			lidar.idle = 0.0
-		lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
+		if on_foot:
+			lidar.walk(_w(me.pos, me.z + 1.62), me.yaw, me.nod, me.step, body.transform)
+		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
 	var sp := vel.length()
@@ -449,11 +480,15 @@ func _process(dt: float) -> void:
 	dust.position = _w(pos - fwd * 1.5, z + 0.25)
 	dust.speed_scale = 1.0
 
-	width = lerpf(width, want_width * (1.0 + 0.18 * clampf(sp / 25.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0))
+	var closer := (0.34 if me.home >= 0 else 0.45) if on_foot else 1.0
+	width = lerpf(width, want_width * closer * (1.0 + 0.18 * clampf(sp / 25.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0))
 	width = minf(width, place.size)
 	var view := get_viewport().get_visible_rect().size
 	var tall := width * view.y / view.x
 	var to := _uv(pos + vel * (0.4 if lidar and lidar.visible and lidar.large else 0.9))
+	if on_foot:
+		var on := me.pos if me.home < 0 else me.pos.lerp(crew.houses[me.home].mid, 0.8)      # (in a house: all of it)
+		to = Vector2(on.x, on.y * Place.SP + me.z * Place.CP)
 	if lidar:                                                # (room for the LiDAR's window)
 		to += lidar.aside() * Vector2(width, tall)
 	at = at.lerp(to, 1.0 - exp(-dt * 2.6))
@@ -465,16 +500,16 @@ func _process(dt: float) -> void:
 	at.y = clampf(at.y, place.v0 + tall / 2, place.v0 + vh - tall / 2)
 	cam.size = width
 	if lidar:
-		var c := (_uv(pos) - at) / Vector2(width, tall)
+		var c := (((Vector2(me.pos.x, me.pos.y * Place.SP + me.z * Place.CP)) if on_foot else _uv(pos)) - at) / Vector2(width, tall)
 		lidar.clear_of(Vector2(0.5 + c.x, 0.5 - c.y) * view, dt)
 	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) - Vector3(0, -Place.SP, -Place.CP) * 500.0
 
 	dash.speed = sp
-	dash.visible = not (lidar and lidar.visible)              # (else they are on the car's own dashboard)
+	dash.visible = not on_foot and not (lidar and lidar.visible)              # (else they are on the car's own dashboard)
 	sound.hear(motor, sp, s, sliding)
 	steam.emitting = motor.heat > motor.BOILS - 3.0 and motor.water > 0.05
 	steam.position = _w(pos + fwd * 1.7, z + 0.9)
-	_work(dt)
+	_tell()
 	if way.is_empty() or way[-1].distance_to(pos) > 3.0:
 		way.append(pos)
 	small.queue_redraw()
@@ -536,6 +571,13 @@ func _hud() -> void:
 	hint_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hint_l.offset_left = -400; hint_l.offset_right = 400; hint_l.offset_top = -170; hint_l.offset_bottom = -130
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dress.call(said_l, 21)
+	said_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	said_l.offset_left = -420; said_l.offset_right = 420; said_l.offset_top = -270; said_l.offset_bottom = -180
+	said_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	said_l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	said_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	said_l.add_theme_color_override("font_color", Color(1.0, 0.93, 0.75))
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.07, 0.075, 0.08, 0.90)
 	box.set_corner_radius_all(8)
@@ -554,7 +596,7 @@ func _hud() -> void:
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 836)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
 	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -571,8 +613,8 @@ func _hud() -> void:
 			var ln := PackedVector2Array()
 			for p in way: ln.append(pt.call(p))
 			small.draw_polyline(ln, Color(1.0, 0.82, 0.25, 0.95), 2.0, true)
-		small.draw_circle(pt.call(pos), 4.5, Color(0.1, 0.1, 0.1))
-		small.draw_circle(pt.call(pos), 3.2, Color(1.0, 0.45, 0.1)))
+		small.draw_circle(pt.call(crew.me.pos), 4.5, Color(0.1, 0.1, 0.1))
+		small.draw_circle(pt.call(crew.me.pos), 3.2, Color(1.0, 0.45, 0.1)))
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -581,107 +623,42 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE: get_tree().quit()
 			KEY_R: _to_road()
 			KEY_L: if lidar: lidar.next()
-			KEY_E: if motor.running and vel.length() < 1.0 and not out_: motor.stop()
-			KEY_F: _get_out()
+			KEY_E: if motor.running and vel.length() < 1.0 and crew.me.seat == 0: motor.stop()
+			KEY_F: crew.use(crew.me)
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
 			KEY_TAB: if lidar: lidar.resize()
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 			KEY_C: if lidar: lidar.ahead()
 			KEY_H: help_l.visible = not help_l.visible; small.visible = help_l.visible
 	elif e is InputEventMouseMotion:
-		if lidar: lidar.turn(e.screen_relative)      # (the hand, whatever the window)
+		if crew.me.seat < 0:
+			crew.me.yaw = wrapf(crew.me.yaw - e.screen_relative.x * 0.0028, -PI, PI)
+			crew.me.nod = clampf(crew.me.nod - e.screen_relative.y * 0.0028, -1.2, 1.2)
+		elif lidar: lidar.turn(e.screen_relative)    # (the hand, whatever the window)
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_RIGHT and lidar: lidar.ahead()
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: want_width = maxf(45.0, want_width / 1.12)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: want_width = minf(place.size, want_width * 1.12)
 
 
-# --- out of the car: what is wrong with it, what can be done about it, what lies near
-
-func _get_out() -> void:
-	if not doing.is_empty():
-		return
-	if out_:
-		out_ = false
-	elif vel.length() < 0.6:
-		out_ = true
-	list_l.visible = out_
-	if lidar:                                                # (on the side the window leaves free, over it if it must)
-		list_l.position.x = 24.0 if lidar.right else get_viewport().get_visible_rect().size.x - list_l.size.x - 24.0
-
-
-func _list() -> void:
-	choices.clear()
-	var see := []                                            # what one sees, walking round it
-	var f := motor.flat()
-	if f >= 0:
-		see.append("The %s tyre is %s." % [TYRES[f], "flat" if motor.air[f] < 0.3 else "going down"])
-		if has.wheel > 0:
-			choices.append(["Change the wheel", 7.0, func() -> void: motor.air[f] = 1.0; motor.holes[f] = 0.0; has.wheel -= 1])
-		else:
-			see.append("No spare in the boot.")
-	if motor.heat > motor.BOILS - 3.0:
-		see.append("Steam from under the bonnet.")
-	if motor.leak > 0.0:
-		see.append("Water dripping from the radiator.")
-	if motor.water < motor.WATER - 0.4:
-		if motor.heat > motor.TOO_HOT:
-			see.append("The radiator is too hot to open. Let it cool.")
-		elif has.bottle > 0.05:
-			choices.append(["Pour water in the radiator (%.1f l left in the bottle)" % has.bottle, 3.0, func() -> void:
-				var w := minf(has.bottle, motor.WATER - motor.water)
-				motor.water += w
-				has.bottle -= w
-				motor.heat = lerpf(motor.heat, 45.0, w / motor.WATER * 0.6)])
-		else:
-			see.append("The radiator is low, the bottle is empty.")
-	if motor.leak > 0.012:
-		choices.append(["Bind the split hose with a rag (it will drip less)", 6.0, func() -> void: motor.leak = 0.010])
-	if has.can > 0:
-		choices.append(["Pour a can of petrol in (%d in the boot)" % has.can, 4.0, func() -> void:
-			motor.fuel = minf(motor.TANK, motor.fuel + CAN)
-			has.can -= 1])
-	elif motor.fuel < 0.7:
-		see.append("The tank is empty, or nearly.")
-	var i := things.near(pos)
-	if i >= 0:
-		var k: String = things.all[i].kind
-		if k == "well":
-			if has.bottle < BOTTLE - 0.1:
-				choices.append(["Fill the bottle at the well", 3.0, func() -> void: has.bottle = BOTTLE])
-		else:
-			choices.append(["Put the %s in the boot" % ("petrol can" if k == "can" else "wheel"), 2.0, func() -> void:
-				has[k] += 1
-				things.take(i)])
-	if see.is_empty():
-		see.append("Nothing wrong to be seen.")
-	var t := "[b]Out of the car[/b]\n" + "\n".join(see) + "\n"
-	for c in choices.size():
-		t += "\n[b]%d[/b]   %s" % [c + 1, choices[c][0]]
-	t += "\n\n[color=#9aa3aa]In the boot: %d spare wheel%s, %d can%s, %.1f l of water.\nF: back in[/color]" % [
-		has.wheel, "" if has.wheel == 1 else "s", has.can, "" if has.can == 1 else "s", has.bottle]
-	if list_l.text != t:
-		list_l.text = t
-
+# --- what can be done here (crew.gd), told
 
 func _choose(i: int) -> void:
-	if out_ and doing.is_empty() and i < choices.size():
-		doing = {"say": choices[i][0], "t": 0.0, "all": choices[i][1], "then": choices[i][2]}
+	if i < choices.size():
+		crew.start(crew.me, choices[i])
 
 
-func _work(dt: float) -> void:
-	if not doing.is_empty():
-		doing.t += dt
-		var n := int(24.0 * doing.t / doing.all)
-		list_l.text = "[b]%s[/b]\n\n%s[color=#4a5258]%s[/color]" % [doing.say, "▬".repeat(mini(n, 24)), "▬".repeat(maxi(0, 24 - n))]
-		if doing.t >= doing.all:
-			var f: Callable = doing.then
-			doing = {}
-			f.call()
-	elif out_:
-		_list()
+func _tell() -> void:
+	var p := crew.me
 	var h := ""
-	if auto <= 0.0 and not out_:
+	choices = []
+	list_l.visible = false
+	if auto > 0.0:
+		return
+	if not p.doing.is_empty():
+		var n := int(24.0 * p.doing.t / p.doing.all)
+		_panel("[b]%s[/b]\n\n%s[color=#4a5258]%s[/color]" % [p.doing.say, "▬".repeat(mini(n, 24)), "▬".repeat(maxi(0, 24 - n))])
+	elif p.seat >= 0:
 		if vel.length() < 0.6:
 			if things.near(pos) >= 0:
 				h = "F: get out, there is something here"
@@ -691,7 +668,34 @@ func _work(dt: float) -> void:
 				h = "Hold E: the key"
 		if motor.cranking > 2.5:
 			h = "It turns over, but it does not catch"
+	else:
+		var w := crew.ways(p)
+		choices = w.do
+		if w.title != "":
+			var t: String = "[b]" + w.title + "[/b]\n" + "\n".join(w.see)
+			for c in choices.size():
+				t += "\n[b]%d[/b]   %s" % [c + 1, choices[c][0]]
+			if w.title == "The car":
+				t += "\n\n[color=#9aa3aa]" + crew.boot() + "[/color]"
+			_panel(t)
+		var d := crew.at_door(p)
+		var by_car: bool = p.home < 0 and crew.car_gap(p.pos) < 1.1
+		if p.home >= 0:
+			h = "F: go out" if d >= 0 else ""
+		elif d >= 0 and crew.car_gap(p.pos) > 0.8:
+			h = "F: go in"
+		elif by_car:
+			h = "F: get in" if p.hands == "" else ""
 	hint_l.text = h
+	said_l.text = p.said if p.said_t > 0.0 else ""
+
+
+func _panel(t: String) -> void:
+	list_l.visible = true
+	if list_l.text != t:
+		list_l.text = t
+	if lidar:                                                # (on the side the window leaves free, over it if it must)
+		list_l.position.x = 24.0 if lidar.right else get_viewport().get_visible_rect().size.x - list_l.size.x - 24.0
 
 
 # --- the car that drives itself round the loop: the check, and the pictures

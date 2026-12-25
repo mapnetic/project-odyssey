@@ -4,6 +4,7 @@ extends Control
 
 const LAYER := 2
 const Cabin := preload("res://scripts/cabin.gd")
+const Shape := preload("res://scripts/shape.gd")
 const STYLES := ["calm", "echo"]
 
 var view := SubViewport.new()
@@ -17,6 +18,12 @@ var style := 0
 var large := false
 var full := false                        # over the whole screen: the picture from above is not drawn then
 var head := Vector2.ZERO                 # where the driver looks: round (+ left), up
+var scan: ShaderMaterial                 # shape.gd's things, as the LiDAR draws them; searched; with no warning on them
+var spent: ShaderMaterial
+var scan_plain: ShaderMaterial
+var hull: Node3D                         # the car from outside, for who left it
+var held := Node3D.new()                 # what one carries, before the eye
+var foot := false
 var idle := 0.0                          # s since the head was last moved
 var look := Basis.IDENTITY
 var right := true                        # which side of the screen it is on: never over the car
@@ -77,6 +84,7 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 		m.set_shader_parameter("roads_t", ImageTexture.create_from_image(rd))
 		m.set_shader_parameter("size", place.size)
 		m.set_shader_parameter("zmin", place.zmin)
+		m.set_shader_parameter("org", org)
 	fm.set_shader_parameter("near_mesh", 0.0)
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(place.size, place.size)
@@ -105,6 +113,13 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	_put(world, _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: _corners(read.call("marks.f32"), 3, org)}), white)
 	cabin.build(LAYER)
 	world.add_child(cabin)
+	scan = _mat("lidar_solid")
+	spent = _mat("lidar_solid")
+	spent.set_shader_parameter("spent", 1.0)
+	scan_plain = scan.duplicate()
+	hull = _hull().node(null, scan_plain)
+	hull.visible = false
+	world.add_child(hull)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -131,6 +146,9 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	echo.layers = LAYER
 	echo.visible = false
 	cam.add_child(echo)
+	cam.add_child(held)
+	held.position = Vector3(0.34, -0.20, -0.75)
+	held.rotation = Vector3(0.0, 1.1, 0.0)
 	echo.position = Vector3(0, 0, -1)
 
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -147,6 +165,44 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	return true
 
 
+## the car's outside, its edges
+func _hull() -> Shape:
+	var s := Shape.new()
+	s.block([-2.12, 2.12, 0.79, 0.28], [-2.15, 2.16, 0.82, 0.62], Color.WHITE, 4, 0.0, true)
+	s.block([-2.15, 2.16, 0.82, 0.62], [-2.08, 2.04, 0.755, 0.86], Color.WHITE, 4)
+	s.block([-1.32, 0.82, 0.735, 0.86], [-0.92, 0.20, 0.60, 1.37], Color.WHITE, 2)
+	s.block([-0.92, 0.20, 0.60, 1.37], [-0.86, 0.13, 0.55, 1.41], Color.WHITE, 4)
+	s.box(-0.80, 0.10, -0.34, 0.48, 1.47, 1.67, Color.WHITE, 3)
+	for x: float in [1.30, -1.14]:
+		for y: float in [-0.80, 0.80]:
+			s.block([x - 0.22, x + 0.22, 0.07, 0.02], [x - 0.30, x + 0.30, 0.07, 0.22], Color.WHITE, 3, y)
+			s.block([x - 0.30, x + 0.30, 0.07, 0.22], [x - 0.20, x + 0.20, 0.07, 0.56], Color.WHITE, 3, y)
+	return s
+
+
+## on foot: the eye at w (the scene's), looking so; the car where it stands
+func walk(w: Vector3, yaw: float, nod: float, bob: float, car: Transform3D) -> void:
+	_foot(true)
+	if not visible:
+		return
+	hull.transform = car
+	cam.transform = Transform3D(Basis(Vector3.UP, yaw - PI / 2) * Basis(Vector3.RIGHT, nod), w + Vector3(0, absf(sin(bob)) * 0.035, 0))
+	for m in mats:
+		m.set_shader_parameter("car", Vector4(0, 0, 0, 0))
+		m.set_shader_parameter("way", Vector3(0, 100.0, 0))    # (nothing to warn of)
+
+
+func _foot(on: bool) -> void:
+	if foot == on:
+		return
+	foot = on
+	head = Vector2.ZERO
+	cabin.visible = not on
+	hull.visible = on
+	held.visible = on
+	_lay()
+
+
 func _lay() -> void:
 	var s := get_viewport_rect().size
 	var w := s.x if full else roundf(s.x * (0.72 if large else 0.50))
@@ -157,7 +213,7 @@ func _lay() -> void:
 	pic.position = Vector2(0, 0 if full else 24)
 	pic.size = Vector2(w, h)
 	title.position = Vector2(10, 2)
-	title.text = "CAR-1  ·  LIDAR, %s" % STYLES[style].to_upper()
+	title.text = "%s  ·  LIDAR, %s" % ["ON FOOT" if foot else "CAR-1", STYLES[style].to_upper()]
 	var k := get_viewport().get_screen_transform().get_scale().x
 	var px := minf(w * k, 1600.0 if full else 1280.0)         # (full: the other view's work is saved)
 	view.size = Vector2i(int(px), int(px * h / w))
@@ -221,11 +277,12 @@ func clear_of(p: Vector2, dt: float) -> void:
 func aside() -> Vector2:
 	if not visible or full:
 		return Vector2.ZERO
-	return Vector2((0.36 if large else 0.16) * (1.0 if right else -1.0), 0.0 if large else 0.14)
+	return Vector2((0.36 if large else 0.25 if foot else 0.16) * (1.0 if right else -1.0), 0.0 if large else 0.14)
 
 
 ## the car as it stands, its body on its springs, its speed
 func follow(car: Transform3D, lean: Vector2, along: float, steer: float, motor: RefCounted, dt: float) -> void:
+	_foot(false)
 	if not visible:
 		return
 	var speed := absf(along)

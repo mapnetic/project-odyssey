@@ -5,6 +5,9 @@ uniform sampler2D height_t : filter_linear, repeat_disable;     // the place's g
 uniform sampler2D roads_t : filter_linear, repeat_disable;
 uniform float size;
 uniform float zmin;
+uniform vec3 org;
+uniform vec4 home;                                              // (no ground in the house one is in)
+uniform vec4 home_h;
 uniform float near_mesh = 1.0;                                  // 0: the relief round it, its corners as they are
 varying vec3 wp;
 
@@ -19,6 +22,9 @@ void vertex() {
 }
 
 void fragment() {
+	vec2 q = vec2(wp.x + org.x, org.y - wp.z) - home.xy;
+	q = abs(vec2(q.x * home.z + q.y * home.w, -q.x * home.w + q.y * home.z));
+	if (home_h.w > 0.5 && q.x < home_h.x - 1.1 && q.y < home_h.y - 1.1) discard;
 	vec3 n;
 	vec2 uv = wp.xz / size + 0.5;
 	if (near_mesh > 0.5) {

@@ -15,13 +15,21 @@ what is marked "Claude" is Claude's view, to be argued with. Where section 0 and
 - **Houses to enter**, to find things. Not necessarily showing the inside at first ("though maybe we can work on it").
   Claude's proposal: the roof lifts, and one looks into the rooms from above.
 - **The LiDAR as the inside of the car**, with its speed and the rest (a picture from *Jalopy*).
+- **Two in the car, if one wants** (Adrian: "would it be a lot to make the game co-op? you can play solo, but a partner can
+  come along if they want to be with you in the car?", then "note it down and go on"). Solo first, the code ready for two.
+  Claude's proposal: the driver has the seat's view, the one beside has the map, so that they need each other; solo has
+  both. On foot they share the work: one searches, one pours, one pushes. Hard parts: the connection over the internet
+  (a relay such as Steam's), and testing everything in two. A first trial on two computers in one house, once the car,
+  the station and the houses are pleasant alone.
 - Claude's notes: nearest games *Jalopy*, *The Long Drive*, *Pacific Drive*; what is ours: real places, the picture
   from above together with the seat's view. The cost is the content: 400 x 400 m took some 37 minutes to make, so a
   handful of chosen stops joined by the 2D map, not the whole country. Before months go in: 30 seconds of each game
   shown to 5 to 10 people, unexplained.
 
-**Built so far** (the drive probe, README): the car on one village; its engine, fuel, water, heat and tyres; cans, a
-wheel and a well to find; the seat's view with its dashboard. **Next** (proposed): a petrol station, three houses to enter.
+**Built so far** (the drive probe, README): the car on one village; its engine, fuel, water, heat and tyres; the seat's
+view with its dashboard; getting out and walking; a petrol station with a hand crank; 65 of the village's houses open,
+with rooms, furniture and things to find. **Not built**: any network, the journey between places, a reason to eat or
+sleep, people.
 
 ## 1. The idea, in Adrian's words
 

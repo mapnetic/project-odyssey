@@ -39,6 +39,32 @@ func press(c: int) -> void:
 	await wait(0.4)
 
 
+func pick(what: String, s := 1.2) -> void:               # one of the things listed, by its words; and the time it takes
+	for i in g.choices.size():
+		if what in g.choices[i][0]:
+			g._choose(i)
+			await wait(s)
+			return
+	say(false, "\"%s\" is not offered: %s" % [what, g.choices])
+
+
+## where one gets to in a house from its door (its own metres)
+func reach(h) -> Array:
+	var go := [h.to_local2(h.by_door())]
+	var was := {}
+	while go.size():
+		var p: Vector2 = go.pop_back()
+		var k := Vector2i((p / 0.2).round())
+		if was.has(k):
+			continue
+		was[k] = p
+		for d: Vector2 in [Vector2(0.2, 0), Vector2(-0.2, 0), Vector2(0, 0.2), Vector2(0, -0.2)]:
+			var q: Vector2 = Vector2(k) * 0.2 + d
+			if h.to_local2(h.hold(h.to_place(q))).distance_to(q) < 0.02:
+				go.append(q)
+	return was.values()
+
+
 func still() -> void:
 	g.vel = Vector2.ZERO
 	g.spin = 0.0
@@ -59,6 +85,7 @@ func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
 	var m = g.motor
+	var me = g.crew.me
 	m.rng.seed = 7
 	m.leaks_at = INF
 	await wait(0.3)
@@ -95,7 +122,7 @@ func _ready() -> void:
 	await wait(0.6)
 	await shot("steam")
 	await press(KEY_F)
-	say(g.out_ and "too hot" in g.list_l.text, "out of it: the radiator is too hot to open")
+	say(g.crew.me.seat < 0 and "too hot" in g.list_l.text, "out of it: the radiator is too hot to open")
 	await shot("hot")
 	t = 0.0
 	while m.heat > m.TOO_HOT and t < 600.0:
@@ -146,7 +173,7 @@ func _ready() -> void:
 	key(KEY_E, false)
 	await press(KEY_F)
 	for i in g.choices.size():
-		if "petrol" in g.choices[i][0]:
+		if "Pour a can" in g.choices[i][0]:
 			g._choose(i)
 			break
 	await wait(4.4)
@@ -157,25 +184,154 @@ func _ready() -> void:
 	key(KEY_E, false)
 	say(m.running, "it starts again")
 
-	# what lies by the road
+	# what lies by the road: out, to it, back with it
+	var c = g.crew
 	for kind: String in ["can", "wheel", "well"]:
 		for i in g.things.all.size():
-			if g.things.all[i].kind == kind:
-				g.pos = g.things.all[i].pos + Vector2(0.0, 3.2)
-				g.yaw = 0.0
-				await still()
-				await wait(1.5)
-				await shot("thing_" + kind)
-				var n: int = g.things.all.size()
-				await press(KEY_F)
-				var c: int = g.choices.size() - 1
-				say(c >= 0 and ("boot" in g.choices[c][0] or "well" in g.choices[c][0]), "by the %s: %s" % [kind, g.choices[c][0] if c >= 0 else "nothing"])
-				g._choose(c)
-				await wait(3.4)
-				if kind == "well": say(g.has.bottle > 2.9, "the bottle is full")
-				else: say(g.has[kind] == 1 and g.things.all.size() == n - 1, "it is in the boot")
-				await press(KEY_F)
-				break
+			if g.things.all[i].kind != kind:
+				continue
+			await road()
+			await press(KEY_F)
+			if kind == "well":
+				await pick("Take the water bottle")
+			me.pos = g.things.all[i].pos + Vector2(0.9, 0.0)
+			await wait(1.0)
+			await shot("thing_" + kind)
+			await pick("Fill the bottle" if kind == "well" else "Pick it up", 3.4)
+			if kind == "well": say(g.has.bottle > 2.9, "the bottle is full")
+			else: say(me.hands == kind, "the %s is in the hands" % kind)
+			me.pos = g.pos + Vector2.from_angle(g.yaw + PI / 2) * 1.3
+			await wait(0.3)
+			await press(KEY_F)
+			say(me.seat < 0, "hands full: one does not get in")
+			var n = g.has.get(kind, 0)
+			await pick("Put ")
+			say(me.hands == "" and (kind == "well" or g.has[kind] == n + 1), "it is in the boot")
+			await press(KEY_F)
+			say(me.seat == 0, "and in again")
+			break
+
+	# on foot: the walls, the car, the way one looks
+	await road()
+	await press(KEY_F)
+	say(me.visible and g.lidar.foot and g.lidar.hull.visible and not g.lidar.cabin.visible, "out of it: a person beside, the car seen from outside")
+	var from: Vector2 = me.pos
+	me.yaw = g.yaw + PI / 2
+	key(KEY_W, true)
+	await wait(1.0)
+	key(KEY_W, false)
+	say((me.pos - from).normalized().dot(Vector2.from_angle(me.yaw)) > 0.9 and me.pos.distance_to(from) > 1.0, "W walks where one looks (%.1f m in a second)" % me.pos.distance_to(from))
+	me.yaw = (g.pos - me.pos).angle()
+	key(KEY_W, true)
+	await wait(4.0)
+	key(KEY_W, false)
+	say(c.car_gap(me.pos) > 0.2, "the car stops one (%.2f m from it)" % c.car_gap(me.pos))
+
+	# every house: its door lets one in, nothing traps one, what is in it can be reached
+	var bad_in := 0
+	var bad_box := 0
+	var boxes := 0
+	for i in c.stops.houses.size():
+		me.home = -1
+		me.pos = Vector2(c.stops.houses[i].step[0], c.stops.houses[i].step[1])
+		c.act(me, "enter", c.at_door(me))
+		var h = c.houses[me.home]
+		var seen := reach(h)
+		if me.pos.distance_to(h.hold(me.pos)) > 0.02 or c.at_door(me) != me.home:
+			bad_in += 1
+		for b: Dictionary in h.boxes:
+			boxes += 1
+			var ok := false
+			for q: Vector2 in seen:
+				ok = ok or q.distance_to(q.clamp(b.rect.position, b.rect.end)) < 0.9
+			if not ok:
+				bad_box += 1
+				print("     house ", i, ": the ", b.name, " cannot be reached; half ", h.a, " ", h.b)
+		c.act(me, "leave", me.home)
+	say(bad_in == 0, "%d houses let one in and out" % c.stops.houses.size())
+	say(bad_box == 0, "all their %d chests, cupboards and the like can be reached" % boxes)
+
+	# one house, by the keys
+	var hi := 0
+	for i in c.stops.houses.size():
+		if c.stops.houses[i].at[0] == -87.92: hi = i
+	me.pos = Vector2(c.stops.houses[hi].step[0], c.stops.houses[hi].step[1])
+	await wait(0.3)
+	say("go in" in g.hint_l.text, "before a door: F goes in")
+	await press(KEY_F)
+	await wait(0.8)
+	say(me.home == hi and c.open > 0.99, "in; the house is open in the picture")
+	await wait(1.5)
+	await shot("house")
+	var h = c.houses[hi]
+	me.yaw = h.ang - PI / 2
+	key(KEY_W, true)
+	await wait(1.5)
+	key(KEY_W, false)
+	say(me.home == hi and h.to_local2(me.pos).y > -h.b, "its walls hold")
+	h.boxes[0].loot = "tape"
+	me.pos = h.to_place(h.boxes[0].rect.get_center() - Vector2(0, h.boxes[0].rect.size.y * 0.5 + 0.4))
+	me.yaw = h.ang + PI / 2
+	await wait(1.5)
+	await shot("search")
+	await pick("Search it", 2.6)
+	say(c.bag.tape == 1 and h.boxes[0].searched, "the chest searched: a roll of tape")
+	await shot("found")
+	me.pos = h.by_door()
+	await wait(0.2)
+	await press(KEY_F)
+	await wait(0.8)
+	say(me.home == -1 and c.open == 0.0 and not h.visible, "out again, the house closed")
+
+	# the petrol station
+	say(c.station != null, "there is a petrol station")
+	g.pos = c.station.to_place(Vector2(2.7, 3.0))
+	g.yaw = c.station.ang
+	await still()
+	say(g.place.free_at(g.pos) > 0.8, "the car stands by the pumps")
+	m.fuel = 2.0
+	m.stop()
+	c.station.stock = [5.0, 10.0]
+	me.pos = c.station.to_place(Vector2(1.2, 1.7))
+	await wait(1.5)
+	await shot("station")
+	await pick("Crank petrol into the car", 7.4)
+	say(m.fuel > 6.9 and c.station.stock[0] == 0.0, "five litres cranked into the car")
+	await wait(0.2)
+	say("empty" in g.list_l.text, "then that pump is empty")
+	me.hands = "empty"
+	me.pos = c.station.to_place(Vector2(4.2, 1.7))
+	await wait(0.3)
+	await pick("Crank petrol into the can", 7.4)
+	say(me.hands == "can", "an empty can filled at the other")
+	me.hands = ""
+	me.pos = c.station.to_place(Vector2(-0.8, -2.6))
+	await wait(0.3)
+	await pick("Search it", 2.6)
+	say(c.bag.kit == 1, "a patch kit on the shelf")
+	m.air[2] = 0.1
+	m.holes[2] = 0.1
+	m.leak = 0.05
+	me.pos = g.pos + Vector2.from_angle(g.yaw + PI / 2) * 1.3
+	await wait(0.3)
+	await pick("Patch it", 8.4)
+	say(m.air[2] == 1.0 and c.bag.kit == 0, "the tyre patched")
+	await pick("Bind the split hose with tape", 6.4)
+	say(m.leak == 0.0 and c.bag.tape == 0, "the hose bound for good")
+
+	# two in the car
+	var two = c.join(Color(0.3, 0.1, 0.1))
+	say(two.seat == 1, "a second one sits beside")
+	c.act(two, "out", 0)
+	two.ask = {"move": Vector2(1, 0), "run": false}
+	await wait(1.0)
+	say(two.visible and two.seat < 0 and two.speed > 0.5, "gets out and walks by its own orders")
+	two.ask = {"move": Vector2.ZERO, "run": false}
+	await press(KEY_F)
+	say(me.seat == 0, "the first one is at the wheel")
+	c.act(two, "in", 0)
+	say(two.seat == 1, "the second one beside again")
+
 	say(AudioServer.is_bus_mute(0), "it is silent")
 	await press(KEY_M)
 	say(not AudioServer.is_bus_mute(0), "M: the sound on")
@@ -192,14 +348,14 @@ func _ready() -> void:
 	await press(KEY_TAB)
 	say(not l.full and not l.large and not g.get_viewport().disable_3d, "once more: small again, the picture back")
 	var seen := 0.0
-	var h: float = l.head.x
+	var hx: float = l.head.x
 	for i in 60:
 		var e := InputEventMouseMotion.new()
 		e.screen_relative = Vector2(-40, 0)
 		Input.parse_input_event(e)
 		await get_tree().process_frame
-		seen += absf(wrapf(l.head.x - h, -PI, PI))
-		h = l.head.x
+		seen += absf(wrapf(l.head.x - hx, -PI, PI))
+		hx = l.head.x
 	say(seen > TAU and seen < 8.0, "the mouse turns the head all the way round (%.0f degrees)" % rad_to_deg(seen))
 	l.head = Vector2(2.6, 0.2)
 	await wait(4.0)

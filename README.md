@@ -1403,7 +1403,8 @@ Adrian, of a tile at 0.1 m a pixel: "I think this would suit a game with a car i
 probe apart from the game (a Godot project of its own): a car on painted-map's picture of 400 x 400 m of Petreștii de
 Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's next start; it uses the same Godot.
 
-- **E**, held: the key (once more, standing: off); **F**, standing: get out and look, then **1-5**.
+- **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
+  walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
 - W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:
   hide the help and the small map; Esc: quit.
 - The picture stays a picture. The car is a small 3D model in front of it, drawn by the same parallel view; the
@@ -1418,6 +1419,18 @@ Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's 
   counter the radiator starts to leak. Nails lie mostly in the grass; a hard bump can burst a tyre. In the boot: a
   spare, a can, 3 l of water; by the roads, elsewhere at each start: three cans, a wheel, a well (`scripts/things.gd`;
   amber in the LiDAR).
+- **On foot** (`scripts/person.gd`, `crew.gd`): one thing is carried at a time, in the hands: a can, a wheel, the water
+  bottle; the boot keeps them. Small finds (tape, a patch kit, jars, notes) go in the pockets.
+- **The houses** (Adrian: "to be able to enter houses, to find things"; `scripts/house.gd`): 65 of this village's, each
+  with its real walls and its real door (`tools/stops.py` -> `stops.json`: one floor, a door on its long side, a way to it
+  from the road). Its roof goes and its rooms are seen from above, the walls toward the viewer cut low; in the LiDAR one
+  stands in them. Rooms and furniture are made from the house's size, the same at every visit; what is in the chests,
+  sideboards, cupboards, wardrobes and drawers changes with each game. Amber in the LiDAR: not searched yet.
+- **The petrol station** (`scripts/station.gd`): a model of ours by the main road, there is none in the real place. No
+  power: a hand crank, 5 l at a time, into the car or an empty can; each pump has 5 to 15 l. A shelf to search.
+- **Ready for two, played by one**: a person is told what to do (`ask`) and all changes to the world pass through
+  `crew.act(who, what, arg)`, words and numbers alone, so a partner's could come over a network. There is no network yet.
+- `scripts/shape.gd`: things built once for both views (coloured from above; with their edges for the LiDAR).
 - **The sounds** are made, not recorded (`tools/sounds.py` -> `sounds/`; `scripts/sound.gd` blends them). Off at the start;
   **M** turns them on and off (Adrian: "take the sound out for now, so I can concentrate").
 - **From the seat** (Adrian, of a picture from *Jalopy*: "could we make the LiDAR look like the inside of the car, show

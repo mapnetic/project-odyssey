@@ -5024,3 +5024,11 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Done: the rest of the cabin (seats, bench, a suitcase, the rear window, the boot), the mouse, the whole screen. 29
   checks of the car now; not tried by a hand yet.
 - Adrian: "it's ok... take the sound out for now, so I can concentrate". Off by default; M turns it on.
+- Adrian: "would it be a lot to make the game co-op? I mean you can play solo, but a partner can come too if they want
+  to be with you in the car?" Claude: not much for two people in one car, and it suits the two views (one drives, one has
+  the map); hard are the internet connection and testing in two; solo first, written ready for two. Adrian: "Note it down
+  and go on."
+- The petrol station and the houses. Asked for three houses, the village gave 65 with a real door and a way to it, so all
+  of them open. Checked by the trial (60 lines): every house lets one in and out, all their 315 chests and cupboards can be
+  reached, the station fills the car and a can, a second person takes the second seat and walks by its own orders. Not
+  checked: how it feels to a hand, its speed on Adrian's laptop, anything over a network (there is none).

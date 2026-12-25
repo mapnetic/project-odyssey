@@ -22,6 +22,7 @@ var solid: PackedByteArray
 var hide: PackedByteArray
 var tex := {}
 var loop := PackedVector2Array()
+var extra := []                  # what we put there ourselves and stops one: [middle, half, angle]
 
 
 func open(dir: String) -> bool:
@@ -96,6 +97,9 @@ func free_at(p: Vector2) -> float:
 	var s := lerpf(lerpf(solid[j * n + i], solid[j * n + i + 1], f),
 		lerpf(solid[(j + 1) * n + i], solid[(j + 1) * n + i + 1], f), g) / 20.0 - 6.4
 	var v := p.y * SP + z_at(p) * CP - v0
+	for e: Array in extra:
+		var q := ((p - e[0]) as Vector2).rotated(-e[2]).abs() - (e[1] as Vector2)
+		s = minf(s, Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0))
 	return minf(s, minf(minf(p.x - u0, u0 + size - p.x) - 1.0, minf(v, size * SP - v) - 1.0))
 
 

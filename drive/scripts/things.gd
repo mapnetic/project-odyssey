@@ -86,11 +86,11 @@ func _put(kind: String, p: Vector2, place: RefCounted, w: Callable, mat: Materia
 	all.append({"kind": kind, "pos": p, "node": n})
 
 
-func near(p: Vector2) -> int:
+func near(p: Vector2, most := NEAR) -> int:
 	var best := -1
 	for i in all.size():
 		var d: float = p.distance_to(all[i].pos)
-		if d < NEAR and (best < 0 or d < p.distance_to(all[best].pos)):
+		if d < most and (best < 0 or d < p.distance_to(all[best].pos)):
 			best = i
 	return best
 
