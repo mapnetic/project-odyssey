@@ -14,11 +14,13 @@ if not exist "%~dp0..\odyssey.bat" goto ready
 "%~dp0..\odyssey.bat"
 :ready
 set "ODYSSEY_HANDOFF="
-rem The map tool's harta.bat is put beside odyssey.bat (where the game was set up), and kept up to date there.
+rem The map tool's harta.bat (and the drive probe's drive.bat) is put beside odyssey.bat (where the game was set up), and kept up to date there.
 for %%I in ("%~dp0.") do if /i not "%%~nxI"=="project-odyssey" goto launcher_done
 if not exist "%~dp0..\odyssey.bat" goto launcher_done
 if not exist "%~dp0harta.bat" goto launcher_done
 fc /b "%~dp0harta.bat" "%~dp0..\harta.bat" >nul 2>nul || copy /y "%~dp0harta.bat" "%~dp0..\harta.bat" >nul
+if not exist "%~dp0drive.bat" goto launcher_done
+fc /b "%~dp0drive.bat" "%~dp0..\drive.bat" >nul 2>nul || copy /y "%~dp0drive.bat" "%~dp0..\drive.bat" >nul
 :launcher_done
 setlocal
 set "HERE=%~dp0"

@@ -1397,6 +1397,24 @@ tile 101-097 20 min, on the same pixels as the older render. `final.py <data> <p
 
 Next: the next AI product (forest and open ground); the final layer over the whole first area on Adrian's computer.
 
+## The drive probe (`drive.bat`, `drive/`; 25 Dec 2026)
+
+Adrian, of a tile at 0.1 m a pixel: "I think this would suit a game with a car in which you drive on the road". A
+probe apart from the game (a Godot project of its own): a car on painted-map's picture of 400 x 400 m of Petreștii de
+Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's next start; it uses the same Godot.
+
+- W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:
+  hide the help and the small map; Esc: quit.
+- The picture stays a picture. The car is a small 3D model in front of it, drawn by the same parallel view; the
+  shaders (`drive/shaders/`) hide it behind trees, houses and fences (`hide.png`), open those round it so it is never
+  lost (`under.jpg`: the same place without them), darken it in their shade (`light.png`) and lay its shadow on the
+  ground. It follows the ground's height; asphalt, village streets and grass hold and brake it differently; houses,
+  fences and trunks stop it.
+- The data: `drive/tools/render.py` (painted-map's own `scene.py`, unchanged, drawn several ways from one scene; needs
+  a Python with `bpy`), then `drive/tools/pack.py` -> `drive/data/<place>/`.
+- The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
+  its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second.
+
 ## Notes
 
 See [JOURNAL.md](JOURNAL.md): decisions, what was done, what is open. Read it first in every session.

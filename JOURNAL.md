@@ -4989,3 +4989,14 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   2 min 41 s of render, no seam between them; tiles on the roofs, windows, fences, the road's lines all read. What
   does not hold at 0.1 m: the ground, whose maps are 2 m a pixel (stepped edges of the fields and the garden beds).
   A 1 km tile at 0.1 m is now rendered in 200 m pieces (not tried).
+
+- Adrian, with two of their own 100 m tiles at 0.1 m a pixel (a bend, trees, a lone house): "I think this would suit a
+  game with a car in which you drive on the road... what do you say?" Claude: yes, it is the evacuation idea seen from
+  close (`docs/evacuation/IDEA.md`): the way chosen on the 2D map, the places that matter driven in this view; hard
+  are the rendering of long roads, the car behind trees and houses, and the fixed angle. Adrian: "make the car probe".
+- Done (`drive.bat`, `drive/`): an old saloon with its owners' things on the roof, on 400 x 400 m of Petreștii de Jos
+  at 0.1 m a pixel. What was in doubt works: the car goes under crowns and behind houses, which open round it, it
+  darkens in the shade, its shadow lies on the ground. On 4 cores: the picture 18 min, all of it 31 min; 12 MB of
+  data. Checked by a car that drives itself: a 937 m loop with no bump, never stuck; the gas held into walls and
+  fences: it never goes through. Not checked: how it feels in the hand, and its speed on Adrian's laptop. The drone
+  operator stays the main project.
