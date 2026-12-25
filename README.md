@@ -1278,10 +1278,14 @@ The planning map (the tool's first page) shows them too, over the relief and the
 places' names on this map I wanted, not in the render"; the "names" box at the top right): the towns from zoom 8.6,
 the villages from 10.2, the hamlets from 11.6 (`/api/places`, read for the view in cells of half a degree). Only the
 tool shows them: the game's maps stay unnamed. **0.1 m a pixel, a test** (25 Dec 2026, Adrian: "I want to test a
-resolution of 0.1 m a pixel too"): the Pixel list has it beside 0.5, 1 and 2 m; at 0.1 m the tiles are 1 km only
-(10000 x 5735 px; a 2 km one would be 20000 px, a 4 km one past what a JPEG holds) and the final layer is a painted-map
-project of its own (`grid_<map>_0p1m`, prepared at 0.1 m), each tile 25 times 0.5 m's pixels: hours a tile on a
-laptop's processor. The page says so under the sizes. The tiles: `harta/tiles/radar/v2/4km_1m/
+resolution of 0.1 m a pixel too"): the Pixel list has it beside 0.5, 1 and 2 m; at 0.1 m the tiles are 100 m or 1 km.
+**100 m tiles** (25 Dec 2026, Adrian: "I want to do a super high resolution... can you make the 100 metre square?"):
+1000 x 574 px each, a hundred of them exactly a 1 km tile, ids of four digits ("5207-2633"), only at 0.1 m, at most
+900 in a map. "0.1 m test here" makes a small map of its own (named by its place) with one such tile in the middle of
+the view: drag its corners for more. The final layer is a painted-map project of its own (`grid_<map>_0p1m_100m`; 1 km
+tiles: `grid_<map>_0p1m`, each in 25 Blender pieces of 200 m, 16 GB of memory holding no whole one). Measured on 4
+cores: the ground prepared in 6 min, then under 3 min a tile. The trees, houses, fences and roads are sharp at 0.1 m;
+the ground's maps stay at 2 m a pixel, so the fields' edges show their steps. The tiles: `harta/tiles/radar/v2/4km_1m/
 <id>.jpg` (and `<id>_s.jpg`, the 1/8 copy). What it draws, all of it fixed to the ground's own coordinates (the tiles join without seams, and a tile is the
 same whichever map rendered it), real data wherever there is some (13 Dec 2026, Adrian: "maximum reality in the
 results"):

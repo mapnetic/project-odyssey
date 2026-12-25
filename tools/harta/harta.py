@@ -44,7 +44,8 @@ DEFAULT = dict(name='Odyssey', rect=[45.36, 25.10, 45.70, 25.72], tile_m=4000.0,
                season='summer')
 MPP = (0.1, 0.5, 1.0, 2.0)
 FINEST_TILE = {0.1: 1000.0}      # (0.1 m a pixel, a test: 1 km tiles only, 10000 x 5735 px each; 2 km would be 20000,
-#                                  4 and 8 km past what a JPEG holds)
+#                                  4 and 8 km past what a JPEG holds; or 100 m ones, 1000 x 574 px)
+MOST_SMALL = 900                 # 100 m tiles in a map at most (3 x 3 km)
 TILE_M = geo.TILE_SIZES
 
 
@@ -447,13 +448,13 @@ class Tool:
         la = [q[1] for t in g['tiles'] for q in t['ring']]
         rect = (min(la) - 0.015, min(lo) - 0.02, max(la) + 0.015, max(lo) + 0.02)
         ms = slug(g['name'])
-        self.child_pid = self.pm / 'projects' / final.project_name(ms, quality, mpp) / 'maptiles' / 'child.pid'
+        self.child_pid = self.pm / 'projects' / final.project_name(ms, quality, mpp, tile_m) / 'maptiles' / 'child.pid'
         cmd = [sys.executable, '-u', str(HERE / 'final.py'), str(self.data), str(self.pm), 'ortho',
                *[geo.tile_id(r, c) for r, c in left], '--map', ms, '--name', g['name'],
                '--rect', ','.join(f'{v:.5f}' for v in rect), '--tile_m', repr(tile_m), '--mpp', repr(mpp),
                '--quality', quality]
         self._log(f'  {len(left)} tiles to render through painted-map\'s Map tiles (its project '
-                  f'{final.project_name(ms, quality, mpp)})')
+                  f'{final.project_name(ms, quality, mpp, tile_m)})')
         p = self._popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8',
                         errors='replace', bufsize=1)
         tail, t0, n0 = [], time.time(), j['done']
@@ -505,10 +506,20 @@ class Tool:
         s['mpp'] = min(MPP, key=lambda m: abs(m - float(s['mpp'])))
         if s['mpp'] in FINEST_TILE:
             s['tile_m'] = min(s['tile_m'], FINEST_TILE[s['mpp']])
+        else:
+            s['tile_m'] = max(s['tile_m'], 1000.0)       # (100 m: at 0.1 m a pixel alone)
         return s
 
     def plan(self, q):
         s = self.settings(q)
+        if s['tile_m'] < 1000:                               # (100 m tiles: a small area's; a county's are millions)
+            a, b, c, d = s['rect']
+            xy = geo.Local(0.5 * (a + c), 0.5 * (b + d)).xy
+            (x0, y0), (x1, y1) = xy(a, b), xy(c, d)
+            n = float((x1 - x0) * (y1 - y0)) / s['tile_m'] ** 2
+            if n > MOST_SMALL:
+                raise ValueError(f'about {n:,.0f} tiles of {s["tile_m"]:g} m here, too many (at most {MOST_SMALL:,}): '
+                                 'draw the corners closer, or press "0.1 m test here"')
         with self.lock:
             g = geo.plan(s['rect'], s['tile_m'], s['mpp'], self.cache)
         g.update(name=s['name'], sun=s['sun'], season=s['season'])
@@ -601,10 +612,11 @@ class Handler(SimpleHTTPRequestHandler):
             rel = self.path.split('?')[0][len('/tiles/'):]
             f = (self.tool.data / 'tiles' / rel).resolve()
             if (self.tool.data / 'tiles').resolve() in f.parents and not f.is_file():   # (another size has it?)
-                m = re.fullmatch(r'([^/]+)/v\d+/(\d+)km_([\d.]+)m/(\d{3}-\d{3})(_s)?\.jpg', rel)
+                m = re.fullmatch(r'([^/]+)/v\d+/(\d+)(k?m)_([\d.]+)m/(\d{3,5}-\d{3,5})(_s)?\.jpg', rel)
                 layer = self.tool.layer_of_dir(m.group(1)) if m else None
                 if layer:
-                    self.tool.write_tile(layer, float(m.group(2)) * 1000, float(m.group(3)), m.group(4))
+                    self.tool.write_tile(layer, float(m.group(2)) * (1000 if m.group(3) == 'km' else 1), float(m.group(4)),
+                                         m.group(5))
             if (self.tool.data / 'tiles').resolve() not in f.parents or not f.is_file():
                 return self._json(dict(error='no such tile'), 404)
             b = f.read_bytes()
@@ -638,9 +650,9 @@ class Handler(SimpleHTTPRequestHandler):
                     r = products.roads_rails(self.tool.data, s['rect'])
                     c = products.contours(self.tool.data, s['rect'])
                     wt = products.water(self.tool.data, s['rect'])
-                    f = products.forest(self.tool.data, s['rect'], s['tile_m'])
+                    f = products.forest(self.tool.data, s['rect'], max(s['tile_m'], 1000.0))
                     b = products.buildings(self.tool.data, s['rect'])
-                    st = products.settlements(self.tool.data, s['rect'], s['tile_m'])
+                    st = products.settlements(self.tool.data, s['rect'], max(s['tile_m'], 1000.0))
                     return self._json(dict(ok=True, roads=r, contours=c, water=wt, forest=f, buildings=b,
                                            settlements=st))
             if self.path == '/api/painted_map':   # (the page: painted-map's folder, written by hand)

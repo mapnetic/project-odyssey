@@ -95,7 +95,7 @@ fetch(`/api/tiles?layer=${layer}&tile_m=${tileM}&mpp=${mpp}`).then(r => r.json()
   tiles = d.ids.map((id, i) => ({ id, x: (rc[i][1] - c0) * W, y: (r1 - rc[i][0]) * H,
                                   small: d.dir + id + '_s.jpg', full: d.dir + id + '.jpg' }));
   document.getElementById('info').textContent =
-    `${layer} · ${d.ids.length} tiles · ${tileM / 1000} km, ${mpp} m a pixel · seen from the south, 35° down`;
+    `${layer} · ${d.ids.length} tiles · ${tileM >= 1000 ? tileM / 1000 + ' km' : tileM + ' m'}, ${mpp} m a pixel · seen from the south, 35° down`;
   k = Math.min(innerWidth / (cols * W), innerHeight / (rows * H)) * 0.95;
   fetch(`/api/names?layer=${layer}&tile_m=${tileM}&mpp=${mpp}`).then(r => r.json()).then(n => {
     const g = n.grid;

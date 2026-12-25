@@ -292,11 +292,11 @@ VERSION = 5                                # 3: no roads or railways drawn in; 4
 
 
 def tile_dir(data: Path, tile_m, mpp, layer='radar'):
-    return data / 'tiles' / layer / f'v{VERSION}' / f'{int(tile_m / 1000)}km_{mpp:g}m'
+    return data / 'tiles' / layer / f'v{VERSION}' / f'{geo.size_name(tile_m)}_{mpp:g}m'
 
 
 def tile_url(tile_m, mpp, layer='radar'):
-    return f'/tiles/{layer}/v{VERSION}/{int(tile_m / 1000)}km_{mpp:g}m/'
+    return f'/tiles/{layer}/v{VERSION}/{geo.size_name(tile_m)}_{mpp:g}m/'
 
 
 def save(arr, path: Path):

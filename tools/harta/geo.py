@@ -95,7 +95,8 @@ ORIGIN = (45.5, 25.4)                   # the grid's local metres' origin (lat, 
 PITCH = 35.0                            # degrees down
 OFF = 400000.0                          # m: the ids start 400 km west and south of the origin (all positive in Romania)
 ROW_4KM = 2294.0                        # m of v: a 4 km row's height (round(4000 sin 35)), whole pixels at 0.5-2 m
-TILE_SIZES = (1000.0, 2000.0, 4000.0, 8000.0)   # the sizes that nest (1 km: Adrian, 19 Dec 2026)
+TILE_SIZES = (100.0, 1000.0, 2000.0, 4000.0, 8000.0)   # the sizes that nest (1 km: Adrian, 19 Dec 2026; 100 m, at
+#                                         0.1 m a pixel alone: Adrian, 25 Dec 2026, a hundred of them a 1 km tile)
 Z_LO, Z_HI = -50.0, 2700.0             # m: the ground's heights a ray is followed through (Romania: 0 to 2544)
 
 
@@ -104,6 +105,11 @@ def grid(tile_m):
     T = float(tile_m)
     R = ROW_4KM * T / 4000.0
     return T, R, OFF, OFF * math.sin(math.radians(PITCH))
+
+
+def size_name(tile_m):
+    """a tile size in its folder's name: 4km, 100m"""
+    return f'{int(tile_m / 1000)}km' if tile_m >= 1000 else f'{int(round(tile_m))}m'
 
 
 def tile_id(r, c):
@@ -136,6 +142,7 @@ def plan(rect, tile_m, mpp, cache: Path, step=100.0):
     # the rows whose band of v the area's ground can reach
     r0 = math.floor((ya * sp + zmin * cp + V_OFF) / R)
     r1 = math.floor((yb * sp + zmax * cp + V_OFF) / R)
+    step = min(step, T / 4)
     xs = np.arange(x0, x1 + step / 2, step)
     per = int(round(T / step))
 

@@ -62,11 +62,11 @@ def layer_of(quality='full'):
 
 
 def tile_dir(data: Path, tile_m, mpp, quality='full'):
-    return data / 'tiles' / layer_of(quality) / f'v{VERSION}' / f'{int(tile_m / 1000)}km_{mpp:g}m'
+    return data / 'tiles' / layer_of(quality) / f'v{VERSION}' / f'{geo.size_name(tile_m)}_{mpp:g}m'
 
 
 def tile_url(tile_m, mpp, quality='full'):
-    return f'/tiles/{layer_of(quality)}/v{VERSION}/{int(tile_m / 1000)}km_{mpp:g}m/'
+    return f'/tiles/{layer_of(quality)}/v{VERSION}/{geo.size_name(tile_m)}_{mpp:g}m/'
 
 
 def is_draft(d: Path, tid):
@@ -282,7 +282,7 @@ def render_tile(data: Path, pm: Path, r, c, tile_m, mpp, source=None, samples='1
     side = max(side, T)
     sp = math.sin(math.radians(geo.PITCH))
     vb = v1 - side * sp                                  # the window's top on the tile's top; the bottom below it
-    name = f'grid_{r:03d}_{c:03d}_{int(tile_m / 1000)}km_{mpp:g}m'.replace('.', 'p')   # (panorama.py's names: no '-')
+    name = f'grid_{r:03d}_{c:03d}_{geo.size_name(tile_m)}_{mpp:g}m'.replace('.', 'p')   # (panorama.py's names: no '-')
     cmd = [sys.executable, str(HERE.parent / 'map_render.py'), str(pm), src, name, '0,0', repr(side),
            repr(geo.PITCH), '--mpp', repr(mpp), '--square', str(int(round(side / mpp))), '--samples', str(samples),
            f'--window={u0 - mpp:.4f},{vb:.4f}']
@@ -327,12 +327,13 @@ def engine_of(pm: Path):
     return None
 
 
-def project_name(map_slug, quality='full', mpp=None):
+def project_name(map_slug, quality='full', mpp=None, tile_m=None):
     """the map's painted-map project (finer than FINE_OWN m a pixel: one of its own, prepared at that pixel: a test
     beside the map's own, Adrian 25 Dec 2026: "I want to test 0.1 m a pixel too")"""
     return 'grid_' + ''.join(ch if ch.isalnum() else '_' for ch in map_slug.lower()).strip('_') + (
         '' if quality == 'full' else '_' + quality) + (
-        '_%sm' % ('%g' % mpp).replace('.', 'p') if mpp is not None and mpp < FINE_OWN else '')
+        '_%sm' % ('%g' % mpp).replace('.', 'p') if mpp is not None and mpp < FINE_OWN else '') + (
+        '_' + geo.size_name(tile_m) if tile_m is not None and tile_m < 1000 else '')
 
 
 FINE_OWN = 0.5             # m a pixel: under this, a painted-map project of its own (see project_name)
@@ -348,13 +349,15 @@ def window_size(tile_m, mpp, frame):
 PIECE_M = 2000.0           # m: what one Blender renders (a 4 km tile in four: 16 GB of memory crashed on one whole,
 #                            Adrian, 16 Dec 2026; a 4 km tile is exactly four 2 km ones of the grid, pixel for pixel)
 
+FINE_PIECE_M = 200.0       # m: the same under FINE_OWN m a pixel (2000 x 1147 px at 0.1 m, as a 2 km piece at 1 m)
+
 
 def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp, sun='09:30', season='summer',
               spp=16, piece_m=PIECE_M, quality='full'):
     """the tiles (r, c) rendered through painted-map's ortho.py, each in pieces of piece_m (the grid's own smaller
     tiles: a window of its own each, a Blender each), cut out and joined; prints one line a tile made:
     "  <id>: cut from ..." (harta.py counts them)"""
-    proj = project_name(map_slug, quality, mpp)
+    proj = project_name(map_slug, quality, mpp, tile_m)
     if quality == 'light':                           # (its settings outside ortho's look: every step reads them from
         os.environ.update(LIGHT_ENV)                 #  the environment, ours, each run the same)
         spp = min(spp, LIGHT_SPP)
@@ -367,7 +370,7 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
     if any(not hasattr(ortho, n) for n in need):     # (painted-map's main changed under us: said, not guessed)
         raise SystemExit('stopped: painted-map\'s ortho.py is not as the tool knows it (missing: ' +
                          ', '.join(n for n in need if not hasattr(ortho, n)) + '): the tool needs updating for it')
-    piece_m = min(piece_m, tile_m)
+    piece_m = min(piece_m if mpp >= FINE_OWN else FINE_PIECE_M, tile_m)
     pdir = pm / 'projects' / proj
     if not any((pdir / d / 'state.json').exists() for d in ('maptiles', 'ortho')):
         s, w, n, e = rect
@@ -408,7 +411,7 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
             st = ortho.update(proj, fn0)
             print(f'  {proj}: rendered in pieces of {piece_m / 1000:g} km from now on', flush=True)
     n = int(round(tile_m / piece_m))
-    ro = RO if n == 1 else 9999                       # (ortho's rows count down from the top: its row ro - ours)
+    ro = RO if n == 1 and tile_m >= 1000 else 9999                       # (ortho's rows count down from the top: its row ro - ours)
     kr, kc = st.get('chunk_rows', 1), st.get('chunk_cols', 1)
     if n > 1 and (kr % n or kc % n) and not any(v.get('state') == 'done' for v in st.get('chunks', {}).values()):
         # (a tile's pieces in one chunk: chunks a whole number of tiles, so ro - rp of a tile's rows share one)

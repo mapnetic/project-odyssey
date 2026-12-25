@@ -11,9 +11,9 @@ const map = new maplibregl.Map({
     sources: {
       dem: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 14,
              attribution: 'Terrain Tiles (Mapzen / AWS Open Data)' },
-      topo: { type: 'raster', tiles: [ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19,
+      topo: { type: 'raster', tiles: [ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 17,
               attribution: 'Esri, OpenStreetMap contributors' },
-      sat: { type: 'raster', tiles: [ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19,
+      sat: { type: 'raster', tiles: [ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 17,
              attribution: 'Esri, Maxar, Earthstar Geographics' },
     },
     layers: [
@@ -66,23 +66,24 @@ async function update() {
   $('msg').textContent = 'Working out the grid…';
   const r = await fetch('/api/plan', { method: 'POST', body: JSON.stringify(settings()) }).then(r => r.json())
     .catch(e => ({ error: String(e) }));
-  if (r.error) { $('msg').textContent = r.error; return; }
+  if (r.error) { $('msg').textContent = r.error.replace(/^ValueError: /, ''); return; }
   plan = r; $('msg').textContent = ''; show();
 }
 
+const km = t => t >= 1000 ? `${t / 1000} km` : `${t} m`;
 const fmt = n => n.toLocaleString('en-GB');
 function show() {
-  if (+$('tile').value !== plan.tile_m) $('tile').value = plan.tile_m;   // (0.1 m: 1 km tiles only)
+  if (+$('tile').value !== plan.tile_m) $('tile').value = plan.tile_m;   // (0.1 m: 100 m or 1 km tiles; 100 m: 0.1 m)
   const p = plan, [W, H] = p.tile_px, n = p.tiles.length;
   $('stats').innerHTML =
-    `<b>${p.area_km[0].toFixed(0)} × ${p.area_km[1].toFixed(0)} km</b> (${fmt(Math.round(p.area_km[0] * p.area_km[1]))} km²; ` +
+    `<b>${p.area_km.map(a => a < 1 ? a.toFixed(2) : a < 10 ? a.toFixed(1) : a.toFixed(0)).join(' × ')} km</b> (${fmt(+(p.area_km[0] * p.area_km[1]).toPrecision(3))} km²; ` +
     `the relief ${fmt(p.zmin + 20)} to ${fmt(p.zmax - 60)} m)<br>` +
-    `<b>${n} tiles</b> of the fixed grid, ${p.tile_m / 1000} km: ${fmt(W)} × ${fmt(H)} px each (${p.mpp} m a pixel); ` +
+    `<b>${n} tiles</b> of the fixed grid, ${km(p.tile_m)}: ${fmt(W)} × ${fmt(H)} px each (${p.mpp} m a pixel); ` +
     `rows ${p.row_range[0]}-${p.row_range[1]}, columns ${p.col_range[0]}-${p.col_range[1]}<br>` +
     `a layer: ${(p.pixels / 1e9).toFixed(2)} billion pixels, about ${p.disk_mb >= 1000 ? (p.disk_mb / 1000).toFixed(1) + ' GB' : p.disk_mb + ' MB'} ` +
-    `as JPEG` + (p.mpp < 0.5 ? `<br><b>${p.mpp} m a pixel: a test.</b> 1 km tiles only; the final layer a ` +
-    `painted-map project of its own, each tile ${fmt(Math.round((0.5 / p.mpp) ** 2))} times the pixels of 0.5 m's ` +
-    `(about that many times the time: hours a tile on a laptop). Try one or two tiles first.` : '');
+    `as JPEG` + (p.mpp >= 0.5 ? '' : `<br><b>${p.mpp} m a pixel: a test</b>, a painted-map project of its own. ` +
+      (p.tile_m < 1000 ? 'The ground is prepared once, then a few minutes a tile; ten by ten of them join into a 1 km tile.'
+        : 'Hours a 1 km tile on a laptop: 100 m tiles show a place sooner.'));
   const nd = (p.done.radar || []).length;
   $('rprog').textContent = job && job.running ? $('rprog').textContent :
     nd === n ? `radar: all ${n} tiles rendered` : `radar: ${nd} of ${n} tiles rendered, ${n - nd} to go`;
@@ -107,9 +108,9 @@ function show() {
   labelsShown();
   if (fit) { fit = false; const b = new maplibregl.LngLatBounds();
     for (const t of p.tiles) for (const q of t.ring) b.extend(q);
-    map.fitBounds(b, { padding: { left: 380, right: 30, top: 30, bottom: 30 }, duration: 0 }); }
+    map.fitBounds(b, { padding: { left: 380, right: 30, top: 30, bottom: 30 }, duration: 0, maxZoom: 17.2 }); }
 }
-function labelsShown() { for (const m of labels) m.getElement().style.display = map.getZoom() >= 9.3 ? '' : 'none'; }
+function labelsShown() { for (const m of labels) m.getElement().style.display = map.getZoom() >= (plan && plan.tile_m < 1000 ? 14.2 : 9.3) ? '' : 'none'; }
 map.on('zoom', labelsShown);
 
 // the places' names (towns always, villages and hamlets closer in): read for the view, in cells of half a degree
@@ -264,14 +265,22 @@ $('open').addEventListener('change', async () => {
   const s = $('open').value; if (!s) return;
   apply(await fetch('/api/map/' + s).then(r => r.json())); $('open').value = '';
 });
+$('tile').addEventListener('change', () => { if (+$('tile').value < 1000) $('mpp').value = 0.1; });   // (100 m: at 0.1 m)
 for (const id of ['mpp', 'tile', 'sun', 'season']) $(id).addEventListener('change', later);
+// a test at 0.1 m a pixel in the middle of the view: a map of its own, named by its place, one 100 m tile or a few
+$('fine').addEventListener('click', () => {
+  const c = map.unproject([(innerWidth + 380) / 2, innerHeight / 2]);     // (the view's middle, beside the panel)
+  const la = 5 / 111132, lo = 5 / (111320 * Math.cos(c.lat * Math.PI / 180));
+  apply({ ...settings(), name: `test ${c.lat.toFixed(4)} ${c.lng.toFixed(4)}`, mpp: 0.1, tile_m: 100,
+          rect: [c.lat - la, c.lng - lo, c.lat + la, c.lng + lo] });
+});
 $('name').addEventListener('input', () => { $('saved').textContent = ''; });
 
 function apply(p) {
   $('name').value = p.name; $('mpp').value = p.mpp; $('tile').value = p.tile_m; $('sun').value = p.sun; $('season').value = p.season;
   const [s, w, n, e] = p.rect;
   sw.setLngLat([w, s]); ne.setLngLat([e, n]); drawRect(); fit = true; update();
-  map.fitBounds([[w, s], [e, n]], { padding: { left: 360, right: 40, top: 40, bottom: 40 }, duration: 0 });
+  map.fitBounds([[w, s], [e, n]], { padding: { left: 360, right: 40, top: 40, bottom: 40 }, duration: 0, maxZoom: 17.2 });
 }
 
 async function listMaps(sel) {
@@ -296,7 +305,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'rect', type: 'line', source: 'rect', paint: { 'line-color': '#ffffff', 'line-width': 2, 'line-dasharray': [3, 2] } });
   S = await listMaps();
   $('mpp').innerHTML = S.mpp.map(m => `<option value="${m}">${m} m</option>`).join('');
-  $('tile').innerHTML = S.tile_m.map(t => `<option value="${t}">${t / 1000} km</option>`).join('');
+  $('tile').innerHTML = S.tile_m.map(t => `<option value="${t}">${km(t)}</option>`).join('');
   const suns = []; for (let m = 6 * 60; m <= 19 * 60; m += 30) suns.push(`${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
   $('sun').innerHTML = suns.map(h => `<option>${h}</option>`).join('');
   const first = S.maps.length ? await fetch('/api/map/' + S.maps[0].slug).then(r => r.json()) : S.default;

@@ -4981,3 +4981,11 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   idea down, but we stay with the drone operator for now". Written in `docs/evacuation/IDEA.md`, parked; Odyssey stays
   Operator 3742's game. (Claude had told him the road network was ready: it is not, only the roads' lines are; the
   page says so.)
+
+- Adrian: "what do we want, actually... I want to do a super high resolution... can you make the 100 metre square? I
+  know it is small, but for the 0.1 resolution". Done: 100 m tiles in the map tool, at 0.1 m a pixel, nesting in the
+  1 km ones, and a "0.1 m test here" button. Rendered for real this time (Blender's own bpy 5.2.3 from PyPI): two
+  neighbouring tiles in the middle of Petreștii de Jos, 5207-2633 and 5207-2634: 6 min of preparation, 2 min 50 s and
+  2 min 41 s of render, no seam between them; tiles on the roofs, windows, fences, the road's lines all read. What
+  does not hold at 0.1 m: the ground, whose maps are 2 m a pixel (stepped edges of the fields and the garden beds).
+  A 1 km tile at 0.1 m is now rendered in 200 m pieces (not tried).
