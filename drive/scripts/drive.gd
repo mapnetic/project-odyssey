@@ -9,17 +9,13 @@ const Place := preload("res://scripts/place.gd")
 const CarMesh := preload("res://scripts/car_mesh.gd")
 const Lidar := preload("res://scripts/lidar.gd")
 const Motor := preload("res://scripts/motor.gd")
+const Hold := preload("res://scripts/hold.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Things := preload("res://scripts/things.gd")
 const Dash := preload("res://scripts/dash.gd")
 const Crew := preload("res://scripts/crew.gd")
 const Goal := preload("res://scripts/goal.gd")
 const HALF := Vector2(2.18, 0.80)
-const BASE := 2.44
-#              grass, asphalt, a village street
-const GRIP := [5.0, 9.0, 7.0]
-const ROLL := [1.5, 0.15, 0.30]          # m/s2 lost to the surface
-const TOP := [11.0, 42.0, 30.0]          # m/s past which it drags much more
 
 var place := Place.new()
 var org := Vector3.ZERO
@@ -33,7 +29,6 @@ var sliding := 0.0
 var lean := Vector2.ZERO                 # pitch, roll from what the car does
 var lean_v := Vector2.ZERO
 var bumped := 0.0
-var was_vf := 0.0
 var xray := 0.0
 var turned := 0.0
 var at := Vector2.ZERO                   # the camera's middle on the picture (u, v)
@@ -42,6 +37,7 @@ var want_width := 90.0
 var driven := 0.0
 
 var motor := Motor.new()
+var hold := Hold.new()
 var sound := Sound.new()
 var things := Things.new()
 var dash := Dash.new()
@@ -347,38 +343,25 @@ func _physics_process(dt: float) -> void:
 	var vf := vel.dot(fwd)
 	var vl := vel.dot(left)
 	var s := place.surface_at(pos)
-	var grip: float = GRIP[s]
 	var v := absf(vf)
-	var limp := motor.limp()
-	grip *= limp.y
-
-	# along: the engine (its power, its pull), the brakes, the surface, the air, the hill
-	var acc := 0.0
 	var rev := brk > 0.05 and vf < 0.6                       # (the brake, standing: backwards)
 	var pull := motor.step(dt, vf, brk if rev else gas, vel.length() * dt)
-	if rev:
-		acc -= pull * 2.6 * clampf(1.0 - v / 7.0, 0.0, 1.0)
-	else:
-		acc += pull * minf(minf(4.4, grip * 0.6), 40.0 / maxf(v, 1.0))
-		acc -= brk * minf(8.0, grip * 0.95) * signf(vf) * clampf(v * 2.0, 0.0, 1.0)
-	if hand: acc -= signf(vf) * grip * 0.45 * clampf(v, 0.0, 1.0)
-	var idle := 0.35 if gas < 0.05 and not rev else 0.0      # (the engine's own braking)
-	acc -= signf(vf) * (ROLL[s] + limp.z + idle + maxf(0.0, v - TOP[s]) * 1.2 + 0.0011 * v * v) * clampf(v * 3.0, 0.0, 1.0)
-	acc -= 9.81 * place.slope_at(pos).dot(fwd) * (0.0 if v < 0.15 and gas < 0.05 and not rev else 1.0)
-	vf += acc * dt
-	if v < 0.15 and gas < 0.05 and not rev: vf = move_toward(vf, 0.0, dt)
-
-	# across: the wheels' angle (less at speed), the tyres' hold
-	var most := minf(0.60, atan(BASE * grip * 1.12 / maxf(v * v, 1.0)))
-	steer = move_toward(steer, turn * most, dt * (2.4 if absf(turn) > 0.05 else 3.2))
-	steer = clampf(steer, -most - 0.05, most + 0.05)
-	var want := vf * tan(steer) / BASE + vf * limp.x * 0.016     # (a flat tyre drags it to its side)
-	spin = lerpf(spin, want * (1.35 if hand and v > 4.0 else 1.0), 1.0 - exp(-dt * (4.0 if hand else 9.0)))
-	var hold := grip * (0.35 if hand else 1.0) * dt
-	sliding = clampf((absf(vl) - 0.5) / 2.0, 0.0, 1.0)
-	vl = move_toward(vl, 0.0, hold)
-	vel = fwd * vf + left * vl
+	for i in 4:                                              # what each wheel stands on
+		hold.under[i] = place.surface_at(pos + fwd * (Hold.A if i < 2 else -Hold.B) + left * (Hold.TRACK if i % 2 == 0 else -Hold.TRACK))
+	var sl := place.slope_at(pos)
+	hold.vf = vf
+	hold.vl = vl
+	hold.spin = spin
+	hold.step(dt, gas, brk, turn, hand, pull, rev, Vector2(sl.dot(fwd), sl.dot(left)), motor.limp())
+	vf = hold.vf
+	vl = hold.vl
+	spin = hold.spin
+	steer = hold.steer
+	sliding = clampf((absf(vl - Hold.B * spin) - 0.8) / 2.5, 0.0, 1.0) if v > 1.0 else 0.0      # (the back wheels, across)
 	yaw = wrapf(yaw + spin * dt, -PI, PI)
+	fwd = Vector2.from_angle(yaw)
+	left = Vector2(-fwd.y, fwd.x)
+	vel = fwd * vf + left * vl
 	pos += vel * dt
 	driven += vel.length() * dt
 	if s == 0 and v > 5.0 and motor.rng.randf() < vel.length() * dt / 380.0:     # (a nail, a stone, in the grass)
@@ -389,8 +372,7 @@ func _physics_process(dt: float) -> void:
 
 	_bump()
 	# the body on its springs: back under the engine, down at the front under the brakes, out in the curves
-	var push := Vector2((vf - was_vf) / dt, vf * spin)
-	was_vf = vel.dot(fwd)
+	var push := Vector2(hold.acc, hold.side)
 	lean_v += (push.clampf(-9, 9) * Vector2(0.008, 0.009) - lean) * 90.0 * dt - lean_v * 9.0 * dt
 	lean += lean_v * dt
 	turned += vf / CarMesh.WHEEL_R * dt
@@ -422,6 +404,7 @@ func _bump() -> void:
 			if vn < -1.0 and bumped <= 0.0:
 				bumped = 0.4
 				auto_log.hits += 1
+				if auto > 0.0: print("HIT at %s, %.0f km/h, %.1f m/s in, heading for point %d, sliding %.2f" % [pos.round(), vel.length() * 3.6, -vn, auto_i, sliding])
 				sound.bump(-vn)
 				if vn < -4.5 and motor.rng.randf() < 0.35:
 					motor.hole((0 if c.x >= 0.0 else 2) + (0 if c.y > 0.0 or (c.y == 0.0 and motor.rng.randf() < 0.5) else 1))
@@ -743,6 +726,8 @@ func _auto(dt: float) -> Vector3:
 	if place.surface_at(aim) == 1:                           # (its own side of the road)
 		aim += (lp[(auto_i + 2) % nl] - aim).normalized().rotated(-PI / 2) * 1.9
 	var want := wrapf((aim - pos).angle() - yaw, -PI, PI)
+	var road := (lp[(auto_i + 1) % nl] - lp[auto_i]).normalized()
+	want -= clampf(road.cross(pos - aim) * 0.12, -0.25, 0.25)     # (and back to the line, not only toward its far end)
 	var bend := 0.0                                          # the sharpest turn over the braking distance ahead
 	for k in range(0, 14, 2):
 		var a := lp[(auto_i + k) % nl]

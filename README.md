@@ -1417,6 +1417,12 @@ without the goal. What is said of those below holds only then. The check of driv
   lost (`under.jpg`: the same place without them), darken it in their shade (`light.png`) and lay its shadow on the
   ground. It follows the ground's height; asphalt, village streets and grass hold and brake it differently; houses,
   fences and trunks stop it.
+- **How it holds the road** (`scripts/hold.gd`): a front and a back pair of tyres, each with its own weight, ground
+  (asphalt, street, grass, wheel by wheel) and grip; the weight goes forward under the brakes; a tyre that brakes or
+  pushes has less left for the curve; past its best angle it slides. The engine drives the back wheels. Since a key is all
+  or nothing, three helps: the wheel turns only as far as the front tyres can use, it points by itself where the car is
+  sliding, and the gas and the brake ease as the tail goes. The handbrake has no help. Its check, on a flat ground:
+  `godot --headless --path drive -s res://trials/hold.gd` (0.8 g on asphalt; the tail out at most some 30 deg on grass).
 - **The car itself** (Adrian: "the car super realistic, with fuel, with various parts that break"; `scripts/motor.gd`):
   four gears that change by themselves, fuel, a radiator, heat, four tyres. Nothing is told in figures: the needles,
   three lamps, the sound, steam, a car that pulls to one side. It starts with some 4 l of petrol; one metre driven

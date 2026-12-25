@@ -5041,3 +5041,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian: "just go back to the driving... it's too much for now". The probe starts as driving alone: no fuel, breakdowns,
   getting out, station, houses or goal; all kept in the code behind `--all`. Claude's view: right, too much came at once;
   from here one thing at a time, first the driving itself until it is a pleasure.
+- Asked what to change first in the driving, Adrian: "How it holds the road". Till now it went as if on rails (the wheel cut
+  at the grip's limit, one ground under the whole car, gas and brakes without effect in a curve). Now real tyres, front and
+  back (`hold.gd`). Checked by figures on a flat ground and by a lap of the village without a hit; how it feels in the hand
+  only Adrian can say.
