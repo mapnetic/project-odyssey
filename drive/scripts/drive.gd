@@ -74,6 +74,8 @@ var auto := 0.0
 var auto_dir := ""
 var auto_echo := false                   # (--echo: the LiDAR in its other look)
 var auto_large := false                  # (--large: its window large)
+var auto_full := false                   # (--full: over the whole screen; --look <degrees>: the head turned so far to the left)
+var auto_look := 0.0
 var auto_ram := false                    # (--ram: the gas down and no steering, into whatever stands there)
 var auto_in := 0.0                       # the deepest a corner of it got into something
 var auto_i := 0
@@ -90,6 +92,8 @@ func _ready() -> void:
 		if a[i] == "--width": want_width = float(a[i + 1]); width = want_width
 		if a[i] == "--echo": auto_echo = true
 		if a[i] == "--large": auto_large = true
+		if a[i] == "--full": auto_full = true
+		if a[i] == "--look": auto_look = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--ram": auto_ram = true
 		if a[i] == "--from": auto_i = int(a[i + 1])
 	if not place.open(dir):
@@ -221,12 +225,13 @@ func _ready() -> void:
 	_start()
 	lidar = Lidar.new()
 	hud.add_child(lidar)
+	lidar.z_index = -1
 	if not lidar.open(self, dir, place, org):
 		lidar.queue_free()
 		lidar = null
 	else:
 		if auto_echo: lidar.next()
-		if auto_large: lidar.resize()
+		for i in 2 if auto_full else 1 if auto_large else 0: lidar.resize()
 	at = _uv(pos)
 	if lidar:
 		at += lidar.aside() * Vector2(width, width * 0.5625)
@@ -433,6 +438,9 @@ func _process(dt: float) -> void:
 	car_mat.set_shader_parameter("brake", braking)
 
 	if lidar:
+		if auto_look != 0.0:
+			lidar.head.x = auto_look
+			lidar.idle = 0.0
 		lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
@@ -546,7 +554,7 @@ func _hud() -> void:
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 836)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the LiDAR   ·   Tab: its size   ·   H: hide this   ·   Esc: quit"
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   H: hide this   ·   Esc: quit"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
 	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -577,8 +585,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F: _get_out()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
 			KEY_TAB: if lidar: lidar.resize()
+			KEY_C: if lidar: lidar.ahead()
 			KEY_H: help_l.visible = not help_l.visible; small.visible = help_l.visible
+	elif e is InputEventMouseMotion:
+		if lidar: lidar.turn(e.screen_relative)      # (the hand, whatever the window)
 	elif e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_RIGHT and lidar: lidar.ahead()
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: want_width = maxf(45.0, want_width / 1.12)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: want_width = minf(place.size, want_width * 1.12)
 

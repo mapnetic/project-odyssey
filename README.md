@@ -1422,6 +1422,10 @@ Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's 
 - **From the seat** (Adrian, of a picture from *Jalopy*: "could we make the LiDAR look like the inside of the car, show
   the speed etc.? extend the LiDAR view?"; `scripts/cabin.gd`): the LiDAR's window looks out of the car: pillars,
   mirrors, a wheel that turns, the needles on its dashboard. With the window off, the needles are in the corner.
+  **Look round** (Adrian: "I want to be able to look 360 degrees in it"): the mouse (or the right stick) turns the head
+  all the way, through the side windows and the rear one, over the seats; **C** or the right button: ahead. Driving on,
+  the eyes come back to the road by themselves after 2.5 s; standing, they stay. **Tab** once more: the whole screen
+  (the picture from above is then not drawn).
 - **The LiDAR's window** (Adrian: "could we add the game's LiDAR view in a window... as a first person view, to
   complete what one sees?"; `scripts/lidar.gd`, `shaders/lidar_*`): the same place from the driver's seat, in the
   game's two looks. **L**: calm, echo, off; **Tab**: its size. The houses are painted-map's own (`houses3d.py`: the
@@ -1432,7 +1436,7 @@ Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's 
   a Python with `bpy`), then `drive/tools/pack.py` -> `drive/data/<place>/`.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
   its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second (`--echo`,
-  `--large`: the LiDAR so; `--ram`: into whatever stands ahead). The car's troubles, one by one:
+  `--large`, `--full`, `--look <degrees>`: the LiDAR so; `--ram`: into whatever stands ahead). The car's troubles, one by one:
   `godot --headless --path drive --fixed-fps 60 res://trials/car.tscn` (each line ok or BAD; exit code 1 if any is).
 
 ## Notes

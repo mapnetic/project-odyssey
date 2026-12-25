@@ -90,13 +90,14 @@ func build(layer: int) -> void:
 	for m: float in [1.0, -1.0]:
 		var s := Vector3(1, 1, m)
 		_plate([Vector3(0.80, 0.88, 0.72) * s, Vector3(0.20, 1.385, 0.585) * s, Vector3(0.10, 1.385, 0.61) * s, Vector3(0.66, 0.88, 0.755) * s])
-		_plate([Vector3(0.68, 0.885, 0.75) * s, Vector3(-1.0, 0.90, 0.75) * s, Vector3(-1.0, 0.90, 0.68) * s, Vector3(0.50, 0.885, 0.68) * s], FACE.lightened(0.06))
-		_plate([Vector3(0.50, 0.885, 0.68) * s, Vector3(-1.0, 0.90, 0.68) * s, Vector3(-1.0, 0.25, 0.68) * s, Vector3(0.50, 0.25, 0.68) * s], FACE.darkened(0.15))
+		_plate([Vector3(0.68, 0.885, 0.75) * s, Vector3(-1.30, 0.885, 0.75) * s, Vector3(-1.30, 0.885, 0.68) * s, Vector3(0.50, 0.885, 0.68) * s], FACE.lightened(0.06))
+		_plate([Vector3(0.50, 0.885, 0.68) * s, Vector3(-1.30, 0.885, 0.68) * s, Vector3(-1.30, 0.25, 0.68) * s, Vector3(0.50, 0.25, 0.68) * s], FACE.darkened(0.15))
 		_box(Vector3(0.52, 0.97, 0.90 * m), Vector3(0.03, 0.055, 0.085), FACE.lightened(0.04))               # (its mirror)
-	_plate([Vector3(0.20, 1.385, -0.60), Vector3(0.20, 1.385, 0.60), Vector3(-0.9, 1.40, 0.60), Vector3(-0.9, 1.40, -0.60)], FACE.darkened(0.1))
+	_plate([Vector3(0.20, 1.385, -0.60), Vector3(0.20, 1.385, 0.60), Vector3(-0.92, 1.385, 0.60), Vector3(-0.92, 1.385, -0.60)], FACE.darkened(0.1))
 	_box(Vector3(0.12, 1.315, 0.0), Vector3(0.012, 0.030, 0.105), FACE.lightened(0.05))
 	for z: float in [-0.36, 0.36]:                                                                         # the sun visors
 		_plate([Vector3(0.17, 1.38, z - 0.17), Vector3(0.17, 1.38, z + 0.17), Vector3(0.10, 1.33, z + 0.17), Vector3(0.10, 1.33, z - 0.17)], FACE.darkened(0.05), 0.0016, dim)
+	_behind(dim)
 	# the dashboard: its top, its face, the hood over the needles
 	_plate([Vector3(0.80, 0.885, -0.72), Vector3(0.80, 0.885, 0.72), Vector3(0.40, 0.90, 0.68), Vector3(0.40, 0.90, -0.68)], Color(0.085, 0.095, 0.11))
 	_plate([Vector3(0.40, 0.90, -0.68), Vector3(0.40, 0.90, 0.68), Vector3(0.46, 0.52, 0.68), Vector3(0.46, 0.52, -0.68)], Color(0.075, 0.082, 0.095))
@@ -171,6 +172,46 @@ func build(layer: int) -> void:
 	_done(tree, layer)
 	tree.position = Vector3(0.10, 1.285, 0.0)
 	add_child(tree)
+
+
+## what is behind the seat, for who looks round: the pillars, the seats, the bench with a suitcase on it, the boot
+func _behind(dim: Color) -> void:
+	var seat := Color(0.15, 0.125, 0.115)
+	for m: float in [1.0, -1.0]:
+		var s := Vector3(1, 1, m)
+		_plate([Vector3(-0.50, 0.885, 0.745) * s, Vector3(-0.44, 1.385, 0.595) * s, Vector3(-0.52, 1.385, 0.595) * s, Vector3(-0.60, 0.885, 0.745) * s])
+		_plate([Vector3(-1.32, 0.885, 0.74) * s, Vector3(-0.92, 1.385, 0.60) * s, Vector3(-0.80, 1.385, 0.60) * s, Vector3(-1.14, 0.885, 0.745) * s])
+		_plate([Vector3(-1.32, 0.885, 0.74) * s, Vector3(-0.92, 1.385, 0.60) * s, Vector3(-0.92, 1.385, 0.52) * s, Vector3(-1.32, 0.885, 0.64) * s])
+		_line(Vector3(-0.55, 0.88, 0.675) * s, Vector3(-0.55, 0.28, 0.675) * s, 0.0016, dim)                 # (the doors)
+		for x: float in [0.12, -0.74]:
+			_line(Vector3(x, 0.78, 0.67) * s, Vector3(x - 0.10, 0.78, 0.67) * s, 0.004)
+			_line(Vector3(x - 0.02, 0.62, 0.67) * s, Vector3(x - 0.09, 0.58, 0.66) * s, 0.003)
+		# a front seat
+		var z := 0.36 * m
+		_box(Vector3(-0.30, 0.50, z), Vector3(0.24, 0.06, 0.23), seat)
+		var a := [Vector3(-0.56, 0.52, z - 0.22), Vector3(-0.56, 0.52, z + 0.22), Vector3(-0.70, 0.99, z + 0.20), Vector3(-0.70, 0.99, z - 0.20)]
+		var b := []
+		for p: Vector3 in a:
+			b.append(p - Vector3(0.09, 0.0, 0.0))
+		_plate(b, seat.darkened(0.25))
+		_plate(a, seat)
+		_plate([a[3], a[2], b[2], b[3]], seat.lightened(0.08))
+		_plate([a[0], a[3], b[3], b[0]], seat.darkened(0.15))
+		_plate([a[1], a[2], b[2], b[1]], seat.darkened(0.15))
+		for k: float in [0.33, 0.66]:
+			_line((a[0] as Vector3).lerp(a[1], k), (a[3] as Vector3).lerp(a[2], k), 0.0014, dim)
+	_plate([Vector3(0.46, 0.28, -0.68), Vector3(0.46, 0.28, 0.68), Vector3(-1.30, 0.28, 0.68), Vector3(-1.30, 0.28, -0.68)], FACE.darkened(0.45), 0.0014, dim)
+	# the bench, the shelf over it, the rear window's foot
+	_box(Vector3(-1.02, 0.50, 0.0), Vector3(0.16, 0.06, 0.62), seat)
+	_plate([Vector3(-1.16, 0.54, -0.62), Vector3(-1.16, 0.54, 0.62), Vector3(-1.27, 0.885, 0.62), Vector3(-1.27, 0.885, -0.62)], seat)
+	for z: float in [-0.21, 0.21]:
+		_line(Vector3(-1.16, 0.55, z), Vector3(-1.27, 0.88, z), 0.0014, dim)
+	_plate([Vector3(-1.27, 0.885, -0.68), Vector3(-1.27, 0.885, 0.68), Vector3(-1.34, 0.875, 0.70), Vector3(-1.34, 0.875, -0.70)])
+	_box(Vector3(-1.02, 0.70, 0.30), Vector3(0.085, 0.14, 0.22), Color(0.20, 0.13, 0.09))                    # (a suitcase)
+	for z: float in [0.18, 0.42]:
+		_line(Vector3(-0.933, 0.56, z), Vector3(-0.933, 0.84, z), 0.004, Color(0.45, 0.33, 0.20))
+	# the boot's lid, outside
+	_plate([Vector3(-1.34, 0.865, -0.755), Vector3(-1.34, 0.865, 0.755), Vector3(-2.08, 0.85, 0.75), Vector3(-2.08, 0.85, -0.75)], Color(0.155, 0.175, 0.20), 0.0028)
 
 
 func live(motor: RefCounted, speed: float, steer: float, along: float, dt: float) -> void:

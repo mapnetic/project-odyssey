@@ -176,5 +176,30 @@ func _ready() -> void:
 				else: say(g.has[kind] == 1 and g.things.all.size() == n - 1, "it is in the boot")
 				await press(KEY_F)
 				break
+	# the head, round and back
+	var l = g.lidar
+	await road()
+	say(not l.full and not l.large, "the window starts small")
+	await press(KEY_TAB)
+	await press(KEY_TAB)
+	say(l.full and l.size == g.get_viewport().get_visible_rect().size and g.get_viewport().disable_3d, "Tab, twice: over the whole screen, the other view at rest")
+	await press(KEY_TAB)
+	say(not l.full and not l.large and not g.get_viewport().disable_3d, "once more: small again, the picture back")
+	var seen := 0.0
+	var h: float = l.head.x
+	for i in 60:
+		var e := InputEventMouseMotion.new()
+		e.screen_relative = Vector2(-40, 0)
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		seen += absf(wrapf(l.head.x - h, -PI, PI))
+		h = l.head.x
+	say(seen > TAU and seen < 8.0, "the mouse turns the head all the way round (%.0f degrees)" % rad_to_deg(seen))
+	l.head = Vector2(2.6, 0.2)
+	await wait(4.0)
+	say(absf(l.head.x - 2.6) < 0.01, "standing, it stays where it looks")
+	await press(KEY_C)
+	await wait(1.2)
+	say(l.head.length() < 0.03, "C: ahead again")
 	print("bad: ", bad)
 	get_tree().quit(1 if bad else 0)

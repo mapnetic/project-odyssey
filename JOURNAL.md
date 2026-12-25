@@ -5020,3 +5020,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   *Jalopy*: "could we make the LiDAR look like the inside of the car, show the speed etc.? extend the LiDAR view?" Done:
   the cabin, its wheel, its needles. Checked: 23 checks of the car's troubles, the loop with no bump, pictures. Not
   checked: how it feels and sounds to a person, and its speed on Adrian's laptop with the larger window.
+- Adrian, while that was being checked: "when the car is in first person... I want to be able to look 360 degrees in it".
+  Done: the rest of the cabin (seats, bench, a suitcase, the rear window, the boot), the mouse, the whole screen. 29
+  checks of the car now; not tried by a hand yet.

@@ -15,6 +15,9 @@ var cabin := Cabin.new()
 var mats: Array[ShaderMaterial] = []
 var style := 0
 var large := false
+var full := false                        # over the whole screen: the picture from above is not drawn then
+var head := Vector2.ZERO                 # where the driver looks: round (+ left), up
+var idle := 0.0                          # s since the head was last moved
 var look := Basis.IDENTITY
 var right := true                        # which side of the screen it is on: never over the car
 var under := 0.0
@@ -146,17 +149,20 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 
 func _lay() -> void:
 	var s := get_viewport_rect().size
-	var w := roundf(s.x * (0.72 if large else 0.50))
-	var h := roundf(w * 9.0 / 16.0)
-	position = Vector2(s.x - w - 24 if right else 24.0, 24)
-	size = Vector2(w, h + 24)
-	pic.position = Vector2(0, 24)
+	var w := s.x if full else roundf(s.x * (0.72 if large else 0.50))
+	var h := s.y if full else roundf(w * 9.0 / 16.0)
+	position = Vector2.ZERO if full else Vector2(s.x - w - 24 if right else 24.0, 24)
+	size = s if full else Vector2(w, h + 24)
+	title.visible = not full
+	pic.position = Vector2(0, 0 if full else 24)
 	pic.size = Vector2(w, h)
 	title.position = Vector2(10, 2)
 	title.text = "CAR-1  ·  LIDAR, %s" % STYLES[style].to_upper()
 	var k := get_viewport().get_screen_transform().get_scale().x
-	var px := minf(w * k, 1280.0)
-	view.size = Vector2i(int(px), int(px * 9.0 / 16.0))
+	var px := minf(w * k, 1600.0 if full else 1280.0)         # (full: the other view's work is saved)
+	view.size = Vector2i(int(px), int(px * h / w))
+	get_viewport().disable_3d = full and visible
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if visible else Input.MOUSE_MODE_VISIBLE
 	queue_redraw()
 
 
@@ -180,13 +186,31 @@ func next() -> void:
 
 
 func resize() -> void:
-	large = not large
+	if full:
+		full = false
+		large = false
+	elif large:
+		full = true
+	else:
+		large = true
 	_lay()
+
+
+## the head turned by the mouse (pixels), all the way round
+func turn(by: Vector2) -> void:
+	if visible:
+		head = Vector2(wrapf(head.x - by.x * 0.0028, -PI, PI), clampf(head.y - by.y * 0.0028, -0.75, 0.75))
+		idle = 0.0
+
+
+## (C, or a click) back to the road
+func ahead() -> void:
+	idle = 9.0
 
 
 ## the car's place on the screen: under the window for a moment, and the window goes to the other side
 func clear_of(p: Vector2, dt: float) -> void:
-	under = under + dt if visible and Rect2(position, size).grow(30).has_point(p) else 0.0
+	under = under + dt if visible and not full and Rect2(position, size).grow(30).has_point(p) else 0.0
 	if under > 1.2:                         # (time for the picture to move aside first)
 		under = 0.0
 		right = not right
@@ -195,7 +219,7 @@ func clear_of(p: Vector2, dt: float) -> void:
 
 ## how far the picture moves aside for it (a share of the screen's width and height)
 func aside() -> Vector2:
-	if not visible:
+	if not visible or full:
 		return Vector2.ZERO
 	return Vector2((0.36 if large else 0.16) * (1.0 if right else -1.0), 0.0 if large else 0.14)
 
@@ -205,12 +229,20 @@ func follow(car: Transform3D, lean: Vector2, along: float, steer: float, motor: 
 	if not visible:
 		return
 	var speed := absf(along)
+	idle = idle + dt if idle > 8.0 else minf(idle + dt, 7.0)
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if stick.length() > 0.3:                                  # (a gamepad's right stick: the way it points)
+		head.x = lerp_angle(head.x, -atan2(stick.x, -stick.y), 1.0 - exp(-dt * 9.0))
+		idle = 1.0
+	elif idle > 8.0 or (idle > 2.5 and along > 4.0):          # driving on, the eyes come back to the road
+		head = Vector2(lerp_angle(head.x, 0.0, 1.0 - exp(-dt * 5.0)), lerpf(head.y, 0.0, 1.0 - exp(-dt * 5.0)))
 	cabin.live(motor, speed, steer, along, dt)
 	var b := car.basis * Basis(Vector3(0, 0, 1), lean.x) * Basis(Vector3(1, 0, 0), lean.y)
 	look = look.orthonormalized().slerp(b.orthonormalized(), 1.0 - exp(-dt * 14.0))   # (the road's small bumps out)
 	cabin.transform = Transform3D(look, car.origin)
-	var turn := Basis(Vector3.UP, -PI / 2 + clampf(steer * 0.30, -0.14, 0.14))          # (looking a little into the bend)
-	cam.transform = Transform3D(look * turn * Basis(Vector3.RIGHT, -0.17), car.origin + look * Cabin.EYE)
+	var turn := Basis(Vector3.UP, -PI / 2 + clampf(steer * 0.30, -0.14, 0.14) * maxf(0.0, cos(head.x)) + head.x)     # (looking a little into the bend)
+	var back := 0.5 - 0.5 * cos(head.x)                       # (looking behind, one leans to the car's middle)
+	cam.transform = Transform3D(look * turn * Basis(Vector3.RIGHT, -0.17 * (1.0 - back) + head.y), car.origin + look * (Cabin.EYE + Vector3(0.06, 0.02, 0.17) * back))
 	var way := car.basis.x
 	var nose := car.origin + way * 2.2
 	for m in mats:
