@@ -4976,3 +4976,8 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   themselves will not gain much. A small map of one or two tiles first. Checked here: the plan (10000 x 5735 px a
   tile) and the page; no Blender render at 0.1 m tried.
 
+- Adrian, another game in the same world: a civilian who must evacuate as the fog comes, with a car, across the
+  country, seen winding on the 2D map, any road free to take, with fires, sleep and houses to explore. Then: "write the
+  idea down, but we stay with the drone operator for now". Written in `docs/evacuation/IDEA.md`, parked; Odyssey stays
+  Operator 3742's game. (Claude had told him the road network was ready: it is not, only the roads' lines are; the
+  page says so.)
