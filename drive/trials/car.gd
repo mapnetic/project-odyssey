@@ -84,6 +84,7 @@ func _ready() -> void:
 		if a[i] == "--shots": shots = a[i + 1]
 	g = load("res://main.tscn").instantiate()
 	g.no_goal = true
+	g.whole = true
 	add_child(g)
 	var m = g.motor
 	var me = g.crew.me

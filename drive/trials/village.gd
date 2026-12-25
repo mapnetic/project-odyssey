@@ -62,6 +62,7 @@ func start(s: int) -> void:
 		g.queue_free()
 		await wait(0.2)
 	g = load("res://main.tscn").instantiate()
+	g.whole = true
 	g.motor.rng.seed = s
 	add_child(g)
 	await wait(0.2)

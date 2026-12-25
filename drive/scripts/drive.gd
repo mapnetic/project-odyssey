@@ -49,6 +49,7 @@ var steam := CPUParticles3D.new()
 var has := {"wheel": 1, "can": 1, "empty": 0, "bottle": Crew.BOTTLE}     # in the boot
 var crew := Crew.new()
 var goal: Goal = null                    # the village's own: the car made ready, then the way out
+var whole := false                       # (--all, --free: with all that was built round the driving; else driving alone)
 var no_goal := false                      # (--free, or a trial: a sound car, nothing asked)
 var choices := []                        # what can be done here: [text, seconds, what, arg]
 var said_l := Label.new()
@@ -97,7 +98,8 @@ func _ready() -> void:
 		if a[i] == "--full": auto_full = true
 		if a[i] == "--look": auto_look = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--ram": auto_ram = true
-		if a[i] == "--free": no_goal = true
+		if a[i] == "--free": no_goal = true; whole = true
+		if a[i] == "--all": whole = true
 		if a[i] == "--from": auto_i = int(a[i + 1])
 	if not place.open(dir):
 		push_error("no place in " + dir)
@@ -219,8 +221,12 @@ func _ready() -> void:
 	add_child(steam)
 	add_child(sound)
 	add_child(things)
-	if auto > 0.0:
+	if auto > 0.0 or not whole:                              # (nothing runs out, leaks or bursts)
 		motor.troubles = false
+		if not whole:
+			motor.running = true
+			motor.fuel = 0.7 * Motor.TANK
+			motor.heat = 84.0
 	else:
 		things.open(place, _w, car_mat, mark_mat, motor.rng, ["well", "can", "can", "can", "wheel"] if no_goal else ["well", "can", "can", "wheel"])
 
@@ -240,8 +246,9 @@ func _ready() -> void:
 	at = _uv(pos)
 	if lidar:
 		at += lidar.aside() * Vector2(width, width * 0.5625)
-	crew.add_station(lidar.scan if lidar else null)
-	if auto <= 0.0 and not no_goal and crew.stops.get("way_out"):
+	if whole or auto > 0.0:
+		crew.add_station(lidar.scan if lidar else null)
+	if auto <= 0.0 and whole and not no_goal and crew.stops.get("way_out"):
 		goal = Goal.new()
 		add_child(goal)
 		goal.open(self)
@@ -609,6 +616,8 @@ func _hud() -> void:
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 836)
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
+	if not whole:
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   the mouse: look round, C: ahead   ·   the wheel: nearer, farther\nR: back on the road   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
 	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -637,8 +646,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_R: _to_road() if not (goal and goal.over) else goal.again()
 			KEY_J: if goal: goal.unfold()
 			KEY_L: if lidar: lidar.next()
-			KEY_E: if motor.running and vel.length() < 1.0 and crew.me.seat == 0: motor.stop()
-			KEY_F: crew.use(crew.me)
+			KEY_E: if whole and motor.running and vel.length() < 1.0 and crew.me.seat == 0: motor.stop()
+			KEY_F: if whole: crew.use(crew.me)
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
 			KEY_TAB: if lidar: lidar.resize()
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
@@ -669,7 +678,7 @@ func _tell() -> void:
 	var h := ""
 	choices = []
 	list_l.visible = false
-	if auto > 0.0:
+	if auto > 0.0 or not whole:
 		return
 	if not p.doing.is_empty():
 		var n := int(24.0 * p.doing.t / p.doing.all)

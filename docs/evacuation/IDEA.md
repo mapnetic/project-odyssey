@@ -26,6 +26,10 @@ what is marked "Claude" is Claude's view, to be argued with. Where section 0 and
   handful of chosen stops joined by the 2D map, not the whole country. Before months go in: 30 seconds of each game
   shown to 5 to 10 people, unexplained.
 
+**Now: driving alone** (Adrian, after the village's goal was built: "go back to just the driving... it's too much for
+now"). The probe starts with the car, the road and the seat's view only. The rest below is built but asleep (`--all`), to
+come back one at a time, each when Adrian asks for it.
+
 **Built so far** (the drive probe, README): the car on one village; its engine, fuel, water, heat and tyres; the seat's
 view with its dashboard; getting out and walking; a petrol station with a hand crank; 65 of the village's houses open,
 with rooms, furniture and things to find; the village's own goal: a broken car to make ready, the way out, an end that

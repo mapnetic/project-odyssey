@@ -5038,3 +5038,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Checked by a trial, a whole game of it through what is offered (the trial moves the player from place to place). Not
   known: how long it takes a person, and whether it is fun. Claude's view: that is what to learn next, from Adrian's play,
   before anything else is built.
+- Adrian: "just go back to the driving... it's too much for now". The probe starts as driving alone: no fuel, breakdowns,
+  getting out, station, houses or goal; all kept in the code behind `--all`. Claude's view: right, too much came at once;
+  from here one thing at a time, first the driving itself until it is a pleasure.
