@@ -1,8 +1,27 @@
-# The evacuation: a drive across the country (an idea, parked)
+# The evacuation: a drive across the country (taken up 25 Dec 2026)
 
-*Written down on 25 Dec 2026 and set aside the same day. Adrian: "write the idea down, but we stay with the drone
-operator for now". Nothing here is being built. No name yet. Adrian's words are translated from Romanian; what is
-marked "Claude" is Claude's view, to be argued with.*
+*Written down on 25 Dec 2026 and set aside; **taken up the same day** (Adrian: "we switch to the car"): this is now what
+is worked on, and Operator 3742 (`DESIGN.md`) waits, whole. No name yet. Adrian's words are translated from Romanian;
+what is marked "Claude" is Claude's view, to be argued with. Where section 0 and the rest differ, section 0 is newer.*
+
+## 0. Decided since (Adrian, 25 Dec 2026)
+
+- **An evacuated Romania**: "we will have to make Romania deserted, as I would not add traffic".
+- **From Arad to Constanța**, to the sea; at Constanța "is something... the evacuation or something". What, is open.
+- **No fog** ("I say the fog is no longer needed"). Bright places; "I want the atmosphere to be happy too", and later the
+  same day "I would still do something with the evacuation, more realistic". Claude's reading of the two: summer, quiet,
+  people left in a hurry; tense because of the car, not horror.
+- **The car super realistic**: "with fuel, with various parts that break"; stop at petrol stations to fill it.
+- **Houses to enter**, to find things. Not necessarily showing the inside at first ("though maybe we can work on it").
+  Claude's proposal: the roof lifts, and one looks into the rooms from above.
+- **The LiDAR as the inside of the car**, with its speed and the rest (a picture from *Jalopy*).
+- Claude's notes: nearest games *Jalopy*, *The Long Drive*, *Pacific Drive*; what is ours: real places, the picture
+  from above together with the seat's view. The cost is the content: 400 x 400 m took some 37 minutes to make, so a
+  handful of chosen stops joined by the 2D map, not the whole country. Before months go in: 30 seconds of each game
+  shown to 5 to 10 people, unexplained.
+
+**Built so far** (the drive probe, README): the car on one village; its engine, fuel, water, heat and tyres; cans, a
+wheel and a well to find; the seat's view with its dashboard. **Next** (proposed): a petrol station, three houses to enter.
 
 ## 1. The idea, in Adrian's words
 

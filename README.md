@@ -1403,6 +1403,7 @@ Adrian, of a tile at 0.1 m a pixel: "I think this would suit a game with a car i
 probe apart from the game (a Godot project of its own): a car on painted-map's picture of 400 x 400 m of Petreștii de
 Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's next start; it uses the same Godot.
 
+- **E**, held: the key (once more, standing: off); **F**, standing: get out and look, then **1-5**.
 - W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:
   hide the help and the small map; Esc: quit.
 - The picture stays a picture. The car is a small 3D model in front of it, drawn by the same parallel view; the
@@ -1410,6 +1411,17 @@ Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's 
   lost (`under.jpg`: the same place without them), darken it in their shade (`light.png`) and lay its shadow on the
   ground. It follows the ground's height; asphalt, village streets and grass hold and brake it differently; houses,
   fences and trunks stop it.
+- **The car itself** (Adrian: "the car super realistic, with fuel, with various parts that break"; `scripts/motor.gd`):
+  four gears that change by themselves, fuel, a radiator, heat, four tyres. Nothing is told in figures: the needles,
+  three lamps, the sound, steam, a car that pulls to one side. It starts with some 4 l of petrol; one metre driven
+  counts as 25 (`WAY`: a village stands for a country), so that fills a few minutes, and after 12 to 26 km on the
+  counter the radiator starts to leak. Nails lie mostly in the grass; a hard bump can burst a tyre. In the boot: a
+  spare, a can, 3 l of water; by the roads, elsewhere at each start: three cans, a wheel, a well (`scripts/things.gd`;
+  amber in the LiDAR).
+- **The sounds** are made, not recorded (`tools/sounds.py` -> `sounds/`; `scripts/sound.gd` blends them).
+- **From the seat** (Adrian, of a picture from *Jalopy*: "could we make the LiDAR look like the inside of the car, show
+  the speed etc.? extend the LiDAR view?"; `scripts/cabin.gd`): the LiDAR's window looks out of the car: pillars,
+  mirrors, a wheel that turns, the needles on its dashboard. With the window off, the needles are in the corner.
 - **The LiDAR's window** (Adrian: "could we add the game's LiDAR view in a window... as a first person view, to
   complete what one sees?"; `scripts/lidar.gd`, `shaders/lidar_*`): the same place from the driver's seat, in the
   game's two looks. **L**: calm, echo, off; **Tab**: its size. The houses are painted-map's own (`houses3d.py`: the
@@ -1420,7 +1432,8 @@ Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's 
   a Python with `bpy`), then `drive/tools/pack.py` -> `drive/data/<place>/`.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
   its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second (`--echo`,
-  `--large`: the LiDAR so; `--ram`: into whatever stands ahead).
+  `--large`: the LiDAR so; `--ram`: into whatever stands ahead). The car's troubles, one by one:
+  `godot --headless --path drive --fixed-fps 60 res://trials/car.tscn` (each line ok or BAD; exit code 1 if any is).
 
 ## Notes
 

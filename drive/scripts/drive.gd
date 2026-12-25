@@ -8,6 +8,13 @@ extends Node3D
 const Place := preload("res://scripts/place.gd")
 const CarMesh := preload("res://scripts/car_mesh.gd")
 const Lidar := preload("res://scripts/lidar.gd")
+const Motor := preload("res://scripts/motor.gd")
+const Sound := preload("res://scripts/sound.gd")
+const Things := preload("res://scripts/things.gd")
+const Dash := preload("res://scripts/dash.gd")
+const TYRES := ["front left", "front right", "back left", "back right"]
+const BOTTLE := 3.0                      # l of water, carried
+const CAN := 5.0                         # l of petrol in one
 const HALF := Vector2(2.18, 0.80)
 const BASE := 2.44
 #              grass, asphalt, a village street
@@ -35,6 +42,19 @@ var width := 90.0                       # m across the screen
 var want_width := 90.0
 var driven := 0.0
 
+var motor := Motor.new()
+var sound := Sound.new()
+var things := Things.new()
+var dash := Dash.new()
+var steam := CPUParticles3D.new()
+var has := {"wheel": 1, "can": 1, "bottle": BOTTLE}     # in the boot
+var out_ := false                        # stopped, the driver out of it: what can be done is listed
+var doing := {}                          # {say, t, all, then}
+var choices := []                        # [text, seconds, what it does]
+var list_l := RichTextLabel.new()
+var hint_l := Label.new()
+var key_held := false                    # (a trial's hand on the key)
+
 var cam := Camera3D.new()
 var body := Node3D.new()
 var wheels: Array[Node3D] = []
@@ -45,7 +65,6 @@ var tracks := MeshInstance3D.new()
 var trail := []                          # [left, right, side, strength], null: a gap
 var dust := CPUParticles3D.new()
 var hud := CanvasLayer.new()
-var speed_l := Label.new()
 var help_l := Label.new()
 var small: Control
 var lidar: Lidar = null                  # the view from the driver's seat, in its window
@@ -169,6 +188,34 @@ func _ready() -> void:
 	qm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, qa)
 	dust.mesh = qm
 	add_child(dust)
+	steam.mesh = qm
+	steam.material_override = dust_mat
+	steam.amount = 40
+	steam.lifetime = 2.2
+	steam.local_coords = false
+	steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	steam.emission_box_extents = Vector3(0.3, 0.05, 0.4)
+	steam.direction = Vector3(-0.2, 1, 0)
+	steam.spread = 18
+	steam.initial_velocity_min = 1.2
+	steam.initial_velocity_max = 2.4
+	steam.gravity = Vector3(-0.5, 0.3, 0)
+	steam.scale_amount_min = 0.5
+	steam.scale_amount_max = 1.2
+	steam.scale_amount_curve = sc
+	var wh := Gradient.new()
+	wh.set_color(0, Color(0.95, 0.96, 0.97, 0.5))
+	wh.set_color(1, Color(0.95, 0.96, 0.97, 0.0))
+	steam.color_ramp = wh
+	steam.emitting = false
+	steam.layers = 3                                         # (seen from the seat too)
+	add_child(steam)
+	add_child(sound)
+	add_child(things)
+	if auto > 0.0:
+		motor.troubles = false
+	else:
+		things.open(place, _w, car_mat, mark_mat, motor.rng)
 
 	_hud()
 	_start()
@@ -181,6 +228,8 @@ func _ready() -> void:
 		if auto_echo: lidar.next()
 		if auto_large: lidar.resize()
 	at = _uv(pos)
+	if lidar:
+		at += lidar.aside() * Vector2(width, width * 0.5625)
 
 
 func _mat(name_: String, to_sun: Vector3) -> ShaderMaterial:
@@ -255,30 +304,39 @@ func _physics_process(dt: float) -> void:
 		var jx := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
 		if absf(jx) > 0.12: turn = -jx
 		hand = hand or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+	motor.key((Input.is_physical_key_pressed(KEY_E) or key_held) and not out_, dt)
 	if auto > 0.0:
+		motor.running = true
 		var c := _auto(dt)
 		gas = c.x; brk = c.y; turn = c.z; hand = false
 
 	var fwd := Vector2.from_angle(yaw)
 	var left := fwd.orthogonal() * -1.0
 	if left.dot(Vector2(-fwd.y, fwd.x)) < 0: left = -left
+	if out_:
+		gas = 0.0; brk = 0.0; turn = 0.0; hand = true
+	if not motor.running and vel.length() < 0.15:            # (left in gear: it does not roll)
+		gas = 0.0; brk = 0.0
 	var vf := vel.dot(fwd)
 	var vl := vel.dot(left)
 	var s := place.surface_at(pos)
 	var grip: float = GRIP[s]
 	var v := absf(vf)
+	var limp := motor.limp()
+	grip *= limp.y
 
 	# along: the engine (its power, its pull), the brakes, the surface, the air, the hill
 	var acc := 0.0
 	var rev := brk > 0.05 and vf < 0.6                       # (the brake, standing: backwards)
+	var pull := motor.step(dt, vf, brk if rev else gas, vel.length() * dt)
 	if rev:
-		acc -= brk * 2.6 * clampf(1.0 - v / 7.0, 0.0, 1.0)
+		acc -= pull * 2.6 * clampf(1.0 - v / 7.0, 0.0, 1.0)
 	else:
-		acc += gas * minf(minf(4.4, grip * 0.6), 40.0 / maxf(v, 1.0))
+		acc += pull * minf(minf(4.4, grip * 0.6), 40.0 / maxf(v, 1.0))
 		acc -= brk * minf(8.0, grip * 0.95) * signf(vf) * clampf(v * 2.0, 0.0, 1.0)
 	if hand: acc -= signf(vf) * grip * 0.45 * clampf(v, 0.0, 1.0)
 	var idle := 0.35 if gas < 0.05 and not rev else 0.0      # (the engine's own braking)
-	acc -= signf(vf) * (ROLL[s] + idle + maxf(0.0, v - TOP[s]) * 1.2 + 0.0011 * v * v) * clampf(v * 3.0, 0.0, 1.0)
+	acc -= signf(vf) * (ROLL[s] + limp.z + idle + maxf(0.0, v - TOP[s]) * 1.2 + 0.0011 * v * v) * clampf(v * 3.0, 0.0, 1.0)
 	acc -= 9.81 * place.slope_at(pos).dot(fwd) * (0.0 if v < 0.15 and gas < 0.05 and not rev else 1.0)
 	vf += acc * dt
 	if v < 0.15 and gas < 0.05 and not rev: vf = move_toward(vf, 0.0, dt)
@@ -287,7 +345,7 @@ func _physics_process(dt: float) -> void:
 	var most := minf(0.60, atan(BASE * grip * 1.12 / maxf(v * v, 1.0)))
 	steer = move_toward(steer, turn * most, dt * (2.4 if absf(turn) > 0.05 else 3.2))
 	steer = clampf(steer, -most - 0.05, most + 0.05)
-	var want := vf * tan(steer) / BASE
+	var want := vf * tan(steer) / BASE + vf * limp.x * 0.016     # (a flat tyre drags it to its side)
 	spin = lerpf(spin, want * (1.35 if hand and v > 4.0 else 1.0), 1.0 - exp(-dt * (4.0 if hand else 9.0)))
 	var hold := grip * (0.35 if hand else 1.0) * dt
 	sliding = clampf((absf(vl) - 0.5) / 2.0, 0.0, 1.0)
@@ -296,6 +354,10 @@ func _physics_process(dt: float) -> void:
 	yaw = wrapf(yaw + spin * dt, -PI, PI)
 	pos += vel * dt
 	driven += vel.length() * dt
+	if s == 0 and v > 5.0 and motor.rng.randf() < vel.length() * dt / 380.0:     # (a nail, a stone, in the grass)
+		motor.hole(motor.rng.randi_range(0, 3))
+	elif motor.rng.randf() < vel.length() * dt / 2600.0:
+		motor.hole(motor.rng.randi_range(0, 3))
 	braking = move_toward(braking, 1.0 if (brk > 0.05 and not rev) or hand else 0.0, dt * 10.0)
 
 	_bump()
@@ -333,6 +395,9 @@ func _bump() -> void:
 			if vn < -1.0 and bumped <= 0.0:
 				bumped = 0.4
 				auto_log.hits += 1
+				sound.bump(-vn)
+				if vn < -4.5 and motor.rng.randf() < 0.35:
+					motor.hole((0 if c.x >= 0.0 else 2) + (0 if c.y > 0.0 or (c.y == 0.0 and motor.rng.randf() < 0.5) else 1))
 
 
 # --- the picture
@@ -347,7 +412,11 @@ func _process(dt: float) -> void:
 	var f3 := Vector3(fwd.x, sl.dot(fwd), -fwd.y).normalized()
 	var u3 := Vector3(-sl.x, 1.0, sl.y).normalized()
 	body.transform = Transform3D(Basis(f3, u3, f3.cross(u3).normalized()).orthonormalized(), _w(pos, z))
-	(body.get_node("body") as Node3D).transform = Transform3D(Basis(Vector3(0, 0, 1), lean.x) * Basis(Vector3(1, 0, 0), lean.y), Vector3.ZERO)
+	var down := Vector2.ZERO                                 # (low on a flat tyre)
+	for i in 4:
+		down += Vector2(-1.0 if i < 2 else 1.0, -1.0 if i % 2 == 0 else 1.0) * (1.0 - motor.air[i])
+	var sag := lean + down * Vector2(0.026, 0.045)
+	(body.get_node("body") as Node3D).transform = Transform3D(Basis(Vector3(0, 0, 1), sag.x) * Basis(Vector3(1, 0, 0), sag.y), Vector3(0, -0.02 * absf(sag.x - lean.x) * 10.0, 0))
 	for i in 4:
 		var w := wheels[i]
 		w.rotation.y = steer if i < 2 else 0.0
@@ -364,7 +433,7 @@ func _process(dt: float) -> void:
 	car_mat.set_shader_parameter("brake", braking)
 
 	if lidar:
-		lidar.follow(body.transform, lean, vel.length(), steer, dt)
+		lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
 	var sp := vel.length()
@@ -392,7 +461,12 @@ func _process(dt: float) -> void:
 		lidar.clear_of(Vector2(0.5 + c.x, 0.5 - c.y) * view, dt)
 	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) - Vector3(0, -Place.SP, -Place.CP) * 500.0
 
-	speed_l.text = "%d km/h" % roundi(sp * 3.6)
+	dash.speed = sp
+	dash.visible = not (lidar and lidar.visible)              # (else they are on the car's own dashboard)
+	sound.hear(motor, sp, s, sliding)
+	steam.emitting = motor.heat > motor.BOILS - 3.0 and motor.water > 0.05
+	steam.position = _w(pos + fwd * 1.7, z + 0.9)
+	_work(dt)
 	if way.is_empty() or way[-1].distance_to(pos) > 3.0:
 		way.append(pos)
 	small.queue_redraw()
@@ -448,14 +522,31 @@ func _hud() -> void:
 		b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
 		b.add_theme_constant_override("outline_size", 6)
 		l.add_child(b)
-	dress.call(speed_l, 40)
-	speed_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	speed_l.offset_left = -260; speed_l.offset_top = -78; speed_l.offset_right = -28; speed_l.offset_bottom = -18
-	speed_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	dash.m = motor
+	l.add_child(dash)
+	dress.call(hint_l, 20)
+	hint_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	hint_l.offset_left = -400; hint_l.offset_right = 400; hint_l.offset_top = -170; hint_l.offset_bottom = -130
+	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.07, 0.075, 0.08, 0.90)
+	box.set_corner_radius_all(8)
+	box.set_content_margin_all(18)
+	list_l.add_theme_stylebox_override("normal", box)
+	list_l.bbcode_enabled = true
+	list_l.fit_content = true
+	list_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	list_l.add_theme_font_size_override("normal_font_size", 19)
+	list_l.add_theme_font_size_override("bold_font_size", 21)
+	list_l.position = Vector2(24, 24)
+	list_l.size = Vector2(560, 100)
+	list_l.visible = false
+	list_l.z_index = 5
+	l.add_child(list_l)
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 836)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   the wheel: nearer, farther   ·   R: back on the road\nL: the LiDAR's look, off   ·   Tab: its size   ·   H: hide this   ·   Esc: quit"
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the LiDAR   ·   Tab: its size   ·   H: hide this   ·   Esc: quit"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
 	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -482,11 +573,112 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE: get_tree().quit()
 			KEY_R: _to_road()
 			KEY_L: if lidar: lidar.next()
+			KEY_E: if motor.running and vel.length() < 1.0 and not out_: motor.stop()
+			KEY_F: _get_out()
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
 			KEY_TAB: if lidar: lidar.resize()
 			KEY_H: help_l.visible = not help_l.visible; small.visible = help_l.visible
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: want_width = maxf(45.0, want_width / 1.12)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: want_width = minf(place.size, want_width * 1.12)
+
+
+# --- out of the car: what is wrong with it, what can be done about it, what lies near
+
+func _get_out() -> void:
+	if not doing.is_empty():
+		return
+	if out_:
+		out_ = false
+	elif vel.length() < 0.6:
+		out_ = true
+	list_l.visible = out_
+	if lidar:                                                # (on the side the window leaves free, over it if it must)
+		list_l.position.x = 24.0 if lidar.right else get_viewport().get_visible_rect().size.x - list_l.size.x - 24.0
+
+
+func _list() -> void:
+	choices.clear()
+	var see := []                                            # what one sees, walking round it
+	var f := motor.flat()
+	if f >= 0:
+		see.append("The %s tyre is %s." % [TYRES[f], "flat" if motor.air[f] < 0.3 else "going down"])
+		if has.wheel > 0:
+			choices.append(["Change the wheel", 7.0, func() -> void: motor.air[f] = 1.0; motor.holes[f] = 0.0; has.wheel -= 1])
+		else:
+			see.append("No spare in the boot.")
+	if motor.heat > motor.BOILS - 3.0:
+		see.append("Steam from under the bonnet.")
+	if motor.leak > 0.0:
+		see.append("Water dripping from the radiator.")
+	if motor.water < motor.WATER - 0.4:
+		if motor.heat > motor.TOO_HOT:
+			see.append("The radiator is too hot to open. Let it cool.")
+		elif has.bottle > 0.05:
+			choices.append(["Pour water in the radiator (%.1f l left in the bottle)" % has.bottle, 3.0, func() -> void:
+				var w := minf(has.bottle, motor.WATER - motor.water)
+				motor.water += w
+				has.bottle -= w
+				motor.heat = lerpf(motor.heat, 45.0, w / motor.WATER * 0.6)])
+		else:
+			see.append("The radiator is low, the bottle is empty.")
+	if motor.leak > 0.012:
+		choices.append(["Bind the split hose with a rag (it will drip less)", 6.0, func() -> void: motor.leak = 0.010])
+	if has.can > 0:
+		choices.append(["Pour a can of petrol in (%d in the boot)" % has.can, 4.0, func() -> void:
+			motor.fuel = minf(motor.TANK, motor.fuel + CAN)
+			has.can -= 1])
+	elif motor.fuel < 0.7:
+		see.append("The tank is empty, or nearly.")
+	var i := things.near(pos)
+	if i >= 0:
+		var k: String = things.all[i].kind
+		if k == "well":
+			if has.bottle < BOTTLE - 0.1:
+				choices.append(["Fill the bottle at the well", 3.0, func() -> void: has.bottle = BOTTLE])
+		else:
+			choices.append(["Put the %s in the boot" % ("petrol can" if k == "can" else "wheel"), 2.0, func() -> void:
+				has[k] += 1
+				things.take(i)])
+	if see.is_empty():
+		see.append("Nothing wrong to be seen.")
+	var t := "[b]Out of the car[/b]\n" + "\n".join(see) + "\n"
+	for c in choices.size():
+		t += "\n[b]%d[/b]   %s" % [c + 1, choices[c][0]]
+	t += "\n\n[color=#9aa3aa]In the boot: %d spare wheel%s, %d can%s, %.1f l of water.\nF: back in[/color]" % [
+		has.wheel, "" if has.wheel == 1 else "s", has.can, "" if has.can == 1 else "s", has.bottle]
+	if list_l.text != t:
+		list_l.text = t
+
+
+func _choose(i: int) -> void:
+	if out_ and doing.is_empty() and i < choices.size():
+		doing = {"say": choices[i][0], "t": 0.0, "all": choices[i][1], "then": choices[i][2]}
+
+
+func _work(dt: float) -> void:
+	if not doing.is_empty():
+		doing.t += dt
+		var n := int(24.0 * doing.t / doing.all)
+		list_l.text = "[b]%s[/b]\n\n%s[color=#4a5258]%s[/color]" % [doing.say, "▬".repeat(mini(n, 24)), "▬".repeat(maxi(0, 24 - n))]
+		if doing.t >= doing.all:
+			var f: Callable = doing.then
+			doing = {}
+			f.call()
+	elif out_:
+		_list()
+	var h := ""
+	if auto <= 0.0 and not out_:
+		if vel.length() < 0.6:
+			if things.near(pos) >= 0:
+				h = "F: get out, there is something here"
+			elif motor.flat() >= 0 or motor.why == "overheated" or (motor.why == "no fuel" and motor.fuel <= 0.0):
+				h = "F: get out and look"
+			elif not motor.running:
+				h = "Hold E: the key"
+		if motor.cranking > 2.5:
+			h = "It turns over, but it does not catch"
+	hint_l.text = h
 
 
 # --- the car that drives itself round the loop: the check, and the pictures

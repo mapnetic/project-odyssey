@@ -5007,3 +5007,16 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   so what is above and what is ahead agree, window by window. Claude's view: the two complete each other (above, where
   you are going; ahead, what you are about to hit), and in fog or at night, for the evacuation, the window could be
   all one has. Not checked: its cost on Adrian's laptop (L turns it off).
+
+- The drive probe with the LiDAR's window runs "super smoothly, and that on my potato laptop" (Adrian).
+- **From the drone to the car** (Adrian, 25 Dec 2026). Asked whether the car and the LiDAR together suit a game, Claude
+  said yes if the two views know different things. Adrian wanted no more fog and to "think outside the box"; then a
+  deserted Romania (no traffic to make), a happy atmosphere, Arad to Constanța, and, after Claude's lighter ideas (the
+  village's courier; a country gone to the seaside), "something with the evacuation, more realistic": houses to enter,
+  petrol stations, a super realistic car that breaks. "Would it catch on better than the drone?" Claude: yes, in its
+  opinion, with no figures behind it (one sentence explains it, one grows fond of a car); its risks are the content and
+  the games already there. Adrian: "We switch to the car." The drone waits. All in `docs/evacuation/IDEA.md`.
+- The first step: the engine, fuel, heat, tyres, what can be found, the sounds. Meanwhile Adrian sent a picture from
+  *Jalopy*: "could we make the LiDAR look like the inside of the car, show the speed etc.? extend the LiDAR view?" Done:
+  the cabin, its wheel, its needles. Checked: 23 checks of the car's troubles, the loop with no bump, pictures. Not
+  checked: how it feels and sounds to a person, and its speed on Adrian's laptop with the larger window.

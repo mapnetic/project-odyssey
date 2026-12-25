@@ -3,7 +3,7 @@ extends Control
 ## (its calm style, or the shapes' echo). Its things are on a layer of their own, drawn by its own camera alone.
 
 const LAYER := 2
-const EYE := Vector3(0.10, 1.52, 0.0)         # in the car (x forward, y up): over the bonnet
+const Cabin := preload("res://scripts/cabin.gd")
 const STYLES := ["calm", "echo"]
 
 var view := SubViewport.new()
@@ -11,7 +11,7 @@ var cam := Camera3D.new()
 var pic := TextureRect.new()
 var title := Label.new()
 var echo := MeshInstance3D.new()
-var hood := MeshInstance3D.new()
+var cabin := Cabin.new()
 var mats: Array[ShaderMaterial] = []
 var style := 0
 var large := false
@@ -68,6 +68,7 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	var ht := ImageTexture.create_from_image(Image.create_from_data(place.hn, place.hn, false, Image.FORMAT_RF, hb))
 	var rd := Image.new()
 	rd.load_png_from_buffer(FileAccess.get_file_as_bytes(dir + "/roads.png"))
+	rd.convert(Image.FORMAT_RGH)             # (blended in more than 8 bits: a road's edge has no steps)
 	for m: ShaderMaterial in [gm, fm]:
 		m.set_shader_parameter("height_t", ht)
 		m.set_shader_parameter("roads_t", ImageTexture.create_from_image(rd))
@@ -99,36 +100,8 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	white.albedo_color = Color(0.80, 0.76, 0.64)
 	white.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_put(world, _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: _corners(read.call("marks.f32"), 3, org)}), white)
-	# the bonnet, seen from the seat: dark, its edges and its two creases drawn
-	var ridge := [Vector3(-0.3, 0.93, 0), Vector3(0.75, 0.93, 0), Vector3(2.06, 0.86, 0)]
-	var rim := [Vector3(-0.3, 0.87, 0.78), Vector3(0.75, 0.87, 0.76), Vector3(2.0, 0.80, 0.72)]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for m: float in [1.0, -1.0]:
-		var side := Vector3(1, 1, m)
-		var put := func(p: Array, c: Color) -> void:
-			for i: int in [0, 1, 2, 0, 2, 3]:
-				st.set_color(c)
-				st.add_vertex(p[i])
-		var line := func(p: Vector3, q: Vector3, w: float, c: Color) -> void:
-			var o := (q - p).cross(Vector3.UP).normalized() * w
-			var up := Vector3(0, 0.006, 0)
-			put.call([p - o + up, q - o + up, q + o + up, p + o + up], c)
-		var line_c := Color(0.62, 0.66, 0.68)
-		for i in 2:
-			put.call([ridge[i], ridge[i + 1], rim[i + 1] * side, rim[i] * side], Color(0.155, 0.175, 0.20))
-			line.call(rim[i] * side, rim[i + 1] * side, 0.010, line_c)
-		put.call([ridge[2], rim[2] * side, (rim[2] - Vector3(0, 0.3, 0)) * side, ridge[2] - Vector3(0, 0.3, 0)], Color(0.10, 0.11, 0.13))
-		line.call(ridge[2], rim[2] * side, 0.012, line_c)
-		line.call((ridge[1] as Vector3).lerp(rim[1] * side, 0.55), (ridge[2] as Vector3).lerp(rim[2] * side, 0.5), 0.006, line_c.darkened(0.35))
-	var dark := StandardMaterial3D.new()
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.vertex_color_use_as_albedo = true
-	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
-	hood.mesh = st.commit()
-	hood.material_override = dark
-	hood.layers = LAYER
-	world.add_child(hood)
+	cabin.build(LAYER)
+	world.add_child(cabin)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -137,8 +110,8 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	cam.environment = env
 	cam.cull_mask = LAYER
-	cam.fov = 60
-	cam.near = 0.3
+	cam.fov = 58
+	cam.near = 0.12
 	cam.far = 4000
 	view.msaa_3d = Viewport.MSAA_2X
 	view.audio_listener_enable_3d = false
@@ -173,7 +146,7 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 
 func _lay() -> void:
 	var s := get_viewport_rect().size
-	var w := roundf(s.x * (0.62 if large else 0.40))
+	var w := roundf(s.x * (0.72 if large else 0.50))
 	var h := roundf(w * 9.0 / 16.0)
 	position = Vector2(s.x - w - 24 if right else 24.0, 24)
 	size = Vector2(w, h + 24)
@@ -214,7 +187,7 @@ func resize() -> void:
 ## the car's place on the screen: under the window for a moment, and the window goes to the other side
 func clear_of(p: Vector2, dt: float) -> void:
 	under = under + dt if visible and Rect2(position, size).grow(30).has_point(p) else 0.0
-	if under > 0.25:
+	if under > 1.2:                         # (time for the picture to move aside first)
 		under = 0.0
 		right = not right
 		_lay()
@@ -224,18 +197,20 @@ func clear_of(p: Vector2, dt: float) -> void:
 func aside() -> Vector2:
 	if not visible:
 		return Vector2.ZERO
-	return Vector2((0.31 if large else 0.10) * (1.0 if right else -1.0), 0.0 if large else 0.10)
+	return Vector2((0.36 if large else 0.16) * (1.0 if right else -1.0), 0.0 if large else 0.14)
 
 
 ## the car as it stands, its body on its springs, its speed
-func follow(car: Transform3D, lean: Vector2, speed: float, steer: float, dt: float) -> void:
+func follow(car: Transform3D, lean: Vector2, along: float, steer: float, motor: RefCounted, dt: float) -> void:
 	if not visible:
 		return
+	var speed := absf(along)
+	cabin.live(motor, speed, steer, along, dt)
 	var b := car.basis * Basis(Vector3(0, 0, 1), lean.x) * Basis(Vector3(1, 0, 0), lean.y)
 	look = look.orthonormalized().slerp(b.orthonormalized(), 1.0 - exp(-dt * 14.0))   # (the road's small bumps out)
-	hood.transform = Transform3D(look, car.origin)
-	var turn := Basis(Vector3.UP, -PI / 2 + clampf(steer * 0.35, -0.2, 0.2))          # (looking a little into the bend)
-	cam.transform = Transform3D(look * turn * Basis(Vector3.RIGHT, -0.02), car.origin + look * EYE)
+	cabin.transform = Transform3D(look, car.origin)
+	var turn := Basis(Vector3.UP, -PI / 2 + clampf(steer * 0.30, -0.14, 0.14))          # (looking a little into the bend)
+	cam.transform = Transform3D(look * turn * Basis(Vector3.RIGHT, -0.17), car.origin + look * Cabin.EYE)
 	var way := car.basis.x
 	var nose := car.origin + way * 2.2
 	for m in mats:

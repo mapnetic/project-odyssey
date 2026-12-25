@@ -7,6 +7,9 @@
 > (Adrian: "what I sent you is the new rule and the new lore... overwrite everything"). Written in Romanian and
 > translated here; in-game text is kept as written.
 
+> **On hold since 25 Dec 2026** (Adrian: "we switch to the car"): what is worked on now is the drive across an evacuated
+> Romania, `docs/evacuation/IDEA.md`. Everything below stands as it was for when it is taken up again.
+
 ---
 
 ## 1. Core and tone (logline)
