@@ -1410,10 +1410,17 @@ Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's 
   lost (`under.jpg`: the same place without them), darken it in their shade (`light.png`) and lay its shadow on the
   ground. It follows the ground's height; asphalt, village streets and grass hold and brake it differently; houses,
   fences and trunks stop it.
+- **The LiDAR's window** (Adrian: "could we add the game's LiDAR view in a window... as a first person view, to
+  complete what one sees?"; `scripts/lidar.gd`, `shaders/lidar_*`): the same place from the driver's seat, in the
+  game's two looks. **L**: calm, echo, off; **Tab**: its size. The houses are painted-map's own (`houses3d.py`: the
+  walls, roofs, windows and doors of the picture), with the fences, the trees as points and the relief out to 1.5 km;
+  what the car is about to hit turns amber, then red. It moves to the screen's other side when the car comes under it.
+  Its data: `drive/tools/lidar.py`, after `pack.py` (no Blender, seconds).
 - The data: `drive/tools/render.py` (painted-map's own `scene.py`, unchanged, drawn several ways from one scene; needs
   a Python with `bpy`), then `drive/tools/pack.py` -> `drive/data/<place>/`.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
-  its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second.
+  its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second (`--echo`,
+  `--large`: the LiDAR so; `--ram`: into whatever stands ahead).
 
 ## Notes
 

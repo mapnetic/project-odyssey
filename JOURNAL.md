@@ -5000,3 +5000,10 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   data. Checked by a car that drives itself: a 937 m loop with no bump, never stuck; the gas held into walls and
   fences: it never goes through. Not checked: how it feels in the hand, and its speed on Adrian's laptop. The drone
   operator stays the main project.
+
+- Adrian, of the car probe: "omg... it looks super... could we add in a window that LiDAR view which appears in the
+  game? I was thinking as a first person view, to complete what one sees?" Done: a window over the picture, from the
+  driver's seat over the bonnet, in the game's two looks (calm; the echo). The houses are the very ones of the picture,
+  so what is above and what is ahead agree, window by window. Claude's view: the two complete each other (above, where
+  you are going; ahead, what you are about to hit), and in fog or at night, for the evacuation, the window could be
+  all one has. Not checked: its cost on Adrian's laptop (L turns it off).
