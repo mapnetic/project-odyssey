@@ -1418,7 +1418,8 @@ Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's 
   counter the radiator starts to leak. Nails lie mostly in the grass; a hard bump can burst a tyre. In the boot: a
   spare, a can, 3 l of water; by the roads, elsewhere at each start: three cans, a wheel, a well (`scripts/things.gd`;
   amber in the LiDAR).
-- **The sounds** are made, not recorded (`tools/sounds.py` -> `sounds/`; `scripts/sound.gd` blends them).
+- **The sounds** are made, not recorded (`tools/sounds.py` -> `sounds/`; `scripts/sound.gd` blends them). Off at the start;
+  **M** turns them on and off (Adrian: "take the sound out for now, so I can concentrate").
 - **From the seat** (Adrian, of a picture from *Jalopy*: "could we make the LiDAR look like the inside of the car, show
   the speed etc.? extend the LiDAR view?"; `scripts/cabin.gd`): the LiDAR's window looks out of the car: pillars,
   mirrors, a wheel that turns, the needles on its dashboard. With the window off, the needles are in the corner.

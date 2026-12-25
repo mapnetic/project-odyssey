@@ -8,6 +8,7 @@ var hits := 0.0
 
 
 func _ready() -> void:
+	AudioServer.set_bus_mute(0, true)                        # (off until M is pressed: Adrian, 25 Dec 2026)
 	for n: String in ["engine_900", "engine_1700", "engine_2900", "engine_4500", "starter", "road", "gravel", "skid", "steam", "flat", "bump"]:
 		var w := AudioStreamWAV.load_from_buffer(FileAccess.get_file_as_bytes("res://sounds/%s.wav" % n))
 		if n != "bump":

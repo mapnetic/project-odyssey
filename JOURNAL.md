@@ -5023,3 +5023,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian, while that was being checked: "when the car is in first person... I want to be able to look 360 degrees in it".
   Done: the rest of the cabin (seats, bench, a suitcase, the rear window, the boot), the mouse, the whole screen. 29
   checks of the car now; not tried by a hand yet.
+- Adrian: "it's ok... take the sound out for now, so I can concentrate". Off by default; M turns it on.

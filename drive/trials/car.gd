@@ -176,6 +176,12 @@ func _ready() -> void:
 				else: say(g.has[kind] == 1 and g.things.all.size() == n - 1, "it is in the boot")
 				await press(KEY_F)
 				break
+	say(AudioServer.is_bus_mute(0), "it is silent")
+	await press(KEY_M)
+	say(not AudioServer.is_bus_mute(0), "M: the sound on")
+	await press(KEY_M)
+	say(AudioServer.is_bus_mute(0), "M again: off")
+
 	# the head, round and back
 	var l = g.lidar
 	await road()
