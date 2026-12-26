@@ -5055,3 +5055,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   light only round Cernavodă; eight stops, a quarter of each) are in `docs/evacuation/IDEA.md`, not decided yet.
 - Adrian: "what remains is for me to find a captivating story... we'll see", then: "maybe an idea like covid was... maybe
   the people are not evacuated, but have to stay in the house?" Claude finds it better than the evacuation (IDEA.md).
+- Adrian: "yes... you are practically a courier"; "it has a little of Death Stranding in it... and I liked the game"; then
+  "as for first person... I think it will be hard to find a style... for now it seems so dry". Claude: the LiDAR suited
+  the drones, not a person behind a windscreen. Adrian: "Make the three pictures". Made from one seat: painted, model,
+  evening (). The game itself unchanged; nothing chosen yet.
