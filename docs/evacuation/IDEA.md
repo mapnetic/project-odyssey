@@ -21,6 +21,20 @@ what is marked "Claude" is Claude's view, to be argued with. Where section 0 and
   both. On foot they share the work: one searches, one pours, one pushes. Hard parts: the connection over the internet
   (a relay such as Steam's), and testing everything in two. A first trial on two computers in one house, once the car,
   the station and the houses are pleasant alone.
+- **The story** (Adrian, 26 Dec: "maybe the story should be worked on... maybe not an ordinary car... an off-road one?";
+  of Claude's proposal: "yes, it does not sound bad... we will have to find a reason and we will have to visit several
+  cities"). *The last car*: the people are well and wait by the sea; they left in a hurry and forgot things at home. You
+  come last, in an old off-road car (a square one in the spirit of the ARO, with a name of our own), find in the houses
+  what they ask for in the notes they left, and bring it to them in Constanța. The end is not that you escaped but to whom
+  you brought something. The boot is small: one chooses. No enemies.
+- **The reason** (Claude's proposal, NOT decided): a storm on the sun burnt the country's great transformers; no power, so
+  no water, heat or petrol pumps, and winter is coming. Only the land round the Cernavodă power plant still has light, so
+  the country moved there, to Constanța, by the sea. It explains what is built already: whole houses, the pumps cranked by
+  hand, nobody to fear. It gives an end one sees from afar (the first lit window), dark nights with all the stars, and a
+  clock (the first snow). Freely told: a real plant may well shut down when the grid falls.
+- **The cities** (Claude's proposal, NOT decided): Arad, Deva, the village by Turda that exists, Sibiu, Brașov, Buzău,
+  Cernavodă, Constanța. In each one quarter of some 400 x 400 m and one person's thing to find, not the whole city;
+  between them the 2D map, on which the car winds along. First the village alone, with one note and one thing.
 - Claude's notes: nearest games *Jalopy*, *The Long Drive*, *Pacific Drive*; what is ours: real places, the picture
   from above together with the seat's view. The cost is the content: 400 x 400 m took some 37 minutes to make, so a
   handful of chosen stops joined by the 2D map, not the whole country. Before months go in: 30 seconds of each game

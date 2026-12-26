@@ -5049,3 +5049,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   four commands by hand till now, a button proposed), then: "let's not choose anything for now".
 - Adrian: "there was something with which I could get out of the car and enter the house"; offered back in `drive.bat`
   without fuel and breakdowns: "yes, put them". Done; in the houses only jars and pages, as nothing needs mending.
+- Adrian: "maybe the story should be worked on... maybe not an ordinary car... do we use an off-road one?" Claude proposed
+  "the last car", which brings the people by the sea what they forgot at home. Adrian: "yes, it does not sound bad... we
+  will have to find a reason and we will have to visit several cities". Claude's proposals for both (a storm on the sun,
+  light only round Cernavodă; eight stops, a quarter of each) are in `docs/evacuation/IDEA.md`, not decided yet.
