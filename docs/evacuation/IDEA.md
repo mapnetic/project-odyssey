@@ -35,6 +35,13 @@ what is marked "Claude" is Claude's view, to be argued with. Where section 0 and
 - **The cities** (Claude's proposal, NOT decided): Arad, Deva, the village by Turda that exists, Sibiu, Brașov, Buzău,
   Cernavodă, Constanța. In each one quarter of some 400 x 400 m and one person's thing to find, not the whole city;
   between them the 2D map, on which the car winds along. First the village alone, with one note and one thing.
+- **Another idea for the story** (Adrian, 26 Dec, still looking for "a captivating story": "maybe an idea like covid
+  was... maybe the people are not evacuated, but have to stay in the house?"). Not decided. Claude thinks it better than
+  the evacuation: the roads are as empty, but behind the windows there are people. You are one of the few allowed on the
+  road and carry things from one to another; you leave them at the door and talk through it; the empty houses you enter
+  are of those caught elsewhere, who ask for something of theirs. Proposed for what pulls one on: eight parcels, all from
+  one sender you do not know, to eight people who seem strangers; at each door you learn a little of what ties them. The
+  illness never named. To beware of: people are tired of covid; *Death Stranding* too carries parcels to people shut in.
 - Claude's notes: nearest games *Jalopy*, *The Long Drive*, *Pacific Drive*; what is ours: real places, the picture
   from above together with the seat's view. The cost is the content: 400 x 400 m took some 37 minutes to make, so a
   handful of chosen stops joined by the 2D map, not the whole country. Before months go in: 30 seconds of each game

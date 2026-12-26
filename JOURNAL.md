@@ -5053,3 +5053,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   "the last car", which brings the people by the sea what they forgot at home. Adrian: "yes, it does not sound bad... we
   will have to find a reason and we will have to visit several cities". Claude's proposals for both (a storm on the sun,
   light only round Cernavodă; eight stops, a quarter of each) are in `docs/evacuation/IDEA.md`, not decided yet.
+- Adrian: "what remains is for me to find a captivating story... we'll see", then: "maybe an idea like covid was... maybe
+  the people are not evacuated, but have to stay in the house?" Claude finds it better than the evacuation (IDEA.md).
