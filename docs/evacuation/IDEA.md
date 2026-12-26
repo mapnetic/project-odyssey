@@ -46,9 +46,9 @@ what is marked "Claude" is Claude's view, to be argued with. Where section 0 and
   it... and I liked that game"). Claude's proposals: few parcels, each remembered; the hard part is the way; the real
   courier fell ill and you, the neighbour with the off-road car, take over "just for a day".
 - **The look from the seat** (Adrian: "it will be hard to find a style... for now it seems so dry"). Three pictures of the
-  same place, NOT chosen yet:  (the map's own houses, roofs and ground, low sun),  (card
-  and wood),  (lit windows, headlights). Claude would take the first, with the third as its evening.
-  Made by  (Godot, apart from the game). Not slimmed: 4 to 10 million triangles, too much for his laptop.
+  same place, NOT chosen yet: `looks/1_painted.jpg` (the map's own houses, roofs and ground, low sun), `2_model.jpg` (card
+  and wood), `3_evening.jpg` (lit windows, headlights). Claude would take the first, with the third as its evening.
+  Made by `drive/looks/` (Godot, apart from the game). Not slimmed: 4 to 10 million triangles, too much for his laptop.
 - Claude's notes: nearest games *Jalopy*, *The Long Drive*, *Pacific Drive*; what is ours: real places, the picture
   from above together with the seat's view. The cost is the content: 400 x 400 m took some 37 minutes to make, so a
   handful of chosen stops joined by the 2D map, not the whole country. Before months go in: 30 seconds of each game

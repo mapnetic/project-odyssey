@@ -1437,7 +1437,9 @@ without the goal. What is said of those below holds only then. The check of the 
   it asks: leave, or not yet. One may leave unready; the end says how far the car went and what stopped it. **R**: again.
   Those 200 km are worked out, not driven. `--free`: the sound car and no goal.
   Its check: `godot --headless --path drive --fixed-fps 60 res://trials/village.tscn` (a whole game among the rest).
-- **Three looks for the seat's view** (, pictures only): , then .
+- **Three looks for the seat's view** (`drive/looks/`, pictures only): `looks/data.py <painted-map> <chunk> <render.py's
+  folder> data/petresti <out> <x,y of the seat>`, then `godot --path drive res://looks/looks.tscn -- --data <out> --out
+  <folder> --only 0|1|2`.
 - **On foot** (`scripts/person.gd`, `crew.gd`): one thing is carried at a time, in the hands: a can, a wheel, the water
   bottle; the boot keeps them. Small finds (tape, a patch kit, jars, notes) go in the pockets.
 - **The houses** (Adrian: "to be able to enter houses, to find things"; `scripts/house.gd`): 65 of this village's, each
