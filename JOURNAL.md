@@ -5045,3 +5045,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   at the grip's limit, one ground under the whole car, gas and brakes without effect in a curve). Now real tyres, front and
   back (`hold.gd`). Checked by figures on a flat ground and by a lap of the village without a hit; how it feels in the hand
   only Adrian can say.
+- Adrian asked whether the map can be made in painted-map and go from there into the game (yes: so was this village made;
+  four commands by hand till now, a button proposed), then: "let's not choose anything for now".
+- Adrian: "there was something with which I could get out of the car and enter the house"; offered back in `drive.bat`
+  without fuel and breakdowns: "yes, put them". Done; in the houses only jars and pages, as nothing needs mending.

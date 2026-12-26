@@ -45,7 +45,7 @@ var steam := CPUParticles3D.new()
 var has := {"wheel": 1, "can": 1, "empty": 0, "bottle": Crew.BOTTLE}     # in the boot
 var crew := Crew.new()
 var goal: Goal = null                    # the village's own: the car made ready, then the way out
-var whole := false                       # (--all, --free: with all that was built round the driving; else driving alone)
+var whole := false                       # (--all, --free: with all that was built round the driving; else the driving, on foot and the houses)
 var no_goal := false                      # (--free, or a trial: a sound car, nothing asked)
 var choices := []                        # what can be done here: [text, seconds, what, arg]
 var said_l := Label.new()
@@ -600,7 +600,7 @@ func _hud() -> void:
 	help_l.position = Vector2(346, 836)
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
 	if not whole:
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   the mouse: look round, C: ahead   ·   the wheel: nearer, farther\nR: back on the road   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
 	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -630,7 +630,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_J: if goal: goal.unfold()
 			KEY_L: if lidar: lidar.next()
 			KEY_E: if whole and motor.running and vel.length() < 1.0 and crew.me.seat == 0: motor.stop()
-			KEY_F: if whole: crew.use(crew.me)
+			KEY_F: crew.use(crew.me)
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
 			KEY_TAB: if lidar: lidar.resize()
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
@@ -661,14 +661,16 @@ func _tell() -> void:
 	var h := ""
 	choices = []
 	list_l.visible = false
-	if auto > 0.0 or not whole:
+	if auto > 0.0:
 		return
 	if not p.doing.is_empty():
 		var n := int(24.0 * p.doing.t / p.doing.all)
 		_panel("[b]%s[/b]\n\n%s[color=#4a5258]%s[/color]" % [p.doing.say, "▬".repeat(mini(n, 24)), "▬".repeat(maxi(0, 24 - n))])
 	elif p.seat >= 0:
 		if vel.length() < 0.6:
-			if things.near(pos) >= 0:
+			if not whole:
+				h = "F: get out" if driven > 5.0 else ""
+			elif things.near(pos) >= 0:
 				h = "F: get out, there is something here"
 			elif motor.flat() >= 0 or motor.why == "overheated" or (motor.why == "no fuel" and motor.fuel <= 0.0):
 				h = "F: get out and look"

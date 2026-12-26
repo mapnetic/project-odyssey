@@ -27,7 +27,8 @@ what is marked "Claude" is Claude's view, to be argued with. Where section 0 and
   shown to 5 to 10 people, unexplained.
 
 **Now: driving alone** (Adrian, after the village's goal was built: "go back to just the driving... it's too much for
-now"). The probe starts with the car, the road and the seat's view only. The rest below is built but asleep (`--all`), to
+now"). The probe starts with the car, the road and the seat's view only. On 26 Dec he asked
+for getting out and the houses back, and they are. The rest below is built but asleep (`--all`), to
 come back one at a time, each when Adrian asks for it.
 
 **Built so far** (the drive probe, README): the car on one village; its engine, fuel, water, heat and tyres; the seat's

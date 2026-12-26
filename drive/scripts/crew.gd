@@ -185,7 +185,7 @@ func ways(p: Person) -> Dictionary:
 			title = "The shelf by the kiosk"
 			if station.searched: see.append("Searched.")
 			else: c.append(["Search it", 2.2, "shelf", 0])
-	if title == "" and car_gap(p.pos) < 1.4:
+	if g.whole and title == "" and car_gap(p.pos) < 1.4:
 		title = "The car"
 		_car(p, c, see, m, has)
 	return {"title": title, "see": see, "do": c}
@@ -338,6 +338,8 @@ func _find(p: Person, what: String) -> void:
 
 func _loot(rng: RandomNumberGenerator, name_: String) -> String:
 	var r := rng.randf()
+	if not g.whole:                                              # (nothing to mend, nothing to carry: only what tells or tastes)
+		return "jar" if name_ in ["sideboard", "cupboard"] and r < 0.45 else "note" if r < 0.35 else ""
 	if name_ == "chest":
 		return "can" if r < 0.25 else "empty" if r < 0.35 else "tape" if r < 0.55 else "kit" if r < 0.70 else ""
 	if name_ == "sideboard":

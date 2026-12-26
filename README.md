@@ -1403,10 +1403,11 @@ Adrian, of a tile at 0.1 m a pixel: "I think this would suit a game with a car i
 probe apart from the game (a Godot project of its own): a car on painted-map's picture of 400 x 400 m of Petreștii de
 Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's next start; it uses the same Godot.
 
-**It starts as driving alone** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"): the engine runs,
-nothing is used up or breaks, no getting out, no goal, nothing to pick up. All that was built round it (fuel, breakdowns,
-on foot, houses, the petrol station, the goal) stays in the code, asleep: `-- --all` starts it whole, `-- --free` whole
-without the goal. What is said of those below holds only then. The check of driving alone: `res://trials/plain.tscn`.
+**It starts as the driving, getting out and the houses** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"; 26 Dec,
+of getting out and the houses: "yes, put them"): the engine runs, nothing is used up or breaks, no goal, nothing to carry;
+**F** gets out and in and goes through doors, **1** searches (only jars and pages are found). The rest that was built (fuel,
+breakdowns, things by the roads, the petrol station, the goal) stays in the code, asleep: `-- --all` starts it whole, `-- --free` whole
+without the goal. What is said of those below holds only then. The check of the start as it is: `res://trials/plain.tscn`.
 
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
