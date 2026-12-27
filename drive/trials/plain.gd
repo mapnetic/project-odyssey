@@ -1,5 +1,5 @@
 extends Node
-## The driving, on foot and the houses, as the probe starts: godot --headless --path drive --fixed-fps 60 res://trials/plain.tscn   (exit code 1: BAD)
+## The driving and on foot, the houses closed, as the probe starts: godot --headless --path drive --fixed-fps 60 res://trials/plain.tscn   (exit code 1: BAD)
 
 var g: Node
 var bad := 0
@@ -54,7 +54,7 @@ func _ready() -> void:
 	for i in 4: g.motor.hole(i)
 	say(g.motor.running and g.motor.fuel == f and g.motor.leak == 0.0 and g.motor.flat() < 0 and g.motor.heat < 100.0,
 		"%d km later: nothing used up, nothing broken (%d C)" % [roundi(g.motor.odo), roundi(g.motor.heat)])
-	# out, into a house by the keys, search it, out and back in the car
+	# out, to a house's door, and back in the car
 	var c = g.crew
 	var me = c.me
 	g.vel = Vector2.ZERO
@@ -65,29 +65,11 @@ func _ready() -> void:
 	var i := 17
 	me.pos = Vector2(c.stops.houses[i].step[0], c.stops.houses[i].step[1])
 	await wait(0.2)
-	say(g.hint_l.text == "F: go in", "before a door it says so")
 	await tap(KEY_F)
-	say(me.home == i, "in")
-	var h = c.houses[i]
-	var b: Dictionary = h.boxes[0]
-	me.pos = h.hold(h.to_place(b.rect.get_center() - Vector2(0, 0.9)))
-	await wait(0.2)
-	say(g.choices.size() == 1, "by the %s: search it" % b.name)
-	await tap(KEY_1)
-	await wait(2.6)
-	say(h.boxes[0].searched and me.hands == "", "searched: \"%s\"" % me.said)
-	me.pos = h.by_door()
-	await wait(0.2)
-	await tap(KEY_F)
-	say(me.home < 0, "out again")
+	say(g.hint_l.text == "" and me.home < 0 and not g.list_l.visible, "before a door: nobody goes in")
 	me.pos = g.pos + Vector2.from_angle(g.yaw + PI / 2) * 1.25
 	await wait(0.2)
 	await tap(KEY_F)
 	say(me.seat == 0 and g.motor.running, "in the car, the engine still running")
-	var odd := 0
-	for k in c.stops.houses.size():
-		c._house(k)
-		for x: Dictionary in c.houses[k].boxes: odd += 0 if x.loot in ["", "note", "jar"] else 1
-	say(odd == 0, "in all 65 houses only jars and pages")
 	print("bad: ", bad)
 	get_tree().quit(1 if bad else 0)

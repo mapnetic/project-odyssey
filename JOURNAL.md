@@ -5059,3 +5059,8 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   "as for first person... I think it will be hard to find a style... for now it seems so dry". Claude: the LiDAR suited
   the drones, not a person behind a windscreen. Adrian: "Make the three pictures". Made from one seat: painted, model,
   evening (`docs/evacuation/looks/`). The game itself unchanged; nothing chosen yet.
+- 27 Dec. Adrian, of the painted picture: "not bad like this in the day... what do you say?", then "put it in the game". It is the seat's first
+  view now (L goes on to the LiDAR); made anew, light, for his laptop: how smoothly it runs there is not known yet. While it was made: "the
+  buildings' interiors need no longer be there... it is a pandemic and we do not go inside... maybe in the future you will go into a
+  block's stairwell, but that is about all". The houses are closed; their rooms stay asleep in the code. Claude: a courier stops at the
+  door; what happens there (a knock, a voice, a light) is the next thing to think of.

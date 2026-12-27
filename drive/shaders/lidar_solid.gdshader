@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 #include "lidar.gdshaderinc"
+#include "painted.gdshaderinc"
+uniform float painted = 0.0;         // 1: as the painted view draws it, in its own colours
 // UV, UV2.x: the metres to the face's edges; UV2.y: what it is (tools/lidar.py)
 uniform float spent = 0.0;           // (searched: no longer amber)
 varying vec3 wp;
@@ -17,6 +19,15 @@ void fragment() {
 	float d = length(eye);
 	if (dot(n, eye) < 0.0) n = -n;
 	int k = int(kind + 0.5);
+	if (painted > 0.5) {
+		vec2 pg = abs(n.y) > 0.75 ? wp.xz : vec2(abs(n.x) > abs(n.z) ? wp.z : wp.x, wp.y);
+		vec3 c = brush(COLOR.rgb, pg * 1.7, 1.0);
+		if (at_home(wp)) {                                       // (inside: the light from the windows)
+			c = k == 2 ? vec3(1.1, 0.86, 0.56) : mix(COLOR.rgb, c, 0.35) * (vec3(0.98, 0.84, 0.68) * (0.80 + 0.22 * n.y + 0.16 * n.x));
+		} else c *= lit_by(n, sunny(wp + n * 0.35 + vec3(0.0, 0.1, 0.0)));
+		if (k == 7) c += vec3(0.16, 0.075, 0.012) * (1.0 - spent);     // (not searched yet: a little warmer)
+		ALBEDO = shown(c, d);
+	} else {
 	float e = min(min(UV.x, UV.y), UV2.x);
 	float f = max(fwidth(e), 1e-4);
 	float edge = 1.0 - smoothstep(0.5, 1.6, e / f);
@@ -48,4 +59,5 @@ void fragment() {
 	float keep = k <= 1 ? 1.0 : 1.0 - smoothstep(40.0, 110.0, d); // (far off, the walls' and roofs' lines alone)
 	col = mix(col, rim, edge * keep * (k <= 1 ? 0.9 : 0.7));
 	ALBEDO = far_off(warn(col, wp), d);
+	}
 }

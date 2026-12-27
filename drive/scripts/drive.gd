@@ -45,7 +45,7 @@ var steam := CPUParticles3D.new()
 var has := {"wheel": 1, "can": 1, "empty": 0, "bottle": Crew.BOTTLE}     # in the boot
 var crew := Crew.new()
 var goal: Goal = null                    # the village's own: the car made ready, then the way out
-var whole := false                       # (--all, --free: with all that was built round the driving; else the driving, on foot and the houses)
+var whole := false                       # (--all, --free: with all that was built round the driving; else the driving and on foot, the houses closed)
 var no_goal := false                      # (--free, or a trial: a sound car, nothing asked)
 var choices := []                        # what can be done here: [text, seconds, what, arg]
 var said_l := Label.new()
@@ -237,7 +237,8 @@ func _ready() -> void:
 		lidar.queue_free()
 		lidar = null
 	else:
-		if auto_echo: lidar.next()
+		if auto_echo:
+			while lidar.style < 2: lidar.next()
 		for i in 2 if auto_full else 1 if auto_large else 0: lidar.resize()
 	at = _uv(pos)
 	if lidar:
@@ -598,9 +599,9 @@ func _hud() -> void:
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 836)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the view (painted, LiDAR)   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
 	if not whole:
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the LiDAR   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the view (painted, LiDAR)   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
 	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)

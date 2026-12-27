@@ -214,6 +214,12 @@ func _behind(dim: Color) -> void:
 	_plate([Vector3(-1.34, 0.865, -0.755), Vector3(-1.34, 0.865, 0.755), Vector3(-2.08, 0.85, 0.75), Vector3(-2.08, 0.85, -0.75)], Color(0.155, 0.175, 0.20), 0.0028)
 
 
+## another material on all of it (null: the LiDAR's own)
+func wear(m: Material) -> void:
+	for n: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if not n.mesh is QuadMesh: n.material_override = m if m else mat
+
+
 func live(motor: RefCounted, speed: float, steer: float, along: float, dt: float) -> void:
 	dash.m = motor
 	dash.speed = speed

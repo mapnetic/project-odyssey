@@ -88,6 +88,8 @@ func car_gap(p: Vector2) -> float:                           # m from the car's 
 func at_door(p: Person) -> int:                              # the house whose door is before one
 	if p.home >= 0:
 		return p.home if p.pos.distance_to(houses[p.home].by_door()) < 0.95 else -1
+	if not g.whole:                                          # (nobody goes in: Adrian, 27 Dec, "it is a pandemic")
+		return -1
 	var best := -1
 	var least := 1.7
 	for i in stops.houses.size():

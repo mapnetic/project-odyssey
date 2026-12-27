@@ -213,6 +213,13 @@ func _ready() -> void:
 			say(me.seat == 0, "and in again")
 			break
 
+	# the view from the seat: painted, then the LiDAR's two, then none, then painted again
+	var looks := []
+	for i in 4:
+		looks.append([g.lidar.visible, g.lidar.style, g.lidar.cam.cull_mask])
+		await press(KEY_L)
+	say(looks == [[true, 0, 10], [true, 1, 6], [true, 2, 6], [false, 2, 6]] and g.lidar.visible and g.lidar.style == 0, "L: painted, LiDAR calm, LiDAR echo, off, painted")
+
 	# on foot: the walls, the car, the way one looks
 	await road()
 	await press(KEY_F)

@@ -6,6 +6,7 @@ var st := SurfaceTool.new()
 var v := PackedVector3Array()
 var e1 := PackedVector2Array()
 var e2 := PackedVector2Array()
+var vc := PackedColorArray()               # (the painted view from the seat has the same faces, in their colours)
 var any := false
 
 
@@ -36,6 +37,7 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, kind := 4,
 			var h1 := area / maxf((t[0] as Vector3).distance_to(t[2]), 1e-4)
 			for i in 3:                            # to the edges 1-2 (real), 0-1, 0-2 (one of them the diagonal)
 				v.append(g(t[i]))
+				vc.append(col)
 				e1.append(Vector2(h0 if i == 0 else 0.0, (h2 if i == 2 else 0.0) if t[3] else 99.0))
 				e2.append(Vector2((h1 if i == 1 else 0.0) if t[4] else 99.0, kind))
 
@@ -76,6 +78,7 @@ func node(seen: Material, scan: Material) -> Node3D:
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = v
 		arr[Mesh.ARRAY_TEX_UV] = e1
+		arr[Mesh.ARRAY_COLOR] = vc
 		arr[Mesh.ARRAY_TEX_UV2] = e2
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

@@ -1403,12 +1403,19 @@ Adrian, of a tile at 0.1 m a pixel: "I think this would suit a game with a car i
 probe apart from the game (a Godot project of its own): a car on painted-map's picture of 400 x 400 m of Petreștii de
 Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's next start; it uses the same Godot.
 
-**It starts as the driving, getting out and the houses** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"; 26 Dec,
-of getting out and the houses: "yes, put them"): the engine runs, nothing is used up or breaks, no goal, nothing to carry;
-**F** gets out and in and goes through doors, **1** searches (only jars and pages are found). The rest that was built (fuel,
-breakdowns, things by the roads, the petrol station, the goal) stays in the code, asleep: `-- --all` starts it whole, `-- --free` whole
-without the goal. What is said of those below holds only then. The check of the start as it is: `res://trials/plain.tscn`.
+**It starts as the driving and getting out** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"; 27 Dec: "the
+buildings' interiors need no longer be there... it is a pandemic and we do not go inside"): the engine runs, nothing is used up
+or breaks, no goal, nothing to carry; **F** gets out and in; the houses are closed. The rest that was built (the houses' rooms,
+fuel, breakdowns, things by the roads, the petrol station, the goal) stays in the code, asleep: `-- --all` starts it whole,
+`-- --free` whole without the goal. What is said of those below holds only then. The check of the start as it is:
+`res://trials/plain.tscn`.
 
+- **The painted view** (Adrian, of the first of three pictures: "not bad like this in the day", then "put it in the game";
+  `scripts/painted.gd`, `shaders/painted*`): what the seat's window shows first. painted-map's own roofs, walls, ground and trees'
+  colours under a low evening sun. **L**: painted, LiDAR calm, LiDAR echo, off. Made light on purpose: some 0.4 to 0.5 million triangles
+  (the picture had 4), the trees in three degrees of detail, grass only round the eye, no shadows drawn: the sun stands
+  still, so `shade.bin` tells up to what height each place is in the shade. The mirrors show no true image yet. Its
+  data: `drive/tools/painted.py`, after `lidar.py` (no Blender, under two minutes).
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
 - W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:

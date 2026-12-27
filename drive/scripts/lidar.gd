@@ -2,10 +2,13 @@ extends Control
 ## The car's LiDAR in a window over the picture: the same place from the driver's seat, as the drones of the game see it
 ## (its calm style, or the shapes' echo). Its things are on a layer of their own, drawn by its own camera alone.
 
-const LAYER := 2
+const LAYER := 2                         # what both of its views have: the cabin, the things (shape.gd)
+const SCAN := 4                          # what the LiDAR alone has
+const Painted := preload("res://scripts/painted.gd")
 const Cabin := preload("res://scripts/cabin.gd")
 const Shape := preload("res://scripts/shape.gd")
-const STYLES := ["calm", "echo"]
+const PAINT := Color(0.40, 0.15, 0.055)
+const STYLES := ["PAINTED", "LIDAR, CALM", "LIDAR, ECHO"]
 
 var view := SubViewport.new()
 var cam := Camera3D.new()
@@ -14,7 +17,10 @@ var title := Label.new()
 var echo := MeshInstance3D.new()
 var cabin := Cabin.new()
 var mats: Array[ShaderMaterial] = []
-var style := 0
+var style := 1
+var painted: Painted = null
+var scan_env := Environment.new()
+var paint_env: Environment
 var large := false
 var full := false                        # over the whole screen: the picture from above is not drawn then
 var head := Vector2.ZERO                 # where the driver looks: round (+ left), up
@@ -41,7 +47,7 @@ func _put(world: Node3D, mesh: Mesh, m: Material) -> MeshInstance3D:
 	var i := MeshInstance3D.new()
 	i.mesh = mesh
 	i.material_override = m
-	i.layers = LAYER
+	i.layers = SCAN
 	world.add_child(i)
 	return i
 
@@ -92,8 +98,9 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	pm.subdivide_depth = 266
 	pm.custom_aabb = AABB(Vector3(-place.size / 2, -5, -place.size / 2), Vector3(place.size, 150, place.size))
 	_put(world, pm, gm)
-	_put(world, _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: _corners(read.call("far.f32"), 3, org),
-		Mesh.ARRAY_INDEX: FileAccess.get_file_as_bytes(dir + "/far.i32").to_int32_array()}), fm)
+	var far := _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: _corners(read.call("far.f32"), 3, org),
+		Mesh.ARRAY_INDEX: FileAccess.get_file_as_bytes(dir + "/far.i32").to_int32_array()})
+	_put(world, far, fm)
 	# the houses and the fences
 	var f: PackedFloat32Array = read.call("solid.f32")
 	var a := PackedVector2Array()
@@ -110,7 +117,13 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	white.albedo_color = Color(0.80, 0.76, 0.64)
 	white.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_put(world, _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: _corners(read.call("marks.f32"), 3, org)}), white)
+	var marks := _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: _corners(read.call("marks.f32"), 3, org)})
+	_put(world, marks, white)
+	painted = Painted.new()
+	if painted.open(world, dir, place, org, ht, gm.get_shader_parameter("roads_t"), pm, far, marks):
+		mats.append_array(painted.mats)
+	else:
+		painted = null
 	cabin.build(LAYER)
 	world.add_child(cabin)
 	scan = _mat("lidar_solid")
@@ -121,13 +134,19 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	hull.visible = false
 	world.add_child(hull)
 
-	var env := Environment.new()
+	var env := scan_env
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = _mat("lidar_sky")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
-	cam.environment = env
-	cam.cull_mask = LAYER
+	if painted:
+		paint_env = env.duplicate()
+		paint_env.sky = Sky.new()
+		paint_env.sky.sky_material = painted.sky
+		for m: ShaderMaterial in [scan, spent, scan_plain]:
+			for k: String in ["shade_t", "noise_t", "size", "org"]:
+				m.set_shader_parameter(k, painted.tex[k])
+		if scan_plain not in mats: mats.append(scan_plain)
 	cam.fov = 58
 	cam.near = 0.12
 	cam.far = 4000
@@ -143,7 +162,7 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	echo.material_override = _mat("lidar_echo")
 	(echo.material_override as ShaderMaterial).render_priority = 100
 	echo.extra_cull_margin = 16000
-	echo.layers = LAYER
+	echo.layers = SCAN
 	echo.visible = false
 	cam.add_child(echo)
 	cam.add_child(held)
@@ -159,6 +178,7 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	title.add_theme_font_size_override("font_size", 13)
 	title.add_theme_color_override("font_color", Color(0.80, 0.84, 0.88))
 	add_child(title)
+	_wear(0 if painted else 1)
 	resized.connect(_lay)
 	get_viewport().size_changed.connect(_lay)
 	_lay()
@@ -168,15 +188,15 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 ## the car's outside, its edges
 func _hull() -> Shape:
 	var s := Shape.new()
-	s.block([-2.12, 2.12, 0.79, 0.28], [-2.15, 2.16, 0.82, 0.62], Color.WHITE, 4, 0.0, true)
-	s.block([-2.15, 2.16, 0.82, 0.62], [-2.08, 2.04, 0.755, 0.86], Color.WHITE, 4)
-	s.block([-1.32, 0.82, 0.735, 0.86], [-0.92, 0.20, 0.60, 1.37], Color.WHITE, 2)
-	s.block([-0.92, 0.20, 0.60, 1.37], [-0.86, 0.13, 0.55, 1.41], Color.WHITE, 4)
-	s.box(-0.80, 0.10, -0.34, 0.48, 1.47, 1.67, Color.WHITE, 3)
+	s.block([-2.12, 2.12, 0.79, 0.28], [-2.15, 2.16, 0.82, 0.62], PAINT, 4, 0.0, true)
+	s.block([-2.15, 2.16, 0.82, 0.62], [-2.08, 2.04, 0.755, 0.86], PAINT, 4)
+	s.block([-1.32, 0.82, 0.735, 0.86], [-0.92, 0.20, 0.60, 1.37], Color(0.05, 0.065, 0.08), 2)
+	s.block([-0.92, 0.20, 0.60, 1.37], [-0.86, 0.13, 0.55, 1.41], PAINT, 4)
+	s.box(-0.80, 0.10, -0.34, 0.48, 1.47, 1.67, Color(0.16, 0.10, 0.06), 3)
 	for x: float in [1.30, -1.14]:
 		for y: float in [-0.80, 0.80]:
-			s.block([x - 0.22, x + 0.22, 0.07, 0.02], [x - 0.30, x + 0.30, 0.07, 0.22], Color.WHITE, 3, y)
-			s.block([x - 0.30, x + 0.30, 0.07, 0.22], [x - 0.20, x + 0.20, 0.07, 0.56], Color.WHITE, 3, y)
+			s.block([x - 0.22, x + 0.22, 0.07, 0.02], [x - 0.30, x + 0.30, 0.07, 0.22], Color(0.022, 0.021, 0.021), 3, y)
+			s.block([x - 0.30, x + 0.30, 0.07, 0.22], [x - 0.20, x + 0.20, 0.07, 0.56], Color(0.022, 0.021, 0.021), 3, y)
 	return s
 
 
@@ -213,7 +233,7 @@ func _lay() -> void:
 	pic.position = Vector2(0, 0 if full else 24)
 	pic.size = Vector2(w, h)
 	title.position = Vector2(10, 2)
-	title.text = "%s  ·  LIDAR, %s" % ["ON FOOT" if foot else "CAR-1", STYLES[style].to_upper()]
+	title.text = "%s  ·  %s" % ["ON FOOT" if foot else "CAR-1", STYLES[style]]
 	var k := get_viewport().get_screen_transform().get_scale().x
 	var px := minf(w * k, 1600.0 if full else 1280.0)         # (full: the other view's work is saved)
 	view.size = Vector2i(int(px), int(px * h / w))
@@ -227,16 +247,27 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(-1, 0), size + Vector2(2, 1)), Color(0.30, 0.36, 0.42, 0.9), false, 1.0)
 
 
+## one of its looks put on
+func _wear(s: int) -> void:
+	style = s
+	var p := 1.0 if s == 0 else 0.0
+	cam.cull_mask = LAYER | (Painted.LAYER if s == 0 else SCAN)
+	cam.environment = paint_env if s == 0 else scan_env
+	for m: ShaderMaterial in [scan, spent, scan_plain]:
+		m.set_shader_parameter("painted", p)
+	cabin.wear(painted.cabin if s == 0 else null)
+	echo.visible = s == 2
+
+
 ## L: the next style, then off, then back
 func next() -> void:
 	if not visible:
 		visible = true
-		style = 0
+		_wear(0 if painted else 1)
 	elif style + 1 < STYLES.size():
-		style += 1
+		_wear(style + 1)
 	else:
 		visible = false
-	echo.visible = style == 1
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
 	_lay()
 
@@ -297,6 +328,8 @@ func follow(car: Transform3D, lean: Vector2, along: float, steer: float, motor: 
 	var b := car.basis * Basis(Vector3(0, 0, 1), lean.x) * Basis(Vector3(1, 0, 0), lean.y)
 	look = look.orthonormalized().slerp(b.orthonormalized(), 1.0 - exp(-dt * 14.0))   # (the road's small bumps out)
 	cabin.transform = Transform3D(look, car.origin)
+	if style == 0:
+		painted.cabin.set_shader_parameter("car_inv", Projection(cabin.transform.affine_inverse()))
 	var turn := Basis(Vector3.UP, -PI / 2 + clampf(steer * 0.30, -0.14, 0.14) * maxf(0.0, cos(head.x)) + head.x)     # (looking a little into the bend)
 	var back := 0.5 - 0.5 * cos(head.x)                       # (looking behind, one leans to the car's middle)
 	cam.transform = Transform3D(look * turn * Basis(Vector3.RIGHT, -0.17 * (1.0 - back) + head.y), car.origin + look * (Cabin.EYE + Vector3(0.06, 0.02, 0.17) * back))
