@@ -10,6 +10,7 @@ const CarMesh := preload("res://scripts/car_mesh.gd")
 const PLACE_SUN := Vector3(2.35, 1.95, 1.42)     # (day.gd's table, about the hour the picture was drawn for)
 const PLACE_SKY := Vector3(0.78, 0.88, 1.08)
 const Lidar := preload("res://scripts/lidar.gd")
+const Painted := preload("res://scripts/painted.gd")
 const Bake := preload("res://scripts/bake.gd")
 const Meter := preload("res://scripts/meter.gd")
 const Motor := preload("res://scripts/motor.gd")
@@ -72,7 +73,8 @@ var dust := CPUParticles3D.new()
 var hud := CanvasLayer.new()
 var help_l := Label.new()
 var small: Control
-var lidar: Lidar = null                  # the view from the driver's seat, in its window
+var lidar: Lidar = null                  # the view from the driver's seat (asleep: only with --all, --free, --seat, --echo)
+var painted: Painted = null              # the day, its shade, the houses' windows
 var way := PackedVector2Array()
 
 var auto := 0.0
@@ -244,18 +246,24 @@ func _ready() -> void:
 	_start()
 	crew.open_place(self, dir, _mat("car", to_sun), _mat("car", to_sun))
 	add_child(crew)
-	lidar = Lidar.new()
-	hud.add_child(lidar)
-	lidar.z_index = -1
-	if not lidar.open(self, dir, place, org):
-		lidar.queue_free()
-		lidar = null
-	else:
-		if lidar.painted and place.tex.has("tint"): _relit(back)
-		if auto_hour >= 0.0 and lidar.painted: lidar.painted.day.hour = auto_hour
-		if auto_echo:
-			while lidar.style < 2: lidar.next()
-		lidar.show_it(auto_seat or auto_echo)
+	if whole or auto_seat or auto_echo:
+		lidar = Lidar.new()
+		hud.add_child(lidar)
+		lidar.z_index = -1
+		if not lidar.open(self, dir, place, org):
+			lidar.queue_free()
+			lidar = null
+		else:
+			painted = lidar.painted
+			if auto_echo:
+				while lidar.style < 2: lidar.next()
+			lidar.show_it(auto_seat or auto_echo)
+	if lidar == null:
+		painted = Painted.new()
+		if not painted.above(self, dir, place): painted = null
+	if painted:
+		if place.tex.has("tint"): _relit(back)
+		if auto_hour >= 0.0: painted.day.hour = auto_hour
 	_pixels()
 	get_window().size_changed.connect(_pixels)
 	at = _uv(pos)
@@ -280,9 +288,9 @@ func _relit(back: ShaderMaterial) -> void:
 		back.set_shader_parameter(k + "_t", place.tex[k])
 	back.set_shader_parameter("film", PackedFloat32Array(place.d.film))
 	var wm := _mat("window", Vector3.UP)
-	wm.set_shader_parameter("pics", lidar.painted.pics)
+	wm.set_shader_parameter("pics", painted.pics)
 	var w := MeshInstance3D.new()
-	w.mesh = lidar.painted.windows
+	w.mesh = painted.windows
 	w.material_override = wm
 	add_child(w)
 	for m in mats:
@@ -343,7 +351,7 @@ func _cost(v: Viewport) -> float:
 
 
 func _daylight(dt: float) -> void:
-	var day = lidar.painted.day
+	var day = painted.day
 	var t: Vector3 = day.now.to_sun
 	var eye := lerpf(1.8, 1.0, smoothstep(0.0, 32.0, day.alt))         # (the eye opens as the light goes)
 	var u := {"to_sun": Vector3(t.x, -t.z, t.y), "day_sun": day.now.sun_c / PLACE_SUN * eye, "day_sky": day.now.amb_c / PLACE_SKY * eye,
@@ -598,9 +606,11 @@ func _process(dt: float) -> void:
 		if on_foot:
 			lidar.walk(_w(me.pos, me.z + 1.62), me.yaw, me.nod, me.step, body.transform)
 		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
-	if lidar:
-		if lidar.painted: lidar.painted.day.rush = Input.is_physical_key_pressed(KEY_T)
-		lidar.pass_time(dt, body.transform)
+	if painted:
+		painted.day.rush = Input.is_physical_key_pressed(KEY_T)
+		painted.day.live(dt, true)
+		dash.clock = painted.day.clock()
+		if lidar: lidar.pass_time(body.transform)
 		if relit: _daylight(dt)
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
@@ -722,7 +732,7 @@ func _hud() -> void:
 	help_l.position = Vector2(346, 777)
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
 	if not whole:
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in\nthe wheel: nearer, farther   ·   R: back on the road   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in\nthe wheel: nearer, farther   ·   R: back on the road   ·   T, held: time runs   ·   M: sound\nF3: FPS   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
 	l.add_child(meter)
 	meter.anchor_top = 1.0; meter.anchor_bottom = 1.0
 	meter.offset_left = 24.0; meter.offset_right = 24.0 + Meter.W
@@ -740,7 +750,7 @@ func _hud() -> void:
 		small.draw_rect(r.grow(3), Color(0.05, 0.05, 0.05, 0.75))
 		var by := Color(0.8, 0.8, 0.8)
 		if relit:
-			var k: Vector3 = (lidar.painted.day.now.sun_c / PLACE_SUN * 0.7 + lidar.painted.day.now.amb_c / PLACE_SKY * 0.3)
+			var k: Vector3 = (painted.day.now.sun_c / PLACE_SUN * 0.7 + painted.day.now.amb_c / PLACE_SKY * 0.3)
 			by = Color(minf(0.8, 0.30 + k.x * 0.5), minf(0.8, 0.34 + k.y * 0.5), minf(0.8, 0.46 + k.z * 0.4))
 		small.draw_texture_rect(place.tex.map, r, false, by)
 		var pt := func(p: Vector2) -> Vector2:

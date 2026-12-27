@@ -5097,3 +5097,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   starts there; the nearest view is 60 m. A frame costs the same here as in the old village, the start takes some 4 s longer; his
   laptop has yet to tell. Learned: the new painted-map puts lamps and cables along the streets, and the cables threw striped shadows; left out of the shade.
 - Adrian, of Neudorf at 5 cm on his laptop: "it runs smoothly". 0.05 m a pixel is good for the places to come.
+- Adrian: "honestly I would see us giving up the fpv...". Done: the game is seen from above only; the seat's view sleeps in the code and is no
+  longer loaded. Then: "after that make the off-road car, I'm leaving, we have guests... good night".

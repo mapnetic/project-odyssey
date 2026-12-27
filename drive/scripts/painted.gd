@@ -54,14 +54,30 @@ func _put(world: Node3D, mesh: Mesh, m: Material) -> MeshInstance3D:
 	return i
 
 
+func _day(world: Node3D, at: String, place: RefCounted) -> void:
+	day = Day.new()
+	world.add_child(day)
+	day.open(ImageTexture.create_from_image(Image.create_from_data(place.n, place.n, false, Image.FORMAT_RH, _bin(at + "top.bin", 1 << 24))), place.n, place.size)
+
+
+## only what the picture from above needs of it: the day with its shade, the houses' windows
+func above(world: Node3D, dir: String, place: RefCounted) -> bool:
+	var at := dir + "/painted/"
+	if not FileAccess.file_exists(at + "houses.bin"):
+		return false
+	_day(world, at, place)
+	_houses(null, at)
+	sky = mat("painted_sky")                                     # (the day tells it; nobody sees it)
+	day.sky = sky
+	return true
+
+
 func open(world: Node3D, dir: String, place: RefCounted, org: Vector3, height_t: Texture2D, roads_t: Texture2D,
 		ground: Mesh, far: Mesh, marks: Mesh) -> bool:
 	var at := dir + "/painted/"
 	if not FileAccess.file_exists(at + "houses.bin"):
 		return false
-	day = Day.new()
-	world.add_child(day)
-	day.open(ImageTexture.create_from_image(Image.create_from_data(place.n, place.n, false, Image.FORMAT_RH, _bin(at + "top.bin", 1 << 24))), place.n, place.size)
+	_day(world, at, place)
 	tex = {"height_t": height_t, "roads_t": roads_t, "under_t": place.tex.under, "light_t": place.tex.light,
 		"shade_t": day.shade(0), "shade_u": day.shade(1),
 		"noise_t": _tex(at + "noise.png"), "leaf_t": _tex(at + "leaf.png"), "size": place.size, "zmin": place.zmin, "org": org,
@@ -166,9 +182,10 @@ func _houses(world: Node3D, at: String) -> void:
 		layers.append(l)
 	var ta := Texture2DArray.new()
 	ta.create_from_images(layers)
-	var hm := mat("painted_house")
-	hm.set_shader_parameter("pics", ta)
-	for part in _cells(a): _put(world, part, hm)
+	if world:
+		var hm := mat("painted_house")
+		hm.set_shader_parameter("pics", ta)
+		for part in _cells(a): _put(world, part, hm)
 	# the windows alone, for the picture from above (drive.gd)
 	var pick := PackedInt32Array()
 	var cu: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]

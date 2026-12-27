@@ -37,6 +37,14 @@ func _ready() -> void:
 	await wait(0.3)
 	say(g.goal == null and g.things.all.is_empty() and g.crew.station == null, "no goal, nothing by the roads, no station")
 	say(g.motor.running, "the engine runs")
+	for c: int in [KEY_V, KEY_L, KEY_C]:
+		await tap(c)
+	say(g.lidar == null and not g.get_viewport().disable_3d and g.dash.visible and g.dash.clock != "", "V, L and C do nothing: from above only, the clock on the dashboard")
+	var h0: float = g.painted.day.hour
+	key(KEY_T, true)
+	await wait(0.5)
+	key(KEY_T, false)
+	say(g.painted.day.hour > h0 + 0.2, "T: time runs")
 	for c: int in [KEY_E, KEY_1, KEY_J]:
 		key(c, true)
 		await wait(0.2)

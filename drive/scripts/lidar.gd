@@ -233,11 +233,10 @@ func _lay() -> void:
 	queue_redraw()
 
 
-## time goes on; the car's place, for its lamps and its own shade
-func pass_time(dt: float, car: Transform3D) -> void:
+## the clock; the car's place, for its lamps and its own shade
+func pass_time(car: Transform3D) -> void:
 	if painted == null:
 		return
-	painted.day.live(dt, true)
 	cabin.dash.clock = painted.day.clock()
 	if visible and style == 0:
 		var back := Projection(car.affine_inverse())

@@ -1416,6 +1416,10 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
 `-- --free` whole without the goal. What is said of those below holds only then. The check of the start as it is:
 `res://trials/plain.tscn`.
 
+**From above only** (27 Dec, Adrian: "honestly I would see us giving up the fpv"): the view from the driver's seat is asleep too, with its
+LiDAR; at the start it is not even loaded, only the day, its shade and the lit windows are (`painted.gd`, `above()`). The clock is on the
+dashboard from above. `-- --seat` (or `--echo`, `--all`) brings the seat back, with V, L and C as told below.
+
 - **The painted view** (Adrian, of the first of three pictures: "not bad like this in the day", then "put it in the game";
   `scripts/painted.gd`, `shaders/painted*`): what the seat's view shows first. painted-map's own roofs, walls, ground and trees'
   colours under a low evening sun. **L**: painted, LiDAR calm, LiDAR echo. Made light on purpose: some 0.4 to 0.5 million triangles
