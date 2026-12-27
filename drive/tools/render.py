@@ -188,7 +188,7 @@ for o in stand:
     o.hide_render = True
 position('top_ground', n, n, {'top_ground': 2})
 for o in stand:
-    o.hide_render = o.name in trees
+    o.hide_render = o.name in trees or base(o) == 'wires'           # (a cable stops no car)
 position('top_solid', n, n, {'top_solid': 2})
 for o in stand:
     o.hide_render = False
@@ -207,9 +207,9 @@ picture('light_off', LW // 4)
 for o in stand:
     o.hide_render = False
 camera_sees(True)
-picture('full', LW)
+picture('full', LW if LW == W else LW // 2)               # (then only to fit the light by, and the small map)
 relit('', W, H)
 camera_sees(False)
-picture('under', LW // 2)
+picture('under', LW // 2 if LW == W else LW // 4)
 relit('under_', W // 2, H // 2)
 print('DRIVE done %.0f s' % (time.time() - t00), flush=True)
