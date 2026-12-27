@@ -1432,8 +1432,9 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
   more rarely"): the picture from above is not lit at every frame. The game paints it anew every six seconds or so, in 96 strips, one a frame
   (`scripts/bake.gd`, `shaders/place_bake.gdshader`), and blends the last two; between them it is a plain picture, and the edges
   of the shade stand still on it. Only the car's shade and the headlights are worked out at every frame. Under some 45
-  frames a second for five seconds the detail goes down by itself (3840, 2560, 1920 pixels wide). **F3**: frames a second, the
-  slowest one, the detail, the graphics card. **F4**: the detail by hand, and it stays so.
+  frames a second for five seconds the detail goes down by itself (3840, 2560, 1920 pixels wide). **F3**: the frame
+  meter (`scripts/meter.gd`, there from the start): frames a second, the slowest one of the last second, the last frames as bars
+  (the line is 60 a second), the detail, the graphics card. **F4**: the detail by hand, and it stays so.
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
 - W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:

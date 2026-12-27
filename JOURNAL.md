@@ -5079,3 +5079,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   we can make it update more rarely... or make 4 renders that change during the day?" Claude: his "more rarely" is the way. The game paints the
   picture itself every few seconds, a strip a frame, and shows it as a picture in between: hundreds of renders a day, not four. The screen's full
   resolution is back.
+- Adrian, of the map painted every few seconds: "yes, it's much better... can we put an fps meter to check?" Done: on from the start, F3 hides it.
