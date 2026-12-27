@@ -5069,3 +5069,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   their own, so they can be worked out while playing. "Make the trial with the time": done, a whole day in the painted view, with dusk,
   lit windows, headlights, stars, the moon; T runs it. Against the former shade the new one agrees at 98 of 100 places. The
   picture from above still knows only day.
+- Adrian, of the time that passes: "yes, it runs smoothly... the problem is the map in Blender" (its light is painted in). Claude: Blender can give the
+  colours, the directions and the sky's light apart, and the game puts the sun on them. Done: the map from above goes through the same
+  day, dusk and night as the seat's view, its windows lit.

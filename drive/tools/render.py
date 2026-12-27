@@ -12,6 +12,10 @@ metres), then drawn several ways:
   full                     the picture
   under                    the picture without trees, houses and fences but with their shadows, half size: shown round
                            the car where something hides it
+  sky, tint, face          linear, half floats: the picture under the sky alone (no sun), the colours of things without any
+                           light, and where each surface looks (x east, y north, z up); under_* the same without what
+                           stands. The game puts the sun of any hour on them (pack.py, relit)
+DRIVE_PARTS=relit: only these last
 """
 import json
 import math
@@ -109,6 +113,67 @@ def position(name, w, h, axes):
     os.remove(sc.render.filepath)
 
 
+def layers(tag, w, h, of, spp, light):
+    """passes of one render, linear: {socket: name}; light: with the sky's light, denoised (else what needs none)"""
+    t = time.time()
+    vl = sc.view_layers[0]
+    vl.use_pass_diffuse_color = vl.use_pass_normal = True
+    ng = sc.compositing_node_group
+    rl = ng.nodes.new('CompositorNodeRLayers')
+    fo = ng.nodes.new('CompositorNodeOutputFile')
+    fo.format.media_type = 'IMAGE'
+    fo.format.file_format = 'OPEN_EXR'
+    fo.format.color_mode, fo.format.color_depth = 'RGB', '32'
+    fo.directory, fo.file_name = out + os.sep, 'layer_'
+    for a, b in of.items():
+        fo.file_output_items.new('RGBA', b)
+        ng.links.new(rl.outputs[a], fo.inputs[b])
+    cy_ = sc.cycles
+    was = (cy_.max_bounces, cy_.samples, cy_.use_denoising, cy_.filter_width, cy_.use_adaptive_sampling)
+    cy_.samples, cy_.use_denoising, cy_.filter_width, cy_.use_adaptive_sampling = spp, light, beauty[2], light and beauty[3]
+    if not light:
+        cy_.max_bounces = 0
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
+    sc.render.filepath = os.path.join(out, 'layer_pic.png')
+    bpy.ops.render.render(write_still=True)
+    cy_.max_bounces, cy_.samples, cy_.use_denoising, cy_.filter_width, cy_.use_adaptive_sampling = was
+    ng.nodes.remove(fo)
+    ng.nodes.remove(rl)
+    os.remove(sc.render.filepath)
+    for b in of.values():
+        f = [f for f in os.listdir(out) if f.startswith('layer_') and b in f and f.endswith('.exr')]
+        im = bpy.data.images.load(os.path.join(out, f[0]))
+        a = np.empty(im.size[0] * im.size[1] * im.channels, np.float32)
+        im.pixels.foreach_get(a)
+        a = a.reshape(im.size[1], im.size[0], im.channels)[::-1, :, :3]
+        np.save(os.path.join(out, tag + b + '.npy'), a.astype(np.float16))
+        print('DRIVE %s%s %s mean %s %.0f s' % (tag, b, a.shape, a.mean((0, 1)), time.time() - t), flush=True)
+        bpy.data.images.remove(im)
+        os.remove(os.path.join(out, f[0]))
+
+
+def relit(tag, w, h):
+    lamps = [o for o in sc.collection.all_objects if o.type == 'LIGHT' and not o.hide_render]
+    layers(tag, w, h, {'Diffuse Color': 'tint', 'Normal': 'face'}, 12, False)
+    for o in lamps:
+        o.hide_render = True
+    layers(tag, w, h, {'Image': 'sky'}, spp, True)
+    for o in lamps:
+        o.hide_render = False
+
+
+def camera_sees(on):
+    for o in stand:
+        o.visible_camera = vis0[o.name] if on else False
+
+
+if os.environ.get('DRIVE_PARTS') == 'relit':
+    relit('', W, H)
+    camera_sees(False)
+    relit('under_', W // 2, H // 2)
+    print('DRIVE done %.0f s' % (time.time() - t00), flush=True)
+    os._exit(0)
+
 # --- straight down over the window's ground: x u0..u0+size, y y0..y0+size, 0.25 m
 y0 = float(os.environ.get('DRIVE_Y0', '-300'))
 keep = (cam.location.copy(), cam.rotation_euler.copy(), cam.data.ortho_scale, cam.data.clip_start, cam.data.clip_end)
@@ -131,11 +196,6 @@ sc.render.pixel_aspect_x, sc.render.pixel_aspect_y = aspect
 position('front', W, H, {'front': 1})
 
 
-def camera_sees(on):
-    for o in stand:
-        o.visible_camera = vis0[o.name] if on else False
-
-
 camera_sees(False)
 picture('light_on', W // 4)
 for o in stand:
@@ -145,8 +205,10 @@ for o in stand:
     o.hide_render = False
 camera_sees(True)
 picture('full', W)
+relit('', W, H)
 camera_sees(False)
 picture('under', W // 2)
+relit('under_', W // 2, H // 2)
 json.dump(dict(u0=u0, v0=v0, size=size, px=[W, H], y0=y0, top=0.25,
                sun=[float(g['z']['sun_az']), float(g['z']['sun_alt'])]), open(os.path.join(out, 'place.json'), 'w'))
 print('DRIVE done %.0f s' % (time.time() - t00), flush=True)

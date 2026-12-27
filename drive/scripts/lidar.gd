@@ -254,7 +254,7 @@ func _draw() -> void:
 func pass_time(dt: float, car: Transform3D) -> void:
 	if painted == null:
 		return
-	painted.day.live(dt, visible and style == 0)
+	painted.day.live(dt, true)
 	cabin.dash.clock = painted.day.clock()
 	if visible and style == 0:
 		var back := Projection(car.affine_inverse())

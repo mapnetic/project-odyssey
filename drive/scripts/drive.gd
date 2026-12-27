@@ -7,6 +7,8 @@ extends Node3D
 
 const Place := preload("res://scripts/place.gd")
 const CarMesh := preload("res://scripts/car_mesh.gd")
+const PLACE_SUN := Vector3(2.35, 1.95, 1.42)     # (day.gd's table, about the hour the picture was drawn for)
+const PLACE_SKY := Vector3(0.78, 0.88, 1.08)
 const Lidar := preload("res://scripts/lidar.gd")
 const Motor := preload("res://scripts/motor.gd")
 const Hold := preload("res://scripts/hold.gd")
@@ -75,6 +77,7 @@ var auto_echo := false                   # (--echo: the LiDAR in its other look)
 var auto_large := false                  # (--large: its window large)
 var auto_full := false                   # (--full: over the whole screen; --look <degrees>: the head turned so far to the left)
 var auto_look := 0.0
+var relit := false                       # (the picture from above follows the hour)
 var auto_hour := -1.0                     # (--hour <0..24>: the time it starts at)
 var auto_ram := false                    # (--ram: the gas down and no steering, into whatever stands there)
 var auto_in := 0.0                       # the deepest a corner of it got into something
@@ -239,6 +242,7 @@ func _ready() -> void:
 		lidar.queue_free()
 		lidar = null
 	else:
+		if lidar.painted and place.tex.has("tint"): _relit(back)
 		if auto_hour >= 0.0 and lidar.painted: lidar.painted.day.hour = auto_hour
 		if auto_echo:
 			while lidar.style < 2: lidar.next()
@@ -252,6 +256,33 @@ func _ready() -> void:
 		goal = Goal.new()
 		add_child(goal)
 		goal.open(self)
+
+
+## the picture from above in the light of the hour, the lit windows on it
+func _relit(back: ShaderMaterial) -> void:
+	for k: String in ["tint", "face", "under_tint", "under_face"]:
+		back.set_shader_parameter(k + "_t", place.tex[k])
+	back.set_shader_parameter("film", PackedFloat32Array(place.d.film))
+	var wm := _mat("window", Vector3.UP)
+	wm.set_shader_parameter("pics", lidar.painted.pics)
+	var w := MeshInstance3D.new()
+	w.mesh = lidar.painted.windows
+	w.material_override = wm
+	add_child(w)
+	for m in mats:
+		m.set_shader_parameter("relit", 1.0)
+		m.set_shader_parameter("size", place.size)
+	relit = true
+
+
+func _daylight() -> void:
+	var day = lidar.painted.day
+	var t: Vector3 = day.now.to_sun
+	var eye := lerpf(1.55, 1.0, smoothstep(0.0, 32.0, day.alt))         # (the eye opens as the light goes)
+	var u := {"to_sun": Vector3(t.x, -t.z, t.y), "day_sun": day.now.sun_c / PLACE_SUN * eye, "day_sky": day.now.amb_c / PLACE_SKY * eye,
+		"lamp": day.now.lamp, "home_lit": day.now.home_lit, "shade_t": day.old_t, "shade_u": day.new_t, "shade_k": day.blend}
+	for m in mats:
+		for k: String in u: m.set_shader_parameter(k, u[k])
 
 
 func _mat(name_: String, to_sun: Vector3) -> ShaderMaterial:
@@ -482,6 +513,7 @@ func _process(dt: float) -> void:
 	if lidar:
 		if lidar.painted: lidar.painted.day.rush = Input.is_physical_key_pressed(KEY_T)
 		lidar.pass_time(dt, body.transform)
+		if relit: _daylight()
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
 	var sp := vel.length()
@@ -616,7 +648,11 @@ func _hud() -> void:
 	small.draw.connect(func() -> void:
 		var r := Rect2(Vector2.ZERO, sz)
 		small.draw_rect(r.grow(3), Color(0.05, 0.05, 0.05, 0.75))
-		small.draw_texture_rect(place.tex.map, r, false, Color(0.8, 0.8, 0.8))
+		var by := Color(0.8, 0.8, 0.8)
+		if relit:
+			var k: Vector3 = (lidar.painted.day.now.sun_c / PLACE_SUN * 0.7 + lidar.painted.day.now.amb_c / PLACE_SKY * 0.3)
+			by = Color(minf(0.8, 0.30 + k.x * 0.5), minf(0.8, 0.34 + k.y * 0.5), minf(0.8, 0.46 + k.z * 0.4))
+		small.draw_texture_rect(place.tex.map, r, false, by)
 		var pt := func(p: Vector2) -> Vector2:
 			var uv := _uv(p)
 			return Vector2((uv.x - place.u0) / place.size, 1.0 - (uv.y - place.v0) / (place.size * Place.SP)) * sz

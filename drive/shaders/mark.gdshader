@@ -12,7 +12,7 @@ void fragment() {
 	float a = COLOR.a;
 	if (puff > 0.5) a *= smoothstep(1.0, 0.0, length(UV * 2.0 - 1.0));
 	else a *= smoothstep(0.0, 0.25, UV.x) * smoothstep(1.0, 0.75, UV.x);
-	float lit = texture(light_t, uv_of(p)).r;
-	ALBEDO = COLOR.rgb * mix(0.45, 1.0, lit);
+	float lit = sun_at(p);
+	ALBEDO = dim(COLOR.rgb * (relit > 0.5 ? 0.45 * day_sky + 0.55 * lit * day_sun + beams(p, vec3(0.0, 0.0, 1.0)) * 1.5 : vec3(mix(0.45, 1.0, lit))));
 	ALPHA = a * seen(p);
 }

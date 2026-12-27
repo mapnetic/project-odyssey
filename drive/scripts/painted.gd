@@ -15,6 +15,8 @@ var solid: ShaderMaterial                # for the things both views share (shap
 var cabin: ShaderMaterial
 var tex := {}
 var day: Day
+var windows: ArrayMesh
+var pics: Texture2DArray
 
 
 func _tex(p: String, mip := true) -> ImageTexture:
@@ -102,6 +104,15 @@ func _houses(world: Node3D, at: String) -> void:
 	var hm := mat("painted_house")
 	hm.set_shader_parameter("pics", ta)
 	_put(world, m, hm)
+	# the windows alone, for the picture from above (drive.gd)
+	var pick := PackedInt32Array()
+	var cu: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+	for i in n:
+		if int(cu[i * 4 + 1] + 0.5) == 2: pick.append(i)
+	a[Mesh.ARRAY_INDEX] = pick
+	windows = ArrayMesh.new()
+	windows.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	pics = ta
 
 
 ## a crown a metre round and a metre high, its foot at 0, and its trunk

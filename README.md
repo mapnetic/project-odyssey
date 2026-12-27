@@ -1421,8 +1421,13 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
   36 minutes a second. The clock is on the dashboard. The shade (up to what height each place lies in it) is worked out anew on the
   graphics card from the height of all that stands there (`top.bin`): five small passes, one a frame, every 2.5 s, the last two
   results blended. At dusk the headlights come on and the windows light up house by house, fewer after eleven; then stars
-  and a full moon that casts shade too. Beyond the 400 m nothing casts shade, the headlights shine through fences, and
-  the picture from above keeps its daylight. `--hour <0..24>`: the time it starts at.
+  and a full moon that casts shade too. Beyond the 400 m nothing casts shade, the headlights shine through fences. `--hour <0..24>`: the time it starts at.
+- **The picture from above follows the hour too** (Adrian: "the problem is the map in Blender"). Its light was painted in. So the same
+  Blender scene is drawn three more times (`tools/render.py`; alone with `DRIVE_PARTS=relit`): the colours of things without light, where
+  each surface looks, and the picture under the sky alone. `tools/relit.py` packs them and fits how light becomes the
+  picture's colours, so that at the hour it was drawn for the game's picture is painted-map's own (off by 2 to 3 of 255, the median); the game
+  (`shaders/place.gdshader`) puts the sun or the moon of the hour on them, with the same shade as the seat's view, the headlights
+  and the lit windows (`shaders/window.gdshader`). A place without these files keeps its painted daylight.
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
 - W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:

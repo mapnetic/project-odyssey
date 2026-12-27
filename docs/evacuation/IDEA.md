@@ -53,7 +53,7 @@ what is marked "Claude" is Claude's view, to be argued with. Where section 0 and
   rooms stay in the code, asleep.
 - **Time passes** (Adrian, 27 Dec: "how do we make time pass?", then "make the trial with the time"). Built as a trial. Claude's proposal for
   the story: leave in the morning with the parcels, take the last one in the dark, towards a lit window. The picture from
-  above has its daylight painted in: at night it would have to be darkened, its windows lit. Not done.
+  above follows the hour too since the same day.
 - Claude's notes: nearest games *Jalopy*, *The Long Drive*, *Pacific Drive*; what is ours: real places, the picture
   from above together with the seat's view. The cost is the content: 400 x 400 m took some 37 minutes to make, so a
   handful of chosen stops joined by the 2D map, not the whole country. Before months go in: 30 seconds of each game

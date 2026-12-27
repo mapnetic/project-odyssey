@@ -11,10 +11,51 @@ uniform vec4 car;            // the car's middle on the ground (x, y, z), its he
 uniform vec4 who;            // the one the picture opens round: the car, or who left it (x, y, z)
 uniform vec4 home;           // the house one is in: its middle, its axis (cos, sin)
 uniform vec4 home_h;         // its half length and width with its eaves, more before its door; how far it is open
+// the light of the hour (scripts/day.gd), if the place has its colours apart from their light (tools/relit.py)
+uniform float relit = 0.0;
+uniform sampler2D shade_t : filter_linear, repeat_disable;       // up to what height a place lies in the shade, a moment ago
+uniform sampler2D shade_u : filter_linear, repeat_disable;       // and now
+uniform float shade_k = 1.0;
+uniform float size = 400.0;
+uniform vec3 to_sun;         // x east, y north, z up: the sun's way, or the moon's
+uniform vec3 day_sun = vec3(1.0);        // against the hour the picture was drawn for
+uniform vec3 day_sky = vec3(1.0);
+uniform float lamp = 0.0;
+uniform float home_lit = 0.0;
 uniform float xray;          // 0..1: something hides the car, the picture opens round it
 
 vec3 place_of(vec3 w) { return vec3(w.x, -w.z, w.y) + org; }
 vec2 uv_of(vec3 p) { return vec2((p.x - win.x) / win.z, 1.0 - (p.y * SP + p.z * CP - win.y) / win.w); }
+float shade_at(vec2 q) {
+	vec2 uv = vec2(q.x - org.x, org.y - q.y) / size + 0.5;
+	return mix(textureLod(shade_t, uv, 0.0).r, textureLod(shade_u, uv, 0.0).r, shade_k);
+}
+// the sun at a point, 0 in the shade .. 1; on the ground (up 0) as the picture has it, when it cannot be told anew
+float sun_at(vec3 p) {
+	if (relit < 0.5) return texture(light_t, uv_of(p)).r;
+	vec2 uv = vec2(p.x - org.x, org.y - p.y) / size + 0.5;
+	vec2 q = abs(uv - 0.5);
+	return max(smoothstep(-0.20, 0.45, p.z - org.z - shade_at(p.xy)), step(0.499, max(q.x, q.y)));
+}
+// the car's headlights at a point that looks along n
+vec3 beams(vec3 p, vec3 n) {
+	if (lamp < 0.01) return vec3(0.0);
+	float c = cos(car.w), s = sin(car.w), e = 0.0;
+	vec3 r = p - car.xyz;
+	vec3 a = vec3(r.x * c + r.y * s, -r.x * s + r.y * c, r.z), m = vec3(n.x * c + n.y * s, -n.x * s + n.y * c, n.z);
+	for (float k = -1.0; k < 2.0; k += 2.0) {
+		vec3 v = a - vec3(2.15, 0.56 * k, 0.66);
+		float d = length(v);
+		v /= max(d, 0.01);
+		e += smoothstep(0.84, 0.99, dot(v, normalize(vec3(1.0, 0.05 * k, -0.035)))) * (0.42 + 0.58 * max(0.0, -dot(v, m))) / (1.0 + d * d * 0.0028);
+	}
+	return vec3(1.0, 0.80, 0.52) * 0.62 * lamp * e;
+}
+// in the dark one sees hardly any colour
+vec3 dim(vec3 c) {
+	float l = dot(c, vec3(0.30, 0.59, 0.11));
+	return mix(c, l * vec3(0.72, 0.92, 1.35), 0.62 * lamp * (1.0 - smoothstep(0.015, 0.16, l)));
+}
 float open_at(vec3 p) {      // the opening round the car, on the picture's plane
 	vec2 d = vec2(p.x - who.x, (p.y - who.y) * SP + (p.z - who.z) * CP);
 	return xray * (1.0 - smoothstep(3.6, 7.5, length(d * vec2(1.0, 1.25))));

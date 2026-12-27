@@ -44,6 +44,9 @@ var since := 0.0
 var span := 0.01                          # s the blend takes
 var first := true
 var tick := 0
+var old_t: Texture2D                      # the two shades to blend, and how far
+var new_t: Texture2D
+var blend := 1.0
 
 
 static func toward(hour_: float, decl: float) -> Vector3:   # x east, y up, z south
@@ -55,6 +58,7 @@ static func toward(hour_: float, decl: float) -> Vector3:   # x east, y up, z so
 
 func open(top: Texture2D, n: int, size_: float) -> void:
 	top_t = top
+	_light()
 	size = size_
 	for i in 4:
 		var v := SubViewport.new()
@@ -150,7 +154,10 @@ func live(dt: float, seen: bool) -> void:
 	if step < 0 and (first or rush or since > EVERY):
 		step = 0
 	tick += 1
-	var u := {"shade_t": shade(1 - fresh), "shade_u": shade(fresh), "shade_k": clampf(since / span, 0.0, 1.0)}
+	old_t = shade(1 - fresh)
+	new_t = shade(fresh)
+	blend = clampf(since / span, 0.0, 1.0)
+	var u := {"shade_t": old_t, "shade_u": new_t, "shade_k": blend}
 	for k: String in ["sun_c", "amb_c", "haze_c", "mist", "to_sun", "lamp", "home_lit"]: u[k] = now[k]
 	for m in mats:
 		for k: String in u: m.set_shader_parameter(k, u[k])

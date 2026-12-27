@@ -43,6 +43,11 @@ func open(dir: String) -> bool:
 		if k.ends_with(".jpg"):
 			im.generate_mipmaps()
 		tex[k.get_basename()] = ImageTexture.create_from_image(im)
+	if d.has("film") and FileAccess.file_exists(dir + "/tint.jpg"):      # (tools/relit.py: the colours apart from the light)
+		for k: String in ["tint.jpg", "under_tint.jpg", "face.webp", "under_face.webp"]:
+			var im := _image(dir + "/" + k)
+			im.generate_mipmaps()
+			tex[k.get_basename()] = ImageTexture.create_from_image(im)
 	surface = _image(dir + "/surface.png").get_data()
 	solid = _image(dir + "/solid.png").get_data()
 	gyw = int(d.quarter[0]); gyh = int(d.quarter[1])
@@ -57,6 +62,8 @@ func _image(p: String) -> Image:
 	var b := FileAccess.get_file_as_bytes(p)
 	if p.ends_with(".jpg"):
 		im.load_jpg_from_buffer(b)
+	elif p.ends_with(".webp"):
+		im.load_webp_from_buffer(b)
 	else:
 		im.load_png_from_buffer(b)
 		if im.get_format() != Image.FORMAT_L8:
