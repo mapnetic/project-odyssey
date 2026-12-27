@@ -3,10 +3,13 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 #include "place.gdshaderinc"
 uniform sampler2D map_t : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D under_t : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D tint_t : source_color, filter_linear_mipmap, repeat_disable;        // the colours without light
-uniform sampler2D face_t : filter_linear_mipmap, repeat_disable;                      // where it looks; the sky that reaches it
-uniform sampler2D under_tint_t : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D under_face_t : filter_linear_mipmap, repeat_disable;
+uniform sampler2D now_t : filter_linear, repeat_disable;           // the picture in the light of the hour (scripts/bake.gd), roots
+uniform sampler2D was_t : filter_linear, repeat_disable;           // and a little before
+uniform sampler2D under_now_t : filter_linear, repeat_disable;
+uniform sampler2D under_was_t : filter_linear, repeat_disable;
+uniform float now_k = 1.0;
+uniform sampler2D tint_t : source_color, filter_linear_mipmap, repeat_disable;        // the colours without light, for the headlights
+uniform sampler2D face_t : filter_linear_mipmap, repeat_disable;
 uniform float film[18];                                                               // (tools/relit.py)
 varying vec3 wp;
 
@@ -29,20 +32,25 @@ vec3 picture(sampler2D pic, vec2 uv) {
 	float w = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
 	return max(r / w, vec3(0.0));
 }
-
-// a surface of this colour, looking so, at p: in the light of the hour, then as painted-map's picture shows it
-vec3 seen_as(vec3 tint, vec4 face, vec3 p, float shadow, float under_car) {
-	vec3 n = face.xyz * 2.0 - 1.0;
-	float crown = 1.0 - smoothstep(0.72, 0.86, length(n));                    // (tools/relit.py marks them so)
-	float up = p.z - org.z;
-	vec3 out_ = abs(n.z) < 0.5 && crown < 0.5 ? vec3(n.xy, 0.0) * 0.85 : vec3(0.0);   // (a wall: what stands before it, not its own eaves)
-	float sun_ = crown > 0.5 ? smoothstep(-2.5, 1.5, up - shade_at(p.xy)) : sun_at(p + out_ + vec3(0.0, 0.0, 0.08));
-	vec3 sky = vec3(film[15], film[16], film[17]) * day_sky * max(face.a * 0.8, 0.14) * under_car;
-	vec3 sun = vec3(film[0], film[1], film[2]) * day_sun * max(0.0, (dot(n, to_sun) + 0.06) / 1.06) * sun_ * shadow;
-	vec3 l = tint * (sky + sun + beams(p, n) * under_car);
-	vec3 m = max(l + vec3(dot(l, vec3(film[3], film[4], film[5])), dot(l, vec3(film[6], film[7], film[8])), dot(l, vec3(film[9], film[10], film[11]))), vec3(0.0)) * film[12];
-	m = pow(m, vec3(film[13]));
-	return dim(m * (1.0 + m * film[14]) / (1.0 + m));
+// the same, for the one painted in the game (a shader's function takes one kind of texture)
+vec3 painted(sampler2D pic, vec2 uv) {
+	vec2 n = vec2(textureSize(pic, 0));
+	vec2 fw = fwidth(uv) * n;
+	if (max(fw.x, fw.y) > 0.9) {                                                  // (from far: no smaller copies of it are kept)
+		vec2 d = max(fw, vec2(1.0)) * 0.25 / n;
+		return 0.25 * (textureLod(pic, uv + d, 0.0).rgb + textureLod(pic, uv - d, 0.0).rgb + textureLod(pic, uv + vec2(d.x, -d.y), 0.0).rgb + textureLod(pic, uv + vec2(-d.x, d.y), 0.0).rgb);
+	}
+	vec2 s = uv * n, c = floor(s - 0.5) + 0.5, f = s - c;
+	vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+	vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
+	vec2 w12 = w1 + w2, p0 = (c - 1.0) / n, p3 = (c + 2.0) / n, p12 = (c + w2 / w12) / n;
+	vec3 r = textureLod(pic, vec2(p12.x, p0.y), 0.0).rgb * w12.x * w0.y
+		+ textureLod(pic, vec2(p0.x, p12.y), 0.0).rgb * w0.x * w12.y
+		+ textureLod(pic, p12, 0.0).rgb * w12.x * w12.y
+		+ textureLod(pic, vec2(p3.x, p12.y), 0.0).rgb * w3.x * w12.y
+		+ textureLod(pic, vec2(p12.x, p3.y), 0.0).rgb * w12.x * w3.y;
+	float w = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
+	return max(r / w, vec3(0.0));
 }
 
 // how much of the ray from a (the car's own axes) toward the sun goes through a box
@@ -81,10 +89,25 @@ void fragment() {
 	}
 	vec3 col;
 	if (relit > 0.5) {
-		vec3 on = vec3(p.x, gy - h, 0.0);                                         // (what is seen here, in the place)
-		on.z = (win.y + (1.0 - uv.y) * win.w - on.y * SP) / CP;
-		col = seen_as(picture(tint_t, uv), texture(face_t, uv), on, 1.0 - sh, 1.0 - 0.75 * ao);
-		if (k > 0.001) col = mix(col, seen_as(texture(under_tint_t, uv).rgb, texture(under_face_t, uv), g, 1.0 - sh, 1.0 - 0.75 * ao), k);
+		col = painted(now_t, uv);
+		if (now_k < 0.999) col = max(col + (textureLod(was_t, uv, 0.0).rgb - textureLod(now_t, uv, 0.0).rgb) * (1.0 - now_k), vec3(0.0));
+		if (k > 0.001) col = mix(col, mix(texture(under_was_t, uv).rgb, texture(under_now_t, uv).rgb, now_k), k);
+		col *= col;
+		if (sh > 0.001) {                                                         // the car's shade: the sky's light alone is left
+			vec3 sky = vec3(film[15], film[16], film[17]) * day_sky * 0.46;
+			vec3 sun = vec3(film[0], film[1], film[2]) * day_sun * max(to_sun.z, 0.0);
+			col *= mix(vec3(1.0), pow(sky / (sky + sun), vec3(film[13])), sh * sun_at(g + vec3(0.0, 0.0, 0.1)));
+		}
+		col *= 1.0 - 0.62 * ao;
+		if (lamp > 0.01 && dot(r, r) < 6400.0) {
+			vec3 on = mix(vec3(p.x, gy - h, 0.0), g, k);
+			on.z = (win.y + (1.0 - uv.y) * win.w - on.y * SP) / CP;
+			vec3 b = beams(on, texture(face_t, uv).xyz * 2.0 - 1.0) * (1.0 - ao);
+			if (b.r > 0.002) {
+				vec3 m = pow(texture(tint_t, uv).rgb * b * film[12] * 1.15, vec3(film[13]));
+				col += m / (1.0 + m);
+			}
+		}
 	} else {
 		float lit = texture(light_t, uv).r;
 		col = mix(picture(map_t, uv), texture(under_t, uv).rgb, k);

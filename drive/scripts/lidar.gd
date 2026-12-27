@@ -239,7 +239,7 @@ func _lay() -> void:
 	title.position = Vector2(10, 2)
 	title.text = "%s  ·  %s" % ["ON FOOT" if foot else "CAR-1", STYLES[style]]
 	var k := get_viewport().get_screen_transform().get_scale().x
-	var px := minf(w * k, [1600.0, 1360.0, 1120.0][less] if full else [1280.0, 1100.0, 900.0][less])         # (full: the other view's work is saved)
+	var px := minf(w * k, [1600.0, 1360.0, 1120.0][less] if full else [1280.0, 1280.0, 1100.0][less])         # (full: the other view's work is saved)
 	view.size = Vector2i(int(px), int(px * h / w))
 	get_viewport().disable_3d = full and visible
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if visible else Input.MOUSE_MODE_VISIBLE

@@ -5075,3 +5075,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian, of the map that follows the hour: "it's super nice but it runs jerkily...". Claude's reading, not measured on his laptop: the map was drawn at his
   screen's full 4K, each pixel now with more to work out, and the shade came in five heavy frames. Now 1920 wide at most, the shade
   in small strips, the detail going down by itself if need be, F3 to see the pace.
+- Adrian: "the situation is better but it still moves harder... it seems the resolution dropped too... and the edges of the houses flicker... maybe
+  we can make it update more rarely... or make 4 renders that change during the day?" Claude: his "more rarely" is the way. The game paints the
+  picture itself every few seconds, a strip a frame, and shows it as a picture in between: hundreds of renders a day, not four. The screen's full
+  resolution is back.

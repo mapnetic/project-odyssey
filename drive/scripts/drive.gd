@@ -10,6 +10,7 @@ const CarMesh := preload("res://scripts/car_mesh.gd")
 const PLACE_SUN := Vector3(2.35, 1.95, 1.42)     # (day.gd's table, about the hour the picture was drawn for)
 const PLACE_SKY := Vector3(0.78, 0.88, 1.08)
 const Lidar := preload("res://scripts/lidar.gd")
+const Bake := preload("res://scripts/bake.gd")
 const Motor := preload("res://scripts/motor.gd")
 const Hold := preload("res://scripts/hold.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -78,8 +79,10 @@ var auto_large := false                  # (--large: its window large)
 var auto_full := false                   # (--full: over the whole screen; --look <degrees>: the head turned so far to the left)
 var auto_look := 0.0
 var less := 0                            # 0..2: fewer pixels, when it is slow
-var pace := {"t": 0.0, "n": 0, "worst": 0.0, "slow": 0, "age": 0, "soft": false}
+var pace := {"t": 0.0, "n": 0, "worst": 0.0, "slow": 0, "age": 0, "soft": false, "mine": false}
 var pace_l := Label.new()                # (F3)
+var bake: Bake
+var back_mat: ShaderMaterial
 var relit := false                       # (the picture from above follows the hour)
 var auto_hour := -1.0                     # (--hour <0..24>: the time it starts at)
 var auto_ram := false                    # (--ram: the gas down and no steering, into whatever stands there)
@@ -265,7 +268,14 @@ func _ready() -> void:
 
 ## the picture from above in the light of the hour, the lit windows on it
 func _relit(back: ShaderMaterial) -> void:
-	for k: String in ["tint", "face", "under_tint", "under_face"]:
+	back_mat = back
+	bake = Bake.new()
+	add_child(bake)
+	bake.open(place, func(n: String) -> ShaderMaterial:
+		var m := _mat(n, Vector3.UP)
+		mats.erase(m)
+		return m)
+	for k: String in ["tint", "face"]:
 		back.set_shader_parameter(k + "_t", place.tex[k])
 	back.set_shader_parameter("film", PackedFloat32Array(place.d.film))
 	var wm := _mat("window", Vector3.UP)
@@ -275,14 +285,14 @@ func _relit(back: ShaderMaterial) -> void:
 	w.material_override = wm
 	add_child(w)
 	for m in mats:
-		m.set_shader_parameter("relit", 1.0)
+		m.set_shader_parameter("relit", 0.0 if m == back else 1.0)              # (the picture: once it is painted)
 		m.set_shader_parameter("size", place.size)
 	relit = true
 
 
-## no more pixels than the picture has to show (a 4K screen has some four times as many), fewer still if it is slow
+## all the screen's pixels; fewer if it is slow
 func _pixels() -> void:
-	get_viewport().scaling_3d_scale = clampf([1920.0, 1600.0, 1280.0][less] / maxf(get_window().size.x, 1.0), 0.25, 1.0)
+	get_viewport().scaling_3d_scale = clampf([3840.0, 2560.0, 1920.0][less] / maxf(get_window().size.x, 1.0), 0.25, 1.0)
 	if lidar and lidar.less != less: lidar.ease_off(less)
 
 
@@ -296,8 +306,8 @@ func _pace(dt: float) -> void:
 	pace.age += 1
 	var fps: float = pace.n / pace.t
 	var hz := DisplayServer.screen_get_refresh_rate()
-	pace.slow = pace.slow + 1 if fps < minf(60.0, hz if hz > 20.0 else 60.0) * 0.85 and pace.age > 4 else 0
-	if pace.slow >= 5 and less < 2 and auto <= 0.0 and not pace.soft:
+	pace.slow = pace.slow + 1 if fps < minf(60.0, hz if hz > 20.0 else 60.0) * 0.75 and pace.age > 4 else 0
+	if pace.slow >= 5 and less < 2 and auto <= 0.0 and not pace.soft and not pace.mine:
 		less += 1
 		pace.slow = 0
 		pace.age = 0
@@ -308,14 +318,34 @@ func _pace(dt: float) -> void:
 	pace.t = 0.0; pace.n = 0; pace.worst = 0.0
 
 
-func _daylight() -> void:
+func _daylight(dt: float) -> void:
 	var day = lidar.painted.day
 	var t: Vector3 = day.now.to_sun
 	var eye := lerpf(1.8, 1.0, smoothstep(0.0, 32.0, day.alt))         # (the eye opens as the light goes)
 	var u := {"to_sun": Vector3(t.x, -t.z, t.y), "day_sun": day.now.sun_c / PLACE_SUN * eye, "day_sky": day.now.amb_c / PLACE_SKY * eye,
-		"lamp": day.now.lamp, "home_lit": day.now.home_lit, "shade_t": day.old_t, "shade_u": day.new_t, "shade_k": day.blend}
+		"lamp": day.now.lamp}
+	var seen := not get_viewport().disable_3d
+	if not seen:                                               # (all of the screen is the seat's: nobody sees the picture)
+		bake.jump = true
+		bake.busy = false
+	elif not bake.busy and (day.finished or (bake.jump and day.step < 0 and not day.first)):
+		day.finished = false
+		var l := u.duplicate()
+		l["shade_t"] = day.new_t
+		l["shade_u"] = day.new_t
+		bake.start(l, day.rush)
+	bake.live(dt)
+	day.hold = bake.busy
+	if not seen:
+		return
+	u.merge({"shade_t": day.old_t, "shade_u": day.new_t, "shade_k": day.blend, "home_lit": day.now.home_lit})
 	for m in mats:
 		for k: String in u: m.set_shader_parameter(k, u[k])
+	if bake.ready_:
+		var f := bake.fresh
+		for x: Array in [["now_t", bake.pic(f)], ["was_t", bake.pic(1 - f)], ["under_now_t", bake.pic(f, true)], ["under_was_t", bake.pic(1 - f, true)],
+				["now_k", bake.blend()], ["relit", 1.0]]:
+			back_mat.set_shader_parameter(x[0], x[1])
 
 
 func _mat(name_: String, to_sun: Vector3) -> ShaderMaterial:
@@ -547,7 +577,7 @@ func _process(dt: float) -> void:
 	if lidar:
 		if lidar.painted: lidar.painted.day.rush = Input.is_physical_key_pressed(KEY_T)
 		lidar.pass_time(dt, body.transform)
-		if relit: _daylight()
+		if relit: _daylight(dt)
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
 	var sp := vel.length()
@@ -671,9 +701,9 @@ func _hud() -> void:
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 836)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   F3: pace   ·   H: hide this   ·   Esc: quit"
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   F3: pace   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
 	if not whole:
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   F3: pace   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   F3: pace   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
 	l.add_child(pace_l)
 	dress.call(pace_l, 14)
 	pace_l.position = Vector2(24, 6)
@@ -719,6 +749,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 			KEY_C: if lidar: lidar.ahead()
 			KEY_F3: pace_l.visible = not pace_l.visible
+			KEY_F4:                                                       # (the detail by hand: it no longer changes by itself)
+				pace.mine = true
+				less = (less + 1) % 3
+				_pixels()
+				pace_l.visible = true
 			KEY_H: help_l.visible = not help_l.visible; small.visible = help_l.visible
 	elif e is InputEventMouseMotion:
 		if crew.me.seat < 0:

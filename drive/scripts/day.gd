@@ -13,7 +13,7 @@ const DECL := -5.0
 const NOON := 13.0                        # (summer time)
 const PACE := 0.5 / 60.0                  # hours a second: a day's light in some 24 minutes
 const RUSH := 0.6                         # with T held
-const EVERY := 2.5                        # s between two shades, as time passes by itself
+const EVERY := 5.0                        # s between two shades, as time passes by itself
 
 const NAMES := ["sun_c", "amb_c", "haze_c", "low", "mid", "top", "dark", "bright"]
 #           the light's height: sun, from all round, haze, the sky low, mid, top, the clouds' shade and light
@@ -50,6 +50,8 @@ var tick := 0
 var old_t: Texture2D                      # the two shades to blend, and how far
 var new_t: Texture2D
 var blend := 1.0
+var finished := false                    # a new shade is there (who uses it says so)
+var hold := false                        # it is being used: no other is begun
 
 
 static func toward(hour_: float, decl: float) -> Vector3:   # x east, y up, z south
@@ -158,12 +160,13 @@ func live(dt: float, seen: bool) -> void:
 			_pass()
 		else:                                                     # (the last one is drawn by now)
 			fresh = 1 - fresh
+			finished = true
 			step = -1
 			span = 0.001 if first else maxf(since * 0.78, 0.05)   # (as long as it took, but done before the older one is drawn over)
 			if first:
 				first = false
 			since = 0.0
-	if step < 0 and (first or rush or since > EVERY):
+	if step < 0 and not hold and (first or rush or since > EVERY):
 		step = 0
 		strip = 0
 	tick += 1
@@ -172,6 +175,8 @@ func live(dt: float, seen: bool) -> void:
 	blend = clampf(since / span, 0.0, 1.0)
 	var u := {"shade_t": old_t, "shade_u": new_t, "shade_k": blend}
 	for k: String in ["sun_c", "amb_c", "haze_c", "mist", "to_sun", "lamp", "home_lit"]: u[k] = now[k]
+	if not rush and tick % 12 != 0 and tick > 60 and not first:   # (the rest changes slowly)
+		u = {"shade_t": old_t, "shade_u": new_t, "shade_k": blend}
 	for m in mats:
 		for k: String in u: m.set_shader_parameter(k, u[k])
 	if tick % (3 if rush or tick < 60 else 40) == 0:           # (a changed sky costs more than the same one)
