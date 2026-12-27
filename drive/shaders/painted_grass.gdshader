@@ -28,7 +28,7 @@ void vertex() {
 	vec3 p = vec3(wp.x + org.x, org.y - wp.z, wp.y + org.z);
 	vec2 m = vec2((p.x - win.x) / win.z, 1.0 - (p.y * 0.573576 + p.z * 0.819152 - win.y) / win.w);
 	vec3 c = clamp(textureLod(under_t, m, 2.0).rgb / mix(0.42, 1.0, textureLod(light_t, m, 0.0).r), 0.0, 1.0);
-	lit = meadow(c) * vec3(1.25, 1.35, 1.0) * lit_by(vec3(0.0, 1.0, 0.0), sunny(wp + vec3(0.0, 0.25, 0.0)) * 1.5);
+	lit = meadow(c) * vec3(1.25, 1.35, 1.0) * lit_by(vec3(0.0, 1.0, 0.0), sunny(wp + vec3(0.0, 0.25, 0.0)) * 1.5, wp);
 	wp += (vec3(cos(a), 0.0, sin(a)) * VERTEX.x * 0.42 + vec3(0.0, VERTEX.y * (0.12 + 0.20 * INSTANCE_CUSTOM.w) - 0.02, 0.0)) * k;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
 }

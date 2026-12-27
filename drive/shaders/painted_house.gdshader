@@ -23,7 +23,8 @@ void fragment() {
 	float d = length(eye);
 	vec3 n = dot(nw, eye) < 0.0 ? -nw : nw;
 	vec3 c = tint;
-	if (pic >= 0.0) c *= texture(pics, vec3(UV.x, 1.0 - UV.y, pic)).rgb;
+	vec3 tex = pic >= 0.0 ? texture(pics, vec3(UV.x, 1.0 - UV.y, pic)).rgb : vec3(1.0);
+	c *= tex;
 	if (k == 5) {
 		float b = UV.x / 0.16, each = mix(hash(vec2(floor(b), 3.0)), 0.5, smoothstep(0.3, 1.0, fwidth(UV.x) / 0.16));
 		if (pic > -2.5) {                                        // boards
@@ -43,6 +44,14 @@ void fragment() {
 	if (k == 0 || k == 5) c *= mix(vec3(0.62, 0.60, 0.55), vec3(1.0), smoothstep(0.0, 1.0, UV.y * (k == 5 ? 1.2 : 3.0)));  // (damp at the foot)
 	float out_ = k == 5 ? 0.4 : 0.85;                            // (what stands before it; its own eaves aside)
 	float sun = sunny(wp + vec3(nw.x, 0.0, nw.z) * out_ + vec3(0.0, k == 1 ? 0.5 : 0.1, 0.0));
-	if (k == 5 && dot(nw, TO_SUN) < 0.0) sun = max(sun, 0.0);
-	ALBEDO = shown(c * lit_by(n, sun), d);
+	vec3 col = c * lit_by(n, sun, wp);
+	if (k == 2 && home_lit > 0.0) {                              // somebody is at home: each house has its own hour
+		float who = hash(vec2(floor(what.z * 9973.0), 5.0)), room = hash(floor(wp.xz * 0.7) + who * 50.0);
+		float on = smoothstep(0.0, 0.03, home_lit - who) * step(0.30, room);
+		vec2 q = abs(UV - 0.5) * 2.0;
+		float pane = pic >= 0.0 ? 1.0 - smoothstep(0.38, 0.80, max(tex.r, 0.0) - tex.b * 0.55) : 1.0;
+		float edge = 1.0 - smoothstep(0.72, 0.84, max(q.x, q.y));
+		col = mix(col, vec3(1.0, 0.47, 0.13) * mix(0.75, 1.35, room) * (0.75 + 0.4 * UV.y), on * pane * edge * smoothstep(0.0, 0.25, home_lit));
+	}
+	ALBEDO = shown(col, d);
 }

@@ -8,6 +8,7 @@ const RED := Color(0.95, 0.25, 0.12)
 var m: RefCounted
 var speed := 0.0
 var in_car := false
+var clock := ""
 var shown := [0.0, 0.0, 0.0]              # the needles, a little behind (km/h, fuel, heat)
 
 
@@ -72,6 +73,9 @@ func _draw() -> void:
 	_say(h + Vector2(-26, 26), "C", 13)
 	_say(h + Vector2(26, 26), "H", 13)
 	_say(h + Vector2(0, 32), "water", 11, Color(INK, 0.7))
+	if clock != "":
+		draw_rect(Rect2(212, 143, 52, 20), Color(0.01, 0.01, 0.01))
+		_say(Vector2(238, 158), clock, 14, Color(1.0, 0.62, 0.25))
 	var lamps := [["FUEL", m.running and m.fuel < 3.0], ["HOT", m.heat > 104.0], ["BATT", not m.running]]
 	for i in 3:
 		var on: bool = lamps[i][1]

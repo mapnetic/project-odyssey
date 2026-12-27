@@ -25,6 +25,19 @@ void vertex() {
 	}
 }
 
+// the car's own shade: how much of the way to the light goes through its two boxes
+float under_car(vec3 at) {
+	vec3 q = (car_back * vec4(at, 1.0)).xyz, v = mat3(car_back) * to_sun;
+	v = mix(v, vec3(1e-4), lessThan(abs(v), vec3(1e-4)));
+	float in_ = 0.0;
+	for (int i = 0; i < 2; i++) {
+		vec3 lo = i == 0 ? vec3(-2.12, 0.28, -0.80) : vec3(-1.15, 0.80, -0.64), hi = i == 0 ? vec3(2.12, 0.86, 0.80) : vec3(0.55, 1.40, 0.64);
+		vec3 a = (lo - q) / v, b = (hi - q) / v, n0 = min(a, b), n1 = max(a, b);
+		in_ = max(in_, min(n1.x, min(n1.y, n1.z)) - max(0.0, max(n0.x, max(n0.y, n0.z))));
+	}
+	return 1.0 - smoothstep(0.0, 0.35, in_);
+}
+
 void fragment() {
 	if (home_h.w > 0.5 && at_home(wp)) discard;
 	vec2 g = wp.xz;
@@ -50,10 +63,11 @@ void fragment() {
 		c = mix(c, tar, black);
 		c = mix(c, vec3(0.62, 0.59, 0.50), line * (0.35 + 0.65 * fine.r));
 		sun = sunny(wp + vec3(0.0, 0.05, 0.0));
+		if (d < 60.0) sun *= under_car(wp);
 	} else {
 		c = brush(vec3(0.120, 0.150, 0.045) * (0.7 + 0.6 * big.r) + vec3(0.05, 0.03, 0.0) * big.b, g, 5.0);
 		n = normalize(cross(dFdy(wp), dFdx(wp)));
 		n *= sign(n.y);
 	}
-	ALBEDO = shown(c * lit_by(n, sun), d);
+	ALBEDO = shown(c * lit_by(n, sun, wp), d);
 }

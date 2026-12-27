@@ -4,6 +4,7 @@ extends RefCounted
 
 const LAYER := 8
 const Place := preload("res://scripts/place.gd")
+const Day := preload("res://scripts/day.gd")
 const VARIANTS := 4
 #              cards, their width (of the crown's radius), from, to (m)
 const LODS := [[250, 0.42, 0.0, 62.0], [64, 0.78, 62.0, 210.0], [9, 1.55, 210.0, 0.0]]
@@ -13,6 +14,7 @@ var sky: ShaderMaterial
 var solid: ShaderMaterial                # for the things both views share (shape.gd)
 var cabin: ShaderMaterial
 var tex := {}
+var day: Day
 
 
 func _tex(p: String, mip := true) -> ImageTexture:
@@ -52,9 +54,11 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3, height_t:
 	var at := dir + "/painted/"
 	if not FileAccess.file_exists(at + "houses.bin"):
 		return false
-	var shade := _bin(at + "shade.bin", 1 << 24)
+	day = Day.new()
+	world.add_child(day)
+	day.open(ImageTexture.create_from_image(Image.create_from_data(place.n, place.n, false, Image.FORMAT_RH, _bin(at + "top.bin", 1 << 24))), place.n, place.size)
 	tex = {"height_t": height_t, "roads_t": roads_t, "under_t": place.tex.under, "light_t": place.tex.light,
-		"shade_t": ImageTexture.create_from_image(Image.create_from_data(place.n, place.n, false, Image.FORMAT_RH, shade)),
+		"shade_t": day.shade(0), "shade_u": day.shade(1),
 		"noise_t": _tex(at + "noise.png"), "leaf_t": _tex(at + "leaf.png"), "size": place.size, "zmin": place.zmin, "org": org,
 		"win": Vector4(place.u0, place.v0, place.size, place.size * Place.SP)}
 	_put(world, ground, mat("painted_ground"))
@@ -66,7 +70,10 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3, height_t:
 	_trees(world, at)
 	_grass(world, place)
 	sky = mat("painted_sky")
+	mats.erase(sky)
 	cabin = mat("painted_cabin")
+	day.mats = mats.duplicate()
+	day.sky = sky
 	return true
 
 

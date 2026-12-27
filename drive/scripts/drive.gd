@@ -75,6 +75,7 @@ var auto_echo := false                   # (--echo: the LiDAR in its other look)
 var auto_large := false                  # (--large: its window large)
 var auto_full := false                   # (--full: over the whole screen; --look <degrees>: the head turned so far to the left)
 var auto_look := 0.0
+var auto_hour := -1.0                     # (--hour <0..24>: the time it starts at)
 var auto_ram := false                    # (--ram: the gas down and no steering, into whatever stands there)
 var auto_in := 0.0                       # the deepest a corner of it got into something
 var auto_i := 0
@@ -93,6 +94,7 @@ func _ready() -> void:
 		if a[i] == "--large": auto_large = true
 		if a[i] == "--full": auto_full = true
 		if a[i] == "--look": auto_look = deg_to_rad(float(a[i + 1]))
+		if a[i] == "--hour": auto_hour = float(a[i + 1])
 		if a[i] == "--ram": auto_ram = true
 		if a[i] == "--free": no_goal = true; whole = true
 		if a[i] == "--all": whole = true
@@ -237,6 +239,7 @@ func _ready() -> void:
 		lidar.queue_free()
 		lidar = null
 	else:
+		if auto_hour >= 0.0 and lidar.painted: lidar.painted.day.hour = auto_hour
 		if auto_echo:
 			while lidar.style < 2: lidar.next()
 		for i in 2 if auto_full else 1 if auto_large else 0: lidar.resize()
@@ -476,6 +479,9 @@ func _process(dt: float) -> void:
 		if on_foot:
 			lidar.walk(_w(me.pos, me.z + 1.62), me.yaw, me.nod, me.step, body.transform)
 		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
+	if lidar:
+		if lidar.painted: lidar.painted.day.rush = Input.is_physical_key_pressed(KEY_T)
+		lidar.pass_time(dt, body.transform)
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
 	var sp := vel.length()
@@ -599,9 +605,9 @@ func _hud() -> void:
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 836)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the view (painted, LiDAR)   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
 	if not whole:
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the view (painted, LiDAR)   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
 	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)

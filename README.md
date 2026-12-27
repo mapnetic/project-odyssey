@@ -1413,9 +1413,16 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
 - **The painted view** (Adrian, of the first of three pictures: "not bad like this in the day", then "put it in the game";
   `scripts/painted.gd`, `shaders/painted*`): what the seat's window shows first. painted-map's own roofs, walls, ground and trees'
   colours under a low evening sun. **L**: painted, LiDAR calm, LiDAR echo, off. Made light on purpose: some 0.4 to 0.5 million triangles
-  (the picture had 4), the trees in three degrees of detail, grass only round the eye, no shadows drawn: the sun stands
-  still, so `shade.bin` tells up to what height each place is in the shade. It runs smoothly on Adrian's laptop (Intel UHD; 27 Dec). The mirrors show no true image yet. Its
+  (the picture had 4), the trees in three degrees of detail, grass only round the eye, shadows
+  looked up, not drawn (below). It runs smoothly on Adrian's laptop (Intel UHD; 27 Dec). The mirrors show no true image yet. Its
   data: `drive/tools/painted.py`, after `lidar.py` (no Blender, under two minutes).
+- **Time passes** in the painted view (Adrian: "how do we make time pass? the shadows are rather pre-rendered"; `scripts/day.gd`): an
+  early October day, sunrise 7:21, sunset 18:39, half an hour a minute, so 24 minutes of daylight; the probe starts at 16:30. **T**, held: some
+  36 minutes a second. The clock is on the dashboard. The shade (up to what height each place lies in it) is worked out anew on the
+  graphics card from the height of all that stands there (`top.bin`): five small passes, one a frame, every 2.5 s, the last two
+  results blended. At dusk the headlights come on and the windows light up house by house, fewer after eleven; then stars
+  and a full moon that casts shade too. Beyond the 400 m nothing casts shade, the headlights shine through fences, and
+  the picture from above keeps its daylight. `--hour <0..24>`: the time it starts at.
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
 - W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:

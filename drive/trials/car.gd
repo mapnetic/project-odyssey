@@ -220,6 +220,24 @@ func _ready() -> void:
 		await press(KEY_L)
 	say(looks == [[true, 0, 10], [true, 1, 6], [true, 2, 6], [false, 2, 6]] and g.lidar.visible and g.lidar.style == 0, "L: painted, LiDAR calm, LiDAR echo, off, painted")
 
+	# the day: it goes on by itself, faster with T; the sun, then the moon and the lamps
+	var day = g.lidar.painted.day
+	day.hour = 12.0
+	await wait(3.0)
+	say(absf(day.hour - 12.0 - 3.0 * day.PACE) < 0.002 and day.alt > 35.0 and day.now.lamp == 0.0 and not day.moon, "noon: the sun %d degrees high, time goes on" % roundi(day.alt))
+	key(KEY_T, true)
+	await wait(2.0)
+	key(KEY_T, false)
+	await wait(0.2)
+	say(absf(day.hour - 13.2) < 0.1 and not day.rush, "T, held two seconds: %s" % day.clock())
+	day.hour = 21.0
+	await wait(0.2)
+	say(day.moon and day.now.lamp == 1.0 and day.now.home_lit > 0.5 and day.to_light.y > 0.2, "nine in the evening: the moon, the headlights, lit windows")
+	day.hour = 23.999
+	await wait(1.0)
+	say(day.hour < 0.1, "after midnight: %s" % day.clock())
+	day.hour = 16.5
+
 	# on foot: the walls, the car, the way one looks
 	await road()
 	await press(KEY_F)

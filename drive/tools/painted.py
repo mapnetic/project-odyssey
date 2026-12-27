@@ -9,8 +9,8 @@ houses.bin   the houses and the fences: corners (x y z), normals, u v, colour (t
              its house | 0), each array whole, one after the other, in the scene's axes; zlib
 pics.jpg     engine/houses' pictures, one under the other
 trees.bin    x y z, radius, height, colour (linear), a tree; zlib
-shade.bin    0.25 m: up to what height (over zmin) the evening sun does not reach there; half floats, zlib. One look at it
-             tells whether any point is in the shade: no shadows are drawn while playing
+top.bin      0.25 m: how high all that stands there reaches, the crowns too (over zmin); half floats, zlib: what casts the
+             shade (scripts/day.gd)
 leaf.png     four clusters of leaves, as dabs of a brush, and blades of grass          noise.png    what the brush does
 """
 import sys
@@ -23,7 +23,6 @@ exec((here / 'lidar.py').read_text().split("rows = []")[0].split('"""', 2)[2])  
 res = out / 'painted'
 res.mkdir(parents=True, exist_ok=True)
 PX = 512
-SUN = (242.0, 15.0)                                      # the evening sun: from where (compass), how high (degrees)
 zmin = float(H.min())
 scene = lambda p: np.c_[p[:, 0] - mx, p[:, 2] - zmin, my - p[:, 1]]
 lin = lambda c: houses3d._lin(c)
@@ -93,7 +92,7 @@ col = lin(z['sp_col'][z['tree_sp']] * rng.uniform(0.86, 1.14, (len(far), 1)))
 Q = np.c_[tx - mx, tz - zmin, my - ty, tr * grow, th, col][keep].astype(np.float32)
 (res / 'trees.bin').write_bytes(zlib.compress(Q.tobytes(), 9))
 
-# --- the shade: along the sun's way, the highest thing less what the sun has come down by then
+# --- how high it all stands (the shade is worked out from it while playing)
 top = np.load(src / 'top_solid.npy').astype(np.float32)
 n = len(top)
 cell = size / n
@@ -106,15 +105,7 @@ for i in np.nonzero(far < size / 2 + 12)[0]:             # (the crowns, as domes
     q = ((yy[i0:i1, j0:j1] - b) ** 2 + (xx[i0:i1, j0:j1] - a) ** 2) / r ** 2
     dome = tz[i] + th[i] * (0.6 + 0.4 * np.sqrt(np.clip(1 - q, 0, 1)))
     top[i0:i1, j0:j1] = np.where(q < 1, np.maximum(top[i0:i1, j0:j1], dome), top[i0:i1, j0:j1])
-az, alt = np.radians(SUN)
-S = np.full((n, n), -1e3, np.float32)
-for d in np.arange(0.5, 75, 0.25):
-    di, dj = int(round(-np.cos(az) * d / cell)), int(round(np.sin(az) * d / cell))       # towards the sun
-    a = top[max(0, di):n + min(0, di), max(0, dj):n + min(0, dj)] - d * np.tan(alt)
-    o = S[max(0, -di):n + min(0, -di), max(0, -dj):n + min(0, -dj)]
-    np.maximum(o, a, out=o)
-S = ndi.gaussian_filter(np.maximum(S, zmin - 2), 0.7) - zmin
-(res / 'shade.bin').write_bytes(zlib.compress(S.astype(np.float16).tobytes(), 9))
+(res / 'top.bin').write_bytes(zlib.compress((top - zmin).astype(np.float16).tobytes(), 9))
 
 # --- the brush, the leaves
 m_ = 512

@@ -11,8 +11,8 @@ void vertex() {
 	vec3 n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	float sun = sunny(wp + n * 0.4 + vec3(0.0, 0.8, 0.0));       // (a look a corner is enough for a crown)
 	vec3 c = UV.x > 5.0 ? vec3(0.13, 0.10, 0.075) : COLOR.rgb * vec3(0.94, 1.06, 0.72) * 1.35;
-	vec3 through = SUN * vec3(0.55, 0.75, 0.25) * max(0.0, 0.35 - 0.65 * dot(n, TO_SUN)) * sun * (UV.x > 5.0 ? 0.0 : 0.55);
-	lit = c * (lit_by(n, sun) + through);
+	vec3 through = sun_c * vec3(0.55, 0.75, 0.25) * max(0.0, 0.35 - 0.65 * dot(n, to_sun)) * sun * (UV.x > 5.0 ? 0.0 : 0.55);
+	lit = c * (lit_by(n, sun, wp) + through);
 }
 
 void fragment() {

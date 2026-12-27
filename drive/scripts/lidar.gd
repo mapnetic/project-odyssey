@@ -143,9 +143,12 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 		paint_env = env.duplicate()
 		paint_env.sky = Sky.new()
 		paint_env.sky.sky_material = painted.sky
+		paint_env.sky.radiance_size = Sky.RADIANCE_SIZE_32
+		paint_env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 		for m: ShaderMaterial in [scan, spent, scan_plain]:
-			for k: String in ["shade_t", "noise_t", "size", "org"]:
+			for k: String in ["shade_t", "shade_u", "noise_t", "size", "org"]:
 				m.set_shader_parameter(k, painted.tex[k])
+			painted.day.mats.append(m)
 		if scan_plain not in mats: mats.append(scan_plain)
 	cam.fov = 58
 	cam.near = 0.12
@@ -245,6 +248,17 @@ func _lay() -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2(-1, 0), size + Vector2(2, 1)), Color(0.055, 0.066, 0.08, 0.95))
 	draw_rect(Rect2(Vector2(-1, 0), size + Vector2(2, 1)), Color(0.30, 0.36, 0.42, 0.9), false, 1.0)
+
+
+## time goes on; the car's place, for its lamps and its own shade
+func pass_time(dt: float, car: Transform3D) -> void:
+	if painted == null:
+		return
+	painted.day.live(dt, visible and style == 0)
+	cabin.dash.clock = painted.day.clock()
+	if visible and style == 0:
+		var back := Projection(car.affine_inverse())
+		for m in painted.day.mats: m.set_shader_parameter("car_back", back)
 
 
 ## one of its looks put on

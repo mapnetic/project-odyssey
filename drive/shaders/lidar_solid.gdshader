@@ -24,7 +24,7 @@ void fragment() {
 		vec3 c = brush(COLOR.rgb, pg * 1.7, 1.0);
 		if (at_home(wp)) {                                       // (inside: the light from the windows)
 			c = k == 2 ? vec3(1.1, 0.86, 0.56) : mix(COLOR.rgb, c, 0.35) * (vec3(0.98, 0.84, 0.68) * (0.80 + 0.22 * n.y + 0.16 * n.x));
-		} else c *= lit_by(n, sunny(wp + n * 0.35 + vec3(0.0, 0.1, 0.0)));
+		} else c *= lit_by(n, sunny(wp + n * 0.35 + vec3(0.0, 0.1, 0.0)), wp);
 		if (k == 7) c += vec3(0.16, 0.075, 0.012) * (1.0 - spent);     // (not searched yet: a little warmer)
 		ALBEDO = shown(c, d);
 	} else {

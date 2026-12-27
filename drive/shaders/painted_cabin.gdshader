@@ -25,10 +25,11 @@ void fragment() {
 	vec3 n = normalize(cross(dFdy(wp), dFdx(wp)));
 	if (dot(n, CAMERA_POSITION_WORLD - wp) < 0.0) n = -n;
 	float sun = sunny(wp + vec3(0.0, 0.3, 0.0)) * mix(0.24 + 0.40 * smoothstep(0.42, 0.75, q.x), 1.0, outside);
-	vec3 col = o * lit_by(n, sun) * mix(0.92, 1.0, outside);
+	vec3 col = o * lit_by(n, sun, wp) * mix(0.92, 1.0, outside);
 	float glass = step(max(abs(q.y - 1.315) / 0.024, abs(q.z) / 0.097), 1.0) * step(q.x, 0.112) * step(0.10, q.x)
 		+ step(max(abs(q.y - 0.97) / 0.046, abs(abs(q.z) - 0.90) / 0.074), 1.0) * step(q.x, 0.495) * step(0.48, q.x);
 	float up = (q.y > 1.2 ? q.y - 1.318 : q.y - 0.985) * 14.0;
-	col = mix(col, mix(vec3(0.20, 0.17, 0.10), vec3(0.42, 0.55, 0.72), smoothstep(-0.10, 0.16, up)), glass);     // (no true mirror yet)
+	col = mix(col, mix(vec3(0.20, 0.17, 0.10) * amb_c, haze_c * 0.45 + vec3(0.30, 0.45, 0.62) * amb_c, smoothstep(-0.10, 0.16, up)), glass);     // (no true mirror yet)
+	col += o * vec3(1.0, 0.60, 0.28) * 0.75 * lamp * exp(-length(q - vec3(0.30, 0.80, -0.36)) * 4.0) * step(q.x, 0.83);    // (the dials' own light)
 	ALBEDO = shown(col, 0.0);
 }
