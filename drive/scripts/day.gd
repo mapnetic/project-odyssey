@@ -5,7 +5,8 @@ extends Node
 ##
 ## The shade: up to what height each place lies in it (as before), from the height of all that stands there (top.bin).
 ## Along the light's way the highest thing counts, less what the light has come down by then. Four looks a pass, each
-## pass four times as far: five passes reach 256 m; one pass a frame. Two results are kept and blended.
+## pass four times as far: five passes reach 256 m. A pass is done in strips, one a frame, so that no frame is
+## longer than the others (Adrian: "it runs jerkily"). Two results are kept and blended.
 
 const LAT := 46.52
 const DECL := -5.0
@@ -39,6 +40,8 @@ var top_t: Texture2D
 var passes: Array[SubViewport] = []       # two to and fro, two results
 var fine: Array[ShaderMaterial] = []
 var step := -1                            # the pass at work
+var strip := 0                            # and its strip
+var strips := 1
 var fresh := 0                            # the newer result
 var since := 0.0
 var span := 0.01                          # s the blend takes
@@ -86,7 +89,8 @@ func shade(i: int) -> Texture2D:
 func _pass() -> void:
 	var to: int = [0, 1, 0, 1, 2 + (1 - fresh)][step]
 	var m := fine[to]
-	if step == 0:
+	if step == 0 and strip == 0:
+		strips = 1 if first else 2 if rush else 8
 		var flat := Vector2(to_light.x, to_light.z)
 		for f in fine:
 			f.set_shader_parameter("way", flat.normalized() / size)
@@ -94,8 +98,16 @@ func _pass() -> void:
 	m.set_shader_parameter("from", top_t if step == 0 else passes[(step + 1) % 2].get_texture())
 	m.set_shader_parameter("start", 0.45 if step == 0 else 0.0)
 	m.set_shader_parameter("each", 0.25 * pow(4.0, step))
+	var n := passes[to].size.y
+	var r := passes[to].get_child(0) as ColorRect
+	r.position.y = n * strip / strips
+	r.size.y = n / strips
+	m.set_shader_parameter("part", Vector2(float(strip) / strips, 1.0 / strips))
 	passes[to].render_target_update_mode = SubViewport.UPDATE_ONCE
-	step += 1
+	strip += 1
+	if strip >= strips:
+		strip = 0
+		step += 1
 
 
 func _light() -> void:
@@ -147,12 +159,13 @@ func live(dt: float, seen: bool) -> void:
 		else:                                                     # (the last one is drawn by now)
 			fresh = 1 - fresh
 			step = -1
-			span = 0.001 if first else maxf(since, 0.05)          # (as long as it took: the edges go on evenly)
+			span = 0.001 if first else maxf(since * 0.78, 0.05)   # (as long as it took, but done before the older one is drawn over)
 			if first:
 				first = false
 			since = 0.0
 	if step < 0 and (first or rush or since > EVERY):
 		step = 0
+		strip = 0
 	tick += 1
 	old_t = shade(1 - fresh)
 	new_t = shade(fresh)
@@ -161,5 +174,5 @@ func live(dt: float, seen: bool) -> void:
 	for k: String in ["sun_c", "amb_c", "haze_c", "mist", "to_sun", "lamp", "home_lit"]: u[k] = now[k]
 	for m in mats:
 		for k: String in u: m.set_shader_parameter(k, u[k])
-	if tick % 3 == 0:
+	if tick % (3 if rush or tick < 60 else 40) == 0:           # (a changed sky costs more than the same one)
 		for k: String in ["low", "mid", "top", "dark", "bright", "sun_at", "moon_at", "stars", "drift"]: sky.set_shader_parameter(k, now[k])

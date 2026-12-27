@@ -18,6 +18,7 @@ var echo := MeshInstance3D.new()
 var cabin := Cabin.new()
 var mats: Array[ShaderMaterial] = []
 var style := 1
+var less := 0                             # 0..2: fewer pixels, for a slow computer (drive.gd)
 var painted: Painted = null
 var scan_env := Environment.new()
 var paint_env: Environment
@@ -238,7 +239,7 @@ func _lay() -> void:
 	title.position = Vector2(10, 2)
 	title.text = "%s  ·  %s" % ["ON FOOT" if foot else "CAR-1", STYLES[style]]
 	var k := get_viewport().get_screen_transform().get_scale().x
-	var px := minf(w * k, 1600.0 if full else 1280.0)         # (full: the other view's work is saved)
+	var px := minf(w * k, [1600.0, 1360.0, 1120.0][less] if full else [1280.0, 1100.0, 900.0][less])         # (full: the other view's work is saved)
 	view.size = Vector2i(int(px), int(px * h / w))
 	get_viewport().disable_3d = full and visible
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if visible else Input.MOUSE_MODE_VISIBLE
@@ -259,6 +260,11 @@ func pass_time(dt: float, car: Transform3D) -> void:
 	if visible and style == 0:
 		var back := Projection(car.affine_inverse())
 		for m in painted.day.mats: m.set_shader_parameter("car_back", back)
+
+
+func ease_off(n: int) -> void:
+	less = n
+	_lay()
 
 
 ## one of its looks put on

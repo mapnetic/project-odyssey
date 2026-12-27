@@ -5072,3 +5072,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian, of the time that passes: "yes, it runs smoothly... the problem is the map in Blender" (its light is painted in). Claude: Blender can give the
   colours, the directions and the sky's light apart, and the game puts the sun on them. Done: the map from above goes through the same
   day, dusk and night as the seat's view, its windows lit.
+- Adrian, of the map that follows the hour: "it's super nice but it runs jerkily...". Claude's reading, not measured on his laptop: the map was drawn at his
+  screen's full 4K, each pixel now with more to work out, and the shade came in five heavy frames. Now 1920 wide at most, the shade
+  in small strips, the detail going down by itself if need be, F3 to see the pace.

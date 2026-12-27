@@ -77,6 +77,9 @@ var auto_echo := false                   # (--echo: the LiDAR in its other look)
 var auto_large := false                  # (--large: its window large)
 var auto_full := false                   # (--full: over the whole screen; --look <degrees>: the head turned so far to the left)
 var auto_look := 0.0
+var less := 0                            # 0..2: fewer pixels, when it is slow
+var pace := {"t": 0.0, "n": 0, "worst": 0.0, "slow": 0, "age": 0, "soft": false}
+var pace_l := Label.new()                # (F3)
 var relit := false                       # (the picture from above follows the hour)
 var auto_hour := -1.0                     # (--hour <0..24>: the time it starts at)
 var auto_ram := false                    # (--ram: the gas down and no steering, into whatever stands there)
@@ -247,6 +250,8 @@ func _ready() -> void:
 		if auto_echo:
 			while lidar.style < 2: lidar.next()
 		for i in 2 if auto_full else 1 if auto_large else 0: lidar.resize()
+	_pixels()
+	get_window().size_changed.connect(_pixels)
 	at = _uv(pos)
 	if lidar:
 		at += lidar.aside() * Vector2(width, width * 0.5625)
@@ -273,6 +278,34 @@ func _relit(back: ShaderMaterial) -> void:
 		m.set_shader_parameter("relit", 1.0)
 		m.set_shader_parameter("size", place.size)
 	relit = true
+
+
+## no more pixels than the picture has to show (a 4K screen has some four times as many), fewer still if it is slow
+func _pixels() -> void:
+	get_viewport().scaling_3d_scale = clampf([1920.0, 1600.0, 1280.0][less] / maxf(get_window().size.x, 1.0), 0.25, 1.0)
+	if lidar and lidar.less != less: lidar.ease_off(less)
+
+
+## the pace: how many frames a second, the slowest of them; too few for five seconds: fewer pixels
+func _pace(dt: float) -> void:
+	pace.t += dt
+	pace.n += 1
+	pace.worst = maxf(pace.worst, dt)
+	if pace.t < 1.0:
+		return
+	pace.age += 1
+	var fps: float = pace.n / pace.t
+	var hz := DisplayServer.screen_get_refresh_rate()
+	pace.slow = pace.slow + 1 if fps < minf(60.0, hz if hz > 20.0 else 60.0) * 0.85 and pace.age > 4 else 0
+	if pace.slow >= 5 and less < 2 and auto <= 0.0 and not pace.soft:
+		less += 1
+		pace.slow = 0
+		pace.age = 0
+		_pixels()
+	pace_l.text = "%d frames a second  ·  the slowest %d ms  ·  detail %d of 3  ·  the map %d px, the window %d px  ·  %s" % [
+		roundi(fps), roundi(pace.worst * 1000.0), 3 - less, roundi(get_window().size.x * get_viewport().scaling_3d_scale), lidar.view.size.x if lidar else 0,
+		RenderingServer.get_video_adapter_name()]
+	pace.t = 0.0; pace.n = 0; pace.worst = 0.0
 
 
 func _daylight() -> void:
@@ -469,6 +502,7 @@ func _process(dt: float) -> void:
 		return
 	if goal and goal.over:
 		return
+	_pace(dt)
 	_ask()
 	crew.live(dt)
 	var me := crew.me
@@ -637,9 +671,15 @@ func _hud() -> void:
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 836)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   F3: pace   ·   H: hide this   ·   Esc: quit"
 	if not whole:
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the view (painted, LiDAR)   ·   T, held: time runs   ·   Tab: its size, all the screen   ·   M: sound   ·   F3: pace   ·   H: hide this   ·   Esc: quit"
+	l.add_child(pace_l)
+	dress.call(pace_l, 14)
+	pace_l.position = Vector2(24, 6)
+	pace_l.z_index = 6
+	pace_l.visible = false
+	pace.soft = "llvmpipe" in RenderingServer.get_video_adapter_name() or DisplayServer.get_name() == "headless"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
 	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -678,6 +718,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_TAB: if lidar: lidar.resize()
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 			KEY_C: if lidar: lidar.ahead()
+			KEY_F3: pace_l.visible = not pace_l.visible
 			KEY_H: help_l.visible = not help_l.visible; small.visible = help_l.visible
 	elif e is InputEventMouseMotion:
 		if crew.me.seat < 0:

@@ -1419,8 +1419,8 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
 - **Time passes** in the painted view (Adrian: "how do we make time pass? the shadows are rather pre-rendered"; `scripts/day.gd`): an
   early October day, sunrise 7:21, sunset 18:39, half an hour a minute, so 24 minutes of daylight; the probe starts at 16:30. **T**, held: some
   36 minutes a second. The clock is on the dashboard. The shade (up to what height each place lies in it) is worked out anew on the
-  graphics card from the height of all that stands there (`top.bin`): five small passes, one a frame, every 2.5 s, the last two
-  results blended. At dusk the headlights come on and the windows light up house by house, fewer after eleven; then stars
+  graphics card from the height of all that stands there (`top.bin`): five small passes, each in eight strips, one a frame, begun
+  every 2.5 s, the last two results blended. At dusk the headlights come on and the windows light up house by house, fewer after eleven; then stars
   and a full moon that casts shade too. Beyond the 400 m nothing casts shade, the headlights shine through fences. `--hour <0..24>`: the time it starts at.
 - **The picture from above follows the hour too** (Adrian: "the problem is the map in Blender"). Its light was painted in. So the same
   Blender scene is drawn three more times (`tools/render.py`; alone with `DRIVE_PARTS=relit`): the colours of things without light, where
@@ -1428,6 +1428,10 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
   picture's colours, so that at the hour it was drawn for the game's picture is painted-map's own (off by 2 to 3 of 255, the median); the game
   (`shaders/place.gdshader`) puts the sun or the moon of the hour on them, with the same shade as the seat's view, the headlights
   and the lit windows (`shaders/window.gdshader`). A place without these files keeps its painted daylight.
+- **An even pace** (Adrian, once the map followed the hour: "it's super nice but it runs jerkily"; his screen is 4K): the map is drawn 1920
+  pixels wide at most and enlarged (its own picture has fewer there), the window 1280, all of the screen 1600. Under some
+  50 frames a second for five seconds, the detail goes down by itself, twice at most. **F3**: frames a second, the slowest
+  one, the detail, the graphics card.
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
 - W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:
