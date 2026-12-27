@@ -61,7 +61,10 @@ float through(vec3 a, vec3 d, vec3 mid, vec3 h) {
 	return smoothstep(0.0, 0.22, tf - tn);
 }
 
+uniform vec4 covered;                    // the seat's window stands over this part of the screen
+
 void fragment() {
+	if (SCREEN_UV.x > covered.x && SCREEN_UV.y > covered.y && SCREEN_UV.x < covered.z && SCREEN_UV.y < covered.w) discard;
 	vec3 p = place_of(wp);
 	vec2 uv = uv_of(p);
 	float h = texture(hide_t, uv).r * 25.5;

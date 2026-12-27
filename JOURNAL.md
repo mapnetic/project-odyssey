@@ -5080,3 +5080,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   picture itself every few seconds, a strip a frame, and shows it as a picture in between: hundreds of renders a day, not four. The screen's full
   resolution is back.
 - Adrian, of the map painted every few seconds: "yes, it's much better... can we put an fps meter to check?" Done: on from the start, F3 hides it.
+- Adrian, with the meter on: "ohhh... it's between 20 and 28 at most... it's not too OK". Claude measured the parts: the seat's view, not the map, was
+  the heavy one, and in it the far forest. Made lighter with the same look, some 1.7 times faster here; his laptop has yet to tell.

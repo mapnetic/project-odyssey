@@ -1435,6 +1435,12 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
   frames a second for five seconds the detail goes down by itself (3840, 2560, 1920 pixels wide). **F3**: the frame
   meter (`scripts/meter.gd`, there from the start): frames a second, the slowest one of the last second, the last frames as bars
   (the line is 60 a second), the detail, the graphics card. **F4**: the detail by hand, and it stays so.
+- **The seat's view, lighter** (Adrian's meter: "between 20 and 28 at most"). It was most of the work, and half of that the
+  forest on the far hills. Now (`scripts/painted.gd`): a fourth, coarser degree of the trees beyond 260 m; a leaf's light worked out by corner, not
+  by pixel; a crown's far side not drawn; the ground and the houses in squares, those out of sight left out; the car drawn first, so
+  that what it hides costs nothing. From above, nothing is drawn under the window, and a 4K screen gets no MSAA. A 4K frame
+  on the software renderer: 686 -> 397 ms with the window, 573 -> 411 all of the screen, 266 -> 162 the map alone. The meter also tells
+  what the map and the window cost the graphics card.
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
 - W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:

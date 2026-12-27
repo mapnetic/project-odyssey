@@ -294,6 +294,7 @@ func _relit(back: ShaderMaterial) -> void:
 ## all the screen's pixels; fewer if it is slow
 func _pixels() -> void:
 	get_viewport().scaling_3d_scale = clampf([3840.0, 2560.0, 1920.0][less] / maxf(get_window().size.x, 1.0), 0.25, 1.0)
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if get_window().size.x > 2500 else Viewport.MSAA_2X   # (such small pixels need none)
 	if lidar and lidar.less != less: lidar.ease_off(less)
 
 
@@ -317,9 +318,16 @@ func _pace(dt: float) -> void:
 		pace.age = 0
 		_pixels()
 	var card := RenderingServer.get_video_adapter_name()
-	meter.tell(fps, pace.worst * 1000.0, "detail %d of 3 (F4): map %d px, window %d px\n%s" % [
-		3 - less, roundi(get_window().size.x * get_viewport().scaling_3d_scale), lidar.view.size.x if lidar else 0, card])
+	meter.tell(fps, pace.worst * 1000.0, "detail %d of 3 (F4): map %d px, window %d px\nmap %.1f ms, window %.1f ms\n%s" % [
+		3 - less, roundi(get_window().size.x * get_viewport().scaling_3d_scale), lidar.view.size.x if lidar else 0,
+		_cost(get_viewport()), _cost(lidar.view) if lidar else 0.0, card])
 	pace.t = 0.0; pace.n = 0; pace.worst = 0.0
+
+
+## what a view costs the graphics card, ms
+func _cost(v: Viewport) -> float:
+	RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), meter.visible)
+	return RenderingServer.viewport_get_measured_render_time_gpu(v.get_viewport_rid())
 
 
 func _daylight(dt: float) -> void:
@@ -582,6 +590,7 @@ func _process(dt: float) -> void:
 		if lidar.painted: lidar.painted.day.rush = Input.is_physical_key_pressed(KEY_T)
 		lidar.pass_time(dt, body.transform)
 		if relit: _daylight(dt)
+		if back_mat: back_mat.set_shader_parameter("covered", lidar.covers())
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
 	var sp := vel.length()

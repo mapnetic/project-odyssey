@@ -18,7 +18,7 @@ void vertex() {
 	nw = vec3(0.0, 1.0, 0.0);
 	if (near_mesh > 0.5) {
 		vec2 uv = wp.xz / size + 0.5;
-		wp.y = h_at(uv);
+		wp.y += h_at(uv);                // (under it: the skirt)
 		VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
 		float e = 1.5 / size;
 		nw = normalize(vec3(h_at(uv - vec2(e, 0.0)) - h_at(uv + vec2(e, 0.0)), 3.0, h_at(uv - vec2(0.0, e)) - h_at(uv + vec2(0.0, e))));
@@ -63,7 +63,7 @@ void fragment() {
 		c = mix(c, tar, black);
 		c = mix(c, vec3(0.62, 0.59, 0.50), line * (0.35 + 0.65 * fine.r));
 		sun = sunny(wp + vec3(0.0, 0.05, 0.0));
-		if (d < 60.0) sun *= under_car(wp);
+		if (d < 25.0) sun *= under_car(wp);
 	} else {
 		c = brush(vec3(0.120, 0.150, 0.045) * (0.7 + 0.6 * big.r) + vec3(0.05, 0.03, 0.0) * big.b, g, 5.0);
 		n = normalize(cross(dFdy(wp), dFdx(wp)));

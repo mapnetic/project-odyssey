@@ -142,6 +142,7 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	if painted:
 		paint_env = env.duplicate()
+		paint_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 		paint_env.sky = Sky.new()
 		paint_env.sky.sky_material = painted.sky
 		paint_env.sky.radiance_size = Sky.RADIANCE_SIZE_32
@@ -239,7 +240,7 @@ func _lay() -> void:
 	title.position = Vector2(10, 2)
 	title.text = "%s  ·  %s" % ["ON FOOT" if foot else "CAR-1", STYLES[style]]
 	var k := get_viewport().get_screen_transform().get_scale().x
-	var px := minf(w * k, [1600.0, 1360.0, 1120.0][less] if full else [1280.0, 1280.0, 1100.0][less])         # (full: the other view's work is saved)
+	var px := minf(w * k, [1600.0, 1360.0, 1120.0][less] if full else [1280.0, 1120.0, 960.0][less])         # (full: the other view's work is saved)
 	view.size = Vector2i(int(px), int(px * h / w))
 	get_viewport().disable_3d = full and visible
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if visible else Input.MOUSE_MODE_VISIBLE
@@ -322,6 +323,15 @@ func clear_of(p: Vector2, dt: float) -> void:
 		under = 0.0
 		right = not right
 		_lay()
+
+
+## what it covers of the screen (shares of it: from, to)
+func covers() -> Vector4:
+	if not visible or full: return Vector4.ZERO
+	var s := get_viewport_rect().size
+	var a := (position + pic.position + Vector2(3, 3)) / s
+	var b := (position + pic.position + pic.size - Vector2(3, 3)) / s
+	return Vector4(a.x, a.y, b.x, b.y)
 
 
 ## how far the picture moves aside for it (a share of the screen's width and height)

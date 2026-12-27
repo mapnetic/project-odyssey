@@ -7,7 +7,9 @@ const Place := preload("res://scripts/place.gd")
 const Day := preload("res://scripts/day.gd")
 const VARIANTS := 4
 #              cards, their width (of the crown's radius), from, to (m)
-const LODS := [[250, 0.42, 0.0, 62.0], [64, 0.78, 62.0, 210.0], [9, 1.55, 210.0, 0.0]]
+const LODS := [[250, 0.42, 0.0, 50.0], [64, 0.78, 50.0, 150.0], [9, 1.55, 150.0, 260.0], [5, 1.75, 260.0, 0.0]]       # (the last: every other tree, larger)
+# what is drawn first hides what comes after: the car (half the picture), the houses, the trees, then the ground
+const ORDER := {"painted_cabin": -20, "painted_house": -12, "painted_leaf": -8, "painted_grass": 4}
 
 var mats: Array[ShaderMaterial] = []
 var sky: ShaderMaterial
@@ -35,6 +37,7 @@ func _bin(p: String, most: int) -> PackedByteArray:
 func mat(n: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % n)
+	m.render_priority = ORDER.get(n, 0)
 	for k: String in tex:
 		m.set_shader_parameter(k, tex[k])
 	mats.append(m)
@@ -63,7 +66,7 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3, height_t:
 		"shade_t": day.shade(0), "shade_u": day.shade(1),
 		"noise_t": _tex(at + "noise.png"), "leaf_t": _tex(at + "leaf.png"), "size": place.size, "zmin": place.zmin, "org": org,
 		"win": Vector4(place.u0, place.v0, place.size, place.size * Place.SP)}
-	_put(world, ground, mat("painted_ground"))
+	_ground(world, place, org, mat("painted_ground"))
 	var fm := mat("painted_ground")
 	fm.set_shader_parameter("near_mesh", 0.0)
 	_put(world, far, fm)
@@ -79,6 +82,70 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3, height_t:
 	return true
 
 
+## the ground in squares: what is behind the eye is not drawn, and far ones are coarser (a skirt hides the seam)
+func _ground(world: Node3D, place: RefCounted, org: Vector3, m: ShaderMaterial) -> void:
+	const SIDE := 40.0
+	var n := int(ceil(place.size / SIDE))
+	var meshes := [_square(SIDE, 27), _square(SIDE, 9)]
+	for i in n * n:
+		var mid := Vector3((i % n + 0.5) * SIDE - place.size / 2, 0, (i / n + 0.5) * SIDE - place.size / 2)
+		var lo := INF
+		var hi := -INF
+		for j in 121:
+			var h: float = place.z_at(Vector2(mid.x + org.x + (j % 11 - 5) * 4.0, org.y - mid.z - (j / 11 - 5) * 4.0)) - org.z
+			lo = minf(lo, h); hi = maxf(hi, h)
+		for l in 2:
+			var q := _put(world, meshes[l], m)
+			q.position = mid
+			q.custom_aabb = AABB(Vector3(-SIDE / 2, lo - 3.0, -SIDE / 2), Vector3(SIDE, hi - lo + 6.0, SIDE))
+			q.visibility_range_begin = 0.0 if l == 0 else 110.0
+			q.visibility_range_end = 110.0 if l == 0 else 0.0
+
+
+func _square(side: float, n: int) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var ix := PackedInt32Array()
+	for y in n + 3:                                              # (one more all round, on the same line but lower)
+		for x in n + 3:
+			var out := x == 0 or y == 0 or x == n + 2 or y == n + 2
+			v.append(Vector3(clampi(x - 1, 0, n) * side / n - side / 2, -1.2 if out else 0.0, clampi(y - 1, 0, n) * side / n - side / 2))
+			if x < n + 2 and y < n + 2:
+				var a := y * (n + 3) + x
+				ix.append_array([a, a + 1, a + n + 3, a + 1, a + n + 4, a + n + 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+## the triangles by squares of 50 m: those out of sight are not drawn, the nearer ones come first
+func _cells(a: Array) -> Array[ArrayMesh]:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var by := {}
+	for t in v.size() / 3:
+		var k := Vector2i(floori(v[t * 3].x / 50.0), floori(v[t * 3].z / 50.0))
+		if not by.has(k): by[k] = PackedInt32Array()
+		by[k].append(t * 3)
+	var r: Array[ArrayMesh] = []
+	for k: Vector2i in by:
+		var c := []
+		c.resize(Mesh.ARRAY_MAX)
+		var vv := PackedVector3Array(); var nn := PackedVector3Array(); var uv := PackedVector2Array(); var cc := PackedColorArray(); var cu := PackedFloat32Array()
+		for t: int in by[k]:
+			vv.append_array(v.slice(t, t + 3))
+			nn.append_array(a[Mesh.ARRAY_NORMAL].slice(t, t + 3))
+			uv.append_array(a[Mesh.ARRAY_TEX_UV].slice(t, t + 3))
+			cc.append_array(a[Mesh.ARRAY_COLOR].slice(t, t + 3))
+			cu.append_array(a[Mesh.ARRAY_CUSTOM0].slice(t * 4, t * 4 + 12))
+		c[Mesh.ARRAY_VERTEX] = vv; c[Mesh.ARRAY_NORMAL] = nn; c[Mesh.ARRAY_TEX_UV] = uv; c[Mesh.ARRAY_COLOR] = cc; c[Mesh.ARRAY_CUSTOM0] = cu
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, c, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		r.append(m)
+	return r
+
+
 func _houses(world: Node3D, at: String) -> void:
 	var b := _bin(at + "houses.bin", 1 << 26)
 	var n := b.size() / 64                                     # (16 numbers a corner)
@@ -89,8 +156,6 @@ func _houses(world: Node3D, at: String) -> void:
 	a[Mesh.ARRAY_TEX_UV] = b.slice(n * 24, n * 32).to_vector2_array()
 	a[Mesh.ARRAY_COLOR] = b.slice(n * 32, n * 48).to_color_array()
 	a[Mesh.ARRAY_CUSTOM0] = b.slice(n * 48, n * 64).to_float32_array()
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	var sheet := Image.new()
 	sheet.load_jpg_from_buffer(FileAccess.get_file_as_bytes(at + "pics.jpg"))
 	var w := sheet.get_width()
@@ -103,7 +168,7 @@ func _houses(world: Node3D, at: String) -> void:
 	ta.create_from_images(layers)
 	var hm := mat("painted_house")
 	hm.set_shader_parameter("pics", ta)
-	_put(world, m, hm)
+	for part in _cells(a): _put(world, part, hm)
 	# the windows alone, for the picture from above (drive.gd)
 	var pick := PackedInt32Array()
 	var cu: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
@@ -123,9 +188,12 @@ func _crown(cards: int, wide: float, seed_: int, trunk: bool) -> ArrayMesh:
 	var dir := func() -> Vector3: return Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
 	var l1: Vector3 = dir.call()
 	var l2: Vector3 = dir.call()
-	for i in cards:
+	var deeps := []
+	for i in cards: deeps.append(pow(rng.randf_range(0.45, 1.0), 0.4))
+	deeps.sort()
+	deeps.reverse()                                               # (the outer ones first: they hide the inner)
+	for deep: float in deeps:
 		var q: Vector3 = dir.call()
-		var deep := pow(rng.randf_range(0.45, 1.0), 0.4)
 		var lump := 1.0 + 0.15 * sin(q.dot(l1) * 5.0 + 2.0) + 0.10 * sin(q.dot(l2) * 9.0)
 		var mid := Vector3(q.x, q.y * 0.36, q.z) * deep * lump + Vector3(0, 0.64, 0)
 		var a: Vector3 = dir.call()
@@ -156,7 +224,10 @@ func _crown(cards: int, wide: float, seed_: int, trunk: bool) -> ArrayMesh:
 ## the trees by squares of ground, each square in three degrees of detail
 func _trees(world: Node3D, at: String) -> void:
 	var f := _bin(at + "trees.bin", 1 << 24).to_float32_array()
-	var m := mat("painted_leaf")
+	var ms := []
+	for l in LODS.size():                                         # (the nearer first)
+		ms.append(mat("painted_leaf"))
+		ms[l].render_priority = ORDER.painted_leaf + l
 	var crowns := []
 	for l: Array in LODS:
 		var r := []
@@ -176,15 +247,18 @@ func _trees(world: Node3D, at: String) -> void:
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_colors = true
 			mm.mesh = crowns[l][absi(key.x * 7 + key.y * 3) % VARIANTS]
-			mm.instance_count = who.size()
-			for j in who.size():
-				var i := who[j]
-				var r := f[i + 3]
+			var skip := 2 if l == 3 else 1
+			var grow := 1.32 if l == 3 and who.size() > 3 else 1.0
+			if who.size() <= 3: skip = 1
+			mm.instance_count = ceili(who.size() / float(skip))
+			for j in mm.instance_count:
+				var i := who[j * skip]
+				var r := f[i + 3] * grow
 				mm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, float(i) * 1.7).scaled(Vector3(r, f[i + 4], r)), Vector3(f[i], f[i + 1], f[i + 2])))
 				mm.set_instance_color(j, Color(f[i + 5], f[i + 6], f[i + 7]))
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = mm
-			n.material_override = m
+			n.material_override = ms[l]
 			n.layers = LAYER
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			n.visibility_range_begin = 0.0 if key.z > 50 and l == 1 else LODS[l][2]

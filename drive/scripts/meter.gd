@@ -3,7 +3,7 @@ extends Control
 ## long one stands out; below, the detail and the card. F3 shows and hides it.
 
 const W := 300.0
-const H := 112.0
+const H := 126.0
 const N := 146
 
 var times := PackedFloat32Array()         # the last frames, ms
