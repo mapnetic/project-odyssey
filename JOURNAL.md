@@ -5086,3 +5086,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   third person the rest of the time". Done: from above by default, V to the seat and back, never both drawn. Claude took "third person" as the
   view from above that is there; a camera behind the car would be another thing.
 - Asked whether the third person is the view from above or a camera behind the car, Adrian: "it stays from above". Decided.
+- Adrian, with a picture from near: "when zoomed in one sees that the ground is beyond the maximum resolution... did you lower the quality or is it the
+  photograph's resolution?" The picture's: 0.1 m a dot, never lowered. Of three ways (finer detail made by the game, less zoom, a render at 5 cm)
+  he took the first: "add the fine detail". Done: grass, gravel, asphalt; the houses stay as they were.

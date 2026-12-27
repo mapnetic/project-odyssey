@@ -276,6 +276,12 @@ func _relit(back: ShaderMaterial) -> void:
 	for k: String in ["tint", "face"]:
 		back.set_shader_parameter(k + "_t", place.tex[k])
 	back.set_shader_parameter("film", PackedFloat32Array(place.d.film))
+	for k: String in ["noise_t", "roads_t"]:
+		back.set_shader_parameter(k, lidar.painted.tex[k])
+	var im := Image.new()
+	im.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://textures/near.webp"))
+	im.generate_mipmaps()
+	back.set_shader_parameter("near_t", ImageTexture.create_from_image(im))
 	var wm := _mat("window", Vector3.UP)
 	wm.set_shader_parameter("pics", lidar.painted.pics)
 	var w := MeshInstance3D.new()
@@ -623,6 +629,9 @@ func _process(dt: float) -> void:
 	at.x = clampf(at.x, place.u0 + width / 2, place.u0 + place.size - width / 2)
 	at.y = clampf(at.y, place.v0 + tall / 2, place.v0 + vh - tall / 2)
 	cam.size = width
+	if back_mat:                                              # (dots of the screen to one of the picture: from 1.8 on it shows)
+		var dots: float = get_window().size.x * get_viewport().scaling_3d_scale / width * place.size / place.tex.tint.get_width()
+		back_mat.set_shader_parameter("near", smoothstep(1.8, 4.5, dots))
 	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) - Vector3(0, -Place.SP, -Place.CP) * 500.0
 
 	dash.speed = sp
@@ -779,7 +788,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif lidar: lidar.turn(e.screen_relative)    # (the hand, whatever the window)
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_RIGHT and lidar: lidar.ahead()
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP: want_width = maxf(45.0, want_width / 1.12)
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP: want_width = maxf(58.0, want_width / 1.12)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: want_width = minf(place.size, want_width * 1.12)
 
 
