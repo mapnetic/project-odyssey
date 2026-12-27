@@ -5096,3 +5096,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   project made from nothing: 540 x 540 m, two hours of render. The tiles, the window frames, the fences' boards are seen one by one. The car now
   starts there; the nearest view is 60 m. A frame costs the same here as in the old village, the start takes some 4 s longer; his
   laptop has yet to tell. Learned: the new painted-map puts lamps and cables along the streets, and the cables threw striped shadows; left out of the shade.
+- Adrian, of Neudorf at 5 cm on his laptop: "it runs smoothly". 0.05 m a pixel is good for the places to come.
