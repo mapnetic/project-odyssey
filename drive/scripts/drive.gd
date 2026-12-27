@@ -278,7 +278,7 @@ func _relit(back: ShaderMaterial) -> void:
 func _daylight() -> void:
 	var day = lidar.painted.day
 	var t: Vector3 = day.now.to_sun
-	var eye := lerpf(1.55, 1.0, smoothstep(0.0, 32.0, day.alt))         # (the eye opens as the light goes)
+	var eye := lerpf(1.8, 1.0, smoothstep(0.0, 32.0, day.alt))         # (the eye opens as the light goes)
 	var u := {"to_sun": Vector3(t.x, -t.z, t.y), "day_sun": day.now.sun_c / PLACE_SUN * eye, "day_sky": day.now.amb_c / PLACE_SKY * eye,
 		"lamp": day.now.lamp, "home_lit": day.now.home_lit, "shade_t": day.old_t, "shade_u": day.new_t, "shade_k": day.blend}
 	for m in mats:

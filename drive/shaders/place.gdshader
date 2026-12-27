@@ -37,7 +37,7 @@ vec3 seen_as(vec3 tint, vec4 face, vec3 p, float shadow, float under_car) {
 	float up = p.z - org.z;
 	vec3 out_ = abs(n.z) < 0.5 && crown < 0.5 ? vec3(n.xy, 0.0) * 0.85 : vec3(0.0);   // (a wall: what stands before it, not its own eaves)
 	float sun_ = crown > 0.5 ? smoothstep(-2.5, 1.5, up - shade_at(p.xy)) : sun_at(p + out_ + vec3(0.0, 0.0, 0.08));
-	vec3 sky = vec3(film[15], film[16], film[17]) * day_sky * face.a * 0.8 * under_car;
+	vec3 sky = vec3(film[15], film[16], film[17]) * day_sky * max(face.a * 0.8, 0.14) * under_car;
 	vec3 sun = vec3(film[0], film[1], film[2]) * day_sun * max(0.0, (dot(n, to_sun) + 0.06) / 1.06) * sun_ * shadow;
 	vec3 l = tint * (sky + sun + beams(p, n) * under_car);
 	vec3 m = max(l + vec3(dot(l, vec3(film[3], film[4], film[5])), dot(l, vec3(film[6], film[7], film[8])), dot(l, vec3(film[9], film[10], film[11]))), vec3(0.0)) * film[12];

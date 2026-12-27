@@ -49,7 +49,7 @@ vec3 beams(vec3 p, vec3 n) {
 		v /= max(d, 0.01);
 		e += smoothstep(0.84, 0.99, dot(v, normalize(vec3(1.0, 0.05 * k, -0.035)))) * (0.42 + 0.58 * max(0.0, -dot(v, m))) / (1.0 + d * d * 0.0028);
 	}
-	return vec3(1.0, 0.80, 0.52) * 0.62 * lamp * e;
+	return vec3(1.0, 0.80, 0.52) * 2.4 * lamp * e;
 }
 // in the dark one sees hardly any colour
 vec3 dim(vec3 c) {
