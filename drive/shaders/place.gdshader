@@ -61,25 +61,6 @@ float through(vec3 a, vec3 d, vec3 mid, vec3 h) {
 	return smoothstep(0.0, 0.22, tf - tn);
 }
 
-// from near, a dot of the picture (0.1 m) is several of the screen's: what is finer is made up here (drive.gd: near)
-uniform float near = 0.0;
-uniform sampler2D near_t : filter_linear_mipmap, repeat_enable;      // grass, gravel, asphalt, plaster (tools/near.py)
-uniform sampler2D noise_t : filter_linear_mipmap, repeat_enable;     // clouds
-uniform sampler2D roads_t : filter_linear, repeat_disable;           // how far inside the asphalt, the lane
-
-// blades, stones, grit: how much lighter or darker (1: as it is). c: the picture there, its root; g: the ground; h: how far off the ground
-float grain(vec3 c, vec3 g, vec2 uv, float h, float k) {
-	vec2 q = vec2(uv.x * win.z, uv.y * win.w) / 6.0;                             // (the picture's own metres: a tile is 6)
-	float big = texture(noise_t, q * 0.37).r;
-	vec4 a = mix(texture(near_t, q), texture(near_t, q * 0.91 + vec2(0.37, 0.61)), smoothstep(0.40, 0.60, big)) - 0.5;   // (two, by patches: it does not repeat)
-	float low = max(1.0 - smoothstep(0.08, 0.35, h), k);
-	vec2 s = texture(roads_t, vec2(g.x - org.x, org.y - g.y) / size + 0.5).rg * 255.0 / 40.0 - 3.2;
-	float black = smoothstep(-0.05, 0.05, s.r), stony = max(smoothstep(-0.95, -0.6, s.r), smoothstep(-0.3, 0.1, s.g));
-	float bare = 1.0 - smoothstep(-0.03, 0.03, c.g - c.r);                       // (no green in it: trodden earth)
-	float grass = mix(a.r * 1.15 + (big - 0.5) * 0.10, a.r * 0.4 + a.g * 0.45, bare * 0.7);
-	return 1.0 + mix(a.a * 0.17, mix(mix(grass, a.g * 0.95, stony), a.b * 0.62, black), low);
-}
-
 void fragment() {
 	vec3 p = place_of(wp);
 	vec2 uv = uv_of(p);
@@ -111,7 +92,6 @@ void fragment() {
 		col = painted(now_t, uv);
 		if (now_k < 0.999) col = max(col + (textureLod(was_t, uv, 0.0).rgb - textureLod(now_t, uv, 0.0).rgb) * (1.0 - now_k), vec3(0.0));
 		if (k > 0.001) col = mix(col, mix(texture(under_was_t, uv).rgb, texture(under_now_t, uv).rgb, now_k), k);
-		float fine = near > 0.0 ? mix(1.0, max(grain(col, g, uv, h, k), 0.0), near) : 1.0;
 		col *= col;
 		if (sh > 0.001) {                                                         // the car's shade: the sky's light alone is left
 			vec3 sky = vec3(film[15], film[16], film[17]) * day_sky * 0.46;
@@ -128,7 +108,6 @@ void fragment() {
 				col += m / (1.0 + m);
 			}
 		}
-		col *= fine * fine;
 	} else {
 		float lit = texture(light_t, uv).r;
 		col = mix(picture(map_t, uv), texture(under_t, uv).rgb, k);
