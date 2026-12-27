@@ -69,6 +69,8 @@ view with its dashboard; getting out and walking; a petrol station with a hand c
 with rooms, furniture and things to find; the village's own goal: a broken car to make ready, the way out, an end that
 says how far it went. **Not built**: any network, the journey between places, a reason to eat or
 sleep, people.
+- **One view at a time** (27 Dec): one drives seen from above; a key (V) goes to the driver's seat and back. No camera behind the car
+  (Adrian: "it stays from above").
 
 ## 1. The idea, in Adrian's words
 

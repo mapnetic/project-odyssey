@@ -5085,3 +5085,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian: "if I stop the FPS camera... it gets to 40... so let's not do both at the same time... to be able to go to first person with a key... but be
   third person the rest of the time". Done: from above by default, V to the seat and back, never both drawn. Claude took "third person" as the
   view from above that is there; a camera behind the car would be another thing.
+- Asked whether the third person is the view from above or a camera behind the car, Adrian: "it stays from above". Decided.
