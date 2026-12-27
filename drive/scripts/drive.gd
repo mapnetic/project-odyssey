@@ -37,7 +37,8 @@ var xray := 0.0
 var turned := 0.0
 var at := Vector2.ZERO                   # the camera's middle on the picture (u, v)
 var width := 90.0                       # m across the screen
-const NEAREST := 90.0                    # m across: nearer, the picture's own dots (0.1 m) show
+var nearest := 90.0                      # m across: nearer, the picture's own dots show
+var place_dir := "res://data/petresti"   # (--place <folder>)
 var want_width := 90.0
 var driven := 0.0
 
@@ -95,7 +96,7 @@ var auto_log := {"top": 0.0, "hits": 0, "hidden": 0.0, "off": 0.0, "laps": 0, "s
 
 
 func _ready() -> void:
-	var dir := "res://data/petresti"
+	var dir := place_dir
 	var a := OS.get_cmdline_user_args()
 	for i in a.size():
 		if a[i] == "--place": dir = a[i + 1]
@@ -113,6 +114,7 @@ func _ready() -> void:
 		push_error("no place in " + dir)
 		get_tree().quit(1)
 		return
+	nearest = clampf(1200.0 * place.size / float(place.d.px[0]), 60.0, 90.0)
 	org = Vector3(place.u0 + place.size / 2, place.y0 + place.size / 2, place.zmin)
 	var sun := Vector2(deg_to_rad(place.d.sun[0]), deg_to_rad(place.d.sun[1]))
 	var to_sun := Vector3(sin(sun.x) * cos(sun.y), cos(sun.x) * cos(sun.y), sin(sun.y))
@@ -780,7 +782,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif lidar: lidar.turn(e.screen_relative)    # (the hand, whatever the window)
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_RIGHT and lidar: lidar.ahead()
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP: want_width = maxf(NEAREST, want_width / 1.12)
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP: want_width = maxf(nearest, want_width / 1.12)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: want_width = minf(place.size, want_width * 1.12)
 
 

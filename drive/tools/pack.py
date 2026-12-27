@@ -5,8 +5,8 @@
 
 map.jpg      the picture (painted-map's finish on it)        under.jpg   the same without trees, houses, fences (half size)
 hide.png     8 bits, 0.1 m a step: how far south of the ground behind it the thing seen at a pixel stands (0: the ground)
-ground_y.f32 the y (north, m) of the ground at each pixel, a quarter size, float32
-light.png    the sun on the ground at each pixel, a quarter size (255: full sun)
+ground_y.f32 the y (north, m) of the ground at each pixel of a picture of 0.4 m a pixel, float32
+light.png    the sun on the ground at each pixel, the same size (255: full sun)
 height.f32   the ground's height, 0.5 m, north first, float32            surface.png 0.25 m: 0 grass, 1 asphalt, 2 a street
 solid.png    0.25 m: the distance to what stops a car (houses, fences, trunks), (d + 6.4) x 20, inside it below 6.4
 place.json   the window, the sun, the roads, a loop for the car that drives itself
@@ -59,7 +59,8 @@ h = ndi.gaussian_filter(top, 1.2)
 half = h.reshape(n // 2, 2, n // 2, 2).mean((1, 3)).astype(np.float32)
 half.tofile(out / 'height.f32')
 ys = y0 + size - (np.arange(n) + 0.5) * size / n                       # (row 0 the north)
-gw, gh = W // 4, round(H / 4)
+gw = min(W // 4, round(size / 0.4))
+gh = round(H * gw / W)
 vv = v0 + size * SP * (1 - (np.arange(gh) + 0.5) / gh)
 gy = np.empty((gh, gw), np.float32)
 for i in range(gw):

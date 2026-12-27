@@ -16,6 +16,7 @@ metres), then drawn several ways:
                            light, and where each surface looks (x east, y north, z up); under_* the same without what
                            stands. The game puts the sun of any hour on them (pack.py, relit)
 DRIVE_PARTS=relit: only these last
+Finer than 0.1 m a pixel only what has edges is drawn so (front, tint, face); the light stays at 0.1 m (relit.py joins them)
 """
 import json
 import math
@@ -55,6 +56,7 @@ ground = [o for o in objs if base(o) in ('ground', 'rock', 'roadbed') or 'water'
 stand = [o for o in objs if o not in ground]
 print('DRIVE objects: ground', [o.name for o in ground], 'standing', [o.name for o in stand], flush=True)
 W, H = sc.render.resolution_x, sc.render.resolution_y
+LW = min(W, int(round(size / 0.1)))                      # the light's width
 aspect = (sc.render.pixel_aspect_x, sc.render.pixel_aspect_y)
 beauty = (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.use_adaptive_sampling)
 VIS = ('visible_camera',)
@@ -154,10 +156,10 @@ def layers(tag, w, h, of, spp, light):
 
 def relit(tag, w, h):
     lamps = [o for o in sc.collection.all_objects if o.type == 'LIGHT' and not o.hide_render]
-    layers(tag, w, h, {'Diffuse Color': 'tint', 'Normal': 'face'}, 12, False)
+    layers(tag, w, h, {'Diffuse Color': 'tint', 'Normal': 'face'}, 12 if LW == W else 8, False)
     for o in lamps:
         o.hide_render = True
-    layers(tag, w, h, {'Image': 'sky'}, spp, True)
+    layers(tag, w * LW // W, round(h * LW / W), {'Image': 'sky'}, spp, True)
     for o in lamps:
         o.hide_render = False
 
@@ -195,20 +197,19 @@ cam.location, cam.rotation_euler, cam.data.ortho_scale, cam.data.clip_start, cam
 sc.render.pixel_aspect_x, sc.render.pixel_aspect_y = aspect
 position('front', W, H, {'front': 1})
 
-
+json.dump(dict(u0=u0, v0=v0, size=size, px=[W, H], y0=y0, top=0.25,
+               sun=[float(g['z']['sun_az']), float(g['z']['sun_alt'])]), open(os.path.join(out, 'place.json'), 'w'))
 camera_sees(False)
-picture('light_on', W // 4)
+picture('light_on', LW // 4)
 for o in stand:
     o.hide_render = True
-picture('light_off', W // 4)
+picture('light_off', LW // 4)
 for o in stand:
     o.hide_render = False
 camera_sees(True)
-picture('full', W)
+picture('full', LW)
 relit('', W, H)
 camera_sees(False)
-picture('under', W // 2)
+picture('under', LW // 2)
 relit('under_', W // 2, H // 2)
-json.dump(dict(u0=u0, v0=v0, size=size, px=[W, H], y0=y0, top=0.25,
-               sun=[float(g['z']['sun_az']), float(g['z']['sun_alt'])]), open(os.path.join(out, 'place.json'), 'w'))
 print('DRIVE done %.0f s' % (time.time() - t00), flush=True)

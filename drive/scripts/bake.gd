@@ -2,7 +2,7 @@ extends Node
 ## The picture from above, painted anew every few seconds in the light of the hour (Adrian, 27 Dec 2026: "we could make it
 ## update more rarely"), a strip a frame; the last two blended. While driving it is a picture again, as it was at first.
 
-const STRIPS := 96
+const STRIPS := 96                        # of a picture of 9 million dots; a larger one in more, each as large
 
 var pics: Array[SubViewport] = []         # two of the place, two of the bare ground
 var mats: Array[ShaderMaterial] = []
@@ -11,6 +11,7 @@ var busy := false
 var ready_ := false                       # there is one to show
 var strip := 0
 var strips := 1
+var times := 1.0                          # how many times as large it is
 var jump := true                          # no blend: there was nothing before, or not for a while
 var clock := 0.0
 var done_at := 0.0
@@ -19,6 +20,7 @@ var span := 0.01
 
 
 func open(place: RefCounted, make: Callable) -> void:
+	times = maxf(1.0, place.tex.tint.get_width() * place.tex.tint.get_height() / 9.2e6)
 	for i in 4:
 		var bare := i >= 2
 		var v := SubViewport.new()
@@ -51,7 +53,7 @@ func pic(i: int, bare := false) -> Texture2D:
 func start(light: Dictionary, quick: bool) -> void:
 	busy = true
 	strip = 0
-	strips = 2 if jump else 12 if quick else STRIPS
+	strips = ceili((2 if jump else 12 if quick else STRIPS) * times)
 	gap = clock - done_at
 	for i: int in [1 - fresh, 3 - fresh]:
 		for k: String in light: mats[i].set_shader_parameter(k, light[k])

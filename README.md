@@ -1444,7 +1444,7 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
 - **One view at a time** (Adrian: "if I stop the FPS camera it gets to 40... so let's not do both at once... be able to go to
   first person with a key... but third person the rest of the time"): one drives seen from above; **V** (or Tab) goes to the seat, over the whole
   screen, and back. Only the one that is seen is drawn; each keeps its own detail. `-- --seat` starts in the seat.
-- **The nearest view** is 90 m across (`NEAREST`; 63 on foot): the picture has 0.1 m a dot, and nearer than that it shows on a 4K
+- **The nearest view** is 90 m across (`nearest`; 63 on foot; 60 and 42 where the picture is finer): the picture has 0.1 m a dot, and nearer than that it shows on a 4K
   screen. Tried and taken out (27 Dec, commit 9a9ca54): blades of grass, gravel and grit laid over it from near; it looked well, but cost
   too many frames on Adrian's laptop.
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**

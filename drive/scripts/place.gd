@@ -46,7 +46,7 @@ func open(dir: String) -> bool:
 	if d.has("film") and FileAccess.file_exists(dir + "/tint.jpg"):      # (tools/relit.py: the colours apart from the light)
 		for k: String in ["tint.jpg", "under_tint.jpg", "face.webp", "under_face.webp"]:
 			var im := _image(dir + "/" + k)
-			im.generate_mipmaps()
+			if im.get_width() < 5000: im.generate_mipmaps()      # (a large one: a third of its memory)
 			tex[k.get_basename()] = ImageTexture.create_from_image(im)
 	surface = _image(dir + "/surface.png").get_data()
 	solid = _image(dir + "/solid.png").get_data()

@@ -83,6 +83,7 @@ func _ready() -> void:
 	for i in a.size():
 		if a[i] == "--shots": shots = a[i + 1]
 	g = load("res://main.tscn").instantiate()
+	g.place_dir = "res://data/petresti"
 	g.no_goal = true
 	g.whole = true
 	add_child(g)
