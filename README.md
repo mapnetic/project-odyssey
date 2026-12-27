@@ -1414,7 +1414,7 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
   `scripts/painted.gd`, `shaders/painted*`): what the seat's window shows first. painted-map's own roofs, walls, ground and trees'
   colours under a low evening sun. **L**: painted, LiDAR calm, LiDAR echo, off. Made light on purpose: some 0.4 to 0.5 million triangles
   (the picture had 4), the trees in three degrees of detail, grass only round the eye, no shadows drawn: the sun stands
-  still, so `shade.bin` tells up to what height each place is in the shade. The mirrors show no true image yet. Its
+  still, so `shade.bin` tells up to what height each place is in the shade. It runs smoothly on Adrian's laptop (Intel UHD; 27 Dec). The mirrors show no true image yet. Its
   data: `drive/tools/painted.py`, after `lidar.py` (no Blender, under two minutes).
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.

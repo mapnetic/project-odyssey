@@ -5064,3 +5064,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   buildings' interiors need no longer be there... it is a pandemic and we do not go inside... maybe in the future you will go into a
   block's stairwell, but that is about all". The houses are closed; their rooms stay asleep in the code. Claude: a courier stops at the
   door; what happens there (a knock, a voice, a light) is the next thing to think of.
+- Adrian, after driving in the painted view on his laptop: "yes, it runs smoothly, I like it". The seat's look is settled: painted, by day.
