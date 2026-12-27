@@ -1404,7 +1404,7 @@ probe apart from the game (a Godot project of its own): a car on painted-map's p
 Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's next start; it uses the same Godot.
 
 **The place is Neudorf** (com. Zăbrani, Arad) since 27 Dec (Adrian: "make the village Neudorf... 5 cm a pixel... let's see what
-it does"): 540 x 540 m at **0.05 m a pixel** (10800 x 6195 px; 64 MB of data), from painted-map as of that day, its look
+it does"): 540 x 540 m at **0.05 m a pixel** (10800 x 6195 px; some 70 MB of data), from painted-map as of that day, its look
 "Photo, clean houses". The old village: `-- --place res://data/petresti`; `trials/car.tscn` and `village.tscn` are driven there.
 At 0.05 m only what has edges is drawn so fine (the colours and the directions of surfaces); the sky's light stays at 0.1 m
 and `relit.py` joins them. From the seat the houses keep the game's own simple doors and windows.
