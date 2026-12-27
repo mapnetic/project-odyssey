@@ -38,7 +38,7 @@ var turned := 0.0
 var at := Vector2.ZERO                   # the camera's middle on the picture (u, v)
 var width := 90.0                       # m across the screen
 var nearest := 90.0                      # m across: nearer, the picture's own dots show
-var place_dir := "res://data/petresti"   # (--place <folder>)
+var place_dir := "res://data/neudorf"   # (--place <folder>)
 var want_width := 90.0
 var driven := 0.0
 

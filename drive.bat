@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 title Odyssey drive probe
-rem The drive probe (a car on a village of the map at 0.1 m a pixel): put this file beside odyssey.bat (they share the
+rem The drive probe (a car on a village of the map at 0.05 m a pixel): put this file beside odyssey.bat (they share the
 rem game's code, the project-odyssey folder, and Godot) and double-click it. Every time it updates the code to the
 rem latest version and opens the probe in its window (drive\start.bat). Another version: drive.bat <its name>
 cd /d "%~dp0"

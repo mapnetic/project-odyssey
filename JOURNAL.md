@@ -5091,3 +5091,8 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   he took the first: "add the fine detail". Done: grass, gravel, asphalt; the houses stay as they were.
 - Adrian, of the fine detail: "the fps drops... take the grass out and do step 2, limit the zoom, let's see how it comes out then". Done: the nearest view
   is the one the drive starts with, 90 m across; 63 m on foot.
+- Adrian, with a picture from the nearest view: "it seems the pixels are still seen... is it because of the render?" Yes: 0.1 m a dot. Then: "make the
+  village Neudorf... 5 cm a pixel... let's see what it does", and, while it was begun: "use the latest version of painted map". Done with it, the
+  project made from nothing: 540 x 540 m, two hours of render. The tiles, the window frames, the fences' boards are seen one by one. The car now
+  starts there; the nearest view is 60 m. A frame costs the same here as in the old village, the start takes some 4 s longer; his
+  laptop has yet to tell. Learned: the new painted-map puts lamps and cables along the streets, and the cables threw striped shadows; left out of the shade.

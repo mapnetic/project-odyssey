@@ -1403,6 +1403,12 @@ Adrian, of a tile at 0.1 m a pixel: "I think this would suit a game with a car i
 probe apart from the game (a Godot project of its own): a car on painted-map's picture of 400 x 400 m of Petreștii de
 Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's next start; it uses the same Godot.
 
+**The place is Neudorf** (com. Zăbrani, Arad) since 27 Dec (Adrian: "make the village Neudorf... 5 cm a pixel... let's see what
+it does"): 540 x 540 m at **0.05 m a pixel** (10800 x 6195 px; 64 MB of data), from painted-map as of that day, its look
+"Photo, clean houses". The old village: `-- --place res://data/petresti`; `trials/car.tscn` and `village.tscn` are driven there.
+At 0.05 m only what has edges is drawn so fine (the colours and the directions of surfaces); the sky's light stays at 0.1 m
+and `relit.py` joins them. From the seat the houses keep the game's own simple doors and windows.
+
 **It starts as the driving and getting out** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"; 27 Dec: "the
 buildings' interiors need no longer be there... it is a pandemic and we do not go inside"): the engine runs, nothing is used up
 or breaks, no goal, nothing to carry; **F** gets out and in; the houses are closed. The rest that was built (the houses' rooms,
@@ -1444,7 +1450,7 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
 - **One view at a time** (Adrian: "if I stop the FPS camera it gets to 40... so let's not do both at once... be able to go to
   first person with a key... but third person the rest of the time"): one drives seen from above; **V** (or Tab) goes to the seat, over the whole
   screen, and back. Only the one that is seen is drawn; each keeps its own detail. `-- --seat` starts in the seat.
-- **The nearest view** is 90 m across (`nearest`; 63 on foot; 60 and 42 where the picture is finer): the picture has 0.1 m a dot, and nearer than that it shows on a 4K
+- **The nearest view** is 90 m across where the picture has 0.1 m a dot, 60 m at 0.05 m (`nearest`; on foot 0.7 of it): nearer than that it shows on a 4K
   screen. Tried and taken out (27 Dec, commit 9a9ca54): blades of grass, gravel and grit laid over it from near; it looked well, but cost
   too many frames on Adrian's laptop.
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
@@ -1505,7 +1511,11 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
   what the car is about to hit turns amber, then red.
   Its data: `drive/tools/lidar.py`, after `pack.py` (no Blender, seconds).
 - The data: `drive/tools/render.py` (painted-map's own `scene.py`, unchanged, drawn several ways from one scene; needs
-  a Python with `bpy`), then `drive/tools/pack.py` -> `drive/data/<place>/`.
+  a Python with `bpy`), then `drive/tools/pack.py` -> `drive/data/<place>/`, then `lidar.py`, `painted.py`, `relit.py`, `stops.py`
+  (two minutes in all). The loop the car drives by itself: `DRIVE_LOOP="x,y x,y ..."` for `pack.py`. Neudorf's render took two hours on 4
+  cores and some 8 GB of memory: it is drawn in pieces, kept in `parts/`, so a render that was stopped goes on where it was.
+  `DRIVE_PARTS=top`: only the two heights from straight above (a minute and a half). The streets' cables are left out of those: they stop no
+  car, and too thin for 0.25 m a step they threw their shadow as a row of stripes.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
   its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second (`--echo`,
   `--seat`, `--look <degrees>`: from the seat, the head so; `--ram`: into whatever stands ahead). The car's troubles, one by one:

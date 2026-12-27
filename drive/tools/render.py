@@ -15,7 +15,7 @@ metres), then drawn several ways:
   sky, tint, face          linear, half floats: the picture under the sky alone (no sun), the colours of things without any
                            light, and where each surface looks (x east, y north, z up); under_* the same without what
                            stands. The game puts the sun of any hour on them (pack.py, relit)
-DRIVE_PARTS=relit: only these last
+DRIVE_PARTS=relit: only these last (DRIVE_PARTS=top: only the two heights, when they are not there)
 Finer than 0.1 m a pixel only what has edges is drawn so (front, tint, face); the light stays at 0.1 m (relit.py joins them)
 """
 import json
@@ -43,6 +43,7 @@ sys.path.insert(0, os.path.dirname(scene))
 g = {'__name__': '__main__', '__file__': scene}
 exec(compile(open(scene, encoding='utf-8').read(), scene, 'exec'), g)
 
+import bmesh  # noqa: E402
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
@@ -244,9 +245,27 @@ if not all(os.path.exists(os.path.join(out, f)) for f in ('top_ground.npy', 'top
     position('top_ground', n, n, {'top_ground': 2})
     for o in stand:
         o.hide_render = o.name in trees or base(o) == 'wires'           # (a cable stops no car)
+    whole = []                                             # (nor the streets' own: painted-map's life.py, by their material)
+    for o in stand:
+        if o.type == 'MESH' and any(m and 'cable' in m.name for m in o.data.materials):
+            thin = {i for i, m in enumerate(o.data.materials) if m and 'cable' in m.name}
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            gone = [f for f in bm.faces if f.material_index in thin]
+            print('DRIVE no cables: %s, %d of %d faces' % (o.name, len(gone), len(bm.faces)), flush=True)
+            bmesh.ops.delete(bm, geom=gone, context='FACES')
+            whole.append((o, o.data))
+            o.data = o.data.copy()
+            bm.to_mesh(o.data)
+            bm.free()
     position('top_solid', n, n, {'top_solid': 2})
+    for o, m in whole:
+        o.data = m
     for o in stand:
         o.hide_render = False
+if os.environ.get('DRIVE_PARTS') == 'top':
+    print('DRIVE done %.0f s' % (time.time() - t00), flush=True)
+    os._exit(0)
 cam.location, cam.rotation_euler, cam.data.ortho_scale, cam.data.clip_start, cam.data.clip_end = keep
 # --- the map's view
 sc.render.pixel_aspect_x, sc.render.pixel_aspect_y = aspect

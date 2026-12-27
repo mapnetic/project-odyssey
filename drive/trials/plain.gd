@@ -62,7 +62,7 @@ func _ready() -> void:
 	say(g.hint_l.text == "F: get out", "standing: F gets out")
 	await tap(KEY_F)
 	say(me.seat < 0 and not g.list_l.visible, "out, and nothing is said of the car")
-	var i := 17
+	var i := 0
 	me.pos = Vector2(c.stops.houses[i].step[0], c.stops.houses[i].step[1])
 	await wait(0.2)
 	await tap(KEY_F)
