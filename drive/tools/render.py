@@ -59,6 +59,13 @@ W, H = sc.render.resolution_x, sc.render.resolution_y
 LW = min(W, int(round(size / 0.1)))                      # the light's width
 aspect = (sc.render.pixel_aspect_x, sc.render.pixel_aspect_y)
 beauty = (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.use_adaptive_sampling)
+# (the ground's own folds, cut by the picture's pixels: at 0.05 m they took more than 16 GB: there every 0.3 m)
+for o in objs:
+    for m_ in o.modifiers:
+        if m_.type == 'SUBSURF' and m_.use_adaptive_subdivision and m_.adaptive_space == 'PIXEL':
+            k_ = max(1.0, 0.2 * W / size) if W / size > 10.5 else 1.0
+            print('DRIVE dicing', o.name, m_.name, round(m_.adaptive_pixel_size, 2), 'px x', round(k_, 2), flush=True)
+            m_.adaptive_pixel_size *= k_
 VIS = ('visible_camera',)
 vis0 = {o.name: o.visible_camera for o in stand}
 
@@ -74,6 +81,54 @@ def picture(name, w):
     t = time.time()
     bpy.ops.render.render(write_still=True)
     print('DRIVE %s %dx%d %.0f s (%.0f s in all)' % (name, w, sc.render.resolution_y, time.time() - t, time.time() - t00), flush=True)
+
+
+AT_ONCE = 6e6                                            # pixels: more did not fit in 16 GB; so in pieces, each kept as it is
+#                                                          done (parts/): begun again, only those that lack are drawn
+
+
+def strips(name, w, h, over, draw):
+    """draw(rows, columns) -> {name: array}, over the whole picture or piece by piece (over: pixels more on each side, for
+    the denoiser); two or more side by side past 8192 pixels, the widest Blender gives"""
+    kx = int(math.ceil(w / 8000))
+    ky = int(math.ceil(w * h / kx / AT_ONCE))
+    if kx * ky == 1:
+        return draw(h, w)
+    r_ = sc.render
+    parts = os.path.join(out, 'parts')
+    os.makedirs(parts, exist_ok=True)
+    rows, cols = [round(h * i / ky) for i in range(ky + 1)], [round(w * i / kx) for i in range(kx + 1)]
+    file = lambda i, j: os.path.join(parts, '%s_%d_%d_%d.npz' % (name, h, i, j))
+    for i in range(ky):
+        for j in range(kx):
+            f = file(i, j)
+            if os.path.exists(f):
+                continue
+            t = time.time()
+            a, b = max(0, rows[i] - over), min(h, rows[i + 1] + over)              # (rows from the top)
+            c, d = max(0, cols[j] - over), min(w, cols[j + 1] + over)
+            r_.use_border = r_.use_crop_to_border = True
+            r_.border_min_x, r_.border_max_x = (c + .3) / w, min(1.0, (d + .3) / w)        # (Blender cuts them to whole pixels)
+            r_.border_min_y, r_.border_max_y = (h - b + .3) / h, min(1.0, (h - a + .3) / h)
+            got = draw(b - a, d - c)
+            r_.use_border = r_.use_crop_to_border = False
+            np.savez(f + '.tmp.npz', **{n_: v[rows[i] - a:rows[i + 1] - a, cols[j] - c:cols[j + 1] - c] for n_, v in got.items()})
+            os.replace(f + '.tmp.npz', f)
+            print('DRIVE   %s piece %d of %d %.0f s' % (name, i * kx + j + 1, kx * ky, time.time() - t), flush=True)
+    zs = [[np.load(file(i, j)) for j in range(kx)] for i in range(ky)]
+    return {n_: np.concatenate([np.concatenate([z_[n_] for z_ in q], 1) for q in zs]) for n_ in zs[0][0].files}
+
+
+def exr(f, rows, w):
+    """an EXR's pixels, its first row the top"""
+    im = bpy.data.images.load(os.path.join(out, f))
+    assert (im.size[0], im.size[1]) == (w, rows), (f, tuple(im.size), w, rows)
+    a = np.empty(im.size[0] * im.size[1] * im.channels, np.float32)
+    im.pixels.foreach_get(a)
+    a = a.reshape(im.size[1], im.size[0], im.channels)[::-1]
+    bpy.data.images.remove(im)
+    os.remove(os.path.join(out, f))
+    return a
 
 
 _pos = []
@@ -99,20 +154,18 @@ def position(name, w, h, axes):
     sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.use_adaptive_sampling = 1, False, 0.01, False
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
     sc.render.filepath = os.path.join(out, name + '_pic.png')
-    bpy.ops.render.render(write_still=True)
+
+    def draw(rows, columns):
+        bpy.ops.render.render(write_still=True)
+        ex = [f for f in os.listdir(out) if f.startswith(name + '_') and f.endswith('.exr')]
+        a = exr(ex[0], rows, columns)
+        os.remove(sc.render.filepath)
+        return {k: (a[..., ax] + (0.0, cy, 0.0)[ax]).astype(np.float32) for k, ax in axes.items()}
+    got = strips(name, w, h, 0, draw)
     fo.mute = True
-    ex = [f for f in os.listdir(out) if f.startswith(name + '_') and f.endswith('.exr')]
-    im = bpy.data.images.load(os.path.join(out, ex[0]))
-    a = np.empty(im.size[0] * im.size[1] * im.channels, np.float32)
-    im.pixels.foreach_get(a)
-    a = a.reshape(im.size[1], im.size[0], im.channels)[::-1]
-    for k, ax in axes.items():
-        np.save(os.path.join(out, k + '.npy'), (a[..., ax] + (0.0, cy, 0.0)[ax]).astype(np.float32))
-        print('DRIVE %s %s %.1f..%.1f %.0f s' % (k, a.shape, np.nanmin(a[..., ax]), np.nanmax(a[..., ax]), time.time() - t), flush=True)
-    bpy.data.images.remove(im)
-    for f in ex:
-        os.remove(os.path.join(out, f))
-    os.remove(sc.render.filepath)
+    for k, a in got.items():
+        np.save(os.path.join(out, k + '.npy'), a)
+        print('DRIVE %s %s %.1f..%.1f %.0f s' % (k, a.shape, np.nanmin(a), np.nanmax(a), time.time() - t), flush=True)
 
 
 def layers(tag, w, h, of, spp, light):
@@ -137,21 +190,22 @@ def layers(tag, w, h, of, spp, light):
         cy_.max_bounces = 0
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
     sc.render.filepath = os.path.join(out, 'layer_pic.png')
-    bpy.ops.render.render(write_still=True)
+
+    def draw(rows, columns):
+        bpy.ops.render.render(write_still=True)
+        got = {}
+        for b in of.values():
+            f = [f for f in os.listdir(out) if f.startswith('layer_') and b in f and f.endswith('.exr')]
+            got[b] = exr(f[0], rows, columns)[..., :3].astype(np.float16)
+        os.remove(sc.render.filepath)
+        return got
+    got = strips(tag + '_'.join(of.values()), w, h, 24 if light else 0, draw)
     cy_.max_bounces, cy_.samples, cy_.use_denoising, cy_.filter_width, cy_.use_adaptive_sampling = was
     ng.nodes.remove(fo)
     ng.nodes.remove(rl)
-    os.remove(sc.render.filepath)
-    for b in of.values():
-        f = [f for f in os.listdir(out) if f.startswith('layer_') and b in f and f.endswith('.exr')]
-        im = bpy.data.images.load(os.path.join(out, f[0]))
-        a = np.empty(im.size[0] * im.size[1] * im.channels, np.float32)
-        im.pixels.foreach_get(a)
-        a = a.reshape(im.size[1], im.size[0], im.channels)[::-1, :, :3]
-        np.save(os.path.join(out, tag + b + '.npy'), a.astype(np.float16))
-        print('DRIVE %s%s %s mean %s %.0f s' % (tag, b, a.shape, a.mean((0, 1)), time.time() - t), flush=True)
-        bpy.data.images.remove(im)
-        os.remove(os.path.join(out, f[0]))
+    for b, a in got.items():
+        np.save(os.path.join(out, tag + b + '.npy'), a)
+        print('DRIVE %s%s %s mean %s %.0f s' % (tag, b, a.shape, a[::7, ::7].astype(np.float32).mean((0, 1)), time.time() - t), flush=True)
 
 
 def relit(tag, w, h):
@@ -180,18 +234,19 @@ if os.environ.get('DRIVE_PARTS') == 'relit':
 y0 = float(os.environ.get('DRIVE_Y0', '-300'))
 keep = (cam.location.copy(), cam.rotation_euler.copy(), cam.data.ortho_scale, cam.data.clip_start, cam.data.clip_end)
 n = int(round(size / 0.25))
-cam.location = (u0 + size / 2 - cx, y0 + size / 2 - cy, 3000.0)
-cam.rotation_euler = (0.0, 0.0, 0.0)
-cam.data.ortho_scale, cam.data.clip_start, cam.data.clip_end = size, 1.0, 6000.0
-sc.render.pixel_aspect_x = sc.render.pixel_aspect_y = 1.0
-for o in stand:
-    o.hide_render = True
-position('top_ground', n, n, {'top_ground': 2})
-for o in stand:
-    o.hide_render = o.name in trees or base(o) == 'wires'           # (a cable stops no car)
-position('top_solid', n, n, {'top_solid': 2})
-for o in stand:
-    o.hide_render = False
+if not all(os.path.exists(os.path.join(out, f)) for f in ('top_ground.npy', 'top_solid.npy')):
+    cam.location = (u0 + size / 2 - cx, y0 + size / 2 - cy, 3000.0)
+    cam.rotation_euler = (0.0, 0.0, 0.0)
+    cam.data.ortho_scale, cam.data.clip_start, cam.data.clip_end = size, 1.0, 6000.0
+    sc.render.pixel_aspect_x = sc.render.pixel_aspect_y = 1.0
+    for o in stand:
+        o.hide_render = True
+    position('top_ground', n, n, {'top_ground': 2})
+    for o in stand:
+        o.hide_render = o.name in trees or base(o) == 'wires'           # (a cable stops no car)
+    position('top_solid', n, n, {'top_solid': 2})
+    for o in stand:
+        o.hide_render = False
 cam.location, cam.rotation_euler, cam.data.ortho_scale, cam.data.clip_start, cam.data.clip_end = keep
 # --- the map's view
 sc.render.pixel_aspect_x, sc.render.pixel_aspect_y = aspect
