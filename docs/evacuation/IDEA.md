@@ -71,6 +71,8 @@ says how far it went. **Not built**: any network, the journey between places, a 
 sleep, people.
 - **One view at a time** (27 Dec): one drives seen from above; a key (V) goes to the driver's seat and back. No camera behind the car
   (Adrian: "it stays from above").
+- **The off-road car is in** (Adrian, 27 Dec: "make the off-road car"): the courier's, square, blue with a light roof, parcels on the rack. Its
+  colour is Claude's guess; it has no name yet. Its use for the story: the short way over the fields is now a real choice.
 - **From above only** (Adrian, 27 Dec, later: "honestly I would see us giving up the fpv"). This replaces the driver's seat and its LiDAR above, and
   Claude's proposal that in two the driver has the seat's view. The seat stays in the code, asleep. Claude agrees: the picture from above is what
   no other game has, and all of the work can go into it.

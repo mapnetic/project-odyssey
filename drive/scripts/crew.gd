@@ -81,7 +81,7 @@ func driver() -> Person:
 
 func car_gap(p: Vector2) -> float:                           # m from the car's side
 	var q: Vector2 = (p - g.pos).rotated(-g.yaw)
-	var d := q.abs() - Vector2(2.2, 0.82)
+	var d := q.abs() - (g.half as Vector2) - Vector2(0.02, 0.02)
 	return Vector2(maxf(d.x, 0), maxf(d.y, 0)).length() + minf(maxf(d.x, d.y), 0.0)
 
 

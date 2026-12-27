@@ -1420,6 +1420,13 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
 LiDAR; at the start it is not even loaded, only the day, its shade and the lit windows are (`painted.gd`, `above()`). The clock is on the
 dashboard from above. `-- --seat` (or `--echo`, `--all`) brings the seat back, with V, L and C as told below.
 
+**The car is the courier's off-road one** (27 Dec, Adrian: "make the off-road car"; `scripts/jeep_mesh.gd`, `off_road()` in `hold.gd`): square,
+short and tall, blue with a light roof, the spare wheel on its back door, the day's parcels on its rack; no name yet. On the grass it reaches 40 km/h in some
+3 s and goes up to 69 (the old saloon: 13 s, 44) and climbs 40 % (10); on a road it is a little slower and leans more. On the grass all four wheels pull; on
+a road mostly the back ones (with the front ones pulling as hard it went straight on in the curves). Each wheel goes over the
+ground by itself and the body after them on its springs (`_ride()`; the grass' tufts are a noise of a few cm). `-- --saloon`: the old car, which
+also comes with all that sleeps (`--all`, `--free`, `--seat`): the cabin and the troubles are its own.
+
 - **The painted view** (Adrian, of the first of three pictures: "not bad like this in the day", then "put it in the game";
   `scripts/painted.gd`, `shaders/painted*`): what the seat's view shows first. painted-map's own roofs, walls, ground and trees'
   colours under a low evening sun. **L**: painted, LiDAR calm, LiDAR echo. Made light on purpose: some 0.4 to 0.5 million triangles

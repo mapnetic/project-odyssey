@@ -3,6 +3,7 @@ extends SceneTree
 
 const Hold := preload("res://scripts/hold.gd")
 var bad := 0
+var jeep := false
 var h: Hold
 var yaw := 0.0
 var pos := Vector2.ZERO
@@ -16,6 +17,7 @@ func say(ok: bool, what: String) -> void:
 
 func new_(kmh: float, ground := 1) -> void:
 	h = Hold.new()
+	if jeep: h.off_road()
 	h.vf = kmh / 3.6
 	h.under = [ground, ground, ground, ground]
 	yaw = 0.0; pos = Vector2.ZERO; worst = 0.0
@@ -60,5 +62,37 @@ func _init() -> void:
 	new_(50); h.under = [1, 0, 1, 0]; go(1.0, 0.3); say(yaw < -0.002 and yaw > -0.15, "two wheels on the grass: it draws that way, %.1f deg in a second" % rad_to_deg(yaw))
 	new_(0); go(5.0, 0, 0, 0, false, -1.0, Vector2(0.1, 0.1)); say(pos.length() < 0.05, "it stands on a hill (%.2f m)" % pos.length())
 	new_(3); go(3.0, 0.15, 0, 1.0); say(h.vf / h.spin < 5.5 and is_finite(h.spin), "at a walk it turns in %.1f m" % (h.vf / h.spin))
+	_off_road()
 	print("bad: ", bad)
 	quit(1 if bad else 0)
+
+
+## the courier's off-road car beside the saloon
+func _off_road() -> void:
+	var up := []                                                # on the grass: 0 to 40 km/h, the speed it reaches, the hill it climbs
+	for j: bool in [false, true]:
+		jeep = j
+		new_(0, 0); var t := 0.0
+		while kmh() < 40.0 and t < 30.0: go(0.1, 1.0); t += 0.1
+		new_(30, 0); go(25.0, 1.0); var top := kmh()
+		var hill := 0.0
+		for k in range(5, 80, 5):
+			new_(8, 0); go(6.0, 1.0, 0, 0, false, -1.0, Vector2(k / 100.0, 0))
+			if h.vf > 1.0: hill = k
+		up.append([t, top, hill])
+	say(up[1][0] < up[0][0] and up[1][1] > up[0][1] + 8.0 and up[1][2] > up[0][2] + 5.0,
+		"grass, saloon and off-road car: 0 to 40 km/h in %.1f and %.1f s, up to %.0f and %.0f km/h, a hill of %d and %d %%" % [up[0][0], up[1][0], up[0][1], up[1][1], up[0][2], up[1][2]])
+	new_(0); var s := 0.0
+	while kmh() < 60.0 and s < 30.0: go(0.1, 1.0); s += 0.1
+	say(s > 4.0 and s < 10.0, "off-road car, asphalt: 0 to 60 km/h in %.1f s" % s)
+	for g in 3:
+		new_(50, g); go(5.0, 0, 0, 1.0, false, 50.0)
+		say(worst < 30.0 and h.spin > 0.1, "%s, A held from 50: %.0f km/h, %.0f m round, the tail out %.0f deg at most" % [["grass", "asphalt", "street"][g], kmh(), h.vf / h.spin, worst])
+	new_(60); go(0.5, 0, 0, 1.0, false, 60.0); go(0.6, 0, 0, -1.0, false, 60.0); go(2.5, 0, 0, 0, false, 55.0)
+	say(absf(h.spin) < 0.05 and worst < 25.0, "left, right at 60 km/h: it straightens out (tail %.0f deg)" % worst)
+	new_(50, 0); go(1.0, 1.0, 0, 1.0); go(1.5, 1.0)
+	say(worst < 35.0 and absf(h.spin) < 0.1, "gas and wheel on the grass: the tail %.0f deg, then straight" % worst)
+	new_(45, 0); go(0.3, 0, 0, 1.0); var a := yaw; go(0.9, 0, 0, 1.0, true); var w := rad_to_deg(yaw - a); go(1.6, 0.6)
+	say(w > 35.0 and absf(h.spin) < 0.4, "the handbrake on the grass: %.0f deg round in 0.9 s" % w)
+	new_(0, 0); go(5.0, 0, 0, 0, false, -1.0, Vector2(0.1, 0.1)); say(pos.length() < 0.05, "it stands on a hill")
+	new_(3, 0); go(3.0, 0.15, 0, 1.0); say(h.vf / h.spin < 5.5, "at a walk it turns in %.1f m" % (h.vf / h.spin))

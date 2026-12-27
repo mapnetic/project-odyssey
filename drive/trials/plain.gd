@@ -79,5 +79,22 @@ func _ready() -> void:
 	await wait(0.2)
 	await tap(KEY_F)
 	say(me.seat == 0 and g.motor.running, "in the car, the engine still running")
+	# the off-road car: over the grass, each wheel by itself
+	say(g.jeep and g.hold.FRONT > 0.0 and is_equal_approx(g.wheel_r, 0.38), "it is the off-road car")
+	var grass := Vector2.ZERO
+	for y in range(-250, 200, 5):
+		for x in range(-450, 0, 5):
+			var p := Vector2(x, y)
+			if grass == Vector2.ZERO and range(-1, 6).all(func(k): return g.place.surface_at(p + Vector2(k * 5, 0)) == 0 and g.place.free_at(p + Vector2(k * 5, 0)) > 2.5): grass = p
+	g.pos = grass; g.yaw = 0.0; g.vel = Vector2.ZERO; g.spin = 0.0
+	key(KEY_W, true)
+	var moved := 0.0
+	var most := 0.0
+	for k in 25:
+		await wait(0.1)
+		moved = maxf(moved, absf(g.lift[0] - g.lift[3]))
+		most = maxf(most, absf(g.ride.y) + absf(g.ride.z))
+	key(KEY_W, false)
+	say(moved > 0.01 and most > 0.004 and most < 0.25 and g.vel.length() > 5.0, "on the grass: %d km/h, the wheels %.0f cm apart in height, the body leans %.1f deg" % [roundi(g.vel.length() * 3.6), moved * 100.0, rad_to_deg(most)])
 	print("bad: ", bad)
 	get_tree().quit(1 if bad else 0)

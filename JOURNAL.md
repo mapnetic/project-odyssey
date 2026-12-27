@@ -5099,3 +5099,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian, of Neudorf at 5 cm on his laptop: "it runs smoothly". 0.05 m a pixel is good for the places to come.
 - Adrian: "honestly I would see us giving up the fpv...". Done: the game is seen from above only; the seat's view sleeps in the code and is no
   longer loaded. Then: "after that make the off-road car, I'm leaving, we have guests... good night".
+- The off-road car made while he was out: drawn in code, four wheels driven, at home on the grass, each wheel over the bumps by itself. Learned: with half of
+  the engine on the front wheels it missed the curves on the road, so there they get an eighth. The colour (blue, a light roof) is Claude's choice, to
+  be seen well on green and brown; Adrian has not seen it yet.

@@ -21,6 +21,7 @@ uniform vec3 to_sun;         // x east, y north, z up: the sun's way, or the moo
 uniform vec3 day_sun = vec3(1.0);        // against the hour the picture was drawn for
 uniform vec3 day_sky = vec3(1.0);
 uniform float lamp = 0.0;
+uniform vec3 lamps = vec3(2.15, 0.56, 0.66);       // the headlights in the car's axes: forward, to each side, up
 uniform float home_lit = 0.0;
 uniform float xray;          // 0..1: something hides the car, the picture opens round it
 
@@ -44,7 +45,7 @@ vec3 beams(vec3 p, vec3 n) {
 	vec3 r = p - car.xyz;
 	vec3 a = vec3(r.x * c + r.y * s, -r.x * s + r.y * c, r.z), m = vec3(n.x * c + n.y * s, -n.x * s + n.y * c, n.z);
 	for (float k = -1.0; k < 2.0; k += 2.0) {
-		vec3 v = a - vec3(2.15, 0.56 * k, 0.66);
+		vec3 v = a - vec3(lamps.x, lamps.y * k, lamps.z);
 		float d = length(v);
 		v /= max(d, 0.01);
 		e += smoothstep(0.84, 0.99, dot(v, normalize(vec3(1.0, 0.05 * k, -0.035)))) * (0.42 + 0.58 * max(0.0, -dot(v, m))) / (1.0 + d * d * 0.0028);

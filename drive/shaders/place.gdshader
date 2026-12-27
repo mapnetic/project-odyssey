@@ -53,6 +53,10 @@ vec3 painted(sampler2D pic, vec2 uv) {
 	return max(r / w, vec3(0.0));
 }
 
+uniform vec3 low_mid = vec3(0.0, 0.0, 0.55);          // the two boxes that throw the car's shadow
+uniform vec3 low_half = vec3(2.15, 0.8, 0.33);
+uniform vec3 high_mid = vec3(-0.3, 0.0, 1.2);
+uniform vec3 high_half = vec3(0.8, 0.62, 0.42);
 // how much of the ray from a (the car's own axes) toward the sun goes through a box
 float through(vec3 a, vec3 d, vec3 mid, vec3 h) {
 	vec3 m = (a - mid) / d, k = abs(h / d);
@@ -79,8 +83,8 @@ void fragment() {
 		vec3 d = vec3(to_sun.x * c + to_sun.y * s, -to_sun.x * s + to_sun.y * c, to_sun.z);
 		d += vec3(1e-4);
 		a.z = clamp(a.z, -0.1, 0.1);
-		sh = max(through(a, d, vec3(0.0, 0.0, 0.55), vec3(2.15, 0.8, 0.33)),
-			through(a, d, vec3(-0.3, 0.0, 1.2), vec3(0.8, 0.62, 0.42)));
+		sh = max(through(a, d, low_mid, low_half),
+			through(a, d, high_mid, high_half));
 		vec2 q = max(abs(a.xy) - vec2(2.0, 0.68), 0.0);
 		ao = 1.0 - smoothstep(0.0, 0.55, length(q));                        // (dark under the car itself)
 		float ground = max(1.0 - smoothstep(0.1, 0.5, h), k);

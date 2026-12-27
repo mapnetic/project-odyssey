@@ -7,6 +7,7 @@ extends Node3D
 
 const Place := preload("res://scripts/place.gd")
 const CarMesh := preload("res://scripts/car_mesh.gd")
+const Jeep := preload("res://scripts/jeep_mesh.gd")
 const PLACE_SUN := Vector3(2.35, 1.95, 1.42)     # (day.gd's table, about the hour the picture was drawn for)
 const PLACE_SKY := Vector3(0.78, 0.88, 1.08)
 const Lidar := preload("res://scripts/lidar.gd")
@@ -20,7 +21,15 @@ const Things := preload("res://scripts/things.gd")
 const Dash := preload("res://scripts/dash.gd")
 const Crew := preload("res://scripts/crew.gd")
 const Goal := preload("res://scripts/goal.gd")
-const HALF := Vector2(2.18, 0.80)
+
+var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
+var half := Vector2(2.18, 0.80)          # the car's, in plan
+var wheel_r := CarMesh.WHEEL_R
+var axles := Vector2(CarMesh.AXLE_F, CarMesh.AXLE_R)
+var ride := Vector3.ZERO                 # the off-road car's body on its springs over the bumps: up (m), nose up, leaning right (rad)
+var ride_v := Vector3.ZERO
+var lift := [0.0, 0.0, 0.0, 0.0]         # each wheel over the plane the car stands on, m
+var rough := FastNoiseLite.new()         # the grass' tufts and holes, too small for the place's heights
 
 var place := Place.new()
 var org := Vector3.ZERO
@@ -111,11 +120,19 @@ func _ready() -> void:
 		if a[i] == "--ram": auto_ram = true
 		if a[i] == "--free": no_goal = true; whole = true
 		if a[i] == "--all": whole = true
+		if a[i] == "--saloon": jeep = false
 		if a[i] == "--from": auto_i = int(a[i + 1])
 	if not place.open(dir):
 		push_error("no place in " + dir)
 		get_tree().quit(1)
 		return
+	if whole or auto_seat or auto_echo: jeep = false         # (the cabin and the troubles are the saloon's)
+	if jeep:
+		hold.off_road()
+		half = Jeep.HALF
+		wheel_r = Jeep.R
+		axles = Vector2(Jeep.F, Jeep.B)
+		rough.frequency = 0.45
 	nearest = clampf(1200.0 * place.size / float(place.d.px[0]), 60.0, 90.0)
 	org = Vector3(place.u0 + place.size / 2, place.y0 + place.size / 2, place.zmin)
 	var sun := Vector2(deg_to_rad(place.d.sun[0]), deg_to_rad(place.d.sun[1]))
@@ -124,7 +141,7 @@ func _ready() -> void:
 	back.set_shader_parameter("map_t", place.tex.map)
 	back.set_shader_parameter("under_t", place.tex.under)
 	car_mat = _mat("car", to_sun)
-	car_mat.set_shader_parameter("paint", Color(0.56, 0.33, 0.17))
+	car_mat.set_shader_parameter("paint", Color(0.10, 0.27, 0.36) if jeep else Color(0.56, 0.33, 0.17))
 	mark_mat = _mat("mark", to_sun)
 	var dust_mat := _mat("mark", to_sun)
 	dust_mat.set_shader_parameter("puff", 1.0)
@@ -154,17 +171,17 @@ func _ready() -> void:
 	cam.rotation = Vector3(deg_to_rad(-35), 0, 0)
 	add_child(cam)
 
-	var cm := CarMesh.new()
+	var cm: CarMesh = Jeep.new() if jeep else CarMesh.new()
 	var b := MeshInstance3D.new()
 	b.mesh = cm.body()
 	b.material_override = car_mat
 	body.add_child(b)
 	b.name = "body"
 	var wm := cm.wheel()
-	for x: float in [CarMesh.AXLE_F, CarMesh.AXLE_R]:
-		for y: float in [0.745, -0.745]:
+	for x: float in [axles.x, axles.y]:
+		for y: float in ([Jeep.TRACK, -Jeep.TRACK] if jeep else [0.745, -0.745]):
 			var h := Node3D.new()
-			h.position = Vector3(x, CarMesh.WHEEL_R, -y)
+			h.position = Vector3(x, wheel_r, -y)
 			var w := MeshInstance3D.new()
 			w.mesh = wm
 			w.material_override = car_mat
@@ -390,6 +407,11 @@ func _mat(name_: String, to_sun: Vector3) -> ShaderMaterial:
 	m.set_shader_parameter("ground_y_t", place.tex.ground_y)
 	m.set_shader_parameter("light_t", place.tex.light)
 	mats.append(m)
+	if jeep:                                                  # (its lamps, its shadow: place.gdshaderinc, place.gdshader)
+		m.set_shader_parameter("lamps", Vector3(1.90, 0.50, 0.84))
+		if name_ == "place":
+			m.set_shader_parameter("low_mid", Vector3(-0.02, 0.0, 0.80)); m.set_shader_parameter("low_half", Vector3(1.95, 0.84, 0.36))
+			m.set_shader_parameter("high_mid", Vector3(-0.72, 0.0, 1.50)); m.set_shader_parameter("high_half", Vector3(1.16, 0.71, 0.45))
 	return m
 
 
@@ -477,7 +499,7 @@ func _physics_process(dt: float) -> void:
 	var rev := brk > 0.05 and vf < 0.6                       # (the brake, standing: backwards)
 	var pull := motor.step(dt, vf, brk if rev else gas, vel.length() * dt)
 	for i in 4:                                              # what each wheel stands on
-		hold.under[i] = place.surface_at(pos + fwd * (Hold.A if i < 2 else -Hold.B) + left * (Hold.TRACK if i % 2 == 0 else -Hold.TRACK))
+		hold.under[i] = place.surface_at(pos + fwd * (hold.A if i < 2 else -hold.B) + left * (hold.TRACK if i % 2 == 0 else -hold.TRACK))
 	var sl := place.slope_at(pos)
 	hold.vf = vf
 	hold.vl = vl
@@ -487,7 +509,7 @@ func _physics_process(dt: float) -> void:
 	vl = hold.vl
 	spin = hold.spin
 	steer = hold.steer
-	sliding = clampf((absf(vl - Hold.B * spin) - 0.8) / 2.5, 0.0, 1.0) if v > 1.0 else 0.0      # (the back wheels, across)
+	sliding = clampf((absf(vl - hold.B * spin) - 0.8) / 2.5, 0.0, 1.0) if v > 1.0 else 0.0      # (the back wheels, across)
 	yaw = wrapf(yaw + spin * dt, -PI, PI)
 	fwd = Vector2.from_angle(yaw)
 	left = Vector2(-fwd.y, fwd.x)
@@ -503,10 +525,29 @@ func _physics_process(dt: float) -> void:
 	_bump()
 	# the body on its springs: back under the engine, down at the front under the brakes, out in the curves
 	var push := Vector2(hold.acc, hold.side)
-	lean_v += (push.clampf(-9, 9) * Vector2(0.008, 0.009) - lean) * 90.0 * dt - lean_v * 9.0 * dt
+	lean_v += (push.clampf(-9, 9) * (Vector2(0.011, 0.014) if jeep else Vector2(0.008, 0.009)) - lean) * 90.0 * dt - lean_v * 9.0 * dt
 	lean += lean_v * dt
-	turned += vf / CarMesh.WHEEL_R * dt
+	turned += vf / wheel_r * dt
+	if jeep: _ride(dt)
 	bumped = maxf(0.0, bumped - dt)
+
+
+## the wheels go over the ground each by itself, the body after them on its springs
+func _ride(dt: float) -> void:
+	var fwd := Vector2.from_angle(yaw)
+	var side := Vector2(-fwd.y, fwd.x)
+	var z := place.z_at(pos)
+	var sl := place.slope_at(pos)
+	for i in 4:
+		var off := fwd * (axles.x if i < 2 else axles.y) + side * (Jeep.TRACK if i % 2 == 0 else -Jeep.TRACK)
+		var p := pos + off
+		var up := place.z_at(p) - z - sl.dot(off)
+		if hold.under[i] == 0: up += rough.get_noise_2dv(p) * 0.11
+		lift[i] = lerpf(lift[i], clampf(up, -0.16, 0.16), 1.0 - exp(-dt * 30.0))
+	var to := Vector3((lift[0] + lift[1] + lift[2] + lift[3]) / 4.0, (lift[0] + lift[1] - lift[2] - lift[3]) / 2.0 / (axles.x - axles.y),
+		(lift[0] + lift[2] - lift[1] - lift[3]) / 2.0 / (2.0 * Jeep.TRACK))
+	ride_v += ((to - ride) * 150.0 - ride_v * 11.0) * dt
+	ride += ride_v * dt
 
 
 func _bump() -> void:
@@ -514,7 +555,7 @@ func _bump() -> void:
 	var side := Vector2(-fwd.y, fwd.x)
 	for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, 0), Vector2(-1, 0),
 			Vector2(0.4, 1), Vector2(0.4, -1), Vector2(-0.4, 1), Vector2(-0.4, -1)]:
-		var arm := fwd * c.x * HALF.x + side * c.y * HALF.y
+		var arm := fwd * c.x * half.x + side * c.y * half.y
 		var f := place.free_at(pos + arm)
 		if f >= 0.0:
 			continue
@@ -579,11 +620,12 @@ func _process(dt: float) -> void:
 	var down := Vector2.ZERO                                 # (low on a flat tyre)
 	for i in 4:
 		down += Vector2(-1.0 if i < 2 else 1.0, -1.0 if i % 2 == 0 else 1.0) * (1.0 - motor.air[i])
-	var sag := lean + down * Vector2(0.026, 0.045)
-	(body.get_node("body") as Node3D).transform = Transform3D(Basis(Vector3(0, 0, 1), sag.x) * Basis(Vector3(1, 0, 0), sag.y), Vector3(0, -0.02 * absf(sag.x - lean.x) * 10.0, 0))
+	var sag := lean + down * Vector2(0.026, 0.045) + Vector2(ride.y, ride.z)
+	(body.get_node("body") as Node3D).transform = Transform3D(Basis(Vector3(0, 0, 1), sag.x) * Basis(Vector3(1, 0, 0), sag.y), Vector3(0, ride.x if jeep else -0.02 * absf(sag.x - lean.x) * 10.0, 0))
 	for i in 4:
 		var w := wheels[i]
 		w.rotation.y = steer if i < 2 else 0.0
+		w.position.y = wheel_r + lift[i]
 		(w.get_child(0) as Node3D).rotation.z = -turned
 
 	# is it behind something? the picture opens round it
@@ -656,7 +698,7 @@ func _leave(fwd: Vector2, side: Vector2) -> void:            # the tracks: on th
 	on = maxf(on, sliding * 0.7)
 	if vel.length() < 0.5:
 		return
-	var p := pos + fwd * CarMesh.AXLE_R
+	var p := pos + fwd * axles.y
 	if on < 0.05:
 		if trail.size() and trail[-1] != null: trail.append(null)
 		return
@@ -671,10 +713,10 @@ func _leave(fwd: Vector2, side: Vector2) -> void:            # the tracks: on th
 	for i in range(1, trail.size()):
 		if trail[i] == null or trail[i - 1] == null:
 			continue
-		for off: float in [0.68, -0.68]:
+		for off: float in [hold.TRACK, -hold.TRACK]:
 			var e := []
 			for k: Array in [trail[i - 1], trail[i]]:
-				for w: float in [-0.1, 0.1]:
+				for w: float in ([-0.14, 0.14] if jeep else [-0.1, 0.1]):
 					var g: Vector2 = k[0] + k[1] * (off + w)
 					e.append([_w(g, place.z_at(g) + 0.03), Color(0.16, 0.14, 0.08, k[2] * minf(1.0, i / 120.0)), Vector2(0.0 if w < 0 else 1.0, 0)])
 			for j: int in [0, 1, 3, 0, 3, 2]:
@@ -860,7 +902,7 @@ func _panel(t: String) -> void:
 func _auto(dt: float) -> Vector3:
 	if auto_ram:
 		for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-			auto_in = maxf(auto_in, -place.free_at(pos + (c * HALF).rotated(yaw)))
+			auto_in = maxf(auto_in, -place.free_at(pos + (c * half).rotated(yaw)))
 		auto_log["in"] = snappedf(auto_in, 0.01)
 		auto_log.top = maxf(auto_log.top, vel.length() * 3.6)
 		return Vector3(1, 0, 0) if fmod(auto_t, 8.0) < 5.0 else Vector3(0, 1, 1)

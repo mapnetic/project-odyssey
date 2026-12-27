@@ -1,23 +1,25 @@
 extends RefCounted
 ## How the car holds the road: a front and a back pair of tyres, each with its own weight, ground and grip. The weight goes
 ## forward under the brakes and back under the engine; a tyre that brakes or pushes has less left for the curve; past its
-## best angle it holds less and slides. The engine drives the back wheels. Everything a kilogram (m/s2).
+## best angle it holds less and slides. The engine drives the back wheels, or all four. Everything a kilogram (m/s2).
 
-const A := 1.17                          # m from the middle to the front axle
-const B := 1.27                          # and to the back one
-const BASE := A + B
-const TRACK := 0.68                      # half the width between the wheels
-const TALL := 0.42                       # m, the middle of the weight over the ground
-const TURNS := 1.55                      # m2: how hard it is to turn round itself
 const GRAV := 9.81
-#              grass, asphalt, a village street
-const GRIP := [5.0, 9.0, 7.0]
-const ROLL := [1.5, 0.15, 0.30]          # m/s2 lost to the surface
-const TOP := [11.0, 42.0, 30.0]          # m/s past which it drags much more
-const BEST := [0.20, 0.115, 0.17]        # rad: the angle at which a tyre holds most (loose ground: later, softer)
-const PULL := 4.4                        # the engine at its best, and its power
-const POWER := 40.0
-const BRAKES := 8.0
+# the old saloon; off_road() makes it the other one
+var A := 1.17                            # m from the middle to the front axle
+var B := 1.27                            # and to the back one
+var BASE := A + B
+var TRACK := 0.68                        # half the width between the wheels
+var TALL := 0.42                         # m, the middle of the weight over the ground
+var TURNS := 1.55                        # m2: how hard it is to turn round itself
+#            grass, asphalt, a village street
+var GRIP := [5.0, 9.0, 7.0]
+var ROLL := [1.5, 0.15, 0.30]            # m/s2 lost to the surface
+var TOP := [11.0, 42.0, 30.0]            # m/s past which it drags much more
+var BEST := [0.20, 0.115, 0.17]          # rad: the angle at which a tyre holds most (loose ground: later, softer)
+var PULL := 4.4                          # the engine at its best, and its power
+var POWER := 40.0
+var BRAKES := 8.0
+var FRONT := 0.0                         # the front wheels' share of the engine on the grass; on a road a quarter of it (they have the curve to hold)
 
 var vf := 0.0                            # along the car
 var vl := 0.0                            # across it, + left
@@ -28,6 +30,18 @@ var side := 0.0                          # across: what leans the body
 var slip_f := 0.0                        # how far past its best angle each pair is (1: at it)
 var slip_b := 0.0
 var under := [1, 1, 1, 1]                # the ground under each wheel (front left, front right, back left, back right)
+
+
+## the courier's: all four wheels driven, large soft tyres; at home on the grass, slower and softer on the road
+func off_road() -> void:
+	A = 1.18; B = 1.17; BASE = A + B
+	TRACK = 0.72; TALL = 0.62; TURNS = 1.65
+	GRIP = [6.6, 8.0, 7.2]
+	ROLL = [0.75, 0.22, 0.32]
+	TOP = [18.0, 33.0, 27.0]
+	BEST = [0.22, 0.14, 0.18]
+	PULL = 4.6; POWER = 36.0; BRAKES = 7.4
+	FRONT = 0.5
 
 
 static func _curve(x: float) -> float:   # a tyre's hold by its angle: up to 1 at 1, then less
@@ -69,10 +83,15 @@ func _sub(dt: float, g: Array, best: Array, roll: float, top: float, tug: float,
 	# along
 	var on_f := 0.0
 	var on_b := 0.0
+	var front := FRONT * lerpf(0.25, 1.0, under.count(0) / 4.0) * (1.0 - 0.8 * smoothstep(0.7, 1.3, slip_f))      # (and less when they slide)
 	if back:
-		on_b -= pull * 2.6 * clampf(1.0 - v / 7.0, 0.0, 1.0)
+		var p := pull * 2.6 * clampf(1.0 - v / 7.0, 0.0, 1.0)
+		on_f -= p * front
+		on_b -= p * (1.0 - front)
 	else:
-		on_b += pull * minf(PULL, POWER / maxf(v, 1.0))
+		var p := pull * minf(PULL, POWER / maxf(v, 1.0))
+		on_f += p * front
+		on_b += p * (1.0 - front)
 		var b := brk * BRAKES * way * clampf(v * 2.0, 0.0, 1.0)
 		on_f -= b * 0.70
 		on_b -= b * 0.30
