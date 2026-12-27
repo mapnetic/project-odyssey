@@ -76,9 +76,9 @@ var way := PackedVector2Array()
 var auto := 0.0
 var auto_dir := ""
 var auto_echo := false                   # (--echo: the LiDAR in its other look)
-var auto_large := false                  # (--large: its window large)
-var auto_full := false                   # (--full: over the whole screen; --look <degrees>: the head turned so far to the left)
+var auto_seat := false                   # (--seat: from the seat at first; --look <degrees>: the head turned so far to the left)
 var auto_look := 0.0
+var lows := [0, 0]
 var less := 0                            # 0..2: fewer pixels, when it is slow
 var pace := {"t": 0.0, "n": 0, "worst": 0.0, "slow": 0, "age": 0, "soft": false, "mine": false, "last": 0}
 var meter := Meter.new()                 # (F3)
@@ -101,8 +101,7 @@ func _ready() -> void:
 		if a[i] == "--auto": auto = float(a[i + 1]); auto_dir = a[i + 2]
 		if a[i] == "--width": want_width = float(a[i + 1]); width = want_width
 		if a[i] == "--echo": auto_echo = true
-		if a[i] == "--large": auto_large = true
-		if a[i] == "--full": auto_full = true
+		if a[i] == "--seat": auto_seat = true
 		if a[i] == "--look": auto_look = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--hour": auto_hour = float(a[i + 1])
 		if a[i] == "--ram": auto_ram = true
@@ -253,12 +252,10 @@ func _ready() -> void:
 		if auto_hour >= 0.0 and lidar.painted: lidar.painted.day.hour = auto_hour
 		if auto_echo:
 			while lidar.style < 2: lidar.next()
-		for i in 2 if auto_full else 1 if auto_large else 0: lidar.resize()
+		lidar.show_it(auto_seat or auto_echo)
 	_pixels()
 	get_window().size_changed.connect(_pixels)
 	at = _uv(pos)
-	if lidar:
-		at += lidar.aside() * Vector2(width, width * 0.5625)
 	if whole or auto > 0.0:
 		crew.add_station(lidar.scan if lidar else null)
 	if auto <= 0.0 and whole and not no_goal and crew.stops.get("way_out"):
@@ -318,10 +315,22 @@ func _pace(dt: float) -> void:
 		pace.age = 0
 		_pixels()
 	var card := RenderingServer.get_video_adapter_name()
-	meter.tell(fps, pace.worst * 1000.0, "detail %d of 3 (F4): map %d px, window %d px\nmap %.1f ms, window %.1f ms\n%s" % [
-		3 - less, roundi(get_window().size.x * get_viewport().scaling_3d_scale), lidar.view.size.x if lidar else 0,
-		_cost(get_viewport()), _cost(lidar.view) if lidar else 0.0, card])
+	var seat := lidar and lidar.visible
+	meter.tell(fps, pace.worst * 1000.0, "%s, detail %d of 3 (F4): %d px\n%.1f ms on the card\n%s" % ["from the seat" if seat else "from above", 3 - less,
+		lidar.view.size.x if seat else roundi(get_window().size.x * get_viewport().scaling_3d_scale),
+		_cost(lidar.view if seat else get_viewport()), card])
 	pace.t = 0.0; pace.n = 0; pace.worst = 0.0
+
+
+## V: from above, or from the seat; each keeps its own detail
+func _change() -> void:
+	if not lidar: return
+	lows[int(lidar.visible)] = less
+	lidar.show_it(not lidar.visible)
+	less = lows[int(lidar.visible)]
+	pace.slow = 0
+	pace.age = 0
+	_pixels()
 
 
 ## what a view costs the graphics card, ms
@@ -340,7 +349,7 @@ func _daylight(dt: float) -> void:
 	if not seen:                                               # (all of the screen is the seat's: nobody sees the picture)
 		bake.jump = true
 		bake.busy = false
-	elif not bake.busy and (day.finished or (bake.jump and day.step < 0 and not day.first)):
+	elif not bake.busy and (day.finished or (bake.jump and not day.first)):
 		day.finished = false
 		var l := u.duplicate()
 		l["shade_t"] = day.new_t
@@ -590,7 +599,6 @@ func _process(dt: float) -> void:
 		if lidar.painted: lidar.painted.day.rush = Input.is_physical_key_pressed(KEY_T)
 		lidar.pass_time(dt, body.transform)
 		if relit: _daylight(dt)
-		if back_mat: back_mat.set_shader_parameter("covered", lidar.covers())
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
 	var sp := vel.length()
@@ -603,12 +611,10 @@ func _process(dt: float) -> void:
 	width = minf(width, place.size)
 	var view := get_viewport().get_visible_rect().size
 	var tall := width * view.y / view.x
-	var to := _uv(pos + vel * (0.4 if lidar and lidar.visible and lidar.large else 0.9))
+	var to := _uv(pos + vel * 0.9)
 	if on_foot:
 		var on := me.pos if me.home < 0 else me.pos.lerp(crew.houses[me.home].mid, 0.8)      # (in a house: all of it)
 		to = Vector2(on.x, on.y * Place.SP + me.z * Place.CP)
-	if lidar:                                                # (room for the LiDAR's window)
-		to += lidar.aside() * Vector2(width, tall)
 	at = at.lerp(to, 1.0 - exp(-dt * 2.6))
 	var vh := place.size * Place.SP
 	if tall > vh:
@@ -617,9 +623,6 @@ func _process(dt: float) -> void:
 	at.x = clampf(at.x, place.u0 + width / 2, place.u0 + place.size - width / 2)
 	at.y = clampf(at.y, place.v0 + tall / 2, place.v0 + vh - tall / 2)
 	cam.size = width
-	if lidar:
-		var c := (((Vector2(me.pos.x, me.pos.y * Place.SP + me.z * Place.CP)) if on_foot else _uv(pos)) - at) / Vector2(width, tall)
-		lidar.clear_of(Vector2(0.5 + c.x, 0.5 - c.y) * view, dt)
 	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) - Vector3(0, -Place.SP, -Place.CP) * 500.0
 
 	dash.speed = sp
@@ -713,10 +716,10 @@ func _hud() -> void:
 	l.add_child(list_l)
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	help_l.position = Vector2(346, 802)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   L: the view (painted, LiDAR)   ·   T, held: time runs\nTab: its size, all the screen   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
+	help_l.position = Vector2(346, 777)
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
 	if not whole:
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in   ·   the mouse: look round, C: ahead\nthe wheel: nearer, farther   ·   R: back on the road   ·   L: the view (painted, LiDAR)   ·   T, held: time runs\nTab: its size, all the screen   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in\nthe wheel: nearer, farther   ·   R: back on the road   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
 	l.add_child(meter)
 	meter.anchor_top = 1.0; meter.anchor_bottom = 1.0
 	meter.offset_left = 24.0; meter.offset_right = 24.0 + Meter.W
@@ -755,11 +758,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE: get_tree().quit()
 			KEY_R: _to_road() if not (goal and goal.over) else goal.again()
 			KEY_J: if goal: goal.unfold()
-			KEY_L: if lidar: lidar.next()
+			KEY_V, KEY_TAB: _change()
+			KEY_L: if lidar and lidar.visible: lidar.next()
 			KEY_E: if whole and motor.running and vel.length() < 1.0 and crew.me.seat == 0: motor.stop()
 			KEY_F: crew.use(crew.me)
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
-			KEY_TAB: if lidar: lidar.resize()
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 			KEY_C: if lidar: lidar.ahead()
 			KEY_F3: meter.visible = not meter.visible
@@ -837,8 +840,6 @@ func _panel(t: String) -> void:
 	list_l.visible = not (goal and goal.asking)
 	if list_l.text != t:
 		list_l.text = t
-	if lidar:                                                # (on the side the window leaves free, over it if it must)
-		list_l.position.x = 24.0 if lidar.right else get_viewport().get_visible_rect().size.x - list_l.size.x - 24.0
 
 
 # --- the car that drives itself round the loop: the check, and the pictures

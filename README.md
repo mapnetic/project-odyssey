@@ -1411,8 +1411,8 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
 `res://trials/plain.tscn`.
 
 - **The painted view** (Adrian, of the first of three pictures: "not bad like this in the day", then "put it in the game";
-  `scripts/painted.gd`, `shaders/painted*`): what the seat's window shows first. painted-map's own roofs, walls, ground and trees'
-  colours under a low evening sun. **L**: painted, LiDAR calm, LiDAR echo, off. Made light on purpose: some 0.4 to 0.5 million triangles
+  `scripts/painted.gd`, `shaders/painted*`): what the seat's view shows first. painted-map's own roofs, walls, ground and trees'
+  colours under a low evening sun. **L**: painted, LiDAR calm, LiDAR echo. Made light on purpose: some 0.4 to 0.5 million triangles
   (the picture had 4), the trees in three degrees of detail, grass only round the eye, shadows
   looked up, not drawn (below). It runs smoothly on Adrian's laptop (Intel UHD; 27 Dec). The mirrors show no true image yet. Its
   data: `drive/tools/painted.py`, after `lidar.py` (no Blender, under two minutes).
@@ -1438,9 +1438,12 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
 - **The seat's view, lighter** (Adrian's meter: "between 20 and 28 at most"). It was most of the work, and half of that the
   forest on the far hills. Now (`scripts/painted.gd`): a fourth, coarser degree of the trees beyond 260 m; a leaf's light worked out by corner, not
   by pixel; a crown's far side not drawn; the ground and the houses in squares, those out of sight left out; the car drawn first, so
-  that what it hides costs nothing. From above, nothing is drawn under the window, and a 4K screen gets no MSAA. A 4K frame
+  that what it hides costs nothing. A 4K screen gets no MSAA from above. A 4K frame
   on the software renderer: 686 -> 397 ms with the window, 573 -> 411 all of the screen, 266 -> 162 the map alone. The meter also tells
-  what the map and the window cost the graphics card.
+  what the view costs the graphics card.
+- **One view at a time** (Adrian: "if I stop the FPS camera it gets to 40... so let's not do both at once... be able to go to
+  first person with a key... but third person the rest of the time"): one drives seen from above; **V** (or Tab) goes to the seat, over the whole
+  screen, and back. Only the one that is seen is drawn; each keeps its own detail. `-- --seat` starts in the seat.
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
 - W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:
@@ -1488,22 +1491,21 @@ fuel, breakdowns, things by the roads, the petrol station, the goal) stays in th
   **M** turns them on and off (Adrian: "take the sound out for now, so I can concentrate").
 - **From the seat** (Adrian, of a picture from *Jalopy*: "could we make the LiDAR look like the inside of the car, show
   the speed etc.? extend the LiDAR view?"; `scripts/cabin.gd`): the LiDAR's window looks out of the car: pillars,
-  mirrors, a wheel that turns, the needles on its dashboard. With the window off, the needles are in the corner.
+  mirrors, a wheel that turns, the needles on its dashboard. From above, the needles are in the corner.
   **Look round** (Adrian: "I want to be able to look 360 degrees in it"): the mouse (or the right stick) turns the head
   all the way, through the side windows and the rear one, over the seats; **C** or the right button: ahead. Driving on,
-  the eyes come back to the road by themselves after 2.5 s; standing, they stay. **Tab** once more: the whole screen
-  (the picture from above is then not drawn).
+  the eyes come back to the road by themselves after 2.5 s; standing, they stay.
 - **The LiDAR's window** (Adrian: "could we add the game's LiDAR view in a window... as a first person view, to
   complete what one sees?"; `scripts/lidar.gd`, `shaders/lidar_*`): the same place from the driver's seat, in the
-  game's two looks. **L**: calm, echo, off; **Tab**: its size. The houses are painted-map's own (`houses3d.py`: the
+  game's two looks. No longer a window (below). The houses are painted-map's own (`houses3d.py`: the
   walls, roofs, windows and doors of the picture), with the fences, the trees as points and the relief out to 1.5 km;
-  what the car is about to hit turns amber, then red. It moves to the screen's other side when the car comes under it.
+  what the car is about to hit turns amber, then red.
   Its data: `drive/tools/lidar.py`, after `pack.py` (no Blender, seconds).
 - The data: `drive/tools/render.py` (painted-map's own `scene.py`, unchanged, drawn several ways from one scene; needs
   a Python with `bpy`), then `drive/tools/pack.py` -> `drive/data/<place>/`.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
   its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second (`--echo`,
-  `--large`, `--full`, `--look <degrees>`: the LiDAR so; `--ram`: into whatever stands ahead). The car's troubles, one by one:
+  `--seat`, `--look <degrees>`: from the seat, the head so; `--ram`: into whatever stands ahead). The car's troubles, one by one:
   `godot --headless --path drive --fixed-fps 60 res://trials/car.tscn` (each line ok or BAD; exit code 1 if any is).
 
 ## Notes

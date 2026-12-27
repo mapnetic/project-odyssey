@@ -1,6 +1,6 @@
 extends Control
-## The car's LiDAR in a window over the picture: the same place from the driver's seat, as the drones of the game see it
-## (its calm style, or the shapes' echo). Its things are on a layer of their own, drawn by its own camera alone.
+## The view from the driver's seat, over the whole screen (V; the picture from above is not drawn then): painted, or as the
+## drones of the game see it (the LiDAR's calm style, or the shapes' echo). Its things are on a layer of their own, drawn by its own camera alone.
 
 const LAYER := 2                         # what both of its views have: the cabin, the things (shape.gd)
 const SCAN := 4                          # what the LiDAR alone has
@@ -13,7 +13,6 @@ const STYLES := ["PAINTED", "LIDAR, CALM", "LIDAR, ECHO"]
 var view := SubViewport.new()
 var cam := Camera3D.new()
 var pic := TextureRect.new()
-var title := Label.new()
 var echo := MeshInstance3D.new()
 var cabin := Cabin.new()
 var mats: Array[ShaderMaterial] = []
@@ -22,8 +21,6 @@ var less := 0                             # 0..2: fewer pixels, for a slow compu
 var painted: Painted = null
 var scan_env := Environment.new()
 var paint_env: Environment
-var large := false
-var full := false                        # over the whole screen: the picture from above is not drawn then
 var head := Vector2.ZERO                 # where the driver looks: round (+ left), up
 var scan: ShaderMaterial                 # shape.gd's things, as the LiDAR draws them; searched; with no warning on them
 var spent: ShaderMaterial
@@ -33,8 +30,6 @@ var held := Node3D.new()                 # what one carries, before the eye
 var foot := false
 var idle := 0.0                          # s since the head was last moved
 var look := Basis.IDENTITY
-var right := true                        # which side of the screen it is on: never over the car
-var under := 0.0
 
 
 func _mat(n: String) -> ShaderMaterial:
@@ -180,9 +175,6 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pic)
-	title.add_theme_font_size_override("font_size", 13)
-	title.add_theme_color_override("font_color", Color(0.80, 0.84, 0.88))
-	add_child(title)
 	_wear(0 if painted else 1)
 	resized.connect(_lay)
 	get_viewport().size_changed.connect(_lay)
@@ -229,27 +221,16 @@ func _foot(on: bool) -> void:
 
 
 func _lay() -> void:
-	var s := get_viewport_rect().size
-	var w := s.x if full else roundf(s.x * (0.72 if large else 0.50))
-	var h := s.y if full else roundf(w * 9.0 / 16.0)
-	position = Vector2.ZERO if full else Vector2(s.x - w - 24 if right else 24.0, 24)
-	size = s if full else Vector2(w, h + 24)
-	title.visible = not full
-	pic.position = Vector2(0, 0 if full else 24)
-	pic.size = Vector2(w, h)
-	title.position = Vector2(10, 2)
-	title.text = "%s  ·  %s" % ["ON FOOT" if foot else "CAR-1", STYLES[style]]
+	size = get_viewport_rect().size
+	pic.size = size
+	var w := size.x
+	var h := size.y
 	var k := get_viewport().get_screen_transform().get_scale().x
-	var px := minf(w * k, [1600.0, 1360.0, 1120.0][less] if full else [1280.0, 1120.0, 960.0][less])         # (full: the other view's work is saved)
+	var px := minf(w * k, [1600.0, 1360.0, 1120.0][less])
 	view.size = Vector2i(int(px), int(px * h / w))
-	get_viewport().disable_3d = full and visible
+	get_viewport().disable_3d = visible               # (one view at a time: Adrian, 27 Dec 2026)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if visible else Input.MOUSE_MODE_VISIBLE
 	queue_redraw()
-
-
-func _draw() -> void:
-	draw_rect(Rect2(Vector2(-1, 0), size + Vector2(2, 1)), Color(0.055, 0.066, 0.08, 0.95))
-	draw_rect(Rect2(Vector2(-1, 0), size + Vector2(2, 1)), Color(0.30, 0.36, 0.42, 0.9), false, 1.0)
 
 
 ## time goes on; the car's place, for its lamps and its own shade
@@ -280,28 +261,17 @@ func _wear(s: int) -> void:
 	echo.visible = s == 2
 
 
-## L: the next style, then off, then back
+## the seat's view over the whole screen, or none (V)
+func show_it(on: bool) -> void:
+	visible = on
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	ahead()
+	_lay()
+
+
+## L: the next of its looks
 func next() -> void:
-	if not visible:
-		visible = true
-		_wear(0 if painted else 1)
-	elif style + 1 < STYLES.size():
-		_wear(style + 1)
-	else:
-		visible = false
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
-	_lay()
-
-
-func resize() -> void:
-	if full:
-		full = false
-		large = false
-	elif large:
-		full = true
-	else:
-		large = true
-	_lay()
+	_wear((style + 1) % STYLES.size() if painted or style + 1 < STYLES.size() else 1)
 
 
 ## the head turned by the mouse (pixels), all the way round
@@ -314,31 +284,6 @@ func turn(by: Vector2) -> void:
 ## (C, or a click) back to the road
 func ahead() -> void:
 	idle = 9.0
-
-
-## the car's place on the screen: under the window for a moment, and the window goes to the other side
-func clear_of(p: Vector2, dt: float) -> void:
-	under = under + dt if visible and not full and Rect2(position, size).grow(30).has_point(p) else 0.0
-	if under > 1.2:                         # (time for the picture to move aside first)
-		under = 0.0
-		right = not right
-		_lay()
-
-
-## what it covers of the screen (shares of it: from, to)
-func covers() -> Vector4:
-	if not visible or full: return Vector4.ZERO
-	var s := get_viewport_rect().size
-	var a := (position + pic.position + Vector2(3, 3)) / s
-	var b := (position + pic.position + pic.size - Vector2(3, 3)) / s
-	return Vector4(a.x, a.y, b.x, b.y)
-
-
-## how far the picture moves aside for it (a share of the screen's width and height)
-func aside() -> Vector2:
-	if not visible or full:
-		return Vector2.ZERO
-	return Vector2((0.36 if large else 0.25 if foot else 0.16) * (1.0 if right else -1.0), 0.0 if large else 0.14)
 
 
 ## the car as it stands, its body on its springs, its speed

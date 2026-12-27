@@ -5082,3 +5082,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian, of the map painted every few seconds: "yes, it's much better... can we put an fps meter to check?" Done: on from the start, F3 hides it.
 - Adrian, with the meter on: "ohhh... it's between 20 and 28 at most... it's not too OK". Claude measured the parts: the seat's view, not the map, was
   the heavy one, and in it the far forest. Made lighter with the same look, some 1.7 times faster here; his laptop has yet to tell.
+- Adrian: "if I stop the FPS camera... it gets to 40... so let's not do both at the same time... to be able to go to first person with a key... but be
+  third person the rest of the time". Done: from above by default, V to the seat and back, never both drawn. Claude took "third person" as the
+  view from above that is there; a camera behind the car would be another thing.

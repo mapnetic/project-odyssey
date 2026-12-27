@@ -184,7 +184,6 @@ func _process(dt: float) -> void:
 			t += "\n\n[b]Ready. Take the main road out, to the east.[/b]"
 		if list.text != t:
 			list.text = t
-		list.position.x = 24.0 if not g.lidar or not g.lidar.visible or g.lidar.right else list.get_viewport_rect().size.x - list.size.x - 24.0
 
 
 func _ask() -> void:

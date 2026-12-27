@@ -213,12 +213,15 @@ func _ready() -> void:
 			say(me.seat == 0, "and in again")
 			break
 
-	# the view from the seat: painted, then the LiDAR's two, then none, then painted again
+	# the view from the seat: its three looks
+	await press(KEY_V)
 	var looks := []
 	for i in 4:
 		looks.append([g.lidar.visible, g.lidar.style, g.lidar.cam.cull_mask])
 		await press(KEY_L)
-	say(looks == [[true, 0, 10], [true, 1, 6], [true, 2, 6], [false, 2, 6]] and g.lidar.visible and g.lidar.style == 0, "L: painted, LiDAR calm, LiDAR echo, off, painted")
+	say(looks == [[true, 0, 10], [true, 1, 6], [true, 2, 6], [true, 0, 10]], "L: painted, LiDAR calm, LiDAR echo, painted")
+	while g.lidar.style != 0: await press(KEY_L)
+	await press(KEY_V)
 
 	# the day: it goes on by itself, faster with T; the sun, then the moon and the lamps
 	var day = g.lidar.painted.day
@@ -243,6 +246,7 @@ func _ready() -> void:
 	await press(KEY_F)
 	say(me.visible and g.lidar.foot and g.lidar.hull.visible and not g.lidar.cabin.visible, "out of it: a person beside, the car seen from outside")
 	var from: Vector2 = me.pos
+	await press(KEY_V)
 	me.yaw = g.yaw + PI / 2
 	key(KEY_W, true)
 	await wait(1.0)
@@ -367,13 +371,14 @@ func _ready() -> void:
 
 	# the head, round and back
 	var l = g.lidar
+	if l.visible: await press(KEY_V)
 	await road()
-	say(not l.full and not l.large, "the window starts small")
-	await press(KEY_TAB)
-	await press(KEY_TAB)
-	say(l.full and l.size == g.get_viewport().get_visible_rect().size and g.get_viewport().disable_3d, "Tab, twice: over the whole screen, the other view at rest")
-	await press(KEY_TAB)
-	say(not l.full and not l.large and not g.get_viewport().disable_3d, "once more: small again, the picture back")
+	say(not l.visible and not g.get_viewport().disable_3d and l.view.render_target_update_mode == SubViewport.UPDATE_DISABLED, "from above: the seat's view at rest")
+	await press(KEY_V)
+	say(l.visible and l.size == g.get_viewport().get_visible_rect().size and g.get_viewport().disable_3d, "V: from the seat, over the whole screen, the other at rest")
+	await press(KEY_V)
+	say(not l.visible and not g.get_viewport().disable_3d, "V again: from above")
+	await press(KEY_V)
 	var seen := 0.0
 	var hx: float = l.head.x
 	for i in 60:
