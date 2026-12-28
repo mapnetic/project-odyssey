@@ -222,7 +222,7 @@ for m in list(bpy.data.materials):
         oo = next(s for s in q.nodes if s.bl_idname == 'ShaderNodeOutputMaterial')
         at, gt, em, mx = (q.nodes.new(t) for t in ('ShaderNodeAttribute', 'ShaderNodeMath', 'ShaderNodeEmission', 'ShaderNodeMixShader'))
         at.attribute_name, at.attribute_type = 'rnd', 'INSTANCER'
-        gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = .66
+        gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = float(os.environ.get('DARK', '.66'))
         em.inputs[0].default_value, em.inputs[1].default_value = (*rgb('ffb45a'), 1), 2.6
         src = oo.inputs[0].links[0].from_socket
         q.links.new(at.outputs['Fac'], gt.inputs[0]); q.links.new(gt.outputs[0], mx.inputs[0])
@@ -286,7 +286,7 @@ mesh('street', np.c_[gx.ravel(), gy.ravel(), gz.ravel()], np.stack([q[:-1, :-1],
 # --- dry grass, in clumps; none in the street, on the paths, in the houses
 UT = np.asarray(Image.open(data / 'under_tint.jpg'), np.float32) / 255
 solid = np.asarray(Image.open(data / 'solid.png').convert('L'))      # (how far from a wall, a fence, a trunk: 128 at it, 20 a metre)
-k = 110000
+k = int(os.environ.get('CLUMPS', '110000'))
 x, y = R.uniform(x0, x1, k), R.uniform(y0, y1, k)
 z = height(x, y)
 hh, ww = UT.shape[:2]
@@ -349,5 +349,7 @@ for o in bpy.data.objects:
         if m_.type == 'SUBSURF' and m_.use_adaptive_subdivision:
             m_.adaptive_pixel_size *= 3
 bpy.ops.render.render(write_still=True)
+if os.environ.get('RAW'):                                        # (only the render, for oil.py: DARK=2 no lamp in the windows, CLUMPS=2000 the grass left to it)
+    os._exit(0)
 brush(sc.render.filepath, out, max(3, round(px / 400)))
 print('done %.0f s' % (time.time() - t0), flush=True)

@@ -5132,3 +5132,8 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   of Dishonored... show me an example" and, of the first one, "it does not look like Dishonored to me... take some examples from the game and look...
   it's different". Done: the strokes (`looks/strokes.py`), a first Dishonored try (`looks/dunwall.py`, not liked). Pictures of the game cannot be
   reached from Claude's machine; asked Adrian for one or two. The village's full 15:00 render is stopped, nothing of it kept.
+- Adrian sent a painting of a moor with a ruined stair, a portrait and a night street from Dishonored, and the paintings' page of its wiki: "look at
+  the site too and then take a final decision". Claude: the look is not dirt (the first try's mistake) but painting: big melted dark shapes,
+  detail only here and there, chalky light on the edges. Decided: the land after the moor, the houses after "Street scene" (plum shadows, burnt
+  orange roofs), painted over the Blender render by brushes from wide to narrow (`looks/oil.py`); tried under the game's own car, in a picture.
+  To do if Adrian likes it: the car painted the same way, the whole village.

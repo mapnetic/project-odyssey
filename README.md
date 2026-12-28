@@ -1423,6 +1423,10 @@ village, by its area, about an hour an hour of the day. With more hours in `suns
 **Trial looks, pictures only** (28 Dec; not in the game): `DRIVE_PARTS=scene render.py ...` saves a window's scene; `looks/strokes.py` lays
 thick brush strokes on the ground, roofs and walls as things of the scene, lit and shading (110 m at 0.05 m: 3 min); `looks/dunwall.py`
 is a try at Dishonored's look (muted worn materials, wet cobbles, dry grass, taller houses, lit windows, dabs that keep the edges).
+`looks/oil.py` is **the look decided on** (28 Dec, Adrian: "look at the site too and then take a final decision"), after the paintings of
+Dishonored's world: dunwall.py's render (`RAW=1 DARK=2 CLUMPS=3000`) painted over with five brushes, wide to narrow, the narrow ones
+only where there is something to tell; the land in the colours of a painting of a moor, the shadows plum, the tiles burnt orange, the
+street plain and light. 110 m at 0.05 m: some 5 min to render, 36 s to paint. The painting is given to it, not kept in the repository.
 
 **It starts as the driving and getting out** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"; 27 Dec: "the
 buildings' interiors need no longer be there... it is a pandemic and we do not go inside"): the engine runs, nothing is used up
