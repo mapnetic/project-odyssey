@@ -21,14 +21,14 @@ in the street and in car parks that do not appear on the map"; and "I would not 
 | Thousands of unused rental cars filling stadium car parks: from above, "a big day", the stands empty | Full car parks, nobody there | [Planetizen](https://www.planetizen.com/news/2020/05/109457-mothballed-rental-car-fleets-fill-stadium-parking-lots) |
 | Couriers: orders up by more than half in April and May; parcels left at the door | Why there is so much to carry | [Wall-Street.ro](https://www.wall-street.ro/articol/Companii/261314/alinierea-stelelor-in-pandemie-a-dublat-rata-de-crestere-fan-courier.html) |
 | Wuhan: driverless vehicles took supplies to a hospital when couriers were missing; drones elsewhere | Our car and drone are not science fiction | [TechNode](https://technode.com/2020/03/11/covid-19-accelerates-adoption-of-delivery-robots/), [ITF](https://www.itf-oecd.org/sites/default/files/drones-covid-19.pdf) |
-| Easter night: the churches empty, **the light carried from house to house** by priests and volunteers, without touching anybody | The end | [Observator](https://observatornews.ro/social/lumina-adusa-de-preoti-din-casa-in-casa-356596.html) |
+| Easter night: the churches empty, **the light carried from house to house** by priests and volunteers, without touching anybody | (not used) | [Observator](https://observatornews.ro/social/lumina-adusa-de-preoti-din-casa-in-casa-356596.html) |
 | Wild animals in empty streets | Deer, boar, a stork's nest: quiet surprises | [Natural History Museum](https://nhm.ac.uk/discover/nature-liberated-by-lockdown.html) |
 
 Not found: Romanian cars left in the streets as such, nor first-hand stories from closed villages. Worth asking people who lived it.
 
 ## 2. The premise
 
-An illness, never named, some months in. You are shut in your flat like everyone, and drive a car and its drone from there, for the post. Your
+An illness, never named, some months in. You are shut in a bunker (first: in your flat), and drive a car and its drone from there, for the post. Your
 map is a painting made from the last survey flown before it all: an ordinary golden afternoon, 16:18. Nobody has flown since. **What is not on the
 map came after it.** So each car that is not on the map is somebody who came home, or tried to.
 
@@ -41,8 +41,14 @@ The shock is not ruin. It is people: the map shows an empty road, the LiDAR the 
 2. **The road.** On the map, empty fields and light. In the LiDAR, the column to the horizon, doors open, tracks over the fields to every village.
    The parcels begin to be for people who were in it: things left in the cars, asked for by those who had to leave them.
 3. **The town.** The stadium's car park, full; the balconies, full; nothing moving between them but you.
-4. **The night of the light.** The last thing carried is a flame, gate to gate, by the drone. Behind it the windows light up one after another; from
-   above, the painting changes at last: it is evening in it.
+4. **The end: open.** (Claude's "night of the light", the Easter flame carried by the drone, was refused: Adrian, 28 Dec: "it seems cringe to me".)
+   Claude's next proposal: the bunker's door opens once more, and this time it is you who goes out, on foot.
+
+**The beginning: the car comes out of a bunker** (Adrian, 28 Dec: "I would start the game with the car coming out of a bunker... what do you say? does
+it make sense?"). Claude: yes. It explains why the operator knows only the old map: shut in there since the first days. (Proposed, not decided:) a
+civil defence shelter of the old kind, made into a depot, no war and no end of the world. It starts in the dark, on the LiDAR alone, as no map has
+the bunker; one learns to drive by the points; the door rises, and the painting opens in its golden light. So the first thing seen is the LiDAR,
+which is true, and the second the map, which is beautiful and old.
 
 What pulls one on: whose are the cars. Each has one thing in it and somebody who misses it. And one of them, met in the column, is known to you: a
 car you gave directions to by telephone, the last evening they called.

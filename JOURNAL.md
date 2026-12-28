@@ -5170,3 +5170,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Done: the research and a proposed story (`docs/evacuation/STORY.md`: the empty road and the column of those who came home; the end, the Easter
   light carried from gate to gate), and the first of it in the probe: a queue of five cars behind the tree, none of them on the map.
 - Adrian: "some corpses would work too in the future, but we will see about that at the right time". Noted in the story's rules; nothing done.
+- Adrian: "not with the night of the light... it seems cringe to me... I would start the game with the car coming out of a bunker... does it make
+  sense?" The light is out; the bunker is the beginning (`STORY.md`). Claude: it also explains why the operator trusts an old map.
