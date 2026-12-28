@@ -7,20 +7,22 @@ extends Node3D
 ## C is only for who wants to look. Things are in data/<place>/now.json
 
 const Shape := preload("res://scripts/shape.gd")
-const SIZE := {"tree": Vector2(4.6, 0.28), "van": Vector2(2.4, 0.95)}
+const SIZE := {"tree": Vector2(4.6, 0.28), "van": Vector2(2.4, 0.95), "car": Vector2(2.15, 0.87)}
 const FAR := 45.0                        # m: a camera tells what it is no farther than this
 const FEELS := 32.0                      # m: the car's LiDAR has its first points, ahead of it (behind it, backing); the drone's: 18
 const CLEAR := 11.0                      # m: it has all of the thing; the drone: 9
 const BRAKE := 7.0                       # m/s2, by itself: later than one who drives would
 const TELLS := {"tree": "A fallen tree. It is on the map now.", "person": "Somebody stands in the yard. Marked where it was last seen.",
 	"van": "A van, its doors open, nobody in it. It is on the map now."}
-const NAMES := {"tree": "FALLEN TREE", "person": "SOMEBODY", "van": "VAN, OPEN"}
+const NAMES := {"tree": "FALLEN TREE", "person": "SOMEBODY", "van": "VAN, OPEN", "car": "CAR"}
 
 var g: Node
 var all := []                            # {what, at, angle, known, seen, node, mark, z, ...}
 var over := Control.new()
 var gap := INF                           # m free before the car, on the way it takes; its way: 1 ahead, -1 back
 var gap_way := 1
+var found_at := -60000
+var queue := false                       # (told: that there is a queue)
 var stopped := false                     # (by itself, before something)
 var bodied := false                      # (their LiDAR shapes made)
 
@@ -32,7 +34,7 @@ func open(game: Node, dir: String) -> bool:
 		return false
 	for t: Dictionary in JSON.parse_string(js):
 		var a := Vector2(t.at[0], t.at[1])
-		all.append({"what": t.what, "at": a, "home": a, "angle": t.get("angle", 0.0), "yard": int(t.get("yard", -1)), "known": false, "seen": 0.0, "felt": false, "dots": 0.0,
+		all.append({"what": t.what, "v": int(t.get("v", 0)), "tells": t.get("tells", TELLS.get(t.what, "")), "at": a, "home": a, "angle": t.get("angle", 0.0), "yard": int(t.get("yard", -1)), "known": false, "seen": 0.0, "felt": false, "dots": 0.0,
 			"node": null, "mark": null, "points": null, "made": 0.0, "last": a, "look": t.get("angle", 0.0), "step": 0.0, "does": "waits", "walks": false, "since": 0.0})
 		if SIZE.has(t.what): g.place.extra.append([a, SIZE[t.what], t.angle])
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -43,7 +45,7 @@ func open(game: Node, dir: String) -> bool:
 
 # --- their bodies: the LiDAR's, and those of the map
 
-func _shape(what: String, kind: int) -> Shape:
+func _shape(what: String, kind: int, which := 0) -> Shape:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var s := Shape.new()
@@ -84,6 +86,40 @@ func _shape(what: String, kind: int) -> Shape:
 				var o := signf(y)
 				s.quad(Vector3(-2.4, y, 0.45), Vector3(-2.75, y + o * 0.82, 0.45), Vector3(-2.75, y + o * 0.82, 2.05), Vector3(-2.4, y, 2.05), c, kind)
 			s.quad(Vector3(-2.42, -0.82, 0.45), Vector3(-2.42, 0.82, 0.45), Vector3(-2.42, 0.82, 2.05), Vector3(-2.42, -0.82, 2.05), dark, 2, Vector3.ZERO)
+		"car":                                               # (somebody's who was coming home: 0 a boot open, 1 bags, 2 a door, 3 a bicycle, 4 leaves)
+			var c: Color = [Color(0.40, 0.09, 0.06), Color(0.42, 0.44, 0.43), Color(0.09, 0.15, 0.24), Color(0.58, 0.55, 0.47), Color(0.13, 0.20, 0.13)][which]
+			var dark := Color(0.04, 0.04, 0.05)
+			var glass := Color(0.09, 0.11, 0.14)
+			var back: float = -2.0 if which in [1, 3] else -1.45      # (an estate, or not)
+			s.block([-2.12, 2.10, 0.84, 0.28], [-2.05, 1.98, 0.82, 0.84], c, kind, 0.0, true)
+			s.block([back, 0.95, 0.80, 0.84], [back + 0.28, 0.22, 0.64, 1.38], glass, 2)
+			s.block([back + 0.28, 0.24, 0.65, 1.38], [back + 0.32, 0.20, 0.62, 1.44], c, kind)
+			for x: float in [1.30, -1.30]:
+				for y: float in [0.80, -0.80]:
+					s.block([x - 0.22, x + 0.22, 0.08, 0.0], [x - 0.30, x + 0.30, 0.08, 0.30], dark, 3, y)
+					s.block([x - 0.30, x + 0.30, 0.08, 0.30], [x - 0.20, x + 0.20, 0.08, 0.58], dark, 3, y)
+			match which:
+				0:
+					s.quad(Vector3(-1.45, -0.72, 0.90), Vector3(-1.45, 0.72, 0.90), Vector3(-1.85, 0.68, 1.62), Vector3(-1.85, -0.68, 1.62), c, kind)
+					s.quad(Vector3(-2.02, -0.66, 0.86), Vector3(-2.02, 0.66, 0.86), Vector3(-1.48, 0.66, 0.86), Vector3(-1.48, -0.66, 0.86), dark, 2, Vector3.ZERO)
+				1:
+					for b: Array in [[-1.5, -0.75, 0.26, 1.80, 0.24, Color(0.45, 0.17, 0.08)], [-0.65, 0.05, 0.30, 1.72, -0.18, Color(0.16, 0.23, 0.33)], [-1.35, -0.75, 0.22, 1.70, -0.30, Color(0.50, 0.42, 0.22)]]:
+						s.block([b[0], b[1], b[2], 1.45], [b[0] + 0.04, b[1] - 0.04, b[2] * 0.92, b[3]], b[5], kind, b[4])
+				2: s.quad(Vector3(0.70, 0.84, 0.36), Vector3(0.28, 1.68, 0.36), Vector3(0.24, 1.60, 1.30), Vector3(0.55, 0.78, 1.30), c, kind)
+				3:
+					for x: float in [-1.35, -0.45]:
+						for i in 10:
+							var a := Vector3(x + cos(TAU * i / 10) * 0.30, 0.1, 1.80 + sin(TAU * i / 10) * 0.30)
+							var b := Vector3(x + cos(TAU * (i + 1) / 10) * 0.30, 0.1, 1.80 + sin(TAU * (i + 1) / 10) * 0.30)
+							s.quad(a - Vector3(0, 0.04, 0), a + Vector3(0, 0.04, 0), b + Vector3(0, 0.04, 0), b - Vector3(0, 0.04, 0), dark, 3)
+					s.block([-1.30, -0.50, 0.035, 1.92], [-1.10, -0.55, 0.035, 2.00], Color(0.60, 0.22, 0.05), kind, 0.1)
+				4:
+					for i in 90:
+						var q := Vector3(rng.randf_range(-2.0, 1.9), rng.randf_range(-0.75, 0.75), 0.0)
+						q.z = 1.46 if q.x > back + 0.3 and q.x < 0.2 and absf(q.y) < 0.62 else 0.86
+						var u := Vector3.RIGHT.rotated(Vector3(0, 0, 1), rng.randf() * TAU) * 0.11
+						var w := Vector3(-u.y, u.x, 0) * 0.5
+						s.quad(q - u - w, q + u - w, q + u + w, q - u + w, Color(0.36, 0.22, 0.06).lerp(Color(0.48, 0.38, 0.12), rng.randf()), kind, Vector3(0, 0, -9), 1)
 		"person":
 			var coat := Color(0.42, 0.13, 0.07)
 			s.block([-0.12, 0.12, 0.20, 0.84], [-0.13, 0.14, 0.23, 1.42], coat, kind)
@@ -100,7 +136,7 @@ func _bodies() -> void:                                      # the LiDAR's, once
 		var n := Node3D.new()
 		add_child(n)
 		t.node = n
-		n.add_child(_shape(t.what, 7).node(null, g.lidar.scan))
+		n.add_child(_shape(t.what, 7, t.v).node(null, g.lidar.scan))
 		if t.what == "tree":
 			var rng := RandomNumberGenerator.new()
 			var pts := PackedVector3Array()
@@ -127,7 +163,7 @@ func _on_map(t: Dictionary) -> Node3D:
 	t.mat = m
 	var n := Node3D.new()
 	add_child(n)
-	n.add_child(_shape(t.what, 4).node(m, null))
+	n.add_child(_shape(t.what, 4, t.v).node(m, null))
 	if t.what == "person": _legs(n, m, null)
 	t.shade = MeshInstance3D.new()
 	add_child(t.shade)
@@ -165,7 +201,7 @@ func _on_map(t: Dictionary) -> Node3D:
 ## what it throws on the ground: its parts' outlines along the sun's way
 func _shade(t: Dictionary) -> void:
 	var sun: Vector3 = g.painted.day.now.to_sun                                      # (the scene's: y up)
-	var parts := {"tree": [[-5.0, 1.6, 0.26, 0.5], [1.4, 5.2, 1.5, 1.2]], "van": [[-2.4, 2.4, 0.93, 1.9]], "person": [[-0.16, 0.16, 0.26, 1.75]]}
+	var parts := {"tree": [[-5.0, 1.6, 0.26, 0.5], [1.4, 5.2, 1.5, 1.2]], "van": [[-2.4, 2.4, 0.93, 1.9]], "car": [[-2.1, 2.05, 0.84, 0.86], [-1.7, 0.4, 0.66, 1.42]], "person": [[-0.16, 0.16, 0.26, 1.75]]}
 	var slide := Vector2(sun.x, -sun.z) / maxf(sun.y, 0.2)
 	var v := PackedVector3Array()
 	for p: Array in parts[t.what]:
@@ -205,9 +241,10 @@ func clear_way(way: int) -> float:
 	var bend: float = tan(g.steer) / (g.axles.x - g.axles.y)
 	var p: Vector2 = g.pos
 	var a: float = g.yaw
-	var near := all.filter(func(t: Dictionary) -> bool: return t.what != "person" and t.at.distance_to(p) < 34.0)
+	var reach := clampf(g.vel.length_squared() / (2.0 * BRAKE) * 1.2 + 11.0, 0.0, 30.0)      # (no farther than it matters: it is asked each frame)
+	var near := all.filter(func(t: Dictionary) -> bool: return t.what != "person" and t.at.distance_to(p) < reach + 5.0)
 	if near.is_empty(): return INF
-	for i in 60:
+	for i in int(reach / 0.4):
 		for t: Dictionary in near:
 			var h: Vector2 = SIZE[t.what] + Vector2(0.12, 0.12)
 			for y: float in [-1.0, -0.33, 0.33, 1.0]:
@@ -307,13 +344,18 @@ func _found(t: Dictionary) -> void:                          # its first points
 	t.look = t.angle
 	t.lit_by = Vector3.ZERO
 	t.mark = _on_map(t)
-	if t.what != "person" and not g.drone.out(): g.crew.me.say("The LiDAR has something ahead that is not on the map.")
+	if t.what != "person" and not g.drone.out() and Time.get_ticks_msec() - found_at > 15000: g.crew.me.say("The LiDAR has something ahead that is not on the map.")
+	found_at = Time.get_ticks_msec()
 
 
 func _know(t: Dictionary) -> void:                           # all of it
 	t.known = true
 	if t.node: _known_look(t.node)
-	g.crew.me.say(TELLS[t.what])
+	var cars := all.filter(func(c: Dictionary) -> bool: return c.what == "car")
+	if t.what == "car" and not queue and cars.reduce(func(n: int, c: Dictionary) -> int: return n + int(c.felt), 0) >= 3:
+		queue = true
+		g.crew.me.say("A whole queue of cars. None of them is on the map, and nobody is in them.")
+	elif t.what != "car" or t.at.distance_to(g.drone.p if g.drone.out() else g.pos) < 14.0: g.crew.me.say(t.tells)
 
 
 ## it waits; the parcel let down and the drone gone, it comes and takes it: on the map the parcel is only no longer there

@@ -89,6 +89,9 @@ sleep, people.
   is in front, I should not have to change by hand with C... I want it to be fun too"). What is new comes onto the painting as points, then as a
   painted 3D thing; the car brakes only if the player does not. The fun is in what one does with it: round over the grass, another way, or the
   drone where the car cannot see. So the painting slowly fills with what one has learned: the map becomes one's own.
+- **The map against what is** (Adrian, 28 Dec: the difference between the archive's map and the LiDAR's reality "has to be shocking"; abandoned cars
+  "that do not appear on the map"; all of it "during the pandemic", no ruins). In the probe: behind the fallen tree a queue of five cars and the
+  van. The research and the proposed story: `STORY.md`.
 - What replaces the weight on the shoulders: the car becomes the character. It gets dirty, scratched, it is mended.
 
 ## 1. The idea, in Adrian's words

@@ -1438,7 +1438,8 @@ mouse turns it, freely; **W S A D** ahead, back, sideways while held (43 km/h at
 the parcel; the wheel zoom. Its weight: it leans first and its speed comes after, it leans back to stop (from 32 km/h in 1.9 s, 8 m), and its
 camera lets a fifth of the lean through (`FELT`). Its radio reaches 130 m. **C**: the fixed cameras (the car's
 front and back; the drone's own), over the whole screen, LiDAR only. On foot stays in the code (`--all`). Trial: `trials/drone.tscn`.
-**What the map does not know** (`scripts/now.gd`, `data/<place>/now.json`): a tree across the street, somebody in the yard of No. 12, an open van.
+**What the map does not know** (`scripts/now.gd`, `data/<place>/now.json`): a tree across the street, behind it a queue of five
+left cars and an open van, somebody in the yard of No. 12 (the story: `docs/evacuation/STORY.md`).
 Nothing of them is on the painting. The car scans as it goes: from 32 m on they come onto the map as LiDAR points (`shaders/dots.gdshader`), and
 are painted there in 3D, with their shade, the nearer it gets (all of it at 11 m); no key. If nobody brakes, the car does (stands 1.6 m before).
 Yards are the drone's to scan (18 m to 9 m). **C** is only for who wants to look: ahead, backing the camera behind; the drone out, its own. The

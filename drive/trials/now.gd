@@ -14,7 +14,7 @@ func _ready() -> void:
 	await wait(0.5)
 	d = g.drone
 	var w: Node = g.now_
-	say(w != null and w.all.size() == 3 and w.all.all(func(t): return not t.known), "three things the map does not know")
+	say(w != null and w.all.size() == 8 and w.all.all(func(t): return not t.known), "eight things the map does not know")
 	for t in w.all: say(g.place.z_at(t.at) > 1.0 and d.top_at(t.at) < 1.0, "%s: on open ground" % t.what)
 	var tree: Dictionary = w.all[0]
 	g.pos = Vector2(-419.5, -130.0)
@@ -40,6 +40,9 @@ func _ready() -> void:
 	say(g.vel.dot(Vector2.from_angle(g.yaw)) < -1.0, "backwards it goes")
 	g.vel = Vector2.ZERO
 	await wait(0.3)
+	# the queue behind the tree: a way past it over the grass
+	for k: Array in [[-424.6, -157.5], [-426.4, -166.0], [-427.4, -174.0], [-428.3, -182.0]]:
+		say(g.place.free_at(Vector2(k[0], k[1])) > 1.0, "past the queue at y %.0f there is room, %.1f m" % [k[1], g.place.free_at(Vector2(k[0], k[1]))])
 	# the one in the yard of No. 12
 	var p: Dictionary = w.all[1]
 	await tap(KEY_F)

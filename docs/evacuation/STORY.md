@@ -1,0 +1,55 @@
+# The story: what the pandemic was like, and what to make of it (28 Dec 2026)
+
+Adrian: "the difference between the map from the archive, on which the car is seen, and the reality in the LiDAR has to be shocking... we have
+to make a wider story... I want us to do some research, it is good that we have fresh data, and see how it was in the pandemic... abandoned cars
+in the street and in car parks that do not appear on the map"; and "I would not go as far as the tree through the house, I want things to happen
+**during** the pandemic". So: no ruins, nothing older than some months. Part 1 is what was found; parts 2 to 4 are Claude's proposal, NOT decided.
+
+## 1. What it was like (searched on 28 Dec 2026)
+
+*Read from the search engine's extracts, not each article whole: check a figure at its source before it goes into the game as a fact.*
+
+| What | For the game | Source |
+|---|---|---|
+| State of emergency from 16 March 2020; from 25 March nobody out of the house but for listed reasons, with a signed declaration | The streets are empty by order; a machine needs no declaration | [Ordinance 3](https://rm.coe.int/notificationjj9023c-annex-3-om-3-en/16809e126d) |
+| People over 65: out only from 11 to 13, later 7 to 11 and 19 to 22 | Two hours a day in which the village has people in it | [Ordinance 10](https://rm.coe.int/cets-005-rom-en-military-ordinance-no-10-04-05-2020/16809e4626) |
+| Suceava and eight communes closed on 30 March, army and police at every way in; going from village to village **over the fields** forbidden | The barrier at the edge; tracks over the fields | [Ordinance 6](https://rm.coe.int/notificationjj9023c-annex-6-om-6-en/16809e1282) |
+| Țăndărei closed on 4 April; its mayor: it looks "as if under siege" | The same, in a small town | [România TV](https://www.romaniatv.net/tandarei-intra-in-carantina-primarul-orasului-arata-ca-si-cum-ar-fi-sub-asediu_516002.html) |
+| Some 250,000 Romanians came home in March alone | **The village has more people than the map knows** | [Europa Liberă](https://romania.europalibera.org/amp/circa-250-000-de-romani-au-revenit-în-tara-in-luna-martie/30524668.html) |
+| Over 800 cars in one convoy at the Nădlac border on a March night, then escorted columns to quarantine; in May a queue of some 14 km | **The column** | [Observator](https://observatornews.ro/eveniment/romani-preluati-bagati-in-carantina-corturi-de-triaj-vama-nadlac-video-348012.html), [Antena 3](https://www.antena3.ro/actualitate/romani-ore-vama-nadlac-intra-tara-571364.html) |
+| Cars left for months: flat batteries, seized brakes | What a car left behind looks like after weeks | [RTÉ](https://www.rte.ie/lifestyle/motors/2020/0429/1135604-more-possible-problems-with-cars-not-being-driven-during-lockdown/) |
+| Thousands of unused rental cars filling stadium car parks: from above, "a big day", the stands empty | Full car parks, nobody there | [Planetizen](https://www.planetizen.com/news/2020/05/109457-mothballed-rental-car-fleets-fill-stadium-parking-lots) |
+| Couriers: orders up by more than half in April and May; parcels left at the door | Why there is so much to carry | [Wall-Street.ro](https://www.wall-street.ro/articol/Companii/261314/alinierea-stelelor-in-pandemie-a-dublat-rata-de-crestere-fan-courier.html) |
+| Wuhan: driverless vehicles took supplies to a hospital when couriers were missing; drones elsewhere | Our car and drone are not science fiction | [TechNode](https://technode.com/2020/03/11/covid-19-accelerates-adoption-of-delivery-robots/), [ITF](https://www.itf-oecd.org/sites/default/files/drones-covid-19.pdf) |
+| Easter night: the churches empty, **the light carried from house to house** by priests and volunteers, without touching anybody | The end | [Observator](https://observatornews.ro/social/lumina-adusa-de-preoti-din-casa-in-casa-356596.html) |
+| Wild animals in empty streets | Deer, boar, a stork's nest: quiet surprises | [Natural History Museum](https://nhm.ac.uk/discover/nature-liberated-by-lockdown.html) |
+
+Not found: Romanian cars left in the streets as such, nor first-hand stories from closed villages. Worth asking people who lived it.
+
+## 2. The premise
+
+An illness, never named, some months in. You are shut in your flat like everyone, and drive a car and its drone from there, for the post. Your
+map is a painting made from the last survey flown before it all: an ordinary golden afternoon, 16:18. Nobody has flown since. **What is not on the
+map came after it.** So each car that is not on the map is somebody who came home, or tried to.
+
+The shock is not ruin. It is people: the map shows an empty road, the LiDAR the column.
+
+## 3. The way it goes
+
+1. **The village.** Four parcels. The map is right twice; then a tree, and behind it a queue of cars nobody mentioned: bags on the roofs, a
+   child's bicycle, a boot left open. They went on by foot. In the yards, more people than there should be.
+2. **The road.** On the map, empty fields and light. In the LiDAR, the column to the horizon, doors open, tracks over the fields to every village.
+   The parcels begin to be for people who were in it: things left in the cars, asked for by those who had to leave them.
+3. **The town.** The stadium's car park, full; the balconies, full; nothing moving between them but you.
+4. **The night of the light.** The last thing carried is a flame, gate to gate, by the drone. Behind it the windows light up one after another; from
+   above, the painting changes at last: it is evening in it.
+
+What pulls one on: whose are the cars. Each has one thing in it and somebody who misses it. And one of them, met in the column, is known to you: a
+car you gave directions to by telephone, the last evening they called.
+
+## 4. Rules
+
+- Everything within months: dust, leaves, flat tyres, grown grass. No collapsed houses.
+- The map is right most of the time; one great surprise for several quiet deliveries.
+- No dead shown, no monsters; no blame on those who came home. The illness is not named.
+- Small new things are painted into the map (a tree, a car): it becomes true little by little, by your work. That is the game's end as well.

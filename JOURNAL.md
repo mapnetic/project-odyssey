@@ -5163,3 +5163,9 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   quadcopter's: a lean, then the speed; leaning back to stop.
 - Adrian: "it's ok... but the mouse's cursor must disappear" in the drone's camera. It was hidden, but the LiDAR's screen (`lidar.gd`, `_lay`) showed
   it again whenever it was laid out; now it leaves the pointer to the drone, which keeps it hidden as long as it is flown through its camera.
+- Adrian: "we will have to make the difference between the map from the archive... and the reality from the LiDAR be so shocking"; then "a wider
+  story... some research, good that we have fresh data... abandoned cars in the street and in car parks that do not appear on the map". Claude had
+  proposed a house gone and a tree grown through another; Adrian: "I would not go that far with the tree through the house, I want things to
+  happen during the pandemic". Agreed, and better so: nothing older than months.
+- Done: the research and a proposed story (`docs/evacuation/STORY.md`: the empty road and the column of those who came home; the end, the Easter
+  light carried from gate to gate), and the first of it in the probe: a queue of five cars behind the tree, none of them on the map.
