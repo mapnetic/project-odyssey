@@ -5109,3 +5109,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian's screenshot after it: 58 FPS at the full 3840 px, 8.5 ms on the card (45 before). Which of the changes did it was not measured apart; now and then a frame of 33 ms.
 - Adrian: "at night though I get 45 fps..." The headlights were being worked out for the whole screen; now only for the wedge in front of the car that they can reach. Their cost here is less than half of what it was, the picture the same; not yet tried on the laptop.
 - Adrian, at night on the laptop: "better... 50 - 52".
+- Adrian: "if instead of the car we put a drone that flies and drops parcels in people's yards? would we gain more fps?" Claude: hardly any, the picture is what costs;
+  as a game it is good, best with both, the drone taking off from the car's roof. Not decided.
+- Adrian: "for now I am not really a fan of these graphics... it seems so correct... too, too...". Claude made three looks on a picture of the game
+  (`drive/looks/above.py`): painted, ink on paper, a misty morning. Claude's pick: ink on paper. Nothing changed in the game.
