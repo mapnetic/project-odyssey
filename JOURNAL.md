@@ -5169,3 +5169,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   happen during the pandemic". Agreed, and better so: nothing older than months.
 - Done: the research and a proposed story (`docs/evacuation/STORY.md`: the empty road and the column of those who came home; the end, the Easter
   light carried from gate to gate), and the first of it in the probe: a queue of five cars behind the tree, none of them on the map.
+- Adrian: "some corpses would work too in the future, but we will see about that at the right time". Noted in the story's rules; nothing done.

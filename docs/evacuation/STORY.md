@@ -51,5 +51,7 @@ car you gave directions to by telephone, the last evening they called.
 
 - Everything within months: dust, leaves, flat tyres, grown grass. No collapsed houses.
 - The map is right most of the time; one great surprise for several quiet deliveries.
-- No dead shown, no monsters; no blame on those who came home. The illness is not named.
+- The dead: later, perhaps (Adrian, 28 Dec: "some corpses would work too in the future, but we will see about that at the right time"). Not now.
+  Claude's note for then: once, by the LiDAR only, unexpected and not explained; never as decoration.
+- No monsters; no blame on those who came home. The illness is not named.
 - Small new things are painted into the map (a tree, a car): it becomes true little by little, by your work. That is the game's end as well.
