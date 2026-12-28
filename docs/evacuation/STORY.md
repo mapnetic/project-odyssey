@@ -28,11 +28,17 @@ Not found: Romanian cars left in the streets as such, nor first-hand stories fro
 
 ## 2. The premise
 
-An illness, never named, some months in. You are shut in a bunker (first: in your flat), and drive a car and its drone from there, for the post. Your
+An illness, never named, some months in. You work **from home**, shut in like everyone, and drive a car and its drone from there, for the post; the car stands in the bunker, a depot. Your
 map is a painting made from the last survey flown before it all: an ordinary golden afternoon, 16:18. Nobody has flown since. **What is not on the
 map came after it.** So each car that is not on the map is somebody who came home, or tried to.
 
 The shock is not ruin. It is people: the map shows an empty road, the LiDAR the column.
+
+**The operator's desktop** (Adrian, 28 Dec: "I was thinking the operator works from home... so whoever plays is more immersed, as they sit at home...
+and a simulated virtual desktop, in which you can change the theme, you have the folders etc... we do not do it yet"). For later, NOT now. Claude:
+yes; the screen one plays on is the operator's own. The driving is one of its programs; the orders come by mail; what is found on the way (photos,
+notes, whose car it was) gathers in folders; the story is told there without cutscenes. To beware of: it must stay short, a breath between two
+drives, not a second game. First version, when its time comes: a wallpaper, the mail, one folder, the program that starts the car.
 
 ## 3. The way it goes
 
@@ -42,10 +48,10 @@ The shock is not ruin. It is people: the map shows an empty road, the LiDAR the 
    The parcels begin to be for people who were in it: things left in the cars, asked for by those who had to leave them.
 3. **The town.** The stadium's car park, full; the balconies, full; nothing moving between them but you.
 4. **The end: open.** (Claude's "night of the light", the Easter flame carried by the drone, was refused: Adrian, 28 Dec: "it seems cringe to me".)
-   Claude's next proposal: the bunker's door opens once more, and this time it is you who goes out, on foot.
+   Claude's next proposal, now that one works from home: the program is closed, and the last thing one does is open the window.
 
 **The beginning: the car comes out of a bunker** (Adrian, 28 Dec: "I would start the game with the car coming out of a bunker... what do you say? does
-it make sense?"). Claude: yes. It explains why the operator knows only the old map: shut in there since the first days. (Proposed, not decided:) a
+it make sense?"). Claude: yes. (Proposed, not decided:) a
 civil defence shelter of the old kind, made into a depot, no war and no end of the world. It starts in the dark, on the LiDAR alone, as no map has
 the bunker; one learns to drive by the points; the door rises, and the painting opens in its golden light. So the first thing seen is the LiDAR,
 which is true, and the second the map, which is beautiful and old.

@@ -5172,3 +5172,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian: "some corpses would work too in the future, but we will see about that at the right time". Noted in the story's rules; nothing done.
 - Adrian: "not with the night of the light... it seems cringe to me... I would start the game with the car coming out of a bunker... does it make
   sense?" The light is out; the bunker is the beginning (`STORY.md`). Claude: it also explains why the operator trusts an old map.
+- Adrian: the operator should work from home, as whoever plays sits at home too, with "a simulated virtual desktop... change the theme, you have the
+  folders... we do not do it yet, but for the future". Noted in `STORY.md`: the operator at home, the car in the bunker, the desktop for later.
