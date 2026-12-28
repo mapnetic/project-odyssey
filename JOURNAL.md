@@ -5161,3 +5161,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   when I no longer press W the drone stops... to turn left, right with it as I like with the mouse... maybe give it a subtle weight, or see what is
   more realistic". Done: from above as before; through its camera the mouse, no limit to the turn, the keys only while held. The weight is a real
   quadcopter's: a lean, then the speed; leaning back to stop.
+- Adrian: "it's ok... but the mouse's cursor must disappear" in the drone's camera. It was hidden, but the LiDAR's screen (`lidar.gd`, `_lay`) showed
+  it again whenever it was laid out; now it leaves the pointer to the drone, which keeps it hidden as long as it is flown through its camera.

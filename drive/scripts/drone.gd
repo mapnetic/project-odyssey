@@ -331,6 +331,7 @@ func live(dt: float) -> void:
 	var fwd := Vector2.from_angle(g.yaw)
 	var cam_on: bool = g.lidar != null and g.lidar.visible
 	if eyed != (cam_on and out()): _through(cam_on and out())
+	if held and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: _hold(true)      # (no pointer while the mouse flies it)
 	if state == ABOARD:
 		if not loaded and left() > 0: loaded = true
 		var car: Transform3D = g.body.transform * (g.body.get_node("body") as Node3D).transform

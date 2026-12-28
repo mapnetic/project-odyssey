@@ -243,7 +243,7 @@ func _lay() -> void:
 	var px := minf(w * k, [1600.0, 1360.0, 1120.0][less])
 	view.size = Vector2i(int(px), int(px * h / w))
 	get_viewport().disable_3d = visible               # (one view at a time: Adrian, 27 Dec 2026)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if visible and painted else Input.MOUSE_MODE_VISIBLE
+	if painted: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if visible else Input.MOUSE_MODE_VISIBLE      # (the fixed cameras: drone.gd's)
 	queue_redraw()
 
 
