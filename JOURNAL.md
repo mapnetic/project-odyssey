@@ -5116,3 +5116,8 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian, with a sheet of painted-map's own look `miniature` (red and blue roofs, round trees, lively greens): "in painted-map I made this style, more candy...
   what do you say? would it be more fun maybe?" Claude: yes, better than the three above. Tried on 112 m of Neudorf at 5 cm (`DRIVE_LOOK=miniature
   DRIVE_PARTS=picture` for `render.py`), put under the car in the game for a picture only. The whole village in it, with the time of day, waits for Adrian's word.
+- Adrian, of the `miniature` look in the game: "I don't like it... I don't like the trees and I'd want it to look more realistic... it's hard to find something...
+  something like Euro Truck Simulator's graphics would go well". Claude: that look comes mostly from the camera low behind the truck and from a worn world;
+  offered two trial pictures, one from behind the car, one from above but worn. Not answered yet.
+- Adrian: "in harta.bat give me the option to render with this" (0.05 m a pixel) and "make also the option to delete projects from harta.bat... and the tiles and the
+  project to be deleted from the computer". Both done.

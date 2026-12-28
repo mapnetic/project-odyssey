@@ -73,7 +73,7 @@ async function update() {
 const km = t => t >= 1000 ? `${t / 1000} km` : `${t} m`;
 const fmt = n => n.toLocaleString('en-GB');
 function show() {
-  if (+$('tile').value !== plan.tile_m) $('tile').value = plan.tile_m;   // (0.1 m: 100 m or 1 km tiles; 100 m: 0.1 m)
+  if (+$('tile').value !== plan.tile_m) $('tile').value = plan.tile_m;   // (0.1 m: 100 m or 1 km tiles; 0.05 m: 100 m)
   const p = plan, [W, H] = p.tile_px, n = p.tiles.length;
   $('stats').innerHTML =
     `<b>${p.area_km.map(a => a < 1 ? a.toFixed(2) : a < 10 ? a.toFixed(1) : a.toFixed(0)).join(' × ')} km</b> (${fmt(+(p.area_km[0] * p.area_km[1]).toPrecision(3))} km²; ` +
@@ -82,7 +82,8 @@ function show() {
     `rows ${p.row_range[0]}-${p.row_range[1]}, columns ${p.col_range[0]}-${p.col_range[1]}<br>` +
     `a layer: ${(p.pixels / 1e9).toFixed(2)} billion pixels, about ${p.disk_mb >= 1000 ? (p.disk_mb / 1000).toFixed(1) + ' GB' : p.disk_mb + ' MB'} ` +
     `as JPEG` + (p.mpp >= 0.5 ? '' : `<br><b>${p.mpp} m a pixel: a test</b>, a painted-map project of its own. ` +
-      (p.tile_m < 1000 ? 'The ground is prepared once, then a few minutes a tile; ten by ten of them join into a 1 km tile.'
+      (p.mpp < 0.1 ? 'As fine as the car game\'s village: 100 m tiles only, four times the pixels of 0.1 m.'
+        : p.tile_m < 1000 ? 'The ground is prepared once, then a few minutes a tile; ten by ten of them join into a 1 km tile.'
         : 'Hours a 1 km tile on a laptop: 100 m tiles show a place sooner.'));
   const nd = (p.done.radar || []).length;
   $('rprog').textContent = job && job.running ? $('rprog').textContent :
@@ -172,7 +173,7 @@ async function renderLayer(layer, again) {
     .then(r => r.json());
   if (r.error) { $(PROG[layer]).textContent = r.error; return; }
   if (r.msg) { $(PROG[layer]).textContent = r.msg; return; }
-  poll();
+  poll(); listMaps();                                  // (a map rendered is saved by itself)
 }
 const renderRadar = again => renderLayer('radar', again);
 $('fdo').addEventListener('click', () => renderLayer($('fq').value, false));
@@ -211,7 +212,7 @@ $('rstop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', 
 async function poll() {
   job = await fetch('/api/status').then(r => r.json()).catch(() => null);
   if (!job) return;
-  for (const id of ['rdo', 'ragain', 'fdo', 'fagain', 'ddel', 'dold', 'dall', 'dcache']) $(id).disabled = job.running;
+  for (const id of ['rdo', 'ragain', 'fdo', 'fagain', 'ddel', 'dold', 'dall', 'dcache', 'dpdo']) $(id).disabled = job.running;
   if (!job.running && wasRunning) usage();
   wasRunning = job.running;
   $('rstop').disabled = !(job.running && job.layer === 'radar'); $('fstop').disabled = !(job.running && job.layer.startsWith('final'));
@@ -245,6 +246,27 @@ async function del(body, ask) {
   $('dmsg').textContent = r.error || r.msg;
   usage(); if (plan) update();
 }
+// a whole project: its plan, tiles and painted-map project; first asked what it is
+$('dpdo').addEventListener('click', async () => {
+  const key = $('dproj').value; if (!key) return;
+  const post = b => fetch('/api/delete', { method: 'POST', body: JSON.stringify({ what: 'project', key, ...b }) })
+    .then(r => r.json()).catch(e => ({ error: String(e) }));
+  $('dmsg').textContent = 'looking at what it holds...';
+  const d = await post({ dry: true });
+  $('dmsg').textContent = d.error || '';
+  if (d.error) return;
+  const gone = [...(d.plan ? ['its plan'] : []), `${d.tiles} tiles`, ...d.folders.map(f => 'the folder ' + f)];
+  if (!confirm(`Delete the project "${d.name}" from this computer (${d.mb.toFixed(0)} MB)?\n\n` + gone.map(x => '- ' + x).join('\n')
+    + (d.kept ? `\n\n${d.kept} tiles stay: another map uses them.` : '') + '\n\nThis cannot be undone.')) return;
+  $('dmsg').textContent = 'deleting...';
+  const r = await post({});
+  $('dmsg').textContent = r.error || r.msg;
+  const open = slugOf($('name').value) === key;
+  await listMaps(); usage();
+  if (!r.error && open) apply(S.maps.length ? await fetch('/api/map/' + S.maps[0].slug).then(r => r.json()) : S.default);
+  else if (plan) update();
+});
+const slugOf = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'map';
 $('ddel').addEventListener('click', () => {
   const layers = $('dlayer').value.split(',');
   del({ ...settings(), what: 'map', layers }, `Delete the ${layers.map(l => NAMES[l]).join(', ')} tiles of the map "${$('name').value}"?`
@@ -265,13 +287,17 @@ $('open').addEventListener('change', async () => {
   const s = $('open').value; if (!s) return;
   apply(await fetch('/api/map/' + s).then(r => r.json())); $('open').value = '';
 });
-$('tile').addEventListener('change', () => { if (+$('tile').value < 1000) $('mpp').value = 0.1; });   // (100 m: at 0.1 m)
+$('tile').addEventListener('change', () => { 
+  const t = +$('tile').value, m = +$('mpp').value;                       // (100 m: at 0.1 or 0.05 m; 0.05 m: 100 m alone)
+  if (t < 1000 && m >= 0.5 || t === 1000 && m < 0.1) $('mpp').value = 0.1;
+  if (t > 1000 && m < 0.5) $('mpp').value = 0.5;
+});
 for (const id of ['mpp', 'tile', 'sun', 'season']) $(id).addEventListener('change', later);
-// a test at 0.1 m a pixel in the middle of the view: a map of its own, named by its place, one 100 m tile or a few
-$('fine').addEventListener('click', () => {
+// a test at 0.1 or 0.05 m a pixel in the middle of the view: a map of its own, named by its place, one 100 m tile or a few
+for (const b of document.querySelectorAll('.fine')) b.addEventListener('click', () => {
   const c = map.unproject([(innerWidth + 380) / 2, innerHeight / 2]);     // (the view's middle, beside the panel)
   const la = 5 / 111132, lo = 5 / (111320 * Math.cos(c.lat * Math.PI / 180));
-  apply({ ...settings(), name: `test ${c.lat.toFixed(4)} ${c.lng.toFixed(4)}`, mpp: 0.1, tile_m: 100,
+  apply({ ...settings(), name: `test ${c.lat.toFixed(4)} ${c.lng.toFixed(4)}`, mpp: +b.dataset.mpp, tile_m: 100,
           rect: [c.lat - la, c.lng - lo, c.lat + la, c.lng + lo] });
 });
 $('name').addEventListener('input', () => { $('saved').textContent = ''; });
@@ -286,6 +312,10 @@ function apply(p) {
 async function listMaps(sel) {
   S = await fetch('/api/maps').then(r => r.json());
   $('open').innerHTML = '<option value="">Open…</option>' + S.maps.map(m => `<option value="${m.slug}">${m.name}</option>`).join('');
+  const ps = await fetch('/api/projects').then(r => r.json()).catch(() => []), was = $('dproj').value;
+  $('dproj').innerHTML = '<option value="">A project…</option>';
+  for (const p of ps) $('dproj').add(new Option(p.name, p.key));
+  if (ps.some(p => p.key === was)) $('dproj').value = was;
   return S;
 }
 

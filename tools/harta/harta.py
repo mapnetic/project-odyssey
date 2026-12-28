@@ -31,6 +31,7 @@ sys.path.insert(0, str(HERE))
 import geo  # noqa: E402
 import radar  # noqa: E402
 import products  # noqa: E402
+import projects  # noqa: E402
 import final  # noqa: E402
 import nest  # noqa: E402
 import sources  # noqa: E402
@@ -42,9 +43,10 @@ WEB = HERE / 'web'
 # Sinaia to Codlea (south, west, north, east)
 DEFAULT = dict(name='Odyssey', rect=[45.36, 25.10, 45.70, 25.72], tile_m=4000.0, mpp=1.0, sun='09:30',
                season='summer')
-MPP = (0.1, 0.5, 1.0, 2.0)
-FINEST_TILE = {0.1: 1000.0}      # (0.1 m a pixel, a test: 1 km tiles only, 10000 x 5735 px each; 2 km would be 20000,
-#                                  4 and 8 km past what a JPEG holds; or 100 m ones, 1000 x 574 px)
+MPP = (0.05, 0.1, 0.5, 1.0, 2.0)
+FINEST_TILE = {0.05: 100.0, 0.1: 1000.0}      # (0.1 m a pixel, a test: 1 km tiles only, 10000 x 5735 px each; 2 km would be 20000,
+#                                  4 and 8 km past what a JPEG holds; or 100 m ones, 1000 x 574 px;
+#                                  0.05 m, the car game's own: 100 m ones alone, 2000 x 1147 px, Adrian, 28 Dec 2026)
 MOST_SMALL = 900                 # 100 m tiles in a map at most (3 x 3 km)
 TILE_M = geo.TILE_SIZES
 
@@ -139,6 +141,8 @@ def slug(name):
 
 
 class Tool:
+    MPP, FINALS = MPP, FINALS                      # (for projects.py)
+
     def __init__(self, data: Path, pm: Path = None):
         self.data = data
         self.pm = pm                               # painted-map's folder (the final layer's renders), or None
@@ -289,6 +293,8 @@ class Tool:
         if self.job['running']:
             return dict(error='a render is running: stop it first')
         what = q.get('what')
+        if what == 'project':                      # (a whole map: projects.py; dry: only what it would be)
+            return projects.delete(self, q.get('key'), dry=bool(q.get('dry')))
         before = self.usage()
         if what == 'map':
             layers = [x for x in q.get('layers', []) if x in ('radar', *FINALS)]
@@ -341,6 +347,8 @@ class Tool:
                         log=[], t0=time.time(), per=0, tile_m=g['tile_m'], mpp=g['mpp'])
         run = self._run_final if layer in FINALS else self._run
         self.plan_now = g
+        if not (self.data / slug(g['name']) / 'plan.json').exists():
+            self.save(q)                           # (a map rendered is a map kept: in the lists, to open or delete)
         threading.Thread(target=run, args=(layer, todo, g['tile_m'], g['mpp']), daemon=True).start()
         return dict(ok=True, total=len(todo))
 
@@ -507,7 +515,7 @@ class Tool:
         if s['mpp'] in FINEST_TILE:
             s['tile_m'] = min(s['tile_m'], FINEST_TILE[s['mpp']])
         else:
-            s['tile_m'] = max(s['tile_m'], 1000.0)       # (100 m: at 0.1 m a pixel alone)
+            s['tile_m'] = max(s['tile_m'], 1000.0)       # (100 m: at 0.1 and 0.05 m a pixel alone)
         return s
 
     def plan(self, q):
@@ -519,7 +527,7 @@ class Tool:
             n = float((x1 - x0) * (y1 - y0)) / s['tile_m'] ** 2
             if n > MOST_SMALL:
                 raise ValueError(f'about {n:,.0f} tiles of {s["tile_m"]:g} m here, too many (at most {MOST_SMALL:,}): '
-                                 'draw the corners closer, or press "0.1 m test here"')
+                                 'draw the corners closer, or press "Test here"')
         with self.lock:
             g = geo.plan(s['rect'], s['tile_m'], s['mpp'], self.cache)
         g.update(name=s['name'], sun=s['sun'], season=s['season'])
@@ -577,6 +585,8 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith('/api/map/'):
             p = self.tool.load(self.path.split('/')[3].split('?')[0])
             return self._json(p or {}, 200 if p else 404)
+        if self.path.startswith('/api/projects'):     # (what can be deleted whole)
+            return self._json(projects.listing(self.tool))
         if self.path.startswith('/api/usage'):
             return self._json(self.tool.usage())
         if self.path.startswith('/api/status'):

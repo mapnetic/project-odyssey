@@ -66,7 +66,10 @@
     <select id="open" title="A map saved before"><option value="">Open…</option></select></div>
   <div class="row"><label for="mpp">Pixel</label><select id="mpp"></select>
     <label for="tile" style="width:auto">Tile</label><select id="tile"></select>
-    <button id="fine" type="button" title="A new small map in the middle of the view: 100 m tiles at 0.1 m a pixel">0.1 m test here</button></div>
+    </div>
+  <div class="row"><label>Test here</label>
+    <button class="fine" data-mpp="0.1" type="button" title="A new small map in the middle of the view: 100 m tiles at 0.1 m a pixel">0.1 m a pixel</button>
+    <button class="fine" data-mpp="0.05" type="button" title="The same at 0.05 m a pixel, as fine as the car game's village">0.05 m a pixel</button></div>
   <div class="row"><label for="sun">Sun</label><select id="sun"></select>
     <label for="season" style="width:auto">Season</label>
     <select id="season"><option>summer</option><option>spring</option><option>autumn</option><option>winter</option></select></div>
@@ -124,7 +127,9 @@
   <p style="margin:4px 0 6px">A new map: write another name above and "Save the plan" (its own folder; the tiles
     are shared by every map). When the code changes a layer's look, its tiles go into a new version folder by
     themselves and are rendered anew; the old ones stay on disk, unused, until deleted here. To render a map again
-    with a newer painted-map: delete its final tiles. Nothing here deletes the plans or the settings.</p>
+    with a newer painted-map: delete its final tiles.</p>
+  <div class="row"><select id="dproj" style="flex:1;min-width:0"></select>
+    <button id="dpdo" type="button" title="Its plan, its tiles and its painted-map project, from this computer">Delete this project</button></div>
   <div class="row"><select id="dlayer" style="flex:1;min-width:0">
       <option value="radar">radar</option>
       <option value="final_light">final, light</option>

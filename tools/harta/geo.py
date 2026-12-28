@@ -96,7 +96,7 @@ PITCH = 35.0                            # degrees down
 OFF = 400000.0                          # m: the ids start 400 km west and south of the origin (all positive in Romania)
 ROW_4KM = 2294.0                        # m of v: a 4 km row's height (round(4000 sin 35)), whole pixels at 0.5-2 m
 TILE_SIZES = (100.0, 1000.0, 2000.0, 4000.0, 8000.0)   # the sizes that nest (1 km: Adrian, 19 Dec 2026; 100 m, at
-#                                         0.1 m a pixel alone: Adrian, 25 Dec 2026, a hundred of them a 1 km tile)
+#                                         0.1 m a pixel (and 0.05) alone: Adrian, 25 Dec 2026, a hundred of them a 1 km tile)
 Z_LO, Z_HI = -50.0, 2700.0             # m: the ground's heights a ray is followed through (Romania: 0 to 2544)
 
 
