@@ -917,7 +917,7 @@ func _hud() -> void:
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: the cameras\nthe drone: the mouse turns it, W S: power (it stays), A D: sideways, Space Ctrl: up, down, X: stop, left button: the parcel, right: look round, F: back\nthe wheel: nearer, farther   ·   R: back on the road   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: the cameras\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -973,6 +973,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F:
 				if drone: drone.use()
 				else: crew.use(crew.me)
+			KEY_SPACE: if drone and drone.out() and not drone.eyed: drone.drop()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 			KEY_C:

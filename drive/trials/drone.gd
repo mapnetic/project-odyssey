@@ -31,12 +31,6 @@ func hold(c: int, on: bool) -> void:
 	Input.parse_input_event(e)
 
 
-func keys(c: int, s: float) -> void:
-	hold(c, true)
-	await wait(s)
-	hold(c, false)
-
-
 func mouse(by: Vector2) -> void:
 	var e := InputEventMouseMotion.new()
 	e.relative = by; e.screen_relative = by
@@ -52,19 +46,80 @@ func click() -> void:
 		await wait(0.1)
 
 
-## flown to a place, by its aim and its power as a hand would; the least it kept over what stands below on the way
-func go(to: Vector2, longest := 60.0) -> float:
+## through its camera: the mouse turns it, the keys only while held
+func by_camera() -> void:
+	await tap(KEY_F)
+	await wait(2.5)
+	say(not d.held, "from above the mouse is free")
+	await tap(KEY_C)
+	say(d.eyed and d.held, "C: through its camera, the mouse has it")
+	var f0: float = d.face
+	await mouse(Vector2(1000, 0))
+	await wait(0.5)
+	say(absf(d.face - f0 + 1000 * d.PER_PX) < 0.02 and d.v.length() < 0.2, "the mouse 1000 px right: %.0f degrees, no limit" % rad_to_deg(f0 - d.face))
+	await mouse(Vector2(-1000, 0))
+	await wait(0.5)
+	hold(KEY_W, true)
+	await wait(0.15)
+	var soon: float = d.v.length()
+	var leant: float = d.tilt.dot(Vector2.from_angle(d.face))
+	await wait(1.6)
+	var fast: float = d.v.length()
+	hold(KEY_W, false)
+	say(soon < 0.6 and leant > 0.02 and fast > 4.5 and absf(wrapf(d.v.angle() - d.face, -PI, PI)) < 0.05, "W: it leans first, then goes where it looks, %.1f m/s" % fast)
+	var from: Vector2 = d.p
+	var t := 0.0
+	var back := 0.0
+	while d.v.length() > 0.3 and t < 9.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		back = minf(back, d.tilt.dot(Vector2.from_angle(d.face)))
+	var far: float = d.p.distance_to(from)
+	await wait(2.0)
+	say(t < 3.0 and back < -0.1 and d.v.length() < 0.05, "W let go: it leans back and stops, %.1f s, %.1f m" % [t, far])
+	hold(KEY_D, true)
+	await wait(1.5)
+	hold(KEY_D, false)
+	say(d.v.rotated(-d.face).y < -4.0, "D: to its right, its nose the same")
+	await wait(2.5)
+	var h0: float = d.alt
+	hold(KEY_SPACE, true)
+	await wait(1.0)
+	hold(KEY_SPACE, false)
+	await wait(1.5)
+	var h1: float = d.alt
+	await wait(1.0)
+	say(h1 - h0 > 3.0 and absf(d.alt - h1) < 0.3 and d.loaded, "Space: up %.1f m, and it stays there" % (h1 - h0))
+	hold(KEY_CTRL, true)
+	await wait(1.0)
+	hold(KEY_CTRL, false)
+	await wait(1.0)
+	say(d.alt < h1 - 2.0, "Ctrl: down")
+	d.p = g.pos + Vector2.from_angle(g.yaw) * 7.0
+	await wait(0.5)
+	await click()
+	await wait(7.0)
+	say(not d.loaded, "the left button: the parcel down")
+	await click()
+	await wait(7.0)
+	say(d.loaded, "and up again")
+	await tap(KEY_C)
+	say(not d.eyed and not d.held, "C: from above, the mouse free")
+	await tap(KEY_F)
+	await wait(10.0)
+	say(not d.out(), "on the roof")
+
+
+## flown by hand to a place; the least it kept over what stands below on the way
+func go(to: Vector2, longest := 40.0) -> float:
 	var least := INF
-	while (d.p.distance_to(to) > 0.5 or d.v.length() > 0.5) and longest > 0.0:
-		var far: float = d.p.distance_to(to)
-		var off := wrapf((to - d.p).angle() - d.face, -PI, PI) if far > 0.5 else 0.0
-		d.look = d.face + clampf(off, -d.LEAD, d.LEAD)
-		d.throttle = 0.0 if far <= 0.5 else sqrt(minf(minf(sqrt(3.0 * far), far * 0.6) * maxf(cos(off), 0.0) ** 4, 14.0) / d.AHEAD)
+	while d.p.distance_to(to) > 0.4 and longest > 0.0:
+		d.test_keys = ((to - d.p) * 0.15).limit_length(1.0)
 		await get_tree().process_frame
 		longest -= get_process_delta_time()
 		if d.v.length() > 1.0: least = minf(least, d.alt - g.place.z_at(d.p) - d.top_at(d.p))
-	d.throttle = 0.0
-	await wait(1.0)
+	d.test_keys = Vector2.ZERO
+	await wait(1.2)
 	return least
 
 
@@ -88,42 +143,7 @@ func _ready() -> void:
 	g.vel = Vector2.ZERO
 	await wait(0.2)
 	var car: Vector2 = g.pos
-	await tap(KEY_F)
-	await wait(3.0)
-	# the operator's quadcopter: the mouse turns it, the power stays, sideways, up, down
-	var was: float = d.face
-	await mouse(Vector2(200, 0))
-	await wait(2.0)
-	say(absf(wrapf(d.face - was, -PI, PI) + 200 * d.PER_PX) < 0.03 and d.v.length() < 0.1, "the mouse 200 px right: it turns %.0f degrees right, where it hovers" % rad_to_deg(was - d.face))
-	await mouse(Vector2(-3000, 0))
-	say(absf(wrapf(d.look - d.face, -PI, PI) - d.LEAD) < 0.03, "a flick: the aim 35 degrees before its nose at most")
-	await wait(2.0)
-	await keys(KEY_W, 1.25)
-	await wait(3.5)
-	var fast: float = d.v.length()
-	say(absf(d.throttle - 0.5) < 0.03 and absf(fast - 4.5) < 0.4 and absf(wrapf(d.v.angle() - d.face, -PI, PI)) < 0.05, "W for 1.25 s, let go: %.1f m/s where its nose is, and it stays so" % fast)
-	await tap(KEY_X)
-	await wait(4.0)
-	say(d.v.length() < 0.2, "X: it stops")
-	hold(KEY_D, true)
-	await wait(2.0)
-	var s_: float = d.v.rotated(-d.face).y
-	hold(KEY_D, false)
-	say(s_ < -5.0 and s_ > -8.1, "D: %.1f m/s to its right, its nose the same" % -s_)
-	await wait(3.0)
-	var h0: float = d.alt
-	await keys(KEY_SPACE, 2.0)
-	await wait(1.5)
-	var h1: float = d.alt
-	say(h1 - h0 > 7.0 and h1 - h0 < 13.0 and d.loaded, "Space for 2 s: up %.1f m, and it stays there" % (h1 - h0))
-	await wait(1.5)
-	say(absf(d.alt - h1) < 0.5, "its height held")
-	await keys(KEY_CTRL, 1.5)
-	await wait(1.0)
-	say(d.alt < h1 - 4.0, "Ctrl: down")
-	await tap(KEY_F)
-	await wait(25.0)
-	say(not d.out() and not d.held, "F: back on the roof, the mouse free")
+	await by_camera()
 	for n in 4:
 		await tap(KEY_F)
 		await wait(2.0)
@@ -131,20 +151,20 @@ func _ready() -> void:
 		var y: Dictionary = d.yards[d.next]
 		if n == 0:                                           # over a roof: not there
 			await go(y.at + Vector2(0, 7.0))
-			await click()
+			await tap(KEY_SPACE)
 			say(d.state == d.FLYING and d.loaded and d.top_at(d.p) > 2.0, "over a roof it keeps the parcel")
 		var least: float = await go(y.at + (_beside(y.at) if n == 1 else Vector2.ZERO))
 		say(least > 0.5, "to No. %s, never nearer than %.1f m over roofs and trees" % [y.no, least])
-		await click()
+		await tap(KEY_SPACE)
 		await wait(6.0)
 		if n == 1:                                           # beside the yard: taken up again
 			say(not y.done and not d.loaded, "9 m off: not delivered")
 			await go(d.parcels[-1].p)
-			await click()
+			await tap(KEY_SPACE)
 			await wait(6.0)
 			say(d.loaded, "taken up again")
 			await go(y.at)
-			await click()
+			await tap(KEY_SPACE)
 			await wait(6.0)
 		say(y.done and not d.loaded, g.crew.me.said)
 		await tap(KEY_F)
@@ -157,9 +177,9 @@ func _ready() -> void:
 	say(g.pos.distance_to(car) < 1.0, "the car waited")
 	await tap(KEY_F)
 	await wait(1.0)
-	d.throttle = 1.0
+	d.test_keys = Vector2(1, 0)
 	await wait(25.0)
-	d.throttle = 0.0
+	d.test_keys = Vector2.ZERO
 	say(d.p.distance_to(g.pos) < d.FAR + 1.0, "no farther than its radio reaches: %d m" % roundi(d.p.distance_to(g.pos)))
 	await tap(KEY_C)
 	say(g.lidar != null and g.lidar.visible and g.get_viewport().disable_3d, "C: its own camera, the picture not drawn meanwhile")

@@ -1,38 +1,33 @@
 extends Node3D
 ## The drone on the car's roof (Adrian, 28 Dec 2026: "or the car to be driven from a distance, without a driver... to have fixed
 ## fpv cameras too... to be able to carry the drone on it?"). The car stops at the gate, the drone takes the parcel into the yard.
-## Flown as the operator's quadcopter (Adrian, 29 Dec: "the drone's control with the mouse, exactly the same as in the project with the
-## operator"; godot/scripts/quad.gd and cockpit.gd, their figures): the mouse turns it where one looks; W S its power, which stays; A D
-## sideways; Space up, Ctrl down; X: no power; the right button: look round; the wheel: zoom. Here besides: the left button lets the parcel
-## down (over one, with none: takes it), F up, or back to the car; and it lifts itself over the roofs and crowns in its way.
+## Two hands for it (Adrian, 29 Dec: "when it is not fpv, leave the controls as they were... when it is fpv, with the mouse, W ahead, and when
+## I no longer press W the drone stops... to turn with it left, right as I like... maybe a subtle weight, or what is more realistic"):
+##   from above: W A S D north, west, south, east, its height by itself; Space: the parcel down (over one, with none: takes it)
+##   through its camera (C): the mouse turns it, W S A D ahead, back, sideways while held, Space Ctrl up, down, the left button: the parcel
+## F: up, or back to the car. Its weight: it leans first and its speed comes after (_lean), and its camera feels some of that.
 
 const CarMesh := preload("res://scripts/car_mesh.gd")
 const FAST := 11.0                       # m/s, home by itself
-# as quad.gd has them
-const AHEAD := 18.0                      # m/s: full ahead
-const ASIDE := 8.0                       # m/s
-const ACC := 2.0                         # m/s2: to a faster speed, a slower one
-const DEC := 5.0
-const TAU_V := 1.0                       # s: how slowly the speed comes to the one asked
-const THROTTLE_S := 2.5                  # s: W held from none to full (the speed the square of it)
-const TURN := deg_to_rad(90.0)           # a second
-const TURN_TAU := 0.25
-const TURN_PER := 4.0
-const RISE := 5.0                        # m/s
+# through its camera
+const AHEAD := 12.0                      # m/s
+const BACK := 6.0
+const ASIDE := 8.0
+const RISE := 5.0
 const SINK := 4.0
-# as cockpit.gd has them
+const PUSH := 5.5                        # m/s2: what its lean gives it at most (30 degrees), braking
+const HALT := 8.0
+const LEAN_S := 0.16                     # s: its lean comes before its speed
+const TURN_S := 0.07                     # s: and its turn a little after the hand
+const FELT := 0.20                       # of its lean, what its camera's gimbal lets through
 const PER_PX := 0.0022                   # radians for a pixel of the mouse, at FOV
 const FOV := 60.0
 const ZOOM := Vector2(7.5, 75.0)
-const LEAD := deg_to_rad(35.0)           # the aim before the nose at most, and up or down
-const LEAD_UP := deg_to_rad(25.0)
 const LOOK_DOWN := deg_to_rad(-89.0)
 const LOOK_UP := deg_to_rad(60.0)
-const LOOK_BACK := 6.0
-const AIM_KEYS := deg_to_rad(50.0)       # a second: the arrows
-const OVER := 3.0                        # m kept over roofs and crowns, by itself
-const LOW := 2.5                         # and over the ground, but to let go
-const START := 8.0                       # m: it goes up to
+const AIM_KEYS := deg_to_rad(80.0)       # a second: the arrows
+const OVER := [4.0, 3.0]                 # m kept over roofs and crowns, by itself: from above, through its camera
+const LOW := [8.0, 2.5]                  # and over the ground, but to let go
 const HIGH := 60.0                       # m: and no higher over the ground
 const FAR := 130.0                       # m from the car: its radio's reach
 const NEAR := 4.5                        # m from the mark: delivered
@@ -60,17 +55,14 @@ var tops: PackedByteArray
 var tn := 0
 var look := 0.0                          # where the mouse points: round (as yaw), up
 var nod := 0.0
-var turned := Vector2.ZERO               # the right button held: looking round
-var round := false
-var throttle := 0.0
-var ahead := 0.0                         # m/s, along its nose
-var aside := 0.0                         # to its right
-var turning := 0.0
+var pushed := Vector2.ZERO               # m/s2: what its lean gives it now
+var eyed := false                        # flown through its camera
+var test_keys := Vector2.ZERO            # (a trial's hand, from above)
 var level := 0.0                         # the height it holds, over the sea
 var fov := FOV
 var held := false                        # the mouse is the drone's
 var link := 1.0
-var aim := Vector2.ZERO                  # where the left button was pressed
+var aim := Vector2.ZERO                  # where the parcel was asked down
 var blurs: Array[MeshInstance3D] = []
 
 var craft := Node3D.new()
@@ -97,6 +89,7 @@ func open(game: Node, dir: String) -> bool:
 	_build()
 	shade = _disc(0.95, Color(0.05, 0.03, 0.07, 0.62), 0.0)
 	spot = _disc(0.75, Color(1.0, 0.97, 0.88, 0.85), 1.0, 0.09)
+	spot.layers = 3
 	mark = _disc(2.6, Color(1.0, 0.62, 0.20, 0.95), 1.0, 0.045)
 	mark.layers = 3
 	g.hud.add_child(over)
@@ -200,7 +193,7 @@ func say(t: String) -> void:
 	g.crew.me.say(t)
 
 
-# --- F, the mouse and the left button
+# --- F, the camera's hand, the parcel
 
 func use() -> void:
 	match state:
@@ -214,24 +207,20 @@ func use() -> void:
 			face = g.yaw
 			alt = g.place.z_at(p) + SEAT.z
 			climb = 0.0
-			level = g.place.z_at(p) + START
-			fov = FOV
-			_take()
+			state = FLYING
 		FLYING: state = HOME
-		LOWERING, HOME: _take()
+		LOWERING, HOME: state = FLYING
 
 
-func _take() -> void:                                        # by hand, from as it is
-	state = FLYING
-	throttle = 0.0
-	ahead = v.dot(Vector2.from_angle(face))
-	aside = v.dot(Vector2.from_angle(face - PI / 2))
-	turning = 0.0
-	look = face
-	nod = 0.0
-	turned = Vector2.ZERO
-	round = false
-	_hold(true)
+func _through(on: bool) -> void:                             # its camera taken, or left
+	eyed = on
+	if on:
+		look = face
+		nod = -0.25
+		fov = FOV
+		level = alt
+		pushed = Vector2.ZERO
+	_hold(on)
 
 
 func _hold(on: bool) -> void:
@@ -240,7 +229,7 @@ func _hold(on: bool) -> void:
 
 
 func _notification(what: int) -> void:                       # (another window before it: the mouse let go)
-	if g and out():
+	if g and eyed:
 		if what == NOTIFICATION_APPLICATION_FOCUS_OUT: _hold(false)
 		elif what == NOTIFICATION_APPLICATION_FOCUS_IN: _hold(true)
 
@@ -250,7 +239,7 @@ func _own_eye() -> bool:
 
 
 func _input(e: InputEvent) -> void:
-	if g == null or not out(): return
+	if g == null or not eyed: return
 	if e is InputEventMouseMotion:
 		if held: aim_by(e.screen_relative)
 	elif e is InputEventMouseButton:
@@ -259,9 +248,7 @@ func _input(e: InputEvent) -> void:
 				if e.pressed:
 					if held: drop()
 					else: _hold(true)
-			MOUSE_BUTTON_RIGHT: round = e.pressed
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-				if not _own_eye(): return                    # (from above: the map's)
 				if e.pressed: fov = clampf(fov * pow(0.88, 1.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0), ZOOM.x, ZOOM.y)
 			_: return
 	else:
@@ -269,20 +256,18 @@ func _input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## the mouse moved, px: the aim with it, never far round from the nose
-func aim_by(move: Vector2) -> void:
-	var k := PER_PX * (fov / FOV if _own_eye() else 1.0)
-	if round and _own_eye():
-		turned = Vector2(clampf(turned.x - move.x * k, -PI, PI), clampf(turned.y - move.y * k, LOOK_DOWN, LOOK_UP))
-		return
-	look = face + clampf(wrapf(look - face, -PI, PI) - move.x * k, -LEAD, LEAD)
-	nod = clampf(nod - move.y * k, -LEAD_UP, LEAD_UP)
+func aim_by(move: Vector2) -> void:                          # the mouse moved, px
+	var k := PER_PX * fov / FOV
+	look -= move.x * k
+	nod = clampf(nod - move.y * k, LOOK_DOWN, LOOK_UP)
 
 
-## its own camera's way to look, held level
+## its own camera's way to look: the gimbal lets some of its lean through
 func sight() -> Basis:
-	var up := clampf(nod + turned.y, LOOK_DOWN, LOOK_UP) if state != LOWERING else -1.1
-	return Basis(Vector3.UP, look + turned.x) * Basis(Vector3(0, 0, 1), up)
+	var f := Vector2.from_angle(face)
+	var lean := Vector2(tilt.dot(f), tilt.dot(Vector2(-f.y, f.x))) * FELT
+	var up := nod if state != LOWERING else minf(nod, -1.1)
+	return Basis(Vector3.UP, face) * Basis(Vector3(1, 0, 0), -lean.y) * Basis(Vector3(0, 0, 1), up - lean.x)
 
 
 func drop() -> void:
@@ -310,7 +295,8 @@ func left() -> int:
 
 
 func _let_go() -> void:
-	_take()
+	state = FLYING
+	level = alt + 2.0
 	if loaded:
 		loaded = false
 		var n := _parcel(self)
@@ -328,7 +314,7 @@ func _landed(k: Dictionary) -> void:
 	var y: Dictionary = yards[next]
 	var d: float = k.p.distance_to(y.at)
 	if d > NEAR:
-		say("That is not No. %s's yard, %d m off. The left button over the parcel takes it up again." % [y.no, roundi(d)])
+		say("That is not No. %s's yard, %d m off. Over the parcel, the same takes it up again." % [y.no, roundi(d)])
 		return
 	y.done = true
 	k.i = next
@@ -344,6 +330,7 @@ func _landed(k: Dictionary) -> void:
 func live(dt: float) -> void:
 	var fwd := Vector2.from_angle(g.yaw)
 	var cam_on: bool = g.lidar != null and g.lidar.visible
+	if eyed != (cam_on and out()): _through(cam_on and out())
 	if state == ABOARD:
 		if not loaded and left() > 0: loaded = true
 		var car: Transform3D = g.body.transform * (g.body.get_node("body") as Node3D).transform
@@ -351,7 +338,6 @@ func live(dt: float) -> void:
 		p = _roof()
 		face = g.yaw
 		link = 1.0
-		if held: _hold(false)
 	else:
 		_fly(dt)
 		var b := Basis(Vector3.UP, face)
@@ -384,7 +370,7 @@ func live(dt: float) -> void:
 		_lay(spot, p, 0.0)
 	mark.visible = left() > 0
 	if mark.visible: _lay(mark, yards[next].at, 0.0)
-	mark.material_override.set_shader_parameter("scan", 1.0 if cam_on else 0.0)
+	for n: MeshInstance3D in [mark, spot]: n.material_override.set_shader_parameter("scan", 1.0 if cam_on else 0.0)
 	over.size = g.get_viewport().get_visible_rect().size
 	over.queue_redraw()
 
@@ -396,41 +382,47 @@ func _lay(n: Node3D, q: Vector2, up: float) -> void:
 	n.transform = Transform3D(Basis(x, u, x.cross(u).normalized()), g._w(q, g.place.z_at(q) + up + 0.06))
 
 
-func _hand(dt: float) -> Vector2:                            # flown: the way asked of it, m/s
+func _from_above() -> Vector2:                               # the way asked of it, m/s
+	var k := test_keys + Vector2(Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"),
+		Input.get_action_strength("ui_up") - Input.get_action_strength("ui_down"))
+	for a: Array in [[KEY_W, Vector2(0, 1)], [KEY_S, Vector2(0, -1)], [KEY_A, Vector2(-1, 0)], [KEY_D, Vector2(1, 0)]]:
+		if Input.is_physical_key_pressed(a[0]): k += a[1]
+	if Input.get_connected_joypads().size():
+		var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+		if j.length() > 0.15: k += j
+	return k.limit_length(1.0) * FAST
+
+
+func _through_camera(dt: float) -> Vector2:
 	var k := func(a: Key, b := KEY_NONE) -> float: return float(Input.is_physical_key_pressed(a) or (b != KEY_NONE and Input.is_physical_key_pressed(b)))
-	var gas: float = k.call(KEY_W) - k.call(KEY_S)
-	var over_: float = k.call(KEY_D) - k.call(KEY_A)
+	var way := Vector2(k.call(KEY_W) - k.call(KEY_S), k.call(KEY_D) - k.call(KEY_A))
 	var up: float = k.call(KEY_SPACE, KEY_UP) - k.call(KEY_CTRL, KEY_DOWN)
 	var turn: float = k.call(KEY_RIGHT) - k.call(KEY_LEFT)
 	if Input.get_connected_joypads().size():
 		var j := func(a: JoyAxis) -> float: return Input.get_joy_axis(0, a) if absf(Input.get_joy_axis(0, a)) > 0.15 else 0.0
-		gas = clampf(gas - j.call(JOY_AXIS_LEFT_Y), -1, 1)
-		over_ = clampf(over_ + j.call(JOY_AXIS_LEFT_X), -1, 1)
+		way += Vector2(-j.call(JOY_AXIS_LEFT_Y), j.call(JOY_AXIS_LEFT_X))
 		turn = clampf(turn + j.call(JOY_AXIS_RIGHT_X), -1, 1)
 		up = clampf(up - j.call(JOY_AXIS_RIGHT_Y), -1, 1)
-	if Input.is_physical_key_pressed(KEY_X): throttle = 0.0
-	throttle = clampf(throttle + gas * dt / THROTTLE_S, 0.0, 1.0)
-	if turn != 0.0: look -= turn * AIM_KEYS * dt
-	look = face + clampf(wrapf(look - face, -PI, PI), -LEAD, LEAD)
-	if not round: turned = turned.lerp(Vector2.ZERO, 1.0 - exp(-LOOK_BACK * dt))
-	turning += (clampf(wrapf(look - face, -PI, PI) * TURN_PER, -TURN, TURN) - turning) * minf(1.0, dt / TURN_TAU)
-	face = wrapf(face + turning * dt, -PI, PI)
-	ahead = maxf(0.0, ahead + clampf((throttle * throttle * AHEAD - ahead) / TAU_V, -DEC, ACC) * dt)
-	aside += (over_ * ASIDE - aside) * minf(1.0, dt / TAU_V)
+	look -= turn * AIM_KEYS * dt
 	if up != 0.0: level = alt + up * (RISE if up > 0.0 else SINK) * 0.6      # (let go, it stops there, in about 0.6 s)
-	return Vector2.from_angle(face) * ahead + Vector2.from_angle(face - PI / 2) * aside
+	way = way.limit_length(1.0)
+	return Vector2.from_angle(face) * way.x * (AHEAD if way.x > 0.0 else BACK) + Vector2.from_angle(face - PI / 2) * way.y * ASIDE
 
 
 func _fly(dt: float) -> void:
 	var home := _roof()
 	var ground: float = g.place.z_at(p)
+	var by_eye := eyed and state == FLYING
+	var e_ := int(by_eye)
+	if eyed and state != HOME: face += (look - face) * (1.0 - exp(-dt / TURN_S))      # (neither is wrapped while the mouse has it)
+	elif eyed: look = face
 	var to := Vector2.ZERO
-	if state == FLYING: to = _hand(dt)
+	if state == FLYING: to = _through_camera(dt) if by_eye else _from_above()
 	var high := _high(p)
 	for s: float in [0.4, 0.8, 1.2, 1.8, 2.4]: high = maxf(high, _high(p + v * s))
-	var want := maxf(high + OVER, ground + (LOW if state == FLYING else START))
-	if state == FLYING:
-		level = clampf(level, ground + LOW, ground + HIGH)
+	var want := maxf(high + OVER[e_], ground + LOW[e_])
+	if by_eye:
+		level = clampf(level, ground + LOW[1], ground + HIGH)
 		want = maxf(want, level)
 	elif state == LOWERING:
 		to = ((aim - p) * 2.0).limit_length(4.0)
@@ -438,8 +430,6 @@ func _fly(dt: float) -> void:
 	elif state == HOME:
 		var d := home - p
 		to = (d * 1.4).limit_length(FAST)
-		look = lerp_angle(look, face, 1.0 - exp(-dt * 5.0))
-		turned = turned.lerp(Vector2.ZERO, 1.0 - exp(-LOOK_BACK * dt))
 		if d.length() < 1.2:
 			want = g.place.z_at(home) + SEAT.z + (0.0 if d.length() < 0.10 else 0.9)
 			to = (d * 3.0).limit_length(2.0)
@@ -448,29 +438,34 @@ func _fly(dt: float) -> void:
 	var asked := to.length()
 	if asked > 0.1 and state != LOWERING and not (state == HOME and p.distance_to(home) < 1.2):
 		var u := to / asked
-		for d: float in [2.6, 5.0, 8.0, 12.0, 17.0, 23.0, 30.0]:
+		for d: float in [2.6, 5.0, 8.0, 12.0, 17.0, 23.0]:
 			var need := _high(p + u * d) + 1.5 - alt
 			if need > 0.0: to = to.limit_length(maxf(d - 2.0, 0.0) / (need / 5.0) + 0.1)
 	# the radio's reach
 	var away: Vector2 = p - g.pos
 	link = clampf(1.0 - away.length() / FAR, 0.0, 1.0)
 	var out_ := away.normalized()
-	var most := sqrt(2.0 * DEC * maxf(FAR * 0.96 - away.length(), 0.0))
+	var most := sqrt(2.0 * 4.0 * maxf(FAR * 0.96 - away.length(), 0.0))
 	if to.dot(out_) > most: to -= out_ * (to.dot(out_) - most)
-	var before := v
-	if state == FLYING:                                      # (its own slowness is in what it is asked: _hand)
-		v += ((to - v) * 12.0).limit_length(14.0) * dt
-		if to.length() < asked - 0.5: ahead = minf(ahead, maxf(0.0, v.dot(Vector2.from_angle(face))) + 0.5)
+	var a_: Vector2
+	if by_eye:                                               # its weight: it leans, and only then goes; it leans back to stop
+		var slower := to.length() < v.length() or to.dot(v) < 0.0
+		var lean := ((to - v) * 1.7).limit_length(HALT if slower else PUSH)
+		pushed = pushed.lerp(lean, 1.0 - exp(-dt / LEAN_S))
+		a_ = pushed
 	else:
-		v += (to - v) * (2.6 if to.length() > v.length() else 4.6) * dt      # (it stops sooner than it starts)
+		a_ = (to - v) * (2.6 if to.length() > v.length() else 4.6)      # (it stops sooner than it starts)
+		pushed = a_.limit_length(PUSH)
+	v += a_ * dt
 	p += v * dt
 	var e: float = 2.0
 	p = Vector2(clampf(p.x, g.place.u0 + e, g.place.u0 + g.place.size - e), clampf(p.y, g.place.y0 + e, g.place.y0 + g.place.size - e))
-	tilt = tilt.lerp(((v - before) / maxf(dt, 0.001) * 0.028 + v * 0.016).limit_length(0.45), 1.0 - exp(-dt * 9.0))
-	var fall := -SINK if state == FLYING else -5.0
-	climb = lerpf(climb, clampf((want - alt) * 2.2, fall, 9.0 if high + OVER > alt else RISE), 1.0 - exp(-dt * 5.0))
+	var leant := (a_ + v * 0.12) / 9.8 if by_eye else a_ * 0.028 + v * 0.016
+	tilt = tilt.lerp(leant.limit_length(0.6 if by_eye else 0.45), 1.0 - exp(-dt * 9.0))
+	climb = lerpf(climb, clampf((want - alt) * 2.2, -SINK if by_eye else -5.0, 9.0 if high + OVER[e_] > alt else RISE), 1.0 - exp(-dt * 5.0))
 	alt = maxf(alt + climb * dt, g.place.z_at(p) + 0.35)
 	h = alt - g.place.z_at(p)
+	if not eyed and state == FLYING and v.length() > 1.5: face = lerp_angle(face, v.angle(), 1.0 - exp(-dt * 5.0))
 	if state == LOWERING and h < 0.95 and v.length() < 0.5 and p.distance_to(aim) < 0.35: _let_go()
 	elif state == HOME and p.distance_to(home) < 0.12 and absf(alt - g.place.z_at(home) - SEAT.z) < 0.12: state = ABOARD
 
@@ -506,36 +501,20 @@ func _draw_over() -> void:
 			t += "   %d m" % roundi(from.distance_to(y.at))
 			over.draw_string_outline(f, tq, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 7, Color(0, 0, 0, 0.6))
 			over.draw_string(f, tq, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, amber)
-	if state == FLYING: _draw_aim()
+	if state == FLYING and _own_eye(): over.draw_arc(sz / 2, 5.0, 0, TAU, 20, Color(1.0, 0.95, 0.82, 0.6), 1.6, true)
 	if out():
-		var o := Vector2(sz.x - 470.0, sz.y - 64.0)
-		over.draw_rect(Rect2(o, Vector2(446, 40)), Color(0.07, 0.075, 0.08, 0.85))
-		over.draw_string(f, o + Vector2(14, 26), "DRONE   power %d%%   %d km/h   %d m up   %s" % [roundi(throttle * 100), roundi(v.length() * 3.6), roundi(h), "parcel" if loaded else "empty"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.92, 0.90, 0.84))
+		var o := Vector2(sz.x - 400.0, sz.y - 64.0)
+		over.draw_rect(Rect2(o, Vector2(376, 40)), Color(0.07, 0.075, 0.08, 0.85))
+		over.draw_string(f, o + Vector2(14, 26), "DRONE   %d km/h   %d m up   %s" % [roundi(v.length() * 3.6), roundi(h), "parcel" if loaded else "empty"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.92, 0.90, 0.84))
 		for i in 5:
-			over.draw_rect(Rect2(o + Vector2(388 + i * 9, 28 - i * 4), Vector2(6, 4 + i * 4)), amber if link * 5.0 > i else Color(1, 1, 1, 0.15))
-
-
-## where the mouse points: from above a line from its nose; through its camera a ring in the middle, and its nose's mark
-func _draw_aim() -> void:
-	var c := Color(1.0, 0.95, 0.82, 0.85)
-	if not _own_eye():
-		var way := func(a: float, m: float) -> Vector2: return g.cam.unproject_position(g._w(p + Vector2.from_angle(a) * m, alt))
-		for i in 6: over.draw_line(way.call(look, 1.8 + i * 1.2), way.call(look, 2.4 + i * 1.2), Color(c, 0.75 - i * 0.07), 2.0, true)
-		over.draw_arc(way.call(look, 10.0), 9.0, 0, TAU, 24, c, 2.0, true)
-		return
-	var cam: Camera3D = g.lidar.cam
-	var k := over.size / Vector2(g.lidar.view.size)
-	for m: Array in [[Vector2(look, nod), 14.0], [Vector2(face, 0.0), 4.0]]:
-		var b := Basis(Vector3.UP, m[0].x) * Basis(Vector3(0, 0, 1), m[0].y)
-		var to := cam.global_position + b.x * 100.0
-		if not cam.is_position_behind(to): over.draw_arc(cam.unproject_position(to) * k, m[1], 0, TAU, 28, c, 2.0, true)
+			over.draw_rect(Rect2(o + Vector2(318 + i * 9, 28 - i * 4), Vector2(6, 4 + i * 4)), amber if link * 5.0 > i else Color(1, 1, 1, 0.15))
 
 
 func hint() -> String:
 	match state:
 		ABOARD: return "" if left() == 0 else "F: send the drone to No. %s" % yards[next].no
 		FLYING:
-			if loaded: return "The mouse: where it goes   ·   W S: power   ·   left button: let the parcel down   ·   F: back"
-			return "Left button: take the parcel up   ·   F: back to the car" if _under() >= 0 else "F: back to the car"
+			if loaded: return "%s: let the parcel down   ·   F: back to the car   ·   C: %s" % (["Left button", "from above"] if eyed else ["Space", "its camera, the mouse flies it"])
+			return ("Left button" if eyed else "Space") + ": take the parcel up   ·   F: back to the car" if _under() >= 0 else "F: back to the car"
 		HOME: return "Coming back   ·   F: take it over"
 	return ""

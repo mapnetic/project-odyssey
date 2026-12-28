@@ -5157,3 +5157,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   controls and figures (turn, power that stays, sideways, up and down, the aim's lead, look round, zoom). Different, and why: Space is "up" as there,
   so the parcel goes down by the left button; it still lifts itself over roofs, as the village is low and close; no SPRINT (144 km/h) nor rotors
   off, the radio reaching only 130 m. It starts seen from above; C puts one in its camera, the controls the same.
+- Adrian tried it: "not really ok... when it is not fpv, leave the controls as they were before... when it is fpv, with the mouse... W to go ahead,
+  when I no longer press W the drone stops... to turn left, right with it as I like with the mouse... maybe give it a subtle weight, or see what is
+  more realistic". Done: from above as before; through its camera the mouse, no limit to the turn, the keys only while held. The weight is a real
+  quadcopter's: a lean, then the speed; leaning back to stop.
