@@ -432,7 +432,7 @@ func _change() -> void:
 	_pixels()
 
 
-## C: the fixed cameras, one after another, over the whole screen; the radio brings only their LiDAR's points, no picture
+## C: the fixed cameras over the whole screen; the radio brings only their LiDAR's points, no picture
 func _cameras() -> void:
 	if lidar == null:                                         # (made ready when first asked for)
 		lidar = Lidar.new()
@@ -444,7 +444,7 @@ func _cameras() -> void:
 			lidar = null
 			return
 		lidar.show_it(false)
-	_eye((eye_i + 1) % (2 if drone.out() else 3))
+	_eye(0 if eye_i > 0 else 1)
 
 
 func _eye(i: int) -> void:
@@ -453,7 +453,7 @@ func _eye(i: int) -> void:
 	sun_l.visible = i == 0
 	eye_l.position.y = 20.0
 	eye_l.text = ["", "DRONE  ·  CAM 1", ""][i] if drone.out() else ["", "CAM 1  ·  FRONT", "CAM 2  ·  BACK"][i]
-	if i > 0: eye_l.text += "\nLiDAR only: no picture on this link      C: " + ("next" if i == 1 and not drone.out() else "from above")
+	if i > 0: eye_l.text += "\nLiDAR only: no picture on this link      C: " + ("from above")
 
 
 func _look() -> void:                                        # through the camera that is on
@@ -461,6 +461,9 @@ func _look() -> void:                                        # through the camer
 	if eye_l.has_meta("out") and eye_l.get_meta("out") != was: _eye(0 if eye_i > 1 else eye_i)
 	eye_l.set_meta("out", was)
 	if eye_i == 0: return
+	if not was:                                               # (backing: the one behind, as in any car)
+		var v := vel.dot(Vector2.from_angle(yaw))
+		if absf(v) > 0.5 and (2 if v < 0.0 else 1) != eye_i: _eye(3 - eye_i)
 	if was:
 		lidar.fixed(_w(drone.p, drone.alt - 0.15), Basis(Vector3.UP, drone.face) * Basis(Vector3(0, 0, 1), -0.42 if drone.state != Drone.LOWERING else -1.1), body.transform, true, 74.0)
 	else:
@@ -607,6 +610,9 @@ func _physics_process(dt: float) -> void:
 	if crew.me.seat < 0 and not out_:                        # (this one's keys are not the driver's)
 		gas = 0.0; brk = 0.0; turn = 0.0
 	if drone and drone.out(): out_ = true                    # (one pair of hands: the car waits)
+	if now_ and not out_:                                     # (its sensors have the last word)
+		var c := now_.guard(gas, brk, hand, vel.dot(fwd))
+		gas = c[0]; brk = c[1]; hand = c[2]
 	if out_:
 		gas = 0.0; brk = 0.0; turn = 0.0; hand = true
 	if not motor.running and vel.length() < 0.15:            # (left in gear: it does not roll)

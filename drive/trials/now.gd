@@ -2,6 +2,12 @@ extends "res://trials/drone.gd"
 ## What the map does not know, and the cameras: godot --headless --path drive --fixed-fps 60 res://trials/now.tscn   (exit code 1: BAD)
 
 
+func drive_key(c: int, on: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = c; e.keycode = c; e.pressed = on
+	Input.parse_input_event(e)
+
+
 func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
@@ -11,39 +17,38 @@ func _ready() -> void:
 	say(w != null and w.all.size() == 3 and w.all.all(func(t): return not t.known), "three things the map does not know")
 	for t in w.all: say(g.place.z_at(t.at) > 1.0 and d.top_at(t.at) < 1.0, "%s: on open ground" % t.what)
 	var tree: Dictionary = w.all[0]
-	g.auto_i = 731
-	for i in 1500:                                           # down the street, as it bends, into it
-		var k := 0
-		for j in g.place.loop.size():
-			if g.place.loop[j].distance_to(g.pos) < g.place.loop[k].distance_to(g.pos): k = j
-		g.yaw = lerp_angle(g.yaw, (g.place.loop[k + 4] - g.pos).angle(), 0.2)
-		if not w.told: g.vel = Vector2.from_angle(g.yaw) * 6.0
-		await get_tree().process_frame
-		if w.told: break
-	say(w.told and not tree.known and "map shows nothing" in g.crew.me.said, "the car is stopped: " + g.crew.me.said)
-	g.vel = Vector2.ZERO
-	g.pos -= Vector2.from_angle(g.yaw) * 6.0
-	await tap(KEY_C)
+	g.pos = Vector2(-419.5, -130.0)
+	g.yaw = (Vector2(-421.7, -150.0) - g.pos).angle()
+	for v: float in [6.0, 14.0]:                             # the gas held down: it stops by itself
+		g.pos = Vector2(-419.5, -130.0); g.yaw = (Vector2(-421.7, -150.0) - g.pos).angle(); g.spin = 0.0
+		g.vel = Vector2.from_angle(g.yaw) * v
+		drive_key(KEY_W, true)
+		var hits: int = g.auto_log.hits
+		await wait(7.0)
+		say(g.vel.length() < 0.1 and w.clear_way(1) > 0.8 and w.clear_way(1) < 4.5 and g.auto_log.hits == hits, "from %d km/h, the gas held: it stands %.1f m before it, nothing touched" % [roundi(v * 3.6), w.clear_way(1)])
+	drive_key(KEY_W, false)
+	say(g.crew.me.said != "" and tree.known and tree.made >= 1.0 and tree.mark.visible and tree.shade.mesh.get_surface_count() == 1, "scanned on the way, no key pressed: the tree is on the map, with its shade")
+	g.pos = Vector2(-419.5, -130.0); g.yaw = (Vector2(-421.7, -150.0) - g.pos).angle(); g.vel = Vector2.from_angle(g.yaw) * 10.0; g.spin = 0.0
+	await wait(0.4)
+	drive_key(KEY_S, true)
 	await wait(1.2)
-	say(tree.known, "seen: " + g.crew.me.said)
-	await tap(KEY_C)
-	await tap(KEY_C)
-	await wait(2.0)
-	say(tree.drawn >= 1.0 and tree.mark.visible, "drawn on the map")
+	drive_key(KEY_S, false)
+	say(not w.stopped and w.clear_way(1) > 4.0, "braked in time by hand: the car leaves it to who drives (%.0f m left)" % w.clear_way(1))
+	drive_key(KEY_S, true)
+	await wait(1.5)
+	drive_key(KEY_S, false)
+	say(g.vel.dot(Vector2.from_angle(g.yaw)) < -1.0, "backwards it goes")
+	g.vel = Vector2.ZERO
+	await wait(0.3)
 	# the one in the yard of No. 12
 	var p: Dictionary = w.all[1]
 	await tap(KEY_F)
 	await wait(2.0)
 	d.next = 1
+	say(not p.felt and p.does == "waits", "somebody waits behind the fence: the car knows nothing of it")
 	await go(d.yards[1].at)
-	say(not p.known and p.does == "waits", "somebody waits, unseen")
-	d.face = (p.at - d.p).angle()
-	d.p -= Vector2.from_angle(d.face) * 8.0
-	await tap(KEY_C)
-	await wait(1.2)
-	say(p.known, "seen: " + g.crew.me.said)
-	await tap(KEY_C)
-	await go(d.yards[1].at)
+	await wait(1.5)
+	say(p.known and p.mark.visible, "the drone over the yard: " + g.crew.me.said)
 	await tap(KEY_SPACE)
 	await wait(5.0)
 	say(d.parcels.size() == 1 and p.does == "waits", "the parcel lies there while the drone is near")

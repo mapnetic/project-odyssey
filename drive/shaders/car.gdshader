@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, blend_mix, 
 uniform float brake;
 uniform float indoor = 0.0;
 uniform vec3 paint : source_color;
+uniform float made = 1.0;    // (now.gd: a thing painted into the map, dab by dab)
 varying vec3 wp;
 varying vec3 wn;
 varying float up;
@@ -58,5 +59,5 @@ void fragment() {
 		col *= mix(0.62, 1.0, smoothstep(0.15, 0.7, up));
 	}
 	ALBEDO = mix(dim(col), col, indoor);
-	ALPHA = seen(p);
+	ALPHA = seen(p) * (made > 0.999 ? 1.0 : step(dabs(vec2(p.x + p.y * 0.7, p.z + p.y * 0.4) * 5.0) * 0.96, made));
 }

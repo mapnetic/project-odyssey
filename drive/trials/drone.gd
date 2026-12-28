@@ -101,9 +101,11 @@ func _ready() -> void:
 	say(not g.lidar.visible and not g.get_viewport().disable_3d, "C: from above again")
 	await tap(KEY_F)
 	await wait(30.0)
-	for t: String in ["FRONT", "BACK"]:
-		await tap(KEY_C)
-		say(g.lidar.visible and t in g.eye_l.text, "C: " + g.eye_l.text.get_slice("\n", 0))
+	await tap(KEY_C)
+	say(g.lidar.visible and "FRONT" in g.eye_l.text, "C: the camera ahead")
+	g.vel = Vector2.from_angle(g.yaw) * -2.0
+	await wait(0.1)
+	say("BACK" in g.eye_l.text, "backing: the camera behind")
 	await tap(KEY_C)
 	say(not g.lidar.visible and g.eye_l.text == "", "C: from above")
 	print("bad: ", bad)

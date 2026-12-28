@@ -5148,3 +5148,8 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   painting from before; only the LiDAR shows what is there now (IDEA.md).
 - Asked whether the LiDAR should show things that are not on the map, Adrian: "Yes, make a LiDAR probe". Done: the fallen tree, somebody in a yard,
   an open van; what a camera has seen is drawn on the painted map in chalk. Who waits in the yard fetches the parcel only once the drone is gone.
+- Adrian asked whether Godot is fine, or Claude's own code would do ("so that we do not hang on a 3rd party"). Claude: Godot stays; it is free and
+  open, what makes the game ours is written by us already, and the pace depends on what is drawn, not on the engine.
+- Adrian on the unseen tree: "it is too dangerous for a car to do such a thing... realistically"; proposed proximity sensors, the stop, the object
+  drawn in 3D into the map; then "a smart car, I think, would scan by itself what is in front... what do you propose? I want it to be fun too". Done:
+  the car scans as it goes, points and then the painted thing, it brakes only if nobody does; the chalk is gone; C is optional.

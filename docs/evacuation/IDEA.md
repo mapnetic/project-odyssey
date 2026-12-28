@@ -84,8 +84,11 @@ sleep, people.
 - **Why the cameras are LiDAR** (Claude's proposal; Adrian, 28 Dec: "Yes, make a LiDAR probe"): the network is overloaded, or kept for the hospitals, so the link carries points and no
   picture; the map from above is a painting because it was made before, and does not show who is there now. Only the LiDAR shows the present: a
   door open, a person at a window, a tree across the road that the map does not have. So the cameras are a tool of the play, not only a look.
-- The loop of the probe: something stops the car, the map shows nothing; the camera shows what it is; the operator draws it on the map in chalk.
-  So the painting slowly fills with what one has learned: the map becomes one's own.
+- **The car scans by itself** (Adrian, 28 Dec: unseen things are "too dangerous for a car... realistically"; "maybe the car has proximity sensors?
+  and if it detects something in front it stops... and the 3D object is drawn into the map?"; then "a smart car, I think, would scan by itself what
+  is in front, I should not have to change by hand with C... I want it to be fun too"). What is new comes onto the painting as points, then as a
+  painted 3D thing; the car brakes only if the player does not. The fun is in what one does with it: round over the grass, another way, or the
+  drone where the car cannot see. So the painting slowly fills with what one has learned: the map becomes one's own.
 - What replaces the weight on the shoulders: the car becomes the character. It gets dirty, scratched, it is mended.
 
 ## 1. The idea, in Adrian's words

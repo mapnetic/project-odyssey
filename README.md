@@ -1436,8 +1436,10 @@ to dunwall.py. One hour, 110 m of the street; beyond it the old picture.
 parcel down at the ring (over a parcel, empty: takes it up); **F** back to the car. Its radio reaches 130 m. **C**: the fixed cameras (the car's
 front and back; the drone's own), over the whole screen, LiDAR only. On foot stays in the code (`--all`). Trial: `trials/drone.tscn`.
 **What the map does not know** (`scripts/now.gd`, `data/<place>/now.json`): a tree across the street, somebody in the yard of No. 12, an open van.
-Nothing of them is on the painting; the tree and the van stop the car all the same. Only the cameras (C) show them, amber, up to 45 m; what one
-has seen is then drawn on the map in chalk (`shaders/chalk.gdshader`). The parcel of No. 12 is fetched once the drone is gone. `trials/now.tscn`.
+Nothing of them is on the painting. The car scans as it goes: from 32 m on they come onto the map as LiDAR points (`shaders/dots.gdshader`), and
+are painted there in 3D, with their shade, the nearer it gets (all of it at 11 m); no key. If nobody brakes, the car does (stands 1.6 m before).
+Yards are the drone's to scan (18 m to 9 m). **C** is only for who wants to look: ahead, backing the camera behind; the drone out, its own. The
+parcel of No. 12 is fetched once the drone is gone; a person stays on the map where last seen. `trials/now.tscn`.
 
 **It starts as the driving and getting out** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"; 27 Dec: "the
 buildings' interiors need no longer be there... it is a pandemic and we do not go inside"): the engine runs, nothing is used up
