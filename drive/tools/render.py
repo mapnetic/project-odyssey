@@ -15,7 +15,8 @@ metres), then drawn several ways:
   sky, tint, face          linear, half floats: the picture under the sky alone (no sun), the colours of things without any
                            light, and where each surface looks (x east, y north, z up); under_* the same without what
                            stands. The game puts the sun of any hour on them (pack.py, relit)
-DRIVE_PARTS=relit: only these last (DRIVE_PARTS=top: only the two heights, when they are not there)
+DRIVE_PARTS=relit: only these last (DRIVE_PARTS=top: only the two heights, when they are not there;
+DRIVE_PARTS=picture: only the picture). DRIVE_LOOK=miniature: in that look of painted-map's
 Finer than 0.1 m a pixel only what has edges is drawn so (front, tint, face); the light stays at 0.1 m (relit.py joins them)
 """
 import json
@@ -36,6 +37,8 @@ st = json.load(open(os.path.join(work, '..', '..', 'state.json')))
 os.environ.update(ortho.env_for(st, dict(
     DIORAMA_TILE='%.3f,%.3f,%.3f,35.0,0' % (u0, v0, size), DIORAMA_TILE_OVER='0', DIORAMA_ORTHO_PAD='100',
     DIORAMA_ORTHO_LAYERS='-', DIORAMA_HEIGHTS='0')))
+if os.environ.get('DRIVE_LOOK'):                         # (painted-map's looks.py: another look than the project's)
+    os.environ['DIORAMA_LOOK'] = os.environ['DRIVE_LOOK']
 t00 = time.time()
 scene = os.path.join(pm, 'map3d', 'diorama', 'scene.py')
 sys.argv = [scene, os.path.abspath(work), str(px), str(spp)]
@@ -224,6 +227,9 @@ def camera_sees(on):
         o.visible_camera = vis0[o.name] if on else False
 
 
+if os.environ.get('DRIVE_PARTS') == 'picture':
+    picture('full', W)
+    os._exit(0)
 if os.environ.get('DRIVE_PARTS') == 'relit':
     relit('', W, H)
     camera_sees(False)

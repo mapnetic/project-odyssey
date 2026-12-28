@@ -5113,3 +5113,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   as a game it is good, best with both, the drone taking off from the car's roof. Not decided.
 - Adrian: "for now I am not really a fan of these graphics... it seems so correct... too, too...". Claude made three looks on a picture of the game
   (`drive/looks/above.py`): painted, ink on paper, a misty morning. Claude's pick: ink on paper. Nothing changed in the game.
+- Adrian, with a sheet of painted-map's own look `miniature` (red and blue roofs, round trees, lively greens): "in painted-map I made this style, more candy...
+  what do you say? would it be more fun maybe?" Claude: yes, better than the three above. Tried on 112 m of Neudorf at 5 cm (`DRIVE_LOOK=miniature
+  DRIVE_PARTS=picture` for `render.py`), put under the car in the game for a picture only. The whole village in it, with the time of day, waits for Adrian's word.
