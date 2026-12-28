@@ -5106,3 +5106,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   make it in Godot, with code of your own?" Claude: the heavy part would be the same. "Could we find some tricks?" Then his own finding: "there is no
   difference if I lower the resolution, about 44 still... so we should look elsewhere", and "you can take the small map out, we don't need it now".
   Done: the picture read more cheaply, the tracks in pieces, the small map asleep, and F5, a test that tells where the time goes on his laptop.
+- Adrian's screenshot after it: 58 FPS at the full 3840 px, 8.5 ms on the card (45 before). Which of the changes did it was not measured apart; now and then a frame of 33 ms.

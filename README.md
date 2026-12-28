@@ -1427,7 +1427,7 @@ a road mostly the back ones (with the front ones pulling as hard it went straigh
 ground by itself and the body after them on its springs (`_ride()`; the grass' tufts are a noise of a few cm). `-- --saloon`: the old car, which
 also comes with all that sleeps (`--all`, `--free`, `--seat`): the cabin and the troubles are its own.
 
-**How fast it runs** (28 Dec; 45 FPS on Adrian's laptop, a 4K screen, and no more with fewer dots, so something else holds it): **F5** measures by itself where
+**How fast it runs** (28 Dec; on Adrian's laptop, Intel UHD 620 and a 4K screen: 58 FPS at full detail, 8.5 ms on the card; it was 45, and no more with fewer dots): **F5** measures by itself where
 a frame's time goes on that machine, some 25 s, parts switched off one at a time, then shows the list (`scripts/fps_test.gd`). Done meanwhile: the picture at
 0.05 m is read with one look, not five, and what stands where is asked only near the car (a frame at 4K some 30 % cheaper here, on a computer without a graphics
 card; the same picture); the light picture being repainted is no longer held for reading at the same time; the tracks on the grass are kept
