@@ -1420,6 +1420,10 @@ game's. With Blender's, time stands and the picture is painted once. `DRIVE_PART
 alone, 0.1 m a pixel; `suns.py` packs it over the 0.05 m colours (`sun15.webp`, `suns.json`). 200 m took 9 min on 4 cores; the whole
 village, by its area, about an hour an hour of the day. With more hours in `suns.json`, T goes to the next.
 
+**Trial looks, pictures only** (28 Dec; not in the game): `DRIVE_PARTS=scene render.py ...` saves a window's scene; `looks/strokes.py` lays
+thick brush strokes on the ground, roofs and walls as things of the scene, lit and shading (110 m at 0.05 m: 3 min); `looks/dunwall.py`
+is a try at Dishonored's look (muted worn materials, wet cobbles, dry grass, taller houses, lit windows, dabs that keep the edges).
+
 **It starts as the driving and getting out** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"; 27 Dec: "the
 buildings' interiors need no longer be there... it is a pandemic and we do not go inside"): the engine runs, nothing is used up
 or breaks, no goal, nothing to carry; **F** gets out and in; the houses are closed. The rest that was built (the houses' rooms,

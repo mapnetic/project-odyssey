@@ -5126,3 +5126,9 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   change the pictures... what do you think?" Claude: agreed; the shadows no longer creep, a change of hour belongs to a pause; the bare grass is
   worth working on before the whole village is rendered for every hour. Then "Make the trial with the shadows" and "make only one day render...
   later we do others... for now we work on one render". Done: 15:00 on the first 200 m, N compares it with the game's own shadows.
+- Adrian: "Render the whole village", then "would a render with fewer polygons come out better? even if we get a stylized terrain?", "cancel the full
+  render and do it on a small piece", then a picture of the village in thick impressionist strokes: "what if you do this effect but in Blender so
+  that it looks more realistic? cancel what you do now and let's concentrate on this", then "change of plan... can we make the render in the style
+  of Dishonored... show me an example" and, of the first one, "it does not look like Dishonored to me... take some examples from the game and look...
+  it's different". Done: the strokes (`looks/strokes.py`), a first Dishonored try (`looks/dunwall.py`, not liked). Pictures of the game cannot be
+  reached from Claude's machine; asked Adrian for one or two. The village's full 15:00 render is stopped, nothing of it kept.

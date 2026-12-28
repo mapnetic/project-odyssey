@@ -59,6 +59,9 @@ base = lambda o: o.name.split('.')[0]
 ground = [o for o in objs if base(o) in ('ground', 'rock', 'roadbed') or 'water' in base(o)]
 stand = [o for o in objs if o not in ground]
 print('DRIVE objects: ground', [o.name for o in ground], 'standing', [o.name for o in stand], flush=True)
+if os.environ.get('DRIVE_PARTS') == 'scene':             # (the scene as it stands, for the trial looks: looks/strokes.py, dunwall.py)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(out), 'scene.blend'), compress=False)
+    os._exit(0)
 W, H = sc.render.resolution_x, sc.render.resolution_y
 LW = min(W, int(round(size / 0.1)))                      # the light's width
 aspect = (sc.render.pixel_aspect_x, sc.render.pixel_aspect_y)
@@ -67,7 +70,7 @@ beauty = (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc
 for o in objs:
     for m_ in o.modifiers:
         if m_.type == 'SUBSURF' and m_.use_adaptive_subdivision and m_.adaptive_space == 'PIXEL':
-            k_ = max(1.0, 0.2 * W / size) if W / size > 10.5 else 1.0
+            k_ = max(1.0, 0.2 * W / size) if W / size > 10.5 or os.environ.get('DRIVE_PARTS') == 'sun' else 1.0
             print('DRIVE dicing', o.name, m_.name, round(m_.adaptive_pixel_size, 2), 'px x', round(k_, 2), flush=True)
             m_.adaptive_pixel_size *= k_
 VIS = ('visible_camera',)
@@ -87,7 +90,7 @@ def picture(name, w):
     print('DRIVE %s %dx%d %.0f s (%.0f s in all)' % (name, w, sc.render.resolution_y, time.time() - t, time.time() - t00), flush=True)
 
 
-AT_ONCE = 6e6                                            # pixels: more did not fit in 16 GB; so in pieces, each kept as it is
+AT_ONCE = 3e6 if os.environ.get('DRIVE_PARTS') == 'sun' else 6e6                                            # pixels: more did not fit in 16 GB; so in pieces, each kept as it is
 #                                                          done (parts/): begun again, only those that lack are drawn
 
 
