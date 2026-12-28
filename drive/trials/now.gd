@@ -49,7 +49,7 @@ func _ready() -> void:
 	await go(d.yards[1].at)
 	await wait(1.5)
 	say(p.known and p.mark.visible, "the drone over the yard: " + g.crew.me.said)
-	await tap(KEY_SPACE)
+	await click()
 	await wait(5.0)
 	say(d.parcels.size() == 1 and p.does == "waits", "the parcel lies there while the drone is near")
 	await tap(KEY_F)

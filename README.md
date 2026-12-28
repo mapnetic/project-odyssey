@@ -1432,8 +1432,11 @@ for the car behind them), `oil.json` (window, hour, the start). The probe starts
 The car is painted by its shader (`oil` in `place.gdshaderinc`), its shade plum, thrown as the render's: `HOUR=16.3 TALL=1 UNDER=1 RAW=1`
 to dunwall.py. One hour, 110 m of the street; beyond it the old picture.
 **No driver: the car is driven from a distance** (28 Dec), a drone on its roof (`scripts/drone.gd`; yards in `data/<place>/parcels.json`). Stopped,
-**F** sends it; W A S D fly it (north up), it keeps its own height over roofs and crowns (`tools/tops.py` -> `tops.png`); **Space** lets the
-parcel down at the ring (over a parcel, empty: takes it up); **F** back to the car. Its radio reaches 130 m. **C**: the fixed cameras (the car's
+**F** sends it, flown exactly as the operator's quadcopter (the figures of `godot/scripts/quad.gd`, `cockpit.gd`): the mouse turns it where one
+looks, **W S** its power (it stays as set; 65 km/h at most), **A D** sideways, **Space Ctrl** up, down, **X** no power, the arrows as the mouse,
+the right button: look round, the wheel: zoom (through its camera). The **left button** lets the parcel down at the ring (over a parcel, empty:
+takes it up); **F** back to the car. The same from above and through its camera (C). It lifts itself over roofs and crowns in its way, and slows
+if it must (`tools/tops.py` -> `tops.png`). Its radio reaches 130 m. **C**: the fixed cameras (the car's
 front and back; the drone's own), over the whole screen, LiDAR only. On foot stays in the code (`--all`). Trial: `trials/drone.tscn`.
 **What the map does not know** (`scripts/now.gd`, `data/<place>/now.json`): a tree across the street, somebody in the yard of No. 12, an open van.
 Nothing of them is on the painting. The car scans as it goes: from 32 m on they come onto the map as LiDAR points (`shaders/dots.gdshader`), and

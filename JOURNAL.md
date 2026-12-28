@@ -5153,3 +5153,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian on the unseen tree: "it is too dangerous for a car to do such a thing... realistically"; proposed proximity sensors, the stop, the object
   drawn in 3D into the map; then "a smart car, I think, would scan by itself what is in front... what do you propose? I want it to be fun too". Done:
   the car scans as it goes, points and then the painted thing, it brakes only if nobody does; the chalk is gone; C is optional.
+- Adrian: "I want the drone's control to be with the mouse, exactly the same as in the project with the operator in orbit". Done: that quadcopter's
+  controls and figures (turn, power that stays, sideways, up and down, the aim's lead, look round, zoom). Different, and why: Space is "up" as there,
+  so the parcel goes down by the left button; it still lifts itself over roofs, as the village is low and close; no SPRINT (144 km/h) nor rotors
+  off, the radio reaching only 130 m. It starts seen from above; C puts one in its camera, the controls the same.
