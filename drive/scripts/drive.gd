@@ -23,6 +23,7 @@ const Dash := preload("res://scripts/dash.gd")
 const Crew := preload("res://scripts/crew.gd")
 const Goal := preload("res://scripts/goal.gd")
 const Drone := preload("res://scripts/drone.gd")
+const Now := preload("res://scripts/now.gd")
 
 var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
 var half := Vector2(2.18, 0.80)          # the car's, in plan
@@ -63,6 +64,7 @@ var steam := CPUParticles3D.new()
 var has := {"wheel": 1, "can": 1, "empty": 0, "bottle": Crew.BOTTLE}     # in the boot
 var crew := Crew.new()
 var drone: Drone = null                  # on the roof, if the place has yards to bring something to (Adrian, 28 Dec 2026: the car has no driver)
+var now_: Now = null                     # what is there now and the map does not show
 var eye_i := 0                           # C: 0 from above, 1 the car's front camera, 2 the back one; the drone out: 1 its own
 var eye_l := Label.new()
 var goal: Goal = null                    # the village's own: the car made ready, then the way out
@@ -309,6 +311,12 @@ func _ready() -> void:
 		if not drone.open(self, dir):
 			drone.queue_free()
 			drone = null
+		elif auto <= 0.0:
+			now_ = Now.new()
+			add_child(now_)
+			if not now_.open(self, dir):
+				now_.queue_free()
+				now_ = null
 	if whole or auto > 0.0:
 		crew.add_station(lidar.scan if lidar else null)
 	if auto <= 0.0 and whole and not no_goal and crew.stops.get("way_out"):
@@ -767,6 +775,7 @@ func _process(dt: float) -> void:
 		if on_foot:
 			lidar.walk(_w(me.pos, me.z + 1.62), me.yaw, me.nod, me.step, body.transform)
 		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
+	if now_: now_.live(dt)
 	if painted:
 		painted.day.rush = Input.is_physical_key_pressed(KEY_T) and not painted.day.still
 		if not still: painted.day.live(dt, true)

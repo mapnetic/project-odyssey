@@ -5146,3 +5146,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   pandemic and the view from above, and spares the hard animations. Adrian: "it seems good to me too... and we can use the LiDAR cameras as lore
   then, to be more immersive". Done as a probe: the drone, four yards, parcels, the fixed LiDAR cameras. Claude's idea for the lore: the map is a
   painting from before; only the LiDAR shows what is there now (IDEA.md).
+- Asked whether the LiDAR should show things that are not on the map, Adrian: "Yes, make a LiDAR probe". Done: the fallen tree, somebody in a yard,
+  an open van; what a camera has seen is drawn on the painted map in chalk. Who waits in the yard fetches the parcel only once the drone is gone.

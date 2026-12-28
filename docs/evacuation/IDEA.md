@@ -81,9 +81,11 @@ sleep, people.
   driver... to have fixed fpv cameras too... to be able to carry the drone on it?"; then "it seems good to me too... and we can use the LiDAR
   cameras as lore, to be more immersive"). It is a pandemic, nobody goes out: the operator is shut in at home as everybody is. The car goes to the
   gate, its drone takes the parcel into the yard. What the operator sees is what the game shows: the map from above, and the cameras.
-- **Why the cameras are LiDAR** (Claude's proposal, open): the network is overloaded, or kept for the hospitals, so the link carries points and no
+- **Why the cameras are LiDAR** (Claude's proposal; Adrian, 28 Dec: "Yes, make a LiDAR probe"): the network is overloaded, or kept for the hospitals, so the link carries points and no
   picture; the map from above is a painting because it was made before, and does not show who is there now. Only the LiDAR shows the present: a
   door open, a person at a window, a tree across the road that the map does not have. So the cameras are a tool of the play, not only a look.
+- The loop of the probe: something stops the car, the map shows nothing; the camera shows what it is; the operator draws it on the map in chalk.
+  So the painting slowly fills with what one has learned: the map becomes one's own.
 - What replaces the weight on the shoulders: the car becomes the character. It gets dirty, scratched, it is mended.
 
 ## 1. The idea, in Adrian's words
