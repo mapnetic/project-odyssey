@@ -5121,3 +5121,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   offered two trial pictures, one from behind the car, one from above but worn. Not answered yet.
 - Adrian: "in harta.bat give me the option to render with this" (0.05 m a pixel) and "make also the option to delete projects from harta.bat... and the tiles and the
   project to be deleted from the computer". Both done.
+- Adrian: "Put the clean houses" (in harta.bat, as in the car game). Done for new projects; those with tiles made keep the drawn ones.

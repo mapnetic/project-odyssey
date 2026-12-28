@@ -55,6 +55,35 @@ LIGHT_ENV = dict(DIORAMA_S2='0', DIORAMA_RELIEF='0', DIORAMA_DETAILS='0', DIORAM
                  # satellite's colour): look.py's fresh colours, the ground at its full colour
                  DIORAMA_LOOK='fresh', DIORAMA_GROUND_SAT='1.0')
 LIGHT_SPP = 8
+# the full one's houses: painted-map's look "homes" (its looks.py: each tile, sheet and board made by rule at its real
+# size, plain plaster, windows and doors as built), as the car game's village, in place of the drawn pictures (Adrian,
+# 28 Dec 2026: "put the clean houses"); all else painted-map's own realistic settings
+HOMES = 'homes'
+
+
+def full_look(ortho):
+    """the full quality's settings for painted-map; None (its own defaults) where it is too old to know the look"""
+    f = Path(ortho.__file__).with_name('looks.py')
+    if 'DIORAMA_LOOK' not in ortho.LOOK_KEYS or not f.exists() or f"'{HOMES}'" not in f.read_text(encoding='utf-8'):
+        return None
+    return dict({k: v for k, v in ortho.ENV.items() if k in ortho.LOOK_KEYS}, DIORAMA_LOOK=HOMES)
+
+
+def houses(ortho, proj, st):
+    """a painted-map project made before the clean houses: given them if none of its tiles is made, else left as it is
+    (one map, one look)"""
+    lk, had = full_look(ortho), st['settings'].get('look')
+    if lk is None or (had or {}).get('DIORAMA_LOOK') == HOMES:
+        return st
+    if any(t[k].get('state') == 'done' for t in st['tiles'].values() for k in st['settings']['layers'] if k in t):
+        print(f'  {proj}: begun with the drawn houses, kept so (the clean ones: delete this project, then render)', flush=True)
+        return st
+
+    def fn(s_):
+        s_['settings']['look'] = dict(had or lk, DIORAMA_LOOK=HOMES)
+        s_['chunks'] = {}
+    print(f'  {proj}: the clean houses from now on', flush=True)
+    return ortho.update(proj, fn)
 
 
 def layer_of(quality='full'):
@@ -383,10 +412,14 @@ def ortho_run(data: Path, pm: Path, map_slug, map_name, rect, tiles, tile_m, mpp
                '--pitch', repr(geo.PITCH), '--heading', '0', '--no-schematic', '--layers', json.dumps(LAYER_FULL)]
         if quality == 'light':
             cmd += ['--look', json.dumps(LIGHT_LOOK)]
+        elif full_look(ortho):
+            cmd += ['--look', json.dumps(full_look(ortho))]
         print('  > ' + ' '.join(cmd[1:]), flush=True)
         if subprocess.run(cmd).returncode:
             raise SystemExit('stopped: painted-map could not make the project (above)')
     st = ortho.load(proj)
+    if quality == 'full':
+        st = houses(ortho, proj, st)
     frame = Frame(local_of(pm, proj)[0])
     sp = math.sin(math.radians(geo.PITCH))
     cp = math.cos(math.radians(geo.PITCH))

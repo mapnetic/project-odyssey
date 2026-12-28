@@ -1284,7 +1284,9 @@ resolution of 0.1 m a pixel too"): the Pixel list has it beside 0.5, 1 and 2 m; 
 900 in a map. "Test here" makes a small map of its own (named by its place) with one such tile in the middle of
 the view: drag its corners for more. **0.05 m a pixel** too (28 Dec 2026, Adrian: "give me the option to render with this", the
 car game's own pixel): 100 m tiles only, 2000 x 1147 px each. Measured in Neudorf on 4 cores: the ground prepared in 9 min, then 7.6 min
-a tile, 9.2 GB of memory in use at most. The final layer is a painted-map project of its own (`grid_<map>_0p1m_100m`; 1 km
+a tile, 9.2 GB of memory in use at most. **The clean houses** (28 Dec, Adrian: "put
+the clean houses"): the full quality takes painted-map's look `homes`, the car game's (tiles and plaster by rule, windows and doors as
+built). A painted-map project with tiles made before keeps its drawn houses, one map in one look: delete the project and render again. The final layer is a painted-map project of its own (`grid_<map>_0p1m_100m`; 1 km
 tiles: `grid_<map>_0p1m`, each in 25 Blender pieces of 200 m, 16 GB of memory holding no whole one). Measured on 4
 cores: the ground prepared in 6 min, then under 3 min a tile. The trees, houses, fences and roads are sharp at 0.1 m;
 the ground's maps stay at 2 m a pixel, so the fields' edges show their steps. The tiles: `harta/tiles/radar/v2/4km_1m/
