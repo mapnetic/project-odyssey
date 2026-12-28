@@ -25,6 +25,14 @@ uniform vec3 lamps = vec3(2.15, 0.56, 0.66);       // the headlights in the car'
 uniform float home_lit = 0.0;
 uniform float xray;          // 0..1: something hides the car, the picture opens round it
 
+uniform float oil = 0.0;     // 1: the picture is the one painted in oils, and what is drawn on it too
+float dab(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float dabs(vec2 q) {         // a soft noise, 0..1
+	vec2 i = floor(q), f = fract(q);
+	f *= f * (3.0 - 2.0 * f);
+	return mix(mix(dab(i), dab(i + vec2(1.0, 0.0)), f.x), mix(dab(i + vec2(0.0, 1.0)), dab(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 vec3 place_of(vec3 w) { return vec3(w.x, -w.z, w.y) + org; }
 vec2 uv_of(vec3 p) { return vec2((p.x - win.x) / win.z, 1.0 - (p.y * SP + p.z * CP - win.y) / win.w); }
 float shade_at(vec2 q) {

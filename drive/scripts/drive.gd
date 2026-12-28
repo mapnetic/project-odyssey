@@ -104,6 +104,8 @@ var bake: Bake
 var back_mat: ShaderMaterial
 var suns := {}                            # the shadows rendered in Blender: their hours, their pictures
 var sun_i := -1
+var oil := {}                             # the piece painted in oils: its hour, its pictures
+var oil_on := false
 var sun_was := 0
 var sun_l := Label.new()
 var relit := false                       # (the picture from above follows the hour)
@@ -144,6 +146,10 @@ func _ready() -> void:
 		axles = Vector2(Jeep.F, Jeep.B)
 		rough.frequency = 0.45
 	nearest = clampf(1200.0 * place.size / float(place.d.px[0]), 60.0, 90.0)
+	var js := FileAccess.get_file_as_string(dir + "/oil.json")
+	if js != "":
+		oil = JSON.parse_string(js)
+		if auto <= 0.0 and auto_i == 0: auto_i = int(oil.from)
 	org = Vector3(place.u0 + place.size / 2, place.y0 + place.size / 2, place.zmin)
 	var sun := Vector2(deg_to_rad(place.d.sun[0]), deg_to_rad(place.d.sun[1]))
 	var to_sun := Vector3(sin(sun.x) * cos(sun.y), cos(sun.x) * cos(sun.y), sin(sun.y))
@@ -330,8 +336,14 @@ func _relit(back: ShaderMaterial) -> void:
 ## shadows rendered in Blender... some renders a day, and we only change the pictures"). A trial: N, theirs or the game's;
 ## T, the next moment of the day
 func _open_suns() -> void:
+	if not oil.is_empty():
+		for k: String in ["file", "under"]:
+			oil[k] = ImageTexture.create_from_image(place._image(place_dir + "/" + oil[k]))
+		oil_on = auto_hour < 0.0
 	var js := FileAccess.get_file_as_string(place_dir + "/suns.json")
-	if js.is_empty(): return
+	if js.is_empty():
+		if oil_on: _suns()
+		return
 	suns = JSON.parse_string(js)
 	suns.pics = []
 	for f: String in suns.files:
@@ -345,14 +357,16 @@ func _open_suns() -> void:
 
 ## in the light of the moment sun_i; -1: the game's own shadows, as time passes
 func _suns() -> void:
-	painted.day.still = sun_i >= 0
-	if sun_i >= 0: painted.day.hour = suns.hours[sun_i]
+	painted.day.still = sun_i >= 0 or oil_on
+	if oil_on: painted.day.hour = oil.hour
+	elif sun_i >= 0: painted.day.hour = suns.hours[sun_i]
+	for m in mats: m.set_shader_parameter("oil", 1.0 if oil_on else 0.0)
 	painted.day.first = true
 	painted.day.step = -1
 	painted.day.finished = false
 	bake.busy = false
 	bake.slow = 2.5
-	sun_l.text = "" if auto > 0.0 else "Shadows: %s, %s" % ["Blender's" if sun_i >= 0 else "the game's", painted.day.clock()] + "   ·   N: " + ("the game's" if sun_i >= 0 else "Blender's") + ("   ·   T: another hour" if sun_i >= 0 and suns.hours.size() > 1 else "")
+	sun_l.text = "" if auto > 0.0 else "Painted in oils, %s   ·   N: Blender's shadows" % painted.day.clock() if oil_on else "Shadows: %s, %s" % ["Blender's" if sun_i >= 0 else "the game's", painted.day.clock()] + "   ·   N: " + ("the game's" if sun_i >= 0 else "Blender's" if oil.is_empty() else "in oils") + ("   ·   T: another hour" if sun_i >= 0 and suns.hours.size() > 1 else "")
 
 
 ## all the screen's pixels; fewer if it is slow
@@ -421,8 +435,12 @@ func _daylight(dt: float) -> void:
 		var l := u.duplicate()
 		l["shade_t"] = day.new_t
 		l["shade_u"] = day.new_t
+		if not oil.is_empty():
+			l["oil_win"] = Vector4(oil.win[0], oil.win[1], oil.win[2], oil.win[3]) if oil_on else Vector4.ZERO
+			l["oil_t"] = oil.file
+			l["oil_u"] = oil.under
 		if not suns.is_empty():
-			l["sun_win"] = Vector4(suns.win[0], suns.win[1], suns.win[2], suns.win[3]) if sun_i >= 0 else Vector4.ZERO
+			l["sun_win"] = Vector4(suns.win[0], suns.win[1], suns.win[2], suns.win[3]) if sun_i >= 0 and not oil_on else Vector4.ZERO
 			if sun_i >= 0: l["sun_t"] = suns.pics[sun_i]
 		bake.start(l, day.rush or bake.slow > 0.0)
 	bake.live(dt)
@@ -696,7 +714,7 @@ func _process(dt: float) -> void:
 			lidar.walk(_w(me.pos, me.z + 1.62), me.yaw, me.nod, me.step, body.transform)
 		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
 	if painted:
-		painted.day.rush = Input.is_physical_key_pressed(KEY_T) and sun_i < 0
+		painted.day.rush = Input.is_physical_key_pressed(KEY_T) and not painted.day.still
 		if not still: painted.day.live(dt, true)
 		dash.clock = painted.day.clock()
 		if lidar: lidar.pass_time(body.transform)
@@ -885,7 +903,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 			KEY_C: if lidar: lidar.ahead()
 			KEY_N, KEY_T:
-				if not suns.is_empty() and (e.physical_keycode == KEY_N or (sun_i >= 0 and suns.hours.size() > 1)):
+				if not oil.is_empty() and e.physical_keycode == KEY_N and (oil_on or sun_i < 0):       # (in oils, Blender's, the game's)
+					oil_on = not oil_on
+					sun_i = 0 if not suns.is_empty() else -1
+					_suns()
+				elif not suns.is_empty() and not oil_on and (e.physical_keycode == KEY_N or (sun_i >= 0 and suns.hours.size() > 1)):
 					if e.physical_keycode == KEY_T: sun_i = (sun_i + 1) % suns.hours.size()
 					elif sun_i >= 0:
 						sun_was = sun_i

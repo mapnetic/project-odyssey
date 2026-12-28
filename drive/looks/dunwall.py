@@ -88,7 +88,7 @@ x0, x1 = u0 - 5, u0 + size + 5
 y0, y1 = (v0 - zm * CP) / SP - 8, (v0 + size * SP - zm * CP) / SP + 6
 
 # --- taller houses
-TALL = 1.24
+TALL = float(os.environ.get('TALL', '1.24'))                      # (1: as they stand in the game)
 for o in bpy.data.objects:
     if o.name == 'houses' or o.name.startswith('pts_open'):
         me = o.data
@@ -219,6 +219,12 @@ for m in list(bpy.data.materials):
                 q.links.new(i.links[0].from_socket, h_.inputs['Color']); q.links.new(h_.outputs[0], i)
     elif k == 'o_glass':                                         # (someone is at home)
         q = m.node_tree
+        if os.environ.get('RAW'):                                # (dark panes: they are to be read under the brush)
+            q.nodes.clear()
+            b_, o_ = q.nodes.new('ShaderNodeBsdfPrincipled'), q.nodes.new('ShaderNodeOutputMaterial')
+            b_.inputs['Base Color'].default_value, b_.inputs['Roughness'].default_value = (*rgb('2b2a33'), 1), .7
+            q.links.new(b_.outputs[0], o_.inputs[0])
+            continue
         oo = next(s for s in q.nodes if s.bl_idname == 'ShaderNodeOutputMaterial')
         at, gt, em, mx = (q.nodes.new(t) for t in ('ShaderNodeAttribute', 'ShaderNodeMath', 'ShaderNodeEmission', 'ShaderNodeMixShader'))
         at.attribute_name, at.attribute_type = 'rnd', 'INSTANCER'
@@ -326,6 +332,10 @@ s = bpy.data.objects['sun']
 s.data.color, s.data.energy, s.data.angle = (1.0, .80, .56), 5.2, math.radians(1.4)
 az, al = math.radians(-118), math.radians(24)                                   # (from the west and a little south)
 to = mathutils.Vector((math.sin(az) * math.cos(al), math.cos(az) * math.cos(al), math.sin(al)))
+if os.environ.get('HOUR'):                                       # (the game's own sun, scripts/day.gd: its car throws its shade the same way)
+    h_, la, de = math.radians((float(os.environ['HOUR']) - 13) * 15), math.radians(46.52), math.radians(-5)
+    to = mathutils.Vector((-math.cos(de) * math.sin(h_), math.cos(la) * math.sin(de) - math.sin(la) * math.cos(de) * math.cos(h_),
+                           math.sin(la) * math.sin(de) + math.cos(la) * math.cos(de) * math.cos(h_)))
 s.rotation_mode = 'QUATERNION'
 s.rotation_quaternion = (-to).to_track_quat('-Z', 'Y')
 N, L = sc.world.node_tree.nodes, sc.world.node_tree.links
@@ -349,6 +359,13 @@ for o in bpy.data.objects:
         if m_.type == 'SUBSURF' and m_.use_adaptive_subdivision:
             m_.adaptive_pixel_size *= 3
 bpy.ops.render.render(write_still=True)
+if os.environ.get('UNDER'):                                      # (and what is under all that stands there, in its shade: half as fine)
+    for o in bpy.data.objects:
+        if o.type in ('MESH', 'CURVE') and o.name not in ('ground', 'roadbed', 'street'):
+            o.visible_camera = False
+    sc.render.resolution_x, sc.render.resolution_y = px // 2, round(px // 2 * SP)
+    sc.render.filepath = out.replace('.png', '_under_raw.png')
+    bpy.ops.render.render(write_still=True)
 if os.environ.get('RAW'):                                        # (only the render, for oil.py: DARK=2 no lamp in the windows, CLUMPS=2000 the grass left to it)
     os._exit(0)
 brush(sc.render.filepath, out, max(3, round(px / 400)))

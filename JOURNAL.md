@@ -5137,3 +5137,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   detail only here and there, chalky light on the edges. Decided: the land after the moor, the houses after "Street scene" (plum shadows, burnt
   orange roofs), painted over the Blender render by brushes from wide to narrow (`looks/oil.py`); tried under the game's own car, in a picture.
   To do if Adrian likes it: the car painted the same way, the whole village.
+- "Put it in the game": rendered again as the game has it (the houses their real height, its sun at 16:18, dark panes so that no window is
+  lost), the ground under the houses painted in the same colours, the car painted by its shader. The probe starts on that piece; N compares.
+  The trials pass; the pace on Adrian's laptop is to be measured.

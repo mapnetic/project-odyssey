@@ -43,7 +43,9 @@ func _ready() -> void:
 	say(not g.small.visible, "no small map")
 	var stood: float = g.painted.day.hour
 	await wait(1.0)
-	say(g.sun_i == 0 and g.painted.day.hour == stood, "Blender's shadows, time stands")
+	say(g.oil_on and g.painted.day.hour == stood, "painted in oils, time stands")
+	await tap(KEY_N)
+	say(not g.oil_on and g.sun_i == 0 and g.painted.day.still, "N: Blender's shadows")
 	await tap(KEY_N)
 	say(g.sun_i < 0 and not g.painted.day.still, "N: the game's shadows")
 	var h0: float = g.painted.day.hour

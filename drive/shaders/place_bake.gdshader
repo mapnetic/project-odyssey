@@ -8,6 +8,9 @@ uniform sampler2D face_t : filter_linear, repeat_disable;                       
 uniform float film[18];                                                               // (tools/relit.py)
 uniform sampler2D sun_t : filter_linear, repeat_disable;     // the sun as Blender worked it out at this hour (tools/suns.py), the root of its half
 uniform vec4 sun_win = vec4(0.0);        // the piece of the picture it is of: from, how much of it (0: none)
+uniform sampler2D oil_t : filter_linear, repeat_disable;     // the picture painted in oils (looks/oil.py), and the ground under what stands there
+uniform sampler2D oil_u : filter_linear, repeat_disable;
+uniform vec4 oil_win = vec4(0.0);        // the piece it is of, as sun_win
 uniform float bare = 0.0;                // 1: the ground under what stands there
 uniform vec2 part = vec2(0.0, 1.0);      // the strip being done: from, how much
 
@@ -32,4 +35,11 @@ void fragment() {
 	vec3 m = max(l + vec3(dot(l, vec3(film[3], film[4], film[5])), dot(l, vec3(film[6], film[7], film[8])), dot(l, vec3(film[9], film[10], film[11]))), vec3(0.0)) * film[12];
 	m = pow(m, vec3(film[13]));
 	COLOR = vec4(sqrt(clamp(dim(m * (1.0 + m * film[14]) / (1.0 + m)), 0.0, 1.0)), 1.0);      // (its root: the dark needs the finer steps)
+	if (oil_win.z > 0.0) {
+		vec2 at = (uv - oil_win.xy) / oil_win.zw;
+		vec2 e = min(at, 1.0 - at) * vec2(1.0, 0.5736);
+		vec3 c = bare > 0.5 ? textureLod(oil_u, at, 0.0).rgb : textureLod(oil_t, at, 0.0).rgb;
+		c = sqrt(c + 0.028 * exp(-11.0 * c));                                    // (so that the screen shows it as it was painted: measured with a grey scale)
+		COLOR.rgb = mix(COLOR.rgb, c, smoothstep(0.0, 0.045, min(e.x, e.y)));
+	}
 }

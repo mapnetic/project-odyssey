@@ -100,6 +100,7 @@ void fragment() {
 		vec3 a = vec3(r.x * c + r.y * s, -r.x * s + r.y * c, g.z - car.z);
 		vec3 d = vec3(to_sun.x * c + to_sun.y * s, -to_sun.x * s + to_sun.y * c, to_sun.z);
 		d += vec3(1e-4);
+		if (oil > 0.5) a.xy += (vec2(dabs(g.xy * vec2(3.0, 9.0)), dabs(g.yx * vec2(9.0, 3.0) + 7.0)) - 0.5) * 0.30;      // (a brush's edge)
 		a.z = clamp(a.z, -0.1, 0.1);
 		sh = max(through(a, d, low_mid, low_half),
 			through(a, d, high_mid, high_half));
@@ -115,7 +116,8 @@ void fragment() {
 		if (now_k < 0.999) col = max(col + (textureLod(was_t, uv, 0.0).rgb - textureLod(now_t, uv, 0.0).rgb) * (1.0 - now_k), vec3(0.0));
 		if (k > 0.001) col = mix(col, mix(texture(under_was_t, uv).rgb, texture(under_now_t, uv).rgb, now_k), k);
 		col *= col;
-		if (sh > 0.001) {                                                         // the car's shade: the sky's light alone is left
+		if (oil > 0.5) col *= mix(vec3(1.0), vec3(0.40, 0.36, 0.50), sh * 0.92);
+		else if (sh > 0.001) {                                                         // the car's shade: the sky's light alone is left
 			vec3 sky = vec3(film[15], film[16], film[17]) * day_sky * 0.46;
 			vec3 sun = vec3(film[0], film[1], film[2]) * day_sun * max(to_sun.z, 0.0);
 			col *= mix(vec3(1.0), pow(sky / (sky + sun), vec3(film[13])), sh * sun_at(g + vec3(0.0, 0.0, 0.1)));

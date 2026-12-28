@@ -5,8 +5,10 @@ wide brush, then narrower ones only where something is to be told; the light dry
     python oil.py <render.png> <a painting to take the colours of> <out.png> [seed] [<data folder> <u0> <v0> <size m>]
 
 with the place's data the street is kept plain and light: one drives there
+LIKE=<painted.png>: the ground under what stands there (dunwall.py's UNDER=1), in the same light and colours as that one
 """
 import math
+import os
 import sys
 import time
 
@@ -32,7 +34,26 @@ def rgb(l):
     return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
 
 
-a = lab(np.asarray(Image.open(src).convert('RGB'), np.float32) / 255)
+like = os.environ.get('LIKE')
+pic = Image.open(src).convert('RGB')
+if like:
+    pic = pic.resize(Image.open(like).size, Image.LANCZOS)
+a = np.asarray(pic, np.float32) / 255
+if like:                                                         # (inside the houses it is black: the ground round them, in their shade)
+    dark = ndi.binary_dilation(ndi.binary_opening(a.max(2) < .06, iterations=3), iterations=12)
+    near = ndi.distance_transform_edt(dark, return_distances=False, return_indices=True)
+    fill = G(a[near[0], near[1]], 26)
+    grain = a - G(a, 26)
+    k = G(dark.astype(np.float32), 5)[..., None]
+    a = np.clip(a * (1 - k) + (fill * .8 + np.roll(grain * ~dark[..., None], 300, 1)) * k, 0, 1)
+a = lab(a)
+told = dict(np.load(like + '.npz')) if like else {}
+
+
+def keep_(k, v):                                                 # (measured on the whole picture, used again for the ground under it)
+    return told.setdefault(k, np.asarray(v))
+
+
 H, W = a.shape[:2]
 u = W / 2200                                                     # (the brushes are of a picture this wide)
 p = Image.open(ref).convert('RGB')
@@ -65,7 +86,7 @@ if len(sys.argv) > 8:
     Y = ndi.map_coordinates(gy, [fy * qh - .5, fx * qw - .5], order=1, mode='nearest')
     c = pl['size'] / su.shape[0]
     road = ndi.map_coordinates(G(su, 1.2), [(pl['y0'] + pl['size'] - Y) / c - .5, (X - pl['u0']) / c - .5], order=1, mode='nearest')
-    stands = ndi.map_coordinates(hide, [fy * hide.shape[0] - .5, fx * hide.shape[1] - .5], order=0, mode='nearest') > 4
+    stands = ndi.map_coordinates(hide, [fy * hide.shape[0] - .5, fx * hide.shape[1] - .5], order=0, mode='nearest') > (999 if like else 4)
     road = np.clip((road - .4) * 5, 0, 1) * (1 - np.clip(G(stands.astype(np.float32), 3 * u) * 2, 0, 1))
     k = road[..., None]
     a = a * (1 - k) + G(a, 9 * u) * k
@@ -78,17 +99,16 @@ sun = np.clip(.5 + .75 * cloth(520 * u) + .25 * cloth(170 * u), 0, 1)
 a[..., 0] *= .74 + .36 * sun
 L = a[..., 0]
 q = np.linspace(0, 100, 41)
-want = np.interp(L, np.percentile(L, q), np.percentile(p[:, 0], q))
+want = np.interp(L, keep_('l', np.percentile(L, q)), np.percentile(p[:, 0], q))
 L2 = .35 * L + .65 * want
 L2 = .13 + (L2 - .09) * 1.16                                      # (played on: a little lighter than the painting)
 bins = np.linspace(p[:, 0].min(), p[:, 0].max(), 25)
 at = np.digitize(p[:, 0], bins)
-mine = np.digitize(L, np.percentile(L, np.linspace(0, 100, 25)))
 for c in (1, 2):
     th = np.array([np.median(p[at == i, c]) if (at == i).sum() > 50 else np.nan for i in range(26)])
     th = np.interp(np.arange(26), np.flatnonzero(np.isfinite(th)), th[np.isfinite(th)])
     base = np.interp(want, np.r_[bins, bins[-1] + .1], th)
-    a[..., c] = base * 1.25 + .50 * (a[..., c] - np.median(a[..., c]))
+    a[..., c] = base * 1.25 + .50 * (a[..., c] - keep_('m%d' % c, np.median(a[..., c])))
 L2 = np.where(L2 > .72, .72 + (L2 - .72) * .45, L2)                    # (chalk, not white)
 a[..., 0] = L2
 shade = np.clip((.46 - L2) / .25, 0, 1)
@@ -141,7 +161,7 @@ canvas[:] = np.array((.20, .012, .020), np.float32)                # (umber unde
 gy, gx = ndi.sobel(G(a[..., 0], 1.2 * u), 0), ndi.sobel(G(a[..., 0], 1.2 * u), 1)
 wild = cloth(210 * u) * .8
 edge = G(np.hypot(gx, gy), 3 * u)
-busy = np.clip(edge / np.percentile(edge, 93), 0, 1)
+busy = np.clip(edge / keep_('e', np.percentile(edge, 93)), 0, 1)
 count = []
 for w, far, need, give in ((88, 3.0, -1, .95), (44, 3.6, .018, .88), (22, 4.2, .024, .85), (11, 4.6, .030, .85), (6, 4.5, .040, .9)):
     w = max(3, round(w * u)); l = round(w * far)
@@ -179,7 +199,7 @@ print('strokes', count, '%.0f s' % (time.time() - t0), flush=True)
 
 # --- the last touches: chalk on the lit edges; dry stalks scratched into the grass
 fine = a[..., 0] - G(a[..., 0], 7 * u)
-lit = np.argwhere((fine > np.percentile(fine, 95)) & (G(sure, 5 * u) > .55) & (road < .1) & (a[..., 0] > np.percentile(a[..., 0], 70)))
+lit = np.argwhere((fine > keep_('f', np.percentile(fine, 95))) & (G(sure, 5 * u) > .55) & (road < .1) & (a[..., 0] > keep_('t', np.percentile(a[..., 0], 70))))
 for y, x in lit[R.choice(len(lit), min(len(lit), int(5200)), replace=False)]:
     w = max(2, round(4 * u))
     al, re = brush(w, w * 5, int(R.integers(5)), int(round((th[y, x] + R.normal(0, .1)) / (2 * math.pi) * ANG)) % ANG)
@@ -188,7 +208,7 @@ for y, x in lit[R.choice(len(lit), min(len(lit), int(5200)), replace=False)]:
         continue
     pic = canvas[a0:a0 + d, b0:b0 + d]
     pic += (a[y, x] + np.array((.075, -.002, .004)) - pic) * al[..., None] * .75
-ok = (busy < .30) & (road < .05) & (red < .1) & (L2 > np.percentile(L2, 30))
+ok = (busy < .30) & (road < .05) & (red < .1) & (L2 > keep_('d', np.percentile(L2, 30)))
 where = np.argwhere(ok[::4, ::4]) * 4
 where = where[cloth(130 * u)[where[:, 0], where[:, 1]] > .35]
 for y, x in where[R.choice(len(where), min(len(where), 3800), replace=False)]:
@@ -206,4 +226,6 @@ for y, x in where[R.choice(len(where), min(len(where), 3800), replace=False)]:
     canvas[i, j] += (c - canvas[i, j]) * fade
     canvas[i, j + 1] += (c - canvas[i, j + 1]) * fade * .45
 Image.fromarray((np.clip(rgb(canvas), 0, 1) * 255 + .5).astype(np.uint8)).save(out)
+if not like:
+    np.savez(out + '.npz', **told)
 print('done %.0f s' % (time.time() - t0), flush=True)
