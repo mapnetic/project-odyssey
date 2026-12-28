@@ -5107,3 +5107,4 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   difference if I lower the resolution, about 44 still... so we should look elsewhere", and "you can take the small map out, we don't need it now".
   Done: the picture read more cheaply, the tracks in pieces, the small map asleep, and F5, a test that tells where the time goes on his laptop.
 - Adrian's screenshot after it: 58 FPS at the full 3840 px, 8.5 ms on the card (45 before). Which of the changes did it was not measured apart; now and then a frame of 33 ms.
+- Adrian: "at night though I get 45 fps..." The headlights were being worked out for the whole screen; now only for the wedge in front of the car that they can reach. Their cost here is less than half of what it was, the picture the same; not yet tried on the laptop.

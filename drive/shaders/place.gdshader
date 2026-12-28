@@ -66,6 +66,15 @@ float through(vec3 a, vec3 d, vec3 mid, vec3 h) {
 	return smoothstep(0.0, 0.22, tf - tn);
 }
 
+// can the headlights reach what is seen at far (m from the car on the picture)? it may stand up to 20 m high, so a line of places is asked about
+bool ahead(vec2 far) {
+	if (lamp < 0.01 || dot(far, far) > 8100.0) return false;
+	vec2 f = vec2(cos(car.w), sin(car.w)), l = vec2(-f.y, f.x);
+	vec2 a = vec2(far.x, far.y / SP), b = a - vec2(0.0, 20.0 * CP / SP);
+	vec2 along = vec2(dot(a, f), dot(b, f)) * 0.78 + 1.0, across = vec2(dot(a, l), dot(b, l));
+	return max(along.x - across.x, along.y - across.y) > 0.0 && max(along.x + across.x, along.y + across.y) > 0.0 && max(along.x, along.y) > 0.0;
+}
+
 void fragment() {
 	vec3 p = place_of(wp);
 	vec2 uv = uv_of(p);
@@ -73,7 +82,8 @@ void fragment() {
 	float h = 0.0, gy = 0.0, k = 0.0;
 	vec3 g = p;
 	vec2 far = vec2(p.x - car.x, p.y * SP + p.z * CP - (car.y * SP + car.z * CP));       // from the car, on the picture
-	bool near = dot(far, far) < 200.0 || home_h.w > 0.001 || relit < 0.5 || (lamp > 0.01 && dot(far, far) < 8100.0) || open_at(p) > 0.001;
+	bool lamps_on = ahead(far);
+	bool near = dot(far, far) < 200.0 || home_h.w > 0.001 || relit < 0.5 || lamps_on || open_at(p) > 0.001;
 	if (near) {
 		h = textureLod(hide_t, uv, 0.0).r * 25.5;
 		gy = textureLod(ground_y_t, uv, 0.0).r;
@@ -111,12 +121,16 @@ void fragment() {
 			col *= mix(vec3(1.0), pow(sky / (sky + sun), vec3(film[13])), sh * sun_at(g + vec3(0.0, 0.0, 0.1)));
 		}
 		col *= 1.0 - 0.62 * ao;
-		if (lamp > 0.01 && dot(r, r) < 6400.0) {
+		if (lamps_on && dot(r, r) < 6400.0) {
 			vec3 on = mix(vec3(p.x, gy - h, 0.0), g, k);
 			on.z = (win.y + (1.0 - uv.y) * win.w - on.y * SP) / CP;
-			vec3 b = beams(on, texture(face_t, uv).xyz * 2.0 - 1.0) * (1.0 - ao);
+			// (outside both cones, and a little more: nothing to work out)
+			vec3 o = on - car.xyz;
+			float fore = o.x * cos(car.w) + o.y * sin(car.w);
+			vec3 b = vec3(0.0);
+			if (fore > 0.0 && fore * fore > 0.55 * (dot(o, o) - 25.0)) b = beams(on, textureLod(face_t, uv, 0.0).xyz * 2.0 - 1.0) * (1.0 - ao);
 			if (b.r > 0.002) {
-				vec3 m = pow(texture(tint_t, uv).rgb * b * film[12] * 1.15, vec3(film[13]));
+				vec3 m = pow(textureLod(tint_t, uv, 0.0).rgb * b * film[12] * 1.15, vec3(film[13]));
 				col += m / (1.0 + m);
 			}
 		}
