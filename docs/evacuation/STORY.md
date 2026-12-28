@@ -67,3 +67,18 @@ car you gave directions to by telephone, the last evening they called.
   Claude's note for then: once, by the LiDAR only, unexpected and not explained; never as decoration.
 - No monsters; no blame on those who came home. The illness is not named.
 - Small new things are painted into the map (a tree, a car): it becomes true little by little, by your work. That is the game's end as well.
+
+## 5. Regions, and cars that grow (Adrian, 28 Dec 2026; later)
+
+"We can do it in the whole country... or no, by regions for now... a car with upgrades, the drone the same... we start with a small sedan and can
+get to a 4x4 or a muscle car". Claude: yes; so that each is a choice and not only a bigger number, each opens something:
+
+| | Opens | Costs |
+|---|---|---|
+| The small sedan (the start) | the roads; easy to turn in a village | little room, stuck off the road, its LiDAR short |
+| The 4x4 | the fields: round a column, over a closed bridge's ford | slow, thirsty |
+| The muscle car | the long road: what must arrive in time | a small boot, hopeless on earth |
+| The drone | farther radio, a heavier parcel, a lamp for the night, a better eye | - |
+
+The old car is kept in the depot; one picks for the day's order. A region: a depot, three to five painted places, the 2D map between them, one
+story of its own (whose is the column). The first: Banat, where Neudorf is.

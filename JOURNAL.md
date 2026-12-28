@@ -5174,3 +5174,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   sense?" The light is out; the bunker is the beginning (`STORY.md`). Claude: it also explains why the operator trusts an old map.
 - Adrian: the operator should work from home, as whoever plays sits at home too, with "a simulated virtual desktop... change the theme, you have the
   folders... we do not do it yet, but for the future". Noted in `STORY.md`: the operator at home, the car in the bunker, the desktop for later.
+- Adrian: the whole country by regions, a car with upgrades and the drone the same, from a small sedan to a 4x4 or a muscle car. Noted
+  (`STORY.md`, 5), with Claude's proposal of what each opens.
