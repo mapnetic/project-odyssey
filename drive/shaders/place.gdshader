@@ -40,6 +40,7 @@ vec3 painted(sampler2D pic, vec2 uv) {
 		vec2 d = max(fw, vec2(1.0)) * 0.25 / n;
 		return 0.25 * (textureLod(pic, uv + d, 0.0).rgb + textureLod(pic, uv - d, 0.0).rgb + textureLod(pic, uv + vec2(d.x, -d.y), 0.0).rgb + textureLod(pic, uv + vec2(-d.x, d.y), 0.0).rgb);
 	}
+	if (n.x > 8000.0) return textureLod(pic, uv, 0.0).rgb;                          // (0.05 m a dot: the plain blend looks the same, a quarter of the work less)
 	vec2 s = uv * n, c = floor(s - 0.5) + 0.5, f = s - c;
 	vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
 	vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
@@ -68,15 +69,22 @@ float through(vec3 a, vec3 d, vec3 mid, vec3 h) {
 void fragment() {
 	vec3 p = place_of(wp);
 	vec2 uv = uv_of(p);
-	float h = texture(hide_t, uv).r * 25.5;
-	float gy = texture(ground_y_t, uv).r;
-	// the opening: only through what stands in front of the car
-	vec3 g = vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP);     // the ground at this pixel
-	float k = open_at(p) * step(0.3, h) * smoothstep(-1.0, 0.5, who.y - (gy - h));
-	k = max(k * 0.9, step(0.3, h) * gone(vec2(p.x, gy - h)));
+	// what stands here is asked only where it matters: near the car, in its opening, in its lamps' reach (else a tenth of the work for nothing)
+	float h = 0.0, gy = 0.0, k = 0.0;
+	vec3 g = p;
+	vec2 far = vec2(p.x - car.x, p.y * SP + p.z * CP - (car.y * SP + car.z * CP));       // from the car, on the picture
+	bool near = dot(far, far) < 200.0 || home_h.w > 0.001 || relit < 0.5 || (lamp > 0.01 && dot(far, far) < 8100.0) || open_at(p) > 0.001;
+	if (near) {
+		h = textureLod(hide_t, uv, 0.0).r * 25.5;
+		gy = textureLod(ground_y_t, uv, 0.0).r;
+		// the opening: only through what stands in front of the car
+		g = vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP);     // the ground at this pixel
+		k = open_at(p) * step(0.3, h) * smoothstep(-1.0, 0.5, who.y - (gy - h));
+		k = max(k * 0.9, step(0.3, h) * gone(vec2(p.x, gy - h)));
+	}
 	float sh = 0.0, ao = 0.0;
 	// the car's shadow, where the ground is seen and the sun is on it
-	vec2 r = g.xy - car.xy;
+	vec2 r = near ? g.xy - car.xy : vec2(1e4);
 	if (dot(r, r) < 100.0) {
 		float c = cos(car.w), s = sin(car.w);
 		vec3 a = vec3(r.x * c + r.y * s, -r.x * s + r.y * c, g.z - car.z);

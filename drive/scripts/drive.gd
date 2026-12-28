@@ -14,6 +14,7 @@ const Lidar := preload("res://scripts/lidar.gd")
 const Painted := preload("res://scripts/painted.gd")
 const Bake := preload("res://scripts/bake.gd")
 const Meter := preload("res://scripts/meter.gd")
+const FpsTest := preload("res://scripts/fps_test.gd")
 const Motor := preload("res://scripts/motor.gd")
 const Hold := preload("res://scripts/hold.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -76,8 +77,12 @@ var wheels: Array[Node3D] = []
 var mats: Array[ShaderMaterial] = []
 var car_mat: ShaderMaterial
 var mark_mat: ShaderMaterial
-var tracks := MeshInstance3D.new()
-var trail := []                          # [left, right, side, strength], null: a gap
+var tracks: Array[MeshInstance3D] = []    # pieces of the trail, the last one still growing
+var trail := []                          # that piece's: [middle, side, strength], null: a gap
+var windows: MeshInstance3D              # the lit ones
+var still := false                       # (F5: the light is not repainted)
+var fps_test := FpsTest.new()
+var code_us := 0                         # what this file's own work has taken so far (F5)
 var dust := CPUParticles3D.new()
 var hud := CanvasLayer.new()
 var help_l := Label.new()
@@ -189,8 +194,6 @@ func _ready() -> void:
 			body.add_child(h)
 			wheels.append(h)
 	add_child(body)
-	tracks.material_override = mark_mat
-	add_child(tracks)
 
 	var puff := QuadMesh.new()
 	puff.size = Vector2(1.5, 1.5)
@@ -310,6 +313,7 @@ func _relit(back: ShaderMaterial) -> void:
 	w.mesh = painted.windows
 	w.material_override = wm
 	add_child(w)
+	windows = w
 	for m in mats:
 		m.set_shader_parameter("relit", 0.0 if m == back else 1.0)              # (the picture: once it is painted)
 		m.set_shader_parameter("size", place.size)
@@ -387,12 +391,14 @@ func _daylight(dt: float) -> void:
 	day.hold = bake.busy
 	if not seen:
 		return
+	windows.visible = day.now.home_lit > 0.001
 	u.merge({"shade_t": day.old_t, "shade_u": day.new_t, "shade_k": day.blend, "home_lit": day.now.home_lit})
 	for m in mats:
 		for k: String in u: m.set_shader_parameter(k, u[k])
 	if bake.ready_:
 		var f := bake.fresh
-		for x: Array in [["now_t", bake.pic(f)], ["was_t", bake.pic(1 - f)], ["under_now_t", bake.pic(f, true)], ["under_was_t", bake.pic(1 - f, true)],
+		var o := f if bake.blend() >= 1.0 else 1 - f            # (the older one is soon painted over: the card must not hold it for reading meanwhile)
+		for x: Array in [["now_t", bake.pic(f)], ["was_t", bake.pic(o)], ["under_now_t", bake.pic(f, true)], ["under_was_t", bake.pic(o, true)],
 				["now_k", bake.blend()], ["relit", 1.0]]:
 			back_mat.set_shader_parameter(x[0], x[1])
 
@@ -462,6 +468,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if goal and goal.over:
 		return
+	var began := Time.get_ticks_usec()
 	var out_ := crew.driver() == null                        # (nobody at the wheel)
 	var gas := Input.get_action_strength("ui_up")
 	var brk := Input.get_action_strength("ui_down")
@@ -530,6 +537,7 @@ func _physics_process(dt: float) -> void:
 	turned += vf / wheel_r * dt
 	if jeep: _ride(dt)
 	bumped = maxf(0.0, bumped - dt)
+	code_us += Time.get_ticks_usec() - began
 
 
 ## the wheels go over the ground each by itself, the body after them on its springs
@@ -605,6 +613,7 @@ func _process(dt: float) -> void:
 		return
 	if goal and goal.over:
 		return
+	var began := Time.get_ticks_usec()
 	_pace(dt)
 	_ask()
 	crew.live(dt)
@@ -650,10 +659,10 @@ func _process(dt: float) -> void:
 		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
 	if painted:
 		painted.day.rush = Input.is_physical_key_pressed(KEY_T)
-		painted.day.live(dt, true)
+		if not still: painted.day.live(dt, true)
 		dash.clock = painted.day.clock()
 		if lidar: lidar.pass_time(body.transform)
-		if relit: _daylight(dt)
+		if relit and not still: _daylight(dt)
 	_leave(fwd, side)
 	var s := place.surface_at(pos)
 	var sp := vel.length()
@@ -688,7 +697,8 @@ func _process(dt: float) -> void:
 	_tell()
 	if way.is_empty() or way[-1].distance_to(pos) > 3.0:
 		way.append(pos)
-	small.queue_redraw()
+	if small.visible: small.queue_redraw()
+	code_us += Time.get_ticks_usec() - began
 	if auto > 0.0:
 		_auto_pictures(dt)
 
@@ -705,20 +715,26 @@ func _leave(fwd: Vector2, side: Vector2) -> void:            # the tracks: on th
 	if trail.size() and trail[-1] != null and (trail[-1][0] as Vector2).distance_to(p) < 0.5:
 		return
 	trail.append([p, side, on])
-	if trail.size() > 700:
-		trail = trail.slice(trail.size() - 700)
+	if tracks.is_empty() or trail.size() > 30:                # (a piece of 15 m is full: the next; the oldest goes)
+		if trail.size() > 2: trail = trail.slice(-2)
+		var n := MeshInstance3D.new()
+		n.material_override = mark_mat
+		add_child(n)
+		tracks.append(n)
+		if tracks.size() > 24: tracks.pop_front().queue_free()
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
 	var t := PackedVector2Array()
+	var wide := 0.14 if jeep else 0.1
 	for i in range(1, trail.size()):
 		if trail[i] == null or trail[i - 1] == null:
 			continue
 		for off: float in [hold.TRACK, -hold.TRACK]:
 			var e := []
 			for k: Array in [trail[i - 1], trail[i]]:
-				for w: float in ([-0.14, 0.14] if jeep else [-0.1, 0.1]):
+				for w: float in [-wide, wide]:
 					var g: Vector2 = k[0] + k[1] * (off + w)
-					e.append([_w(g, place.z_at(g) + 0.03), Color(0.16, 0.14, 0.08, k[2] * minf(1.0, i / 120.0)), Vector2(0.0 if w < 0 else 1.0, 0)])
+					e.append([_w(g, place.z_at(g) + 0.03), Color(0.16, 0.14, 0.08, k[2]), Vector2(0.0 if w < 0 else 1.0, 0)])
 			for j: int in [0, 1, 3, 0, 3, 2]:
 				v.append(e[j][0]); c.append(e[j][1]); t.append(e[j][2])
 	if v.is_empty():
@@ -730,7 +746,7 @@ func _leave(fwd: Vector2, side: Vector2) -> void:            # the tracks: on th
 	arr[Mesh.ARRAY_TEX_UV] = t
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	tracks.mesh = m
+	tracks[-1].mesh = m
 
 
 func _hud() -> void:
@@ -772,18 +788,26 @@ func _hud() -> void:
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 777)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in\nthe wheel: nearer, farther   ·   R: back on the road   ·   T, held: time runs   ·   M: sound\nF3: FPS   ·   F4: detail   ·   H: hide this   ·   Esc: quit"
+		help_l.position.x = 24
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in\nthe wheel: nearer, farther   ·   R: back on the road   ·   T, held: time runs   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+	fps_test.g = self
+	var over := CanvasLayer.new()
+	over.layer = 5
+	add_child(over)
+	over.add_child(fps_test)
 	l.add_child(meter)
 	meter.anchor_top = 1.0; meter.anchor_bottom = 1.0
 	meter.offset_left = 24.0; meter.offset_right = 24.0 + Meter.W
-	meter.offset_top = -212.0 - Meter.H; meter.offset_bottom = -212.0
+	var over_ := -212.0 if whole else -132.0
+	meter.offset_top = over_ - Meter.H; meter.offset_bottom = over_
 	meter.z_index = 6
 	meter.visible = auto <= 0.0
 	pace.soft = "llvmpipe" in RenderingServer.get_video_adapter_name() or DisplayServer.get_name() == "headless"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
+	small.visible = whole                                    # (asleep since 28 Dec 2026: "take the small map out, we don't need it now")
 	small.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	var sz := Vector2(300, 300 * Place.SP)
 	small.offset_left = 24; small.offset_right = 24 + sz.x; small.offset_top = -24 - sz.y; small.offset_bottom = -24
@@ -821,12 +845,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 			KEY_C: if lidar: lidar.ahead()
 			KEY_F3: meter.visible = not meter.visible
+			KEY_F5: fps_test.go()
 			KEY_F4:                                                       # (the detail by hand: it no longer changes by itself)
 				pace.mine = true
 				less = (less + 1) % 3
 				_pixels()
 				meter.visible = true
-			KEY_H: help_l.visible = not help_l.visible; small.visible = help_l.visible
+			KEY_H: help_l.visible = not help_l.visible; small.visible = help_l.visible and whole
 	elif e is InputEventMouseMotion:
 		if crew.me.seat < 0:
 			crew.me.yaw = wrapf(crew.me.yaw - e.screen_relative.x * 0.0028, -PI, PI)

@@ -5102,3 +5102,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - The off-road car made while he was out: drawn in code, four wheels driven, at home on the grass, each wheel over the bumps by itself. Learned: with half of
   the engine on the front wheels it missed the curves on the road, so there they get an eighth. The colour (blue, a light roof) is Claude's choice, to
   be seen well on green and brown; Adrian has not seen it yet.
+- 28 Dec. Adrian: "everything runs at 45 fps... if we did not make the shadows dynamic, would we gain some fps?" Measured: some 12 %, so they stay. "And if we did not
+  make it in Godot, with code of your own?" Claude: the heavy part would be the same. "Could we find some tricks?" Then his own finding: "there is no
+  difference if I lower the resolution, about 44 still... so we should look elsewhere", and "you can take the small map out, we don't need it now".
+  Done: the picture read more cheaply, the tracks in pieces, the small map asleep, and F5, a test that tells where the time goes on his laptop.

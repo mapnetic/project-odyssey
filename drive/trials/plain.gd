@@ -40,6 +40,7 @@ func _ready() -> void:
 	for c: int in [KEY_V, KEY_L, KEY_C]:
 		await tap(c)
 	say(g.lidar == null and not g.get_viewport().disable_3d and g.dash.visible and g.dash.clock != "", "V, L and C do nothing: from above only, the clock on the dashboard")
+	say(not g.small.visible, "no small map")
 	var h0: float = g.painted.day.hour
 	key(KEY_T, true)
 	await wait(0.5)
@@ -94,7 +95,9 @@ func _ready() -> void:
 		await wait(0.1)
 		moved = maxf(moved, absf(g.lift[0] - g.lift[3]))
 		most = maxf(most, absf(g.ride.y) + absf(g.ride.z))
+	for k in 60: await wait(0.1)
 	key(KEY_W, false)
+	say(g.trail.size() <= 31 and g.tracks.size() >= 1 and g.tracks[0].mesh != null, "its tracks, in %d pieces" % g.tracks.size())
 	say(moved > 0.01 and most > 0.004 and most < 0.25 and g.vel.length() > 5.0, "on the grass: %d km/h, the wheels %.0f cm apart in height, the body leans %.1f deg" % [roundi(g.vel.length() * 3.6), moved * 100.0, rad_to_deg(most)])
 	print("bad: ", bad)
 	get_tree().quit(1 if bad else 0)
