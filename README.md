@@ -1431,6 +1431,10 @@ In the game (28 Dec, "Put it in the game"): `looks/put.py` -> `data/<place>/oil.
 for the car behind them), `oil.json` (window, hour, the start). The probe starts in it; **N**: in oils, Blender's shadows, the game's.
 The car is painted by its shader (`oil` in `place.gdshaderinc`), its shade plum, thrown as the render's: `HOUR=16.3 TALL=1 UNDER=1 RAW=1`
 to dunwall.py. One hour, 110 m of the street; beyond it the old picture.
+**No driver: the car is driven from a distance** (28 Dec), a drone on its roof (`scripts/drone.gd`; yards in `data/<place>/parcels.json`). Stopped,
+**F** sends it; W A S D fly it (north up), it keeps its own height over roofs and crowns (`tools/tops.py` -> `tops.png`); **Space** lets the
+parcel down at the ring (over a parcel, empty: takes it up); **F** back to the car. Its radio reaches 130 m. **C**: the fixed cameras (the car's
+front and back; the drone's own), over the whole screen, LiDAR only. On foot stays in the code (`--all`). Trial: `trials/drone.tscn`.
 
 **It starts as the driving and getting out** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"; 27 Dec: "the
 buildings' interiors need no longer be there... it is a pandemic and we do not go inside"): the engine runs, nothing is used up

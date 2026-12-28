@@ -31,15 +31,19 @@ func tap(c: int) -> void:
 	await wait(0.2)
 
 
+func me_in() -> bool:
+	return g.crew.me.seat == 0
+
+
 func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
 	await wait(0.3)
 	say(g.goal == null and g.things.all.is_empty() and g.crew.station == null, "no goal, nothing by the roads, no station")
 	say(g.motor.running, "the engine runs")
-	for c: int in [KEY_V, KEY_L, KEY_C]:
+	for c: int in [KEY_V, KEY_L]:
 		await tap(c)
-	say(g.lidar == null and not g.get_viewport().disable_3d and g.dash.visible and g.dash.clock != "", "V, L and C do nothing: from above only, the clock on the dashboard")
+	say(g.lidar == null and not g.get_viewport().disable_3d and g.dash.visible and g.dash.clock != "", "V and L do nothing: from above, the clock on the dashboard")
 	say(not g.small.visible, "no small map")
 	var stood: float = g.painted.day.hour
 	await wait(1.0)
@@ -63,30 +67,14 @@ func _ready() -> void:
 	await wait(2.5)
 	say(g.vel.length() > 5.0, "W: it drives (%d km/h)" % roundi(g.vel.length() * 3.6))
 	key(KEY_W, false)
-	say(g.hint_l.text == "" and not g.list_l.visible and g.said_l.text == "", "nothing is asked or told")
+	say(not g.list_l.visible and g.said_l.text == "", "nothing is asked or told")
 	var f: float = g.motor.fuel
 	for i in 40000:                                             # 60 km more on the engine alone
 		g.motor.step(0.02, 12.0, 0.7, 0.24)
 	for i in 4: g.motor.hole(i)
 	say(g.motor.running and g.motor.fuel == f and g.motor.leak == 0.0 and g.motor.flat() < 0 and g.motor.heat < 100.0,
 		"%d km later: nothing used up, nothing broken (%d C)" % [roundi(g.motor.odo), roundi(g.motor.heat)])
-	# out, to a house's door, and back in the car
-	var c = g.crew
-	var me = c.me
-	g.vel = Vector2.ZERO
-	await wait(0.3)
-	say(g.hint_l.text == "F: get out", "standing: F gets out")
-	await tap(KEY_F)
-	say(me.seat < 0 and not g.list_l.visible, "out, and nothing is said of the car")
-	var i := 0
-	me.pos = Vector2(c.stops.houses[i].step[0], c.stops.houses[i].step[1])
-	await wait(0.2)
-	await tap(KEY_F)
-	say(g.hint_l.text == "" and me.home < 0 and not g.list_l.visible, "before a door: nobody goes in")
-	me.pos = g.pos + Vector2.from_angle(g.yaw + PI / 2) * 1.25
-	await wait(0.2)
-	await tap(KEY_F)
-	say(me.seat == 0 and g.motor.running, "in the car, the engine still running")
+	say(g.drone != null and me_in(), "nobody gets out: F is the drone's (trials/drone.gd)")
 	# the off-road car: over the grass, each wheel by itself
 	say(g.jeep and g.hold.FRONT > 0.0 and is_equal_approx(g.wheel_r, 0.38), "it is the off-road car")
 	var grass := Vector2.ZERO

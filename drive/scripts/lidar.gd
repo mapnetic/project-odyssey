@@ -68,7 +68,7 @@ func _corners(f: PackedFloat32Array, step: int, org: Vector3) -> PackedVector3Ar
 	return v
 
 
-func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
+func open(world: Node3D, dir: String, place: RefCounted, org: Vector3, bare := false) -> bool:      # (bare: the LiDAR alone, for the fixed cameras)
 	if not FileAccess.file_exists(dir + "/solid.f32"):
 		return false
 	var read := func(n: String) -> PackedFloat32Array:
@@ -116,7 +116,8 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3) -> bool:
 	var marks := _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: _corners(read.call("marks.f32"), 3, org)})
 	_put(world, marks, white)
 	painted = Painted.new()
-	if painted.open(world, dir, place, org, ht, gm.get_shader_parameter("roads_t"), pm, far, marks):
+	if bare: painted = null
+	elif painted.open(world, dir, place, org, ht, gm.get_shader_parameter("roads_t"), pm, far, marks):
 		mats.append_array(painted.mats)
 	else:
 		painted = null
@@ -197,6 +198,19 @@ func _hull() -> Shape:
 	return s
 
 
+## one of the fixed cameras: at w, looking so; the car seen if it is the drone's
+func fixed(w: Vector3, look_: Basis, car: Transform3D, with_car: bool, wide: float) -> void:
+	_foot(true)
+	held.visible = false
+	hull.transform = car
+	hull.visible = with_car
+	cam.fov = wide
+	cam.transform = Transform3D(look_ * Basis(Vector3.UP, -PI / 2), w)
+	for m in mats:
+		m.set_shader_parameter("car", Vector4(0, 0, 0, 0))
+		m.set_shader_parameter("way", Vector3(0, 100.0, 0))
+
+
 ## on foot: the eye at w (the scene's), looking so; the car where it stands
 func walk(w: Vector3, yaw: float, nod: float, bob: float, car: Transform3D) -> void:
 	_foot(true)
@@ -229,7 +243,7 @@ func _lay() -> void:
 	var px := minf(w * k, [1600.0, 1360.0, 1120.0][less])
 	view.size = Vector2i(int(px), int(px * h / w))
 	get_viewport().disable_3d = visible               # (one view at a time: Adrian, 27 Dec 2026)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if visible else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if visible and painted else Input.MOUSE_MODE_VISIBLE
 	queue_redraw()
 
 

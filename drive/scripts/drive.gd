@@ -22,6 +22,7 @@ const Things := preload("res://scripts/things.gd")
 const Dash := preload("res://scripts/dash.gd")
 const Crew := preload("res://scripts/crew.gd")
 const Goal := preload("res://scripts/goal.gd")
+const Drone := preload("res://scripts/drone.gd")
 
 var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
 var half := Vector2(2.18, 0.80)          # the car's, in plan
@@ -61,6 +62,9 @@ var dash := Dash.new()
 var steam := CPUParticles3D.new()
 var has := {"wheel": 1, "can": 1, "empty": 0, "bottle": Crew.BOTTLE}     # in the boot
 var crew := Crew.new()
+var drone: Drone = null                  # on the roof, if the place has yards to bring something to (Adrian, 28 Dec 2026: the car has no driver)
+var eye_i := 0                           # C: 0 from above, 1 the car's front camera, 2 the back one; the drone out: 1 its own
+var eye_l := Label.new()
 var goal: Goal = null                    # the village's own: the car made ready, then the way out
 var whole := false                       # (--all, --free: with all that was built round the driving; else the driving and on foot, the houses closed)
 var no_goal := false                      # (--free, or a trial: a sound car, nothing asked)
@@ -299,6 +303,12 @@ func _ready() -> void:
 	_pixels()
 	get_window().size_changed.connect(_pixels)
 	at = _uv(pos)
+	if not whole and jeep and painted and relit:
+		drone = Drone.new()
+		add_child(drone)
+		if not drone.open(self, dir):
+			drone.queue_free()
+			drone = null
 	if whole or auto > 0.0:
 		crew.add_station(lidar.scan if lidar else null)
 	if auto <= 0.0 and whole and not no_goal and crew.stops.get("way_out"):
@@ -412,6 +422,43 @@ func _change() -> void:
 	pace.slow = 0
 	pace.age = 0
 	_pixels()
+
+
+## C: the fixed cameras, one after another, over the whole screen; the radio brings only their LiDAR's points, no picture
+func _cameras() -> void:
+	if lidar == null:                                         # (made ready when first asked for)
+		lidar = Lidar.new()
+		hud.add_child(lidar)
+		hud.move_child(lidar, 0)
+		lidar.z_index = -1
+		if not lidar.open(self, place_dir, place, org, true):
+			lidar.queue_free()
+			lidar = null
+			return
+		lidar.show_it(false)
+	_eye((eye_i + 1) % (2 if drone.out() else 3))
+
+
+func _eye(i: int) -> void:
+	eye_i = i
+	if lidar and lidar.visible != (i > 0): _change()
+	sun_l.visible = i == 0
+	eye_l.position.y = 20.0
+	eye_l.text = ["", "DRONE  ·  CAM 1", ""][i] if drone.out() else ["", "CAM 1  ·  FRONT", "CAM 2  ·  BACK"][i]
+	if i > 0: eye_l.text += "\nLiDAR only: no picture on this link      C: " + ("next" if i == 1 and not drone.out() else "from above")
+
+
+func _look() -> void:                                        # through the camera that is on
+	var was: bool = drone.out()
+	if eye_l.has_meta("out") and eye_l.get_meta("out") != was: _eye(0 if eye_i > 1 else eye_i)
+	eye_l.set_meta("out", was)
+	if eye_i == 0: return
+	if was:
+		lidar.fixed(_w(drone.p, drone.alt - 0.15), Basis(Vector3.UP, drone.face) * Basis(Vector3(0, 0, 1), -0.42 if drone.state != Drone.LOWERING else -1.1), body.transform, true, 74.0)
+	else:
+		var b := body.transform * (body.get_node("body") as Node3D).transform
+		var at_ := Vector3(1.95, 0.98, 0.0) if eye_i == 1 else Vector3(-2.16, 1.62, 0.0)
+		lidar.fixed(b * at_, b.basis * Basis(Vector3.UP, 0.0 if eye_i == 1 else PI) * Basis(Vector3(0, 0, 1), -0.05 if eye_i == 1 else -0.22), body.transform, false, 70.0)
 
 
 ## what a view costs the graphics card, ms
@@ -551,6 +598,7 @@ func _physics_process(dt: float) -> void:
 	if left.dot(Vector2(-fwd.y, fwd.x)) < 0: left = -left
 	if crew.me.seat < 0 and not out_:                        # (this one's keys are not the driver's)
 		gas = 0.0; brk = 0.0; turn = 0.0
+	if drone and drone.out(): out_ = true                    # (one pair of hands: the car waits)
 	if out_:
 		gas = 0.0; brk = 0.0; turn = 0.0; hand = true
 	if not motor.running and vel.length() < 0.15:            # (left in gear: it does not roll)
@@ -697,16 +745,22 @@ func _process(dt: float) -> void:
 	var hid := 0.0
 	for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1), Vector2(0, 0)]:
 		if place.hidden(pos + fwd * c.x * 1.7 + side * c.y * 0.6, 0.7): hid += 0.2
+	if drone:
+		drone.live(dt)
+		if drone.out(): hid = 1.0 if place.hidden(drone.p, 0.3) and drone.top_at(drone.p) < 1.2 else 0.0
 	if on_foot:
 		hid = 1.0 if place.hidden(me.pos, 1.0 + me.z - place.z_at(me.pos)) else 0.0
 	xray = lerpf(xray, clampf(hid * 1.6, 0.0, 1.0), 1.0 - exp(-dt * 7.0))
 	for m in mats:
 		m.set_shader_parameter("car", Vector4(pos.x, pos.y, z, yaw))
 		m.set_shader_parameter("xray", xray)
-		m.set_shader_parameter("who", Vector4(me.pos.x, me.pos.y, me.z, 0) if on_foot else Vector4(pos.x, pos.y, z, 0))
+		if drone and drone.out(): m.set_shader_parameter("who", Vector4(drone.p.x, drone.p.y, place.z_at(drone.p), 0))
+		else: m.set_shader_parameter("who", Vector4(me.pos.x, me.pos.y, me.z, 0) if on_foot else Vector4(pos.x, pos.y, z, 0))
 	car_mat.set_shader_parameter("brake", braking)
 
-	if lidar:
+	if drone and lidar:
+		_look()
+	elif lidar:
 		if auto_look != 0.0:
 			lidar.head.x = auto_look
 			lidar.idle = 0.0
@@ -726,7 +780,7 @@ func _process(dt: float) -> void:
 	dust.position = _w(pos - fwd * 1.5, z + 0.25)
 	dust.speed_scale = 1.0
 
-	var closer := (0.34 if me.home >= 0 else 0.7) if on_foot else 1.0
+	var closer := (0.34 if me.home >= 0 else 0.7) if on_foot else 0.8 if drone and drone.out() else 1.0
 	width = lerpf(width, want_width * closer * (1.0 + 0.18 * clampf(sp / 25.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0))
 	width = minf(width, place.size)
 	var view := get_viewport().get_visible_rect().size
@@ -735,6 +789,7 @@ func _process(dt: float) -> void:
 	if on_foot:
 		var on := me.pos if me.home < 0 else me.pos.lerp(crew.houses[me.home].mid, 0.8)      # (in a house: all of it)
 		to = Vector2(on.x, on.y * Place.SP + me.z * Place.CP)
+	if drone and drone.out(): to = drone.eye()
 	at = at.lerp(to, 1.0 - exp(-dt * 2.6))
 	var vh := place.size * Place.SP
 	if tall > vh:
@@ -746,7 +801,7 @@ func _process(dt: float) -> void:
 	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) - Vector3(0, -Place.SP, -Place.CP) * 500.0
 
 	dash.speed = sp
-	dash.visible = not on_foot and not (lidar and lidar.visible)              # (else they are on the car's own dashboard)
+	dash.visible = not on_foot and not (lidar and lidar.visible and not drone) and not (drone and drone.out())              # (else they are on the car's own dashboard)
 	sound.hear(motor, sp, s, sliding)
 	steam.emitting = motor.heat > motor.BOILS - 3.0 and motor.water > 0.05
 	steam.position = _w(pos + fwd * 1.7, z + 0.9)
@@ -847,7 +902,7 @@ func _hud() -> void:
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: get out, by the car: in\nthe wheel: nearer, farther   ·   R: back on the road   ·   T, held: time runs   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: the cameras\nthe drone: W A S D, Space: let the parcel down, F: back   ·   the wheel: nearer, farther   ·   R: back on the road   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -855,6 +910,8 @@ func _hud() -> void:
 	over.add_child(fps_test)
 	l.add_child(meter)
 	dress.call(sun_l, 17)
+	dress.call(eye_l, 18)
+	eye_l.position = Vector2(24, 52)
 	sun_l.position = Vector2(24, 20)
 	meter.anchor_top = 1.0; meter.anchor_bottom = 1.0
 	meter.offset_left = 24.0; meter.offset_right = 24.0 + Meter.W
@@ -895,13 +952,18 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE: get_tree().quit()
 			KEY_R: _to_road() if not (goal and goal.over) else goal.again()
 			KEY_J: if goal: goal.unfold()
-			KEY_V, KEY_TAB: _change()
+			KEY_V, KEY_TAB: if not drone: _change()
 			KEY_L: if lidar and lidar.visible: lidar.next()
 			KEY_E: if whole and motor.running and vel.length() < 1.0 and crew.me.seat == 0: motor.stop()
-			KEY_F: crew.use(crew.me)
+			KEY_F:
+				if drone: drone.use()
+				else: crew.use(crew.me)
+			KEY_SPACE: if drone and drone.out(): drone.drop()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
-			KEY_C: if lidar: lidar.ahead()
+			KEY_C:
+				if drone: _cameras()
+				elif lidar: lidar.ahead()
 			KEY_N, KEY_T:
 				if not oil.is_empty() and e.physical_keycode == KEY_N and (oil_on or sun_i < 0):       # (in oils, Blender's, the game's)
 					oil_on = not oil_on
@@ -954,7 +1016,8 @@ func _tell() -> void:
 		_panel("[b]%s[/b]\n\n%s[color=#4a5258]%s[/color]" % [p.doing.say, "▬".repeat(mini(n, 24)), "▬".repeat(maxi(0, 24 - n))])
 	elif p.seat >= 0:
 		if vel.length() < 0.6:
-			if not whole:
+			if drone: h = drone.hint()
+			elif not whole:
 				h = "F: get out" if driven > 5.0 else ""
 			elif things.near(pos) >= 0:
 				h = "F: get out, there is something here"

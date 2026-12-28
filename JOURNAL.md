@@ -5140,3 +5140,9 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - "Put it in the game": rendered again as the game has it (the houses their real height, its sun at 16:18, dark panes so that no window is
   lost), the ground under the houses painted in the same colours, the car painted by its shader. The probe starts on that piece; N compares.
   The trials pass; the pace on Adrian's laptop is to be measured.
+- Adrian has improved the rendering further (painted-map: roofs, gardens, walls by age); the whole village waits for it.
+- Adrian: "I was wondering... two ways... how well can we animate human movement... keep getting out of the car... or the car to be driven from a
+  distance, without a driver... to have fixed fpv cameras too... to be able to carry the drone on it?" Claude: from a distance; it suits the
+  pandemic and the view from above, and spares the hard animations. Adrian: "it seems good to me too... and we can use the LiDAR cameras as lore
+  then, to be more immersive". Done as a probe: the drone, four yards, parcels, the fixed LiDAR cameras. Claude's idea for the lore: the map is a
+  painting from before; only the LiDAR shows what is there now (IDEA.md).
