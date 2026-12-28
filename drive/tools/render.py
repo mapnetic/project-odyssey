@@ -16,7 +16,7 @@ metres), then drawn several ways:
                            light, and where each surface looks (x east, y north, z up); under_* the same without what
                            stands. The game puts the sun of any hour on them (pack.py, relit)
 DRIVE_PARTS=relit: only these last (DRIVE_PARTS=top: only the two heights, when they are not there;
-DRIVE_PARTS=picture: only the picture). DRIVE_LOOK=miniature: in that look of painted-map's
+DRIVE_PARTS=picture: only the picture; DRIVE_PARTS=sun DRIVE_SUNS=15,17.5: the sun's light alone at these hours). DRIVE_LOOK=miniature: in that look of painted-map's
 Finer than 0.1 m a pixel only what has edges is drawn so (front, tint, face); the light stays at 0.1 m (relit.py joins them)
 """
 import json
@@ -229,6 +229,26 @@ def camera_sees(on):
 
 if os.environ.get('DRIVE_PARTS') == 'picture':
     picture('full', W)
+    os._exit(0)
+# the sun of some moments of the day, for good (Adrian, 28 Dec 2026: "take the dynamic shadows out, put the shadows rendered
+# in Blender, they are much more realistic... 5 renders a day"): its light alone, white, with what it bounces, no sky
+if os.environ.get('DRIVE_PARTS') == 'sun':
+    import mathutils
+    LAT, DECL, NOON = 46.52, -5.0, 13.0                  # (scripts/day.gd's)
+    for l_ in sc.world.node_tree.nodes['Background'].outputs['Background'].links[:]:
+        sc.world.node_tree.links.remove(l_)
+    for h_ in os.environ['DRIVE_SUNS'].split(','):
+        a_, l_, d_ = math.radians((float(h_) - NOON) * 15), math.radians(LAT), math.radians(DECL)
+        to = mathutils.Vector((-math.cos(d_) * math.sin(a_), math.cos(l_) * math.sin(d_) - math.sin(l_) * math.cos(d_) * math.cos(a_),
+                               math.sin(l_) * math.sin(d_) + math.cos(l_) * math.cos(d_) * math.cos(a_))).normalized()
+        for o in sc.collection.all_objects:
+            if o.type == 'LIGHT':
+                assert o.data.type == 'SUN', o.name
+                o.rotation_mode = 'QUATERNION'
+                o.rotation_quaternion = (-to).to_track_quat('-Z', 'Y')
+                o.data.color, o.data.energy, o.data.angle = (1, 1, 1), math.pi, math.radians(0.6)
+        print('DRIVE sun at', h_, 'height %.1f degrees' % math.degrees(math.asin(to.z)), flush=True)
+        layers('sun%s_' % h_.replace('.', 'p'), LW, round(H * LW / W), {'Image': 'lit'}, spp, True)
     os._exit(0)
 if os.environ.get('DRIVE_PARTS') == 'relit':
     relit('', W, H)

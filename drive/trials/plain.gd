@@ -41,6 +41,11 @@ func _ready() -> void:
 		await tap(c)
 	say(g.lidar == null and not g.get_viewport().disable_3d and g.dash.visible and g.dash.clock != "", "V, L and C do nothing: from above only, the clock on the dashboard")
 	say(not g.small.visible, "no small map")
+	var stood: float = g.painted.day.hour
+	await wait(1.0)
+	say(g.sun_i == 0 and g.painted.day.hour == stood, "Blender's shadows, time stands")
+	await tap(KEY_N)
+	say(g.sun_i < 0 and not g.painted.day.still, "N: the game's shadows")
 	var h0: float = g.painted.day.hour
 	key(KEY_T, true)
 	await wait(0.5)

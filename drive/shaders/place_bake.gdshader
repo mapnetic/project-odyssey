@@ -6,6 +6,8 @@ render_mode unshaded, blend_disabled;
 uniform sampler2D tint_t : source_color, filter_linear, repeat_disable;               // the colours without light
 uniform sampler2D face_t : filter_linear, repeat_disable;                             // where it looks; the sky that reaches it
 uniform float film[18];                                                               // (tools/relit.py)
+uniform sampler2D sun_t : filter_linear, repeat_disable;     // the sun as Blender worked it out at this hour (tools/suns.py), the root of its half
+uniform vec4 sun_win = vec4(0.0);        // the piece of the picture it is of: from, how much of it (0: none)
 uniform float bare = 0.0;                // 1: the ground under what stands there
 uniform vec2 part = vec2(0.0, 1.0);      // the strip being done: from, how much
 
@@ -21,6 +23,11 @@ void fragment() {
 	float sun_ = crown > 0.5 ? smoothstep(-2.5, 1.5, p.z - org.z - shade_at(p.xy)) : sun_at(p + out_ + vec3(0.0, 0.0, 0.08));
 	vec3 sky = vec3(film[15], film[16], film[17]) * day_sky * max(face.a * 0.8, 0.14);
 	vec3 sun = vec3(film[0], film[1], film[2]) * day_sun * max(0.0, (dot(n, to_sun) + 0.06) / 1.06) * sun_;
+	if (sun_win.z > 0.0 && bare < 0.5) {
+		vec2 at = (uv - sun_win.xy) / sun_win.zw, e = min(at, 1.0 - at) * sun_win.zw;
+		vec3 b = textureLod(sun_t, at, 0.0).rgb;
+		sun = mix(sun, vec3(film[0], film[1], film[2]) * day_sun * b * b * 2.0, step(0.0, min(e.x, e.y)));
+	}
 	vec3 l = tint * (sky + sun);
 	vec3 m = max(l + vec3(dot(l, vec3(film[3], film[4], film[5])), dot(l, vec3(film[6], film[7], film[8])), dot(l, vec3(film[9], film[10], film[11]))), vec3(0.0)) * film[12];
 	m = pow(m, vec3(film[13]));

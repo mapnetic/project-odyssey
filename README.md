@@ -1413,6 +1413,13 @@ it does"): 540 x 540 m at **0.05 m a pixel** (10800 x 6195 px; some 70 MB of dat
 At 0.05 m only what has edges is drawn so fine (the colours and the directions of surfaces); the sky's light stays at 0.1 m
 and `relit.py` joins them. From the seat the houses keep the game's own simple doors and windows.
 
+**The shadows from Blender, a trial** (28 Dec, Adrian: "take the dynamic shadows out... put the shadows rendered in Blender, they are
+much more realistic", then "only one day render for now"): on the first 200 m of the village the sun at 15:00 is Cycles' own (each leaf's
+shade, soft edges, light off the walls), the rest of the village still in the game's shade of the same hour. **N**: Blender's or the
+game's. With Blender's, time stands and the picture is painted once. `DRIVE_PARTS=sun DRIVE_SUNS=15 render.py ...` renders the sun
+alone, 0.1 m a pixel; `suns.py` packs it over the 0.05 m colours (`sun15.webp`, `suns.json`). 200 m took 9 min on 4 cores; the whole
+village, by its area, about an hour an hour of the day. With more hours in `suns.json`, T goes to the next.
+
 **It starts as the driving and getting out** (Adrian, 25 Dec: "go back to just the driving... it's too much for now"; 27 Dec: "the
 buildings' interiors need no longer be there... it is a pandemic and we do not go inside"): the engine runs, nothing is used up
 or breaks, no goal, nothing to carry; **F** gets out and in; the houses are closed. The rest that was built (the houses' rooms,

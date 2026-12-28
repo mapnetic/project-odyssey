@@ -102,6 +102,10 @@ var pace := {"t": 0.0, "n": 0, "worst": 0.0, "slow": 0, "age": 0, "soft": false,
 var meter := Meter.new()                 # (F3)
 var bake: Bake
 var back_mat: ShaderMaterial
+var suns := {}                            # the shadows rendered in Blender: their hours, their pictures
+var sun_i := -1
+var sun_was := 0
+var sun_l := Label.new()
 var relit := false                       # (the picture from above follows the hour)
 var auto_hour := -1.0                     # (--hour <0..24>: the time it starts at)
 var auto_ram := false                    # (--ram: the gas down and no steering, into whatever stands there)
@@ -127,6 +131,7 @@ func _ready() -> void:
 		if a[i] == "--all": whole = true
 		if a[i] == "--saloon": jeep = false
 		if a[i] == "--from": auto_i = int(a[i + 1])
+	place_dir = dir
 	if not place.open(dir):
 		push_error("no place in " + dir)
 		get_tree().quit(1)
@@ -284,6 +289,7 @@ func _ready() -> void:
 	if painted:
 		if place.tex.has("tint"): _relit(back)
 		if auto_hour >= 0.0: painted.day.hour = auto_hour
+	if relit: _open_suns()
 	_pixels()
 	get_window().size_changed.connect(_pixels)
 	at = _uv(pos)
@@ -318,6 +324,35 @@ func _relit(back: ShaderMaterial) -> void:
 		m.set_shader_parameter("relit", 0.0 if m == back else 1.0)              # (the picture: once it is painted)
 		m.set_shader_parameter("size", place.size)
 	relit = true
+
+
+## the shadows rendered in Blender, if the place has some (Adrian, 28 Dec 2026: "take the dynamic shadows out, put the
+## shadows rendered in Blender... some renders a day, and we only change the pictures"). A trial: N, theirs or the game's;
+## T, the next moment of the day
+func _open_suns() -> void:
+	var js := FileAccess.get_file_as_string(place_dir + "/suns.json")
+	if js.is_empty(): return
+	suns = JSON.parse_string(js)
+	suns.pics = []
+	for f: String in suns.files:
+		suns.pics.append(ImageTexture.create_from_image(place._image(place_dir + "/" + f)))
+	sun_i = 0
+	if auto_hour >= 0.0:
+		for i in suns.hours.size():
+			if absf(suns.hours[i] - auto_hour) < absf(suns.hours[sun_i] - auto_hour): sun_i = i
+	_suns()
+
+
+## in the light of the moment sun_i; -1: the game's own shadows, as time passes
+func _suns() -> void:
+	painted.day.still = sun_i >= 0
+	if sun_i >= 0: painted.day.hour = suns.hours[sun_i]
+	painted.day.first = true
+	painted.day.step = -1
+	painted.day.finished = false
+	bake.busy = false
+	bake.slow = 2.5
+	sun_l.text = "" if auto > 0.0 else "Shadows: %s, %s" % ["Blender's" if sun_i >= 0 else "the game's", painted.day.clock()] + "   ·   N: " + ("the game's" if sun_i >= 0 else "Blender's") + ("   ·   T: another hour" if sun_i >= 0 and suns.hours.size() > 1 else "")
 
 
 ## all the screen's pixels; fewer if it is slow
@@ -386,7 +421,10 @@ func _daylight(dt: float) -> void:
 		var l := u.duplicate()
 		l["shade_t"] = day.new_t
 		l["shade_u"] = day.new_t
-		bake.start(l, day.rush)
+		if not suns.is_empty():
+			l["sun_win"] = Vector4(suns.win[0], suns.win[1], suns.win[2], suns.win[3]) if sun_i >= 0 else Vector4.ZERO
+			if sun_i >= 0: l["sun_t"] = suns.pics[sun_i]
+		bake.start(l, day.rush or bake.slow > 0.0)
 	bake.live(dt)
 	day.hold = bake.busy
 	if not seen:
@@ -658,7 +696,7 @@ func _process(dt: float) -> void:
 			lidar.walk(_w(me.pos, me.z + 1.62), me.yaw, me.nod, me.step, body.transform)
 		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
 	if painted:
-		painted.day.rush = Input.is_physical_key_pressed(KEY_T)
+		painted.day.rush = Input.is_physical_key_pressed(KEY_T) and sun_i < 0
 		if not still: painted.day.live(dt, true)
 		dash.clock = painted.day.clock()
 		if lidar: lidar.pass_time(body.transform)
@@ -798,6 +836,8 @@ func _hud() -> void:
 	add_child(over)
 	over.add_child(fps_test)
 	l.add_child(meter)
+	dress.call(sun_l, 17)
+	sun_l.position = Vector2(24, 20)
 	meter.anchor_top = 1.0; meter.anchor_bottom = 1.0
 	meter.offset_left = 24.0; meter.offset_right = 24.0 + Meter.W
 	var over_ := -212.0 if whole else -132.0
@@ -844,6 +884,14 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 			KEY_C: if lidar: lidar.ahead()
+			KEY_N, KEY_T:
+				if not suns.is_empty() and (e.physical_keycode == KEY_N or (sun_i >= 0 and suns.hours.size() > 1)):
+					if e.physical_keycode == KEY_T: sun_i = (sun_i + 1) % suns.hours.size()
+					elif sun_i >= 0:
+						sun_was = sun_i
+						sun_i = -1
+					else: sun_i = sun_was
+					_suns()
 			KEY_F3: meter.visible = not meter.visible
 			KEY_F5: fps_test.go()
 			KEY_F4:                                                       # (the detail by hand: it no longer changes by itself)

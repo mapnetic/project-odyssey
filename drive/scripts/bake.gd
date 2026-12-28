@@ -17,6 +17,7 @@ var clock := 0.0
 var done_at := 0.0
 var gap := 1.0
 var span := 0.01
+var slow := 0.0                           # s the next blend takes, if it is said
 
 
 func open(place: RefCounted, make: Callable) -> void:
@@ -79,6 +80,8 @@ func live(dt: float) -> void:
 	busy = false                                                  # (the last strip is drawn by now)
 	fresh = 1 - fresh
 	span = 0.001 if jump else maxf(gap * 0.95, 0.03)              # (done before the older one is painted over)
+	if slow > 0.0 and not jump: span = slow
+	slow = 0.0
 	jump = false
 	ready_ = true
 	done_at = clock

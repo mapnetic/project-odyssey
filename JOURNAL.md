@@ -5122,3 +5122,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian: "in harta.bat give me the option to render with this" (0.05 m a pixel) and "make also the option to delete projects from harta.bat... and the tiles and the
   project to be deleted from the computer". Both done.
 - Adrian: "Put the clean houses" (in harta.bat, as in the car game). Done for new projects; those with tiles made keep the drawn ones.
+- Adrian: "take the dynamic shadows out... put the shadows rendered in Blender, they are much more realistic... 5 renders a day or so and we only
+  change the pictures... what do you think?" Claude: agreed; the shadows no longer creep, a change of hour belongs to a pause; the bare grass is
+  worth working on before the whole village is rendered for every hour. Then "Make the trial with the shadows" and "make only one day render...
+  later we do others... for now we work on one render". Done: 15:00 on the first 200 m, N compares it with the game's own shadows.

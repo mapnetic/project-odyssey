@@ -28,6 +28,7 @@ const TABLE := [
 ]
 
 var hour := 16.5
+var still := false                         # time stands (the shadows are Blender's, of this hour)
 var rush := false
 var mats: Array[ShaderMaterial] = []
 var sky: ShaderMaterial
@@ -150,7 +151,7 @@ func clock() -> String:
 
 
 func live(dt: float, seen: bool) -> void:
-	hour = fposmod(hour + dt * (RUSH if rush else PACE), 24.0)
+	if not still: hour = fposmod(hour + dt * (RUSH if rush else PACE), 24.0)
 	since += dt
 	_light()
 	if not seen:
@@ -166,7 +167,7 @@ func live(dt: float, seen: bool) -> void:
 			if first:
 				first = false
 			since = 0.0
-	if step < 0 and not hold and (first or rush or since > EVERY):
+	if step < 0 and not hold and (first or (not still and (rush or since > EVERY))):
 		step = 0
 		strip = 0
 	tick += 1
