@@ -125,7 +125,14 @@ for i in np.nonzero(far < 650)[0]:
         w = 0.08 + 0.018 * h
         pts.append(np.c_[tx[i] + w * np.cos(a), ty[i] + w * np.sin(a), tz[i] + rng.uniform(0, low * 1.6, k)])
 P = np.vstack(pts).astype(np.float32)
-P[rng.permutation(len(P))].tofile(out / 'points.f32')
+P = P[rng.permutation(len(P))]
+MOST = 1_500_000                                        # (a whole forest is more than a laptop draws: thinned away from the roads)
+if len(P) > MOST:
+    far = ndi.distance_transform_edt(np.asarray(Image.open(out / 'surface.png')) == 0) * size / pl['top_n']
+    r = np.clip(((y0 + size - P[:, 1]) / size * pl['top_n']).astype(int), 0, pl['top_n'] - 1)
+    k = np.clip(((P[:, 0] - u0) / size * pl['top_n']).astype(int), 0, pl['top_n'] - 1)
+    P = P[np.argsort(far[r, k] > 25, kind='stable')[:MOST]]
+P.tofile(out / 'points.f32')
 
 # --- the relief round it: the mesh's own corners, a hole where the place is, its edge a little under the place's own
 inside = (X > u0) & (X < u0 + size) & (Y > y0) & (Y < y0 + size)

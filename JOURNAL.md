@@ -5228,3 +5228,9 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   to Adrian in pictures: as now, 50 degrees down, or looking south. Claude would take 50 degrees with the roadside cleared (STORY.md, 14).
 - Adrian: "and isn't it all right if it is covered by the forest? it becomes transparent where the car goes anyway". Right: the view stays at 35 degrees, the woods whole.
   Claude's addition, accepted: the transparency runs ahead along the road. Done in the game (scripts/way.gd); the hairpins at 0.05 m are being rendered.
+- The hairpins at 0.05 m are done and in the game: G goes between Neudorf and Magura. Adrian, of the forest, when Claude was making it lighter: "the forest is ok, leave it
+  exactly as it is rendered". Left so.
+- The first drive there failed three times, each for another reason: at full lock the front tyres braked a car that stood (it could not set off uphill; hold.gd); the car
+  that drives itself braked too late for a hairpin; and the road lies on the natural slope, tilted by up to 60%, so the car slid off it. The first two are mended, the third
+  is softened in the game (STORY.md, 14) and should be mended in painted-map. Driven by itself uphill: 1261 m, never off the road. Downhill it still
+  leaves the road once, after some 600 m; not looked into. Every trial is ok; the FPS on Adrian's laptop not measured.

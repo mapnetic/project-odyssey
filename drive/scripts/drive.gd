@@ -55,7 +55,8 @@ var turned := 0.0
 var at := Vector2.ZERO                   # the camera's middle on the picture (u, v)
 var width := 90.0                       # m across the screen
 var nearest := 90.0                      # m across: nearer, the picture's own dots show
-var place_dir := "res://data/neudorf"   # (--place <folder>)
+const PLACES := ["res://data/neudorf", "res://data/magura"]
+var place_dir: String = PLACES[0]   # (--place <folder>)
 var want_width := 90.0
 var driven := 0.0
 
@@ -587,8 +588,18 @@ func _start() -> void:
 	vel = Vector2.ZERO
 	spin = 0.0
 	if carried.has("dir"):
-		pos = carried.pos; yaw = carried.yaw; vel = carried.vel
+		if carried.has("pos"):
+			pos = carried.pos; yaw = carried.yaw; vel = carried.vel
 		carried = {}
+
+
+## G: the other place, from its own start
+func _other_place() -> void:
+	var i := PLACES.find(place_dir)
+	var there: String = PLACES[(i + 1) % PLACES.size()]
+	if not FileAccess.file_exists(there + "/oil.json") or get_tree().current_scene != self: return
+	carried = {"dir": there}
+	get_tree().reload_current_scene()
 
 
 ## the road goes on past this place's edge, in the one beside it (place.json's "beside": {"west": folder}): the car with it, as fast
@@ -681,7 +692,9 @@ func _physics_process(dt: float) -> void:
 	hold.vf = vf
 	hold.vl = vl
 	hold.spin = spin
-	hold.step(dt, gas, brk, turn, hand, pull, rev, Vector2(sl.dot(fwd), sl.dot(left)), motor.limp())
+	# a mountain road is cut level into its slope; the picture's ground is not: on a road the wheels feel little of the tilt
+	var cut := 1.0 - hold.under.count(0) / 4.0
+	hold.step(dt, gas, brk, turn, hand, pull, rev, Vector2(sl.dot(fwd) * lerpf(1.0, 0.5, cut), sl.dot(left) * lerpf(1.0, 0.12, cut)), motor.limp())
 	vf = hold.vf
 	vl = hold.vl
 	spin = hold.spin
@@ -975,7 +988,7 @@ func _hud() -> void:
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: the cameras\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: the cameras\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1049,6 +1062,7 @@ func _unhandled_input(e: InputEvent) -> void:
 						sun_i = -1
 					else: sun_i = sun_was
 					_suns()
+			KEY_G: _other_place()
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_F3: meter.visible = not meter.visible
 			KEY_F5: fps_test.go()
@@ -1151,14 +1165,14 @@ func _auto(dt: float) -> Vector3:
 	var want := wrapf((aim - pos).angle() - yaw, -PI, PI)
 	var road := (lp[(auto_i + 1) % nl] - lp[auto_i]).normalized()
 	want -= clampf(road.cross(pos - aim) * 0.12, -0.25, 0.25)     # (and back to the line, not only toward its far end)
-	var bend := 0.0                                          # the sharpest turn over the braking distance ahead
-	for k in range(0, 14, 2):
+	var v := vel.length()
+	var ok := 19.0                                           # no faster than lets it slow down for each turn ahead
+	for k in range(0, 34, 2):
 		var a := lp[(auto_i + k) % nl]
 		var b := lp[(auto_i + k + 3) % nl]
 		var c := lp[(auto_i + k + 6) % nl]
-		bend = maxf(bend, absf(wrapf((c - b).angle() - (b - a).angle(), -PI, PI)) / 6.0)
-	var v := vel.length()
-	var ok := clampf(sqrt(4.0 / maxf(bend, 0.004)), 4.0, 19.0)
+		var bend := absf(wrapf((c - b).angle() - (b - a).angle(), -PI, PI)) / 6.0
+		ok = minf(ok, sqrt(clampf(3.0 / maxf(bend, 0.004), 12.0, 361.0) + 2.0 * 2.0 * maxf(0.0, k * 2.0 - 4.0)))
 	auto_log.top = maxf(auto_log.top, v * 3.6)
 	if place.surface_at(pos) == 0: auto_log.off += dt
 	if xray > 0.5:

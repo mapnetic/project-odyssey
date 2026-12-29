@@ -113,12 +113,12 @@ func _sub(dt: float, g: Array, best: Array, roll: float, top: float, tug: float,
 		var f := m.normalized() * hold_b * 0.80 * clampf(m.length(), 0.0, 1.0)
 		on_b = -f.x
 		yb = -f.y
-	var a := on_f * cos(turned) + on_b - yf * sin(turned) * way
+	var kin := 1.0 - smoothstep(1.5, 4.0, v)                                        # (at a walk it simply rolls where its wheels point)
+	var a := on_f * cos(turned) + on_b - yf * sin(turned) * way * (1.0 - kin)            # (nor do they scrape then: it sets off uphill, at full lock)
 	a -= way * (roll + limp.z + maxf(0.0, v - top) * 0.6 + 0.0011 * v * v) * clampf(v * 3.0, 0.0, 1.0)
 	var rest := v < 0.15 and gas < 0.05 and not back
 	if not rest: a -= GRAV * slope.x
 	var across := yf * cos(turned) + yb
-	var kin := 1.0 - smoothstep(1.5, 4.0, v)                                        # (at a walk it simply rolls where its wheels point)
 	vf += (a + vl * spin * (1.0 - kin)) * dt
 	vl += (across - GRAV * slope.y - vf * spin) * dt * (1.0 - kin)
 	spin += (A * yf * cos(turned) - B * yb + tug * way * clampf(v, 0.0, 1.0)) / TURNS * dt * (1.0 - kin)

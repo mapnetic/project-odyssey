@@ -4,10 +4,11 @@
     python strip_join.py <painted-map> <project> <strip folder> <render.py's folder> <data folder> <from: the loop's point> <levels: as the neighbour's picture, a,b>
 
 oil.jpg, oil_under.jpg, oil.json: the road's picture, round it the coarse one; strip.png: 0.5 m, 255 where the picture is fine (elsewhere scripts/archive.gd
-lets only the LiDAR's points show); and the place's other pictures made as large as 0.05 m asks (scripts/bake.gd paints at their size)
+lets only the LiDAR's points show; STRIP_WHOLE=1: none is written, the coarse picture shows too); and the place's other pictures made as large as 0.05 m asks (scripts/bake.gd paints at their size)
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -32,15 +33,17 @@ fine = [c for c in cols if '_under' not in c['file']]
 top = max(c['top'] for c in fine) + 12                   # (the game fades its picture's upper and lower edge into the coarse one)
 low = min(c['top'] - sizes[c['file']][1] * c['m'] for c in fine) - 12
 tall = v0 + size * SP
+top, low = min(top, tall), max(low, v0)                       # (no further than the place's own picture)
 for tag, m, coarse in (('', .05, 'full'), ('_under', .1, 'under')):
     w, h = round(size / m), round((top - low) / m)
     im = Image.open(base / (coarse + '.png')).convert('RGB')
     k = im.width / size
-    pic = np.asarray(im.resize((w, h), Image.BICUBIC, box=(0, (tall - top) * k, im.width, (tall - low) * k))).copy()
+    pic = np.asarray(im.resize((w, h), Image.BICUBIC, box=(0, (tall - top) * k, im.width, min(im.height, (tall - low) * k)))).copy()
     for c in cols:
         if ('_under' in c['file']) == bool(tag):
             a = np.asarray(Image.open(src / c['file']))
             i, j = round((top - c['top']) / m), round((c['u'] - u0) / m)
+            a, i = a[max(0, -i):], max(0, i)
             a = a[:h - i, :w - j]
             pic[i:i + len(a), j:j + a.shape[1]] = a
     pic = ortho.finish(pic, dict(st, levels=levels, settings=dict(st['settings'], mpp=m)))[0]
@@ -60,7 +63,8 @@ for c in fine:
     a, b = sizes[c['file']]
     q = (x >= c['u']) & (x < c['u'] + a * c['m'])
     ok[:, q] = np.where((v[:, q] < c['top'] - 6) & (v[:, q] > c['top'] - b * c['m'] + 1), 255, 0)
-Image.fromarray(ok).save(out / 'strip.png', optimize=True)
+if not os.environ.get('STRIP_WHOLE'):
+    Image.fromarray(ok).save(out / 'strip.png', optimize=True)
 print('fine: %.0f %% of the ground' % (100 * (ok > 0).mean()))
 
 if pl['px'][0] < W:

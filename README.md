@@ -1592,6 +1592,9 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   cores and some 8 GB of memory: it is drawn in pieces, kept in `parts/`, so a render that was stopped goes on where it was.
   `DRIVE_PARTS=top`: only the two heights from straight above (a minute and a half). The streets' cables are left out of those: they stop no
   car, and too thin for 0.25 m a step they threw their shadow as a row of stripes.
+- **Two places** (29 Dec): G goes from Neudorf to the hairpins of Magura and back (`PLACES` in `scripts/drive.gd`). Magura's fine picture: `looks/strip.py`, then
+  `STRIP_WHOLE=1 looks/strip_join.py` (the coarse picture shows beyond the strip). On a road the wheels feel little of the ground's tilt: the rendered road is
+  not cut into its slope as a real one is.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
   its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second (`--echo`,
   `--seat`, `--look <degrees>`: from the seat, the head so; `--ram`: into whatever stands ahead). The car's troubles, one by one:
