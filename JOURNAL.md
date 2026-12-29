@@ -5224,3 +5224,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Where to begin at 0.05 m: Adrian thinks of "Zarnesti, Sirnea, Moeciu"; Claude: Magura first, small and the hardest. Then "cancel Neudorf... start rendering, as you said,
   a trial of 1 km of hairpins between Zarnesti and Magura". The strip west of Neudorf stays as pictures (585 m, about 1 h; the join with the village cannot be
   seen); it was not put in the game. The hairpins climb a slope that looks north, away from the eye: if the road can be seen there, it can nearly anywhere.
+- Magura's hairpins, first quick renders: from the view of now 15% of the road is seen, the forest hides the rest (the ground hides nothing). Three ways put
+  to Adrian in pictures: as now, 50 degrees down, or looking south. Claude would take 50 degrees with the roadside cleared (STORY.md, 14).

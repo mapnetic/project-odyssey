@@ -252,3 +252,22 @@ Measured on the zone's real roads (Overture, 16 Dec 2026), strips 130 m wide, at
 
 Claude's order, NOT decided: Busteni whole, with the mountains' map over it; the Prahova valley to Predeal and Rasnov; Bran, Fundata, Rucar, Zarnesti; Brasov by
 quarters. The great rendering once, at the end, when painted-map's look no longer changes; how much faster on a real graphics card: to be measured.
+
+## 14. The hairpins of Magura: can the road be seen? (29 Dec 2026)
+
+The road from Zarnesti up to Magura climbs in hairpins through the forest, on a slope that looks north, away from the eye. Of its hairpins one sees
+(counted by rays over the ground and the trees; the clearing is measured from the road's middle):
+
+| | trees as they are | none within 12 m | none within 20 m |
+|---|---|---|---|
+| looking north, 35 degrees down (as now) | 15% | 35% | 48% |
+| looking north, 45 | 31% | 66% | 82% |
+| looking north, 55 | 58% | 90% | 99% |
+| looking south, 35 | 65% | 92% | 100% |
+
+- The ground hides none of it; only the trees do.
+- Tried in quick renders: north 35 and north 50 with 14 m cleared, south 35 with 9 m.
+- Claude's choice: 50 degrees, looking north, with the roadside cleared: it works on slopes of both kinds, and north stays up. Looking south would only
+  move the trouble to the slopes that look south. The price: more roofs and fewer walls, about a third more picture for the same ground, and
+  Neudorf rendered again for the same angle.
+- Not decided yet; the 0.05 m render waits for it.
