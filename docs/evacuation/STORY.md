@@ -177,3 +177,15 @@ NOT decided:
 - **The country as the archive's map**, drawn: roads, places, relief, as lines and not as pictures. This is what one sees and plans on, all of it.
 - **Rendered only where one drives**: 10 to 15 places, each some 0.3 km2 (about 1.5 GB in all), and the ways between them short, or passed over on the map.
 - First three places and two roads; the rest only if those are good.
+
+### Two renders of each place, and room for them (Adrian, 29 Dec 2026)
+
+"There will be practically 2 rows of renders... at national level they will take very much space without some trick." Measured on the two streets
+(5400 x 6196 dots; the file now 11 MB): WebP 80 3.8 MB, AVIF 75 4.1 MB, both close to JPEG 90 by eye's measure (36 to 38 dB). Claude's proposal, NOT decided:
+
+1. Only the places are rendered, the country is drawn (above). Without this no trick is enough.
+2. A better format: a third of the size.
+3. The second picture as pieces: most of a place is the same thing in both (roofs, walls, trees, asphalt). Overcast, it can be made in the game from the colours
+   without light and the sky's reach (`relit.py` has them); only what differs is stored: weeds, leaves, shutters, standing cars. To be tried: whether the
+   game's grey light looks as good as Blender's.
+4. Loaded by pieces, round the car: the graphics card's memory is the narrower door (one picture of a place unpacked: some 200 MB).
