@@ -72,7 +72,7 @@ car you gave directions to by telephone, the last evening they called.
 
 First: "the whole country... or by regions for now... a car with upgrades, the drone the same... from a small sedan to a 4x4 or a muscle car".
 Claude proposed a depot in each region and a car picked for the day. Adrian: "I don't know if we should do it so... I was thinking of a journey
-across the country, and then it is harder to keep combining the cars". So: **one way, one car**. Claude's proposal for it, NOT decided:
+across the country, and then it is harder to keep combining the cars". So: **one way, one car** (Adrian, 29 Dec: "yes, a single car, upgradable, maybe"). How, is Claude's proposal, NOT decided:
 
 - The small sedan leaves the bunker and is the same car at the end, changed on the way: what it wears is where it has been.
 - The parts come from the road: from left cars and from those one brings parcels to. Each opens something: tall springs and rough tyres the
