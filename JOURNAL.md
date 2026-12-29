@@ -5251,3 +5251,10 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   ground itself hid all below the road's edge; the reach was 38 m (now 62, farther up a slope that faces the car); and on a slope that rises toward the eye the trees
   before the road stand 100 m nearer, not scanned, so paper was drawn over a scanned road (now a tree is there when the ground behind it is). Houses and full fences still hide
   what is behind them: the yards stay the drone's. 0.9 ms a frame while driving, it was 0.4 (measured here, not on Adrian's laptop).
+- "Prepare the whole of Magura." Done with painted-map's newest version (project `magura_sat_0p05m`, kept out of git): 3.9 x 4.5 km, from the edge of Zarnesti up the hairpins, through
+  the village to the first houses of Pestera; 12 minutes; a picture of the whole at 1.5 m a pixel. Roads for a car there: about 24 km, tracks not counted. Poles and cables are missing: the OSM servers refused; to ask again.
+- Adrian: "oh damn... like this we don't fit in 7 GB". Claude: not as the hairpins are packed (94 MB for one place). A crop of its picture as WebP 75 takes a third of the JPEG 93;
+  the light of all hours can go (one hour was chosen). Guess for Magura 200 to 300 MB. The 7 GB came from Neudorf, a plain; wood weighs 2 to 3 times more.
+- The same hairpin rendered at 5 and at 7 cm: 119 s and 69 s, 0.31 and 0.16 MB. Side by side hardly a difference; at the 4K screen's size the leaves are a little softer.
+  Claude proposes 7 cm in the woods, 5 cm in villages; Adrian has yet to say. Fine stripes across the road in both come from the finer roadbed (`adaptive_pixel_size` 0.2 / PX in
+  looks/strip.py), not in the game's picture, which is older: take that setting out before the village's render.
