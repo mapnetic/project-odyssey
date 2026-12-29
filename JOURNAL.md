@@ -5234,3 +5234,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   that drives itself braked too late for a hairpin; and the road lies on the natural slope, tilted by up to 60%, so the car slid off it. The first two are mended, the third
   is softened in the game (STORY.md, 14) and should be mended in painted-map. Driven by itself uphill: 1261 m, never off the road. Downhill it still
   leaves the road once, after some 600 m; not looked into. Every trial is ok; the FPS on Adrian's laptop not measured.
+- Adrian, shown the claim that the road is not cut into its slope: "but I have the option in painted map, no?" Right, and it was on. Claude's claim was wrong: measured, the
+  road is nearly level across; the game's data take it for 9 m wide instead of some 5, and the car ran on its edge (STORY.md, 14). Not mended yet.

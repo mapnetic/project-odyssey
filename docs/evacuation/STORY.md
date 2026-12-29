@@ -278,6 +278,7 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - The road to Magura is of gravel, "very bad" in OpenStreetMap: it is rendered as it is, pale, no lines.
 - **In the game** (key G: Neudorf, Magura): 540 m square, 1.3 km of road, at 0.05 m. On 4 cores: the coarse data 39 minutes, the fine picture 52. 100 MB of data.
   The road ahead opens through the woods as decided. Adrian, of the woods: "leave them exactly as they are rendered": nothing is made lighter.
-- Found by driving it: the rendered road lies on the slope as nature left it, tilted sideways by 40 to 60% in places and up to 42% steep; a real one is cut into the
-  slope, nearly level across. For now the game's wheels feel an eighth of the tilt and half of the climb on a road (scripts/drive.gd). The true cure is in
-  painted-map: roads that cut into their slope, before the great rendering.
+- **Corrected the same day** (Adrian: "but I have the option in painted map, no?"): the rendered road IS cut into its slope ("Cut into the slope" was on for this map):
+  across the middle 2 m the tilt is 2% (median), against 39% of the slope as nature left it. The game's data are wrong, not the picture: they take the road for 9 m
+  wide, it is drawn about 5 m wide, so the car that drives itself, keeping its own side, ran on the edge, where the bank begins. To mend: the road's true
+  width in drive/tools/pack.py, its own side nearer the middle, and the softened tilt in scripts/drive.gd taken out again. Nothing to do in painted-map.
