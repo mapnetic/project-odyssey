@@ -189,3 +189,15 @@ NOT decided:
    without light and the sky's reach (`relit.py` has them); only what differs is stored: weeds, leaves, shutters, standing cars. To be tried: whether the
    game's grey light looks as good as Blender's.
 4. Loaded by pieces, round the car: the graphics card's memory is the narrower door (one picture of a place unpacked: some 200 MB).
+
+### To drive in all of the country? (Adrian, 29 Dec 2026)
+
+Claude's view, NOT decided, nothing of it tried:
+
+- Rendered as Neudorf is: no (above).
+- **On the archive's map: yes.** It is drawn from data (roads, houses, heights), so the game can draw it as one drives, anywhere.
+- **What the scanning uncovers there: put together from pieces.** The eye never turns and the hour is one, so a house, a tree, a fence, a field can be rendered
+  once in Blender, with its shade, from this very angle, and set down where the data says one stands, as games seen from above long did. Some hundreds of
+  pieces for a whole country. Less particular than a render of its own; the chosen places keep theirs. To be proved on Neudorf, beside its render.
+- The distances are real: some 700 km across, 12 hours at 60 km/h. Most of it one would not drive but pass over on the map.
+- To be looked at first: how whole the data is; in many villages the houses may be missing from the open map.
