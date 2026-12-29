@@ -5278,3 +5278,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   the map would start more deserted, and then if I deliver seeds, crops appear, etc." So: rural, leaning to Magura, Pestera and Sirnea; no town for now.
 - Claude, of the map that comes to life: it can be done with rendered pictures. The place is rendered bare; each thing that can come (a potato field, a garden, an orchard, mown hay, sheep, a mended roof) is rendered once more,
   only its own patch, same camera and light, and laid over when its delivery is made. Up there it would be potatoes, gardens, orchards, hay and animals rather than wheat. Proposed: a trial on one place at Magura. Not started.
+- Adrian: "or it would work really well if everything were a ruin... and I hitch the trailer with which I will carry materials and the village gets built". Claude: the strongest form of the idea so far, it gives the trailer
+  (asked for on 28 Dec) its reason. Proposed: a mountain village its people left and are coming back to, not a war or a disaster; some 12 to 20 houses that can be rebuilt, each in three pictures (ruin, scaffolding, house),
+  the other houses left out or left as ruins; one house with somebody in it from the start. Trial proposed: one house and the trailer. Not started, not decided.
