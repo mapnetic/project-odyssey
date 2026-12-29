@@ -4,7 +4,7 @@
     python road_plan.py <painted-map> <project> <out: plan.json> [the place's middle x,y: 0,0]
 
 The picture's plane (u = x, v = y sin 35 + z cos 35) in squares of SIDE m, their numbers whole from 0,0. A square is wanted when the screen, round a car on
-a road, can reach it. 0.05 m a dot where a house stands in it, 0.07 elsewhere. Grouped in windows of 7 x 4 squares, each a Blender scene; the main road's
+a road, can reach it. 0.05 m a dot where a house stands in it, 0.07 elsewhere. Grouped in windows of 3 x 2 squares (7 x 4 did not fit in 16 GB in the village), each a Blender scene; the main road's
 first, from the middle of the village outwards.
 """
 import json
@@ -15,7 +15,7 @@ import sys
 import numpy as np
 
 SP, CP = math.sin(math.radians(35)), math.cos(math.radians(35))
-SIDE, NU, NV = 76.8, 7, 4
+SIDE, NU, NV = 76.8, 3, 2
 SEE = 52.0, 31.0                                          # m of picture round the car: across, up and down
 pm, project, out = sys.argv[1:4]
 mid = [float(v) for v in (sys.argv[4] if len(sys.argv) > 4 else '0,0').split(',')]

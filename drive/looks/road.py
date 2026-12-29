@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The squares of road_plan.py, rendered, window by window; stopped and begun again, it goes on where it was:
 
-    <a python with bpy> road.py <painted-map> <project> <plan.json> <out folder> [samples: 12]
+    <a python with bpy> road.py <painted-map> <project> <plan.json> <out folder> [samples: 6]
 
 <i>_<j>.png: the picture, <i>_<j>_under.png: half as fine, the ground alone in the shade of what stands on it (shown round the car where something hides it).
 Painted-map's own light, unfinished (ortho.finish comes when they are packed). ROAD_WINDOWS=0,1: these windows only. ROAD_MAX=1300: only the windows with
@@ -70,7 +70,7 @@ if __name__ == '__main__':
         sys.stdout.flush()
         os._exit(0)
     pm, project, plan, out = sys.argv[1:5]
-    spp = sys.argv[5] if len(sys.argv) > 5 else '12'
+    spp = sys.argv[5] if len(sys.argv) > 5 else "6"
     p = json.load(open(plan))
     os.makedirs(out, exist_ok=True)
     only = os.environ.get('ROAD_WINDOWS')

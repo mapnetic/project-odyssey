@@ -5292,3 +5292,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian: "do Magura in the meantime at 0.05, with the woods at 0.07, as you proposed". Begun: `drive/looks/road_plan.py` cuts the picture into squares of 76.8 m and keeps those the screen can reach from a road (cars' roads, no tracks):
   1178, of which 805 have a house in them (0.05 m a dot), the rest 0.07; the main roads alone 550. `drive/looks/road.py` renders them window by window, the village's middle first, and goes on where it was when stopped.
   Next: the game has to show such squares as one drives (now it knows places of 540 m).
+- Measured on the village's first squares: a scene of 540 m does not fit in 16 GB there (the gardens), one of 230 x 154 m of picture does; 12 samples 409 s a square, 6 samples 176 s, side by side the same to the eye: 6.
+  With the picture without what stands and the scenes, some 5 minutes a square to begin with; 1178 squares would be some four days, so it goes outwards from the village's middle and is of use at any stop.
