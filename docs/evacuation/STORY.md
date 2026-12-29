@@ -165,8 +165,8 @@ things then: to have been driven and scanned (section 8), and to be covered. Pro
 
 ## 12. The whole country? (Adrian, 29 Dec 2026: "is it too ambitious? would it take many gigabytes?")
 
-Measured on Neudorf: the two streets rendered at 0.05 m, 270 x 540 m of ground, are 11 MB of picture and 2 h of rendering on 4 cores; all the data of the
-place (540 x 540 m) 86 MB. The 238 000 km2 of Romania at that detail: some 18 TB of pictures alone, some 370 years on such a machine. So, Claude's proposal,
+Measured on Neudorf: the two streets rendered at 0.05 m, 270 x 540 m of ground, are 11 MB of picture and 1 h of rendering on 4 cores; all the data of the
+place (540 x 540 m) 86 MB. The 238 000 km2 of Romania at that detail: some 18 TB of pictures alone, some 190 years on such a machine. So, Claude's proposal,
 NOT decided:
 
 - **The country as the archive's map**, drawn: roads, places, relief, as lines and not as pictures. This is what one sees and plans on, all of it.
