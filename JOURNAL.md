@@ -5272,3 +5272,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - The fine picture (0.4 m) is rendered in 60 pieces, the middle first; the first took 7.4 minutes, 4 cores.
 - Adrian, of the glider: "I would like us to add the first-person LiDAR version too... it helps with landing"; then, while it was being made: "honestly... I like the driving much, much more than the glider".
   **Decided: back to the car.** The glider probe stays as it is, set aside; its LiDAR view was stopped before it ran and is not in the repository; its fine picture stopped at 7 pieces of 60 (one is in the probe).
+- Adrian: "what if we make a single town? and a few villages around the town? would the job be lighter?" Claude: yes, much; a small area with clear edges can be finished. The hard part is the town's many streets,
+  so a small one: Zarnesti, with Magura (prepared), Pestera, Sirnea and Moieciu; it can open street by street with the deliveries. Its size and hours of rendering are to be worked out. Not decided.
