@@ -5270,3 +5270,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Found by a trial that flies the deliveries itself: the first flight model was too harsh (the first tree ended it). Now treetops only slow the glider, the motor climbs 8 m/s, the airbrakes bite, and it follows
   the meadow's slope when landing. All five delivered. How it feels in the hand only Adrian can say.
 - The fine picture (0.4 m) is rendered in 60 pieces, the middle first; the first took 7.4 minutes, 4 cores.
+- Adrian, of the glider: "I would like us to add the first-person LiDAR version too... it helps with landing"; then, while it was being made: "honestly... I like the driving much, much more than the glider".
+  **Decided: back to the car.** The glider probe stays as it is, set aside; its LiDAR view was stopped before it ran and is not in the repository; its fine picture stopped at 7 pieces of 60 (one is in the probe).
