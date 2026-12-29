@@ -5262,3 +5262,11 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   its big model (x4plus) and its small one (animevideov3). Render: 10 cm 43 s, 15 cm 23 s, 20 cm 19 s; the big model adds 102, 44 and 27 s, the small one 1 to 2 s.
   The big model from 10 cm is slower (145 s) than 5 cm rendered (119 s), and it smears needles and leaves into flakes; at 15 cm the big model turns the stripes on the road into cracks, at 20 cm the trees are
   melted. Claude's view: 7 cm rendered (69 s) looks better than any of them; no upscaling with ready-made models. One taught on our own renders might do better; it needs a graphics card.
+- Adrian: "I keep feeling that something doesn't fit... something I don't like"; then, with a painted render of theirs of Neudorf from afar: "my render is more for from a distance...
+  look how good it looks from here"; and "I would rather make a journey with a plane... or a motor glider... through the country... what do you say?" and "Make the glider probe".
+  Asked whether it takes an orthophoto at 35 degrees, then decided by Adrian: "no... I would like it to be 2.5D... that is the best quality of the picture, isn't it?", "it's ok, it stays 2.5D".
+- **The glider probe** (`glide/`, `glide.bat`): Magura, Zarnesti and Pestera, five parcels between five meadows. Claude's reasons for it: seen from a distance a pixel can be 0.4 m and not 0.05, so
+  the same ground weighs some 60 times less; the picture is shown as it was made to be seen; no walls to hide the road, no edge of a strip. What it loses: the driving, and the car's LiDAR.
+- Found by a trial that flies the deliveries itself: the first flight model was too harsh (the first tree ended it). Now treetops only slow the glider, the motor climbs 8 m/s, the airbrakes bite, and it follows
+  the meadow's slope when landing. All five delivered. How it feels in the hand only Adrian can say.
+- The fine picture (0.4 m) is rendered in 60 pieces, the middle first; the first took 7.4 minutes, 4 cores.

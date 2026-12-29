@@ -1,0 +1,28 @@
+; The glider's probe (Adrian, 29 Dec 2026): a motor glider over the map in 2.5D. Run it with glide.bat, or:
+; godot --path glide
+config_version=5
+
+[application]
+
+config/name="Odyssey glider probe"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/mode=2
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0.09, 0.12, 0.08, 1)

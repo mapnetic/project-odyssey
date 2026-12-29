@@ -1401,6 +1401,25 @@ tile 101-097 20 min, on the same pixels as the older render. `final.py <data> <p
 
 Next: the next AI product (forest and open ground); the final layer over the whole first area on Adrian's computer.
 
+## The glider probe (`glide.bat`, `glide/`; 29 Dec 2026)
+
+Adrian: "I would rather make a journey with a plane, or a motor glider, through the country". A probe apart from the
+game (a Godot project of its own): a motor glider over Măgura, Zărnești and Peștera (6 x 7.4 km of ground) in 2.5D: one
+picture from painted-map, seen at 35 degrees, and in front of it the glider, its shadow, the clouds, in their true
+places. Five parcels to bring, from meadow to meadow. `glide.bat` appears beside `odyssey.bat` after the game's next start.
+
+- The mouse: fly towards it (or A, D); W, S: faster, slower; E: the motor; Space: the airbrakes; the wheel: nearer,
+  farther; R: back to the last meadow; H: help; F3: frames a second; Esc: out.
+- **Flying** (`scripts/flight.gd`): gliding it sinks; under the clouds the air rises (2.4 m/s), and along slopes the wind faces.
+  The motor climbs 8 m/s and drains the battery, which fills again on the ground. Treetops only slow it down;
+  what ends a flight is hitting the ground hard or on a slope. Rounding out before the landing is done by itself.
+- **The meadows** (`tools/land.py`): looked for by the relief, free of roads, fences, houses and trees; with the heights
+  every 8 m and what stands on them. The glider is drawn larger than it is, to be seen.
+- **The picture** (`tools/map.py`): one of 1.5 m a pixel for the whole, always there, and squares of 0.4 m a pixel over
+  it, loaded as one flies. A missing square only leaves the softer picture.
+- Trials: `godot --headless --path glide res://trials/route.tscn` flies the five deliveries by itself (it exits with how many failed);
+  `OUT=<folder> godot --path glide res://trials/shots.tscn` takes six pictures.
+
 ## The drive probe (`drive.bat`, `drive/`; 25 Dec 2026)
 
 Adrian, of a tile at 0.1 m a pixel: "I think this would suit a game with a car in which you drive on the road". A
