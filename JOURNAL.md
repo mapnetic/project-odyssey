@@ -5294,3 +5294,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Next: the game has to show such squares as one drives (now it knows places of 540 m).
 - Measured on the village's first squares: a scene of 540 m does not fit in 16 GB there (the gardens), one of 230 x 154 m of picture does; 12 samples 409 s a square, 6 samples 176 s, side by side the same to the eye: 6.
   With the picture without what stands and the scenes, some 5 minutes a square to begin with; 1178 squares would be some four days, so it goes outwards from the village's middle and is of use at any stop.
+- Adrian: "make the game load the squares while driving", and then "render as much as you can by morning, I am leaving the PC". Done: G, the third place, is all of Magura (`drive/scripts/wide.gd`, `drive/tools/squares.py`): squares of picture and
+  blocks of ground read on other threads round the car, 23 km of main road from the village to both ends of the map. The car that drives itself went over nearly all of them in pieces (some 23 km), and left the road only in the hairpins it took too fast.
+  Where the render has not come yet the picture is soft (the glider's 0.4 m, or 1.5 m), so the whole can be driven now and gets sharper as the squares come. `road.py` now keeps, for each dot, where what it shows stands:
+  the game needs it to hide the car behind trees and houses; the four squares rendered before that were done again. Found: two games of the old places opened beside the render took all the memory and ended it; it now begins again by itself.

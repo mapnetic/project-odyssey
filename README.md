@@ -1616,6 +1616,13 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
 - **Two places** (29 Dec): G goes from Neudorf to the hairpins of Magura and back (`PLACES` in `scripts/drive.gd`). Magura's fine picture: `looks/strip.py`, then
   `STRIP_WHOLE=1 looks/strip_join.py` (the coarse picture shows beyond the strip). On a road the wheels feel little of the ground's tilt: a stopgap,
   for the data take this road for wider than it is drawn (STORY.md, 14).
+- **All of Magura** (29 Dec 2026, Adrian: "make the game load the squares while driving"; the third place on G): 6 x 7 km, too large to be held at once
+  (`scripts/wide.gd`). The picture is in squares of 76.8 m: those round the screen, and those it will show in 2.6 s, are read on other threads and laid one
+  a frame, those left behind let go (some 12 to 16 at a time). Each has its own ground and what hides the car (`shaders/square.gdshader`). Heights,
+  surfaces and what stops a car are in blocks along the roads. A square not yet rendered at 0.05 or 0.07 m is seen soft (0.4 or 1.5 m a dot), the car always
+  over it. From above alone: no LiDAR, drone or archive there yet.
+  Its data: `looks/road_plan.py` (which squares), `looks/road.py` (Blender; some days for all 1178, of use at any stop), then `tools/squares.py` ->
+  `drive/data/magura_sat/`, run again whenever more are rendered: only the new ones are packed.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
   its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second (`--echo`,
   `--seat`, `--look <degrees>`: from the seat, the head so; `--ram`: into whatever stands ahead). The car's troubles, one by one:

@@ -84,6 +84,7 @@ def window(w, side, out, blend, spp):
 
 if __name__ == '__main__':
     if sys.argv[1] == '--window':
+        open('/proc/self/oom_score_adj', 'w').write('900')        # (short of memory, this one goes, and is begun again: not what looks after it)
         w = json.loads(sys.argv[2])
         window(w, float(sys.argv[3]), sys.argv[4], sys.argv[5], int(sys.argv[6]))
         sys.stdout.flush()
@@ -115,7 +116,7 @@ if __name__ == '__main__':
                 continue
             open(blend + '.ok', 'w').close()
         print('WINDOW %d of %d: scene %.0f s, %d squares' % (k, len(p['windows']), time.time() - t, len(lack)), flush=True)
-        for go in range(3):                               # (killed for want of memory: once more, from where it was)
+        for go in range(4):                               # (killed for want of memory: once more, from where it was)
             c = subprocess.run([sys.executable, '-u', os.path.abspath(__file__), '--window', json.dumps(dict(w, squares=lack, cy=cy)), str(p['side']), out, blend, spp], stdout=log, stderr=log).returncode
             if c == 0:
                 break
