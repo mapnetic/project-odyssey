@@ -118,6 +118,7 @@ func _panels(s: Shape, x0: float, n: int, rows: int, y0: float, z0: float, rise:
 
 
 func live(dt: float) -> void:
+	visible = g.archive == null or g.archive.seen(mid + Vector2(0, 3).rotated(ang)) > 0.5 or (g.lidar != null and g.lidar.visible)      # (the archive does not know it)
 	if scan == null and g.lidar:                              # (the LiDAR is made ready when first asked for)
 		scan = shape.node(null, g.lidar.scan_plain)
 		add_child(scan)

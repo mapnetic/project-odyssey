@@ -21,6 +21,7 @@ const Sound := preload("res://scripts/sound.gd")
 const Things := preload("res://scripts/things.gd")
 const Dash := preload("res://scripts/dash.gd")
 const Crew := preload("res://scripts/crew.gd")
+const Archive := preload("res://scripts/archive.gd")
 const Charger := preload("res://scripts/charger.gd")
 const Goal := preload("res://scripts/goal.gd")
 const Drone := preload("res://scripts/drone.gd")
@@ -65,6 +66,7 @@ var steam := CPUParticles3D.new()
 var has := {"wheel": 1, "can": 1, "empty": 0, "bottle": Crew.BOTTLE}     # in the boot
 var crew := Crew.new()
 var charger: Node3D = null
+var archive: Archive = null              # the drawn map, uncovered as it is scanned
 var drone: Drone = null                  # on the roof, if the place has yards to bring something to (Adrian, 28 Dec 2026: the car has no driver)
 var now_: Now = null                     # what is there now and the map does not show
 var eye_i := 0                           # C: 0 from above, 1 the car's front camera, 2 the back one; the drone out: 1 its own
@@ -325,6 +327,12 @@ func _ready() -> void:
 		add_child(charger)
 		charger.open(self, crew.stops.station)
 		motor.drains = true
+	if drone and auto <= 0.0:
+		archive = Archive.new()
+		add_child(archive)
+		if not archive.open(self, dir):
+			archive.queue_free()
+			archive = null
 	if whole:
 		crew.add_station(lidar.scan if lidar else null)
 	if auto <= 0.0 and whole and not no_goal and crew.stops.get("way_out"):
@@ -802,6 +810,7 @@ func _process(dt: float) -> void:
 			lidar.walk(_w(me.pos, me.z + 1.62), me.yaw, me.nod, me.step, body.transform)
 		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
 	if now_: now_.live(dt)
+	if archive: archive.live(dt)
 	if charger: charger.live(dt)
 	if painted:
 		painted.day.rush = Input.is_physical_key_pressed(KEY_T) and not painted.day.still
@@ -901,7 +910,7 @@ func _hud() -> void:
 	add_child(l)
 	var dress := func(b: Label, px: int) -> void:
 		b.add_theme_font_size_override("font_size", px)
-		b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
+		b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 		b.add_theme_constant_override("outline_size", 6)
 		l.add_child(b)
 	dash.m = motor
@@ -938,7 +947,7 @@ func _hud() -> void:
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: the cameras\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: the cameras\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1012,6 +1021,7 @@ func _unhandled_input(e: InputEvent) -> void:
 						sun_i = -1
 					else: sun_i = sun_was
 					_suns()
+			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_F3: meter.visible = not meter.visible
 			KEY_F5: fps_test.go()
 			KEY_F4:                                                       # (the detail by hand: it no longer changes by itself)

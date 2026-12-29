@@ -11,6 +11,10 @@ uniform float now_k = 1.0;
 uniform sampler2D tint_t : source_color, filter_linear_mipmap, repeat_disable;        // the colours without light, for the headlights
 uniform sampler2D face_t : filter_linear_mipmap, repeat_disable;
 uniform float film[18];                                                               // (tools/relit.py)
+uniform float paper = 0.0;                                         // 1: the archive's map, where nothing is scanned (scripts/archive.gd)
+uniform sampler2D scan_t : filter_linear, repeat_disable;          // from above: 0 the paper .. 0.35 points .. 1 as it is
+uniform sampler2D ink_t : filter_linear, repeat_disable;
+uniform sampler2D paper_t : source_color, filter_linear, repeat_disable;
 varying vec3 wp;
 
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -73,6 +77,32 @@ bool ahead(vec2 far) {
 	vec2 a = vec2(far.x, far.y / SP), b = a - vec2(0.0, 20.0 * CP / SP);
 	vec2 along = vec2(dot(a, f), dot(b, f)) * 0.78 + 1.0, across = vec2(dot(a, l), dot(b, l));
 	return max(along.x - across.x, along.y - across.y) > 0.0 && max(along.x + across.x, along.y + across.y) > 0.0 && max(along.x, along.y) > 0.0;
+}
+
+// the archive's map: paper, its ink sharp however near one is
+vec3 drawn(vec2 uv, vec2 q) {
+	float a = textureLod(ink_t, uv, 0.0).r;
+	vec3 c = textureLod(paper_t, uv, 0.0).rgb;
+	c *= 0.97 + 0.06 * dabs(q * 0.05) + 0.05 * (dabs(q * vec2(5.0, 9.0)) - 0.5);
+	return mix(c, vec3(0.026, 0.020, 0.016), a * 0.92) * 0.97;
+}
+// what the scanning has of it: the LiDAR's points on the paper first, then the thing itself round them, dab by dab
+vec3 uncover(vec3 real, vec2 uv, vec3 p, float m, float up) {
+	vec3 c = drawn(uv, p.xy);
+	if (m < 0.004) return c;
+	vec2 q = vec2(p.x, p.y * SP + p.z * CP) / 0.42, i = floor(q);
+	vec2 o = vec2(dab(i), dab(i + 37.0));
+	float on = smoothstep(o.x * 0.62, o.x * 0.62 + 0.04, m);
+	float r = length(q - i - 0.3 - 0.4 * vec2(o.y, fract(o.x * 7.0)));
+	float px = fwidth(q.x);
+	float dot_ = on * (1.0 - smoothstep(0.17 - px * 0.5, 0.17 + px, r));
+	float a = smoothstep(0.38, 0.95, m);
+	float in_ = smoothstep(-0.10, 0.02, a * 1.12 - 0.02 - (0.55 * dabs(q * 0.55) + 0.45 * dabs(q * 1.7 + 5.0)) - 0.10 * (1.0 - a));
+	in_ = m > 0.97 ? 1.0 : in_;
+	c *= 1.0 - 0.30 * smoothstep(0.0, 0.3, m);                         // (the paper goes dark under them)
+	c = mix(c, real, in_);
+	vec3 amber = mix(vec3(0.95, 0.42, 0.07), vec3(1.0, 0.86, 0.52), clamp(up / 6.0, 0.0, 1.0));
+	return mix(c, amber, dot_ * (1.0 - smoothstep(0.5, 0.95, m)));
 }
 
 void fragment() {
@@ -141,6 +171,14 @@ void fragment() {
 		col = mix(picture(map_t, uv), texture(under_t, uv).rgb, k);
 		col *= mix(vec3(1.0), vec3(0.20, 0.23, 0.30), sh * lit);
 		col *= 1.0 - 0.62 * ao * (1.0 - 0.5 * sh * lit);
+	}
+	if (paper > 0.5) {
+		if (!near) {
+			h = textureLod(hide_t, uv, 0.0).r * 25.5;
+			gy = textureLod(ground_y_t, uv, 0.0).r;
+		}
+		float m = textureLod(scan_t, vec2(p.x - org.x, org.y - (gy - h)) / size + 0.5, 0.0).r;
+		if (m < 0.985) col = uncover(col, uv, vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP), m, h * SP / CP);
 	}
 	ALBEDO = col;
 }

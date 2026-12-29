@@ -1434,6 +1434,12 @@ painted-map at e39ca39, `oil.jpg` 5400 x 6194, 14 MB. Two windows (`render.py ..
 `dunwall.py` (now any number of streets; the gardens keep their colours) in 25 min with UNDER=1 on 4 cores, joined, then `SOFT=.75 oil.py`: finer
 brushes, the render's own colours (7.5 min, 9 GB; the same again for the ground under). Only the picture is new: the LiDAR, what stops the car and the
 rest of the village are still of the older render; a new fence or shed may be on the map and not in the way.
+**The archive's map, uncovered** (a trial, 29 Dec; STORY.md, section 9): at first the place is a drawn map (`tools/paper.py` -> `paper_ink.png`,
+`paper_tint.jpg`, `scan.png`; from painted-map's `scene.npz`, after `pack.py` and `tops.py`), lying on the ground of the same picture. The car's LiDAR turns as
+it goes (`scripts/archive.gd`: 38 m, rays over cells of 0.5 m), the drone's too (27 m): first points on the paper, then what is there (`uncover` in
+`shaders/place.gdshader`). A house stops the rays and comes whole once its wall is met; a board fence hides the yard behind it: that is the drone's. P: the map
+away and back. Not kept from one start to the next. `trials/archive.tscn`.
+
 **Electric** since 29 Dec (Adrian: "can we make the car electric and be done with it?", "go electric"): `motor.gd` with `electric`: 24 kWh, 15 per
 100 km (a metre driven counts for 25), no gears, no water; the pedal let go or the brake gives back. The needles: the battery, the power (green: into it);
 under them per cent and km left. `charger.gd`: the old station's yard by the main road, panels, two bays with a plate in the ground: stand on one and it

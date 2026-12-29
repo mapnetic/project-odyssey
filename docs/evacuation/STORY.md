@@ -144,4 +144,31 @@ Claude's notes, NOT decided:
 - The earlier shock (section 2, the map against the LiDAR) stays: the paper is clean and calm, what comes out of the points is not.
 - The cost: two renders a place (the 270 x 540 m of Neudorf: 1 h each on 4 cores), the same camera, so that they lie one on the other to the dot;
   the game keeps three pictures and a mask of who has seen what.
-- First to build: the paper and the scanning, over the render there is; no new render needed to see whether uncovering a street is a joy.
+- **Built as a trial, 29 Dec** (README, "The archive's map, uncovered"). It was: the paper and the scanning, over the render there is; no new render needed to see whether uncovering a street is a joy.
+
+## 10. A trailer, larger loads (Adrian, 29 Dec 2026): for later
+
+"At some point I will also want missions with more to transport, and to attach a trailer to the car, to carry more." Claude: yes, and it leans on section 8:
+with a trailer one no longer fits everywhere, so a wide way found is worth something, and the battery empties sooner. Hard: backing with a trailer.
+An improvement of the one car, after the scanning has proved a joy. NOT decided how.
+
+## 11. The network: antennas across the country (Adrian, 29 Dec 2026)
+
+"Maybe a national network through which the autonomous vehicles communicate... antennas in different places in the country, to which I fly with the drone and
+make their connection... so the signal is better and only then can the autonomous vehicles set out... or something of the kind." Claude: yes. A road wants two
+things then: to have been driven and scanned (section 8), and to be covered. Proposals, NOT decided:
+
+- The player's car is driven over the same network: each antenna lit lets one go farther too. At the edge of it the picture breaks up, a reason seen, not told.
+- Few, where it is worth coming: a hill, a water tower, a belfry; each a small flight of its own, and a view. No towers by the dozen to climb.
+- The drone has reach already (130 m from the car): where the car cannot get nearer, that is the problem to solve.
+- Lit, its circle shows on the archive's map; where two touch, the line between bunkers closes and the first vehicle sets out.
+
+## 12. The whole country? (Adrian, 29 Dec 2026: "is it too ambitious? would it take many gigabytes?")
+
+Measured on Neudorf: the two streets rendered at 0.05 m, 270 x 540 m of ground, are 11 MB of picture and 2 h of rendering on 4 cores; all the data of the
+place (540 x 540 m) 86 MB. The 238 000 km2 of Romania at that detail: some 18 TB of pictures alone, some 370 years on such a machine. So, Claude's proposal,
+NOT decided:
+
+- **The country as the archive's map**, drawn: roads, places, relief, as lines and not as pictures. This is what one sees and plans on, all of it.
+- **Rendered only where one drives**: 10 to 15 places, each some 0.3 km2 (about 1.5 GB in all), and the ways between them short, or passed over on the map.
+- First three places and two roads; the rest only if those are good.

@@ -5197,3 +5197,8 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   first that ties the car, the LiDAR, the wrong map and the parcels together; STORY.md, section 8. To be proved small: two bunkers, one road.
 - Adrian: a very simple picture at first, the pandemic's where one has scanned, and the lively one of now when the supplies arrive. Claude: the best idea of
   the day, for the map itself becomes what one plays for; STORY.md, section 9. Not built.
+- "Do the trial with the scanning": built. The village starts as a sheet of an old map, the houses flat on it; the car's LiDAR covers it with points and the
+  houses, the trees rise out of them. The yards behind the fences stay paper until the drone flies there: nobody planned that, it came from the rays.
+- Adrian, for later: larger loads with a trailer; antennas one connects with the drone, a national network without which the vehicles do not set out
+  (STORY.md, sections 10, 11). "If I make this map at national level, is it too ambitious? would it take many gigabytes?" Rendered: terabytes, centuries.
+  Drawn, with a dozen places rendered: yes, it can be done (section 12).
