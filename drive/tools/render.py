@@ -71,6 +71,7 @@ for o in objs:
     for m_ in o.modifiers:
         if m_.type == 'SUBSURF' and m_.use_adaptive_subdivision and m_.adaptive_space == 'PIXEL':
             k_ = max(1.0, 0.2 * W / size) if W / size > 10.5 or os.environ.get('DRIVE_PARTS') == 'sun' else 1.0
+            k_ = float(os.environ.get('DRIVE_DICE', k_))        # (DRIVE_DICE=4: a coarse picture over a large window, in less memory)
             print('DRIVE dicing', o.name, m_.name, round(m_.adaptive_pixel_size, 2), 'px x', round(k_, 2), flush=True)
             m_.adaptive_pixel_size *= k_
 VIS = ('visible_camera',)
