@@ -94,7 +94,8 @@ the one at the desk is the one at the desk. What follows from it, Claude's propo
 
 ## 7. An electric car (Adrian, 29 Dec 2026: "can we make the car electric and be done with it?")
 
-Said of the sound, for which there is nothing realistic. Claude: yes; it also suits a car driven from afar. Proposals, NOT decided:
+Said of the sound, for which there is nothing realistic. Claude: yes; it also suits a car driven from afar. **Decided** ("go electric") and in the
+game: battery, power needle, a charging yard with plates in the ground. The rest are proposals, NOT decided:
 
 - An old small saloon turned electric in the bunker: the old body, a new inside. It keeps the charm and explains the cameras, the LiDAR, the drone's bed.
 - Heard: a low hum and a whine made in code, the tyres, the wind, what is outside; all as through a cheap microphone on the car.

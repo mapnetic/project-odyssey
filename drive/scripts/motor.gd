@@ -4,6 +4,10 @@ extends RefCounted
 ## realistic... with fuel, with various parts that break").
 
 const WAY := 25.0                        # each metre driven here counts for so many: the villages stand for a country
+const CELLS := 24.0                      # kWh: the electric car's (Adrian, 29 Dec 2026: "go electric")
+const USES := 15.0                       # kWh per 100 km, driven gently
+const BACK := 0.60                       # of what the wheels give back when it slows, what the battery keeps
+const KG := 1500.0
 const TANK := 45.0                       # l
 const WATER := 6.0                       # l
 const THIRST := 8.0                      # l per 100 km, driven gently
@@ -20,6 +24,11 @@ var gear := 0
 var shifting := 0.0
 var load_ := 0.0
 var fuel := 4.0
+var electric := false                    # no gears, no water, no key; it gives back when it slows
+var drains := false                      # false: the battery stays as it is
+var charge := 0.72 * CELLS
+var charging := false
+var power := 0.0                         # kW, as the needle shows it (below 0: into the battery)
 var water := WATER
 var heat := 60.0
 var leak := 0.0                          # l/s from the radiator
@@ -63,6 +72,7 @@ func stop(reason := "") -> void:
 func step(dt: float, v: float, gas: float, metres: float) -> float:
 	var s := absf(v)
 	odo += metres * WAY / 1000.0
+	if electric: return _hum(dt, s, gas, metres)
 	shifting = maxf(0.0, shifting - dt)
 	var turns := s / (TAU * WHEEL) * 60.0
 	if shifting <= 0.0:
@@ -118,6 +128,26 @@ func step(dt: float, v: float, gas: float, metres: float) -> float:
 	for i in 4:
 		if holes[i] > 0.0:
 			air[i] = maxf(0.0, air[i] - holes[i] * dt)
+	return pull
+
+
+var slows := 0.0                         # how fast it slows (m/s2), told by who drives it
+
+
+## the same, electric
+func _hum(dt: float, s: float, gas: float, metres: float) -> float:
+	var pull := gas
+	var left := charge / CELLS
+	if left < 0.05: pull *= clampf(1.0 - (s - 3.5) / 1.5, 0.0, 1.0)      # (the last of it: 18 km/h, but it always gets there)
+	load_ = lerpf(load_, pull, 1.0 - exp(-dt * 14.0))
+	var want := pull * (6.0 + 5.0 * s) + 0.4
+	if gas < 0.05 and s > 1.0: want = -minf(60.0, KG * maxf(slows, 0.0) * s / 1000.0 * BACK)
+	power = lerpf(power, want, 1.0 - exp(-dt * 6.0))
+	if drains:
+		var used := metres * WAY / 100000.0 * USES * (0.75 + 0.7 * gas) + 0.0008 * dt      # (and the LiDAR, the radio)
+		if want < 0.0: used -= metres * WAY / 100000.0 * USES * clampf(slows / 2.0, 0.0, 1.0) * BACK * 1.6
+		charge = clampf(charge - used, 0.0, CELLS)
+	rpm = s / (TAU * WHEEL) * 60.0 * 9.0
 	return pull
 
 

@@ -21,6 +21,7 @@ const Sound := preload("res://scripts/sound.gd")
 const Things := preload("res://scripts/things.gd")
 const Dash := preload("res://scripts/dash.gd")
 const Crew := preload("res://scripts/crew.gd")
+const Charger := preload("res://scripts/charger.gd")
 const Goal := preload("res://scripts/goal.gd")
 const Drone := preload("res://scripts/drone.gd")
 const Now := preload("res://scripts/now.gd")
@@ -63,6 +64,7 @@ var dash := Dash.new()
 var steam := CPUParticles3D.new()
 var has := {"wheel": 1, "can": 1, "empty": 0, "bottle": Crew.BOTTLE}     # in the boot
 var crew := Crew.new()
+var charger: Node3D = null
 var drone: Drone = null                  # on the roof, if the place has yards to bring something to (Adrian, 28 Dec 2026: the car has no driver)
 var now_: Now = null                     # what is there now and the map does not show
 var eye_i := 0                           # C: 0 from above, 1 the car's front camera, 2 the back one; the drone out: 1 its own
@@ -274,8 +276,9 @@ func _ready() -> void:
 		motor.troubles = false
 		if not whole:
 			motor.running = true
-			motor.fuel = 0.7 * Motor.TANK
-			motor.heat = 84.0
+			motor.electric = true
+			motor.heat = 30.0
+			hold.EASE = 0.9                                   # (it gives back what it slows)
 	else:
 		things.open(place, _w, car_mat, mark_mat, motor.rng, ["well", "can", "can", "can", "wheel"] if no_goal else ["well", "can", "can", "wheel"])
 
@@ -317,7 +320,12 @@ func _ready() -> void:
 			if not now_.open(self, dir):
 				now_.queue_free()
 				now_ = null
-	if whole or auto > 0.0:
+	if drone and auto <= 0.0 and crew.stops.get("station"):
+		charger = Charger.new()
+		add_child(charger)
+		charger.open(self, crew.stops.station)
+		motor.drains = true
+	if whole:
 		crew.add_station(lidar.scan if lidar else null)
 	if auto <= 0.0 and whole and not no_goal and crew.stops.get("way_out"):
 		goal = Goal.new()
@@ -633,6 +641,7 @@ func _physics_process(dt: float) -> void:
 	var s := place.surface_at(pos)
 	var v := absf(vf)
 	var rev := brk > 0.05 and vf < 0.6                       # (the brake, standing: backwards)
+	motor.slows = -hold.acc * signf(vf)
 	var pull := motor.step(dt, vf, brk if rev else gas, vel.length() * dt)
 	for i in 4:                                              # what each wheel stands on
 		hold.under[i] = place.surface_at(pos + fwd * (hold.A if i < 2 else -hold.B) + left * (hold.TRACK if i % 2 == 0 else -hold.TRACK))
@@ -793,6 +802,7 @@ func _process(dt: float) -> void:
 			lidar.walk(_w(me.pos, me.z + 1.62), me.yaw, me.nod, me.step, body.transform)
 		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
 	if now_: now_.live(dt)
+	if charger: charger.live(dt)
 	if painted:
 		painted.day.rush = Input.is_physical_key_pressed(KEY_T) and not painted.day.still
 		if not still: painted.day.live(dt, true)

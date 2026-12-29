@@ -39,15 +39,15 @@ func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
 	await wait(0.3)
-	say(g.goal == null and g.things.all.is_empty() and g.crew.station == null, "no goal, nothing by the roads, no station")
-	say(g.motor.running, "the engine runs")
+	say(g.goal == null and g.things.all.is_empty() and g.crew.station == null, "no goal, nothing by the roads, no petrol station")
+	say(g.motor.running and g.motor.electric and g.charger != null, "the car is electric, ready; there is a place to charge")
 	for c: int in [KEY_V, KEY_L]:
 		await tap(c)
 	say(g.lidar == null and not g.get_viewport().disable_3d and g.dash.visible and g.dash.clock != "", "V and L do nothing: from above, the clock on the dashboard")
 	say(not g.small.visible, "no small map")
 	var stood: float = g.painted.day.hour
 	await wait(1.0)
-	say(g.oil_on and g.painted.day.hour == stood, "painted in oils, time stands")
+	say(g.oil_on and g.painted.day.hour == stood, "the picture of one hour: time stands")
 	await tap(KEY_N)
 	say(not g.oil_on and g.sun_i == 0 and g.painted.day.still, "N: Blender's shadows")
 	await tap(KEY_N)
@@ -68,12 +68,31 @@ func _ready() -> void:
 	say(g.vel.length() > 5.0, "W: it drives (%d km/h)" % roundi(g.vel.length() * 3.6))
 	key(KEY_W, false)
 	say(not g.list_l.visible and g.said_l.text == "", "nothing is asked or told")
-	var f: float = g.motor.fuel
+	var m: RefCounted = g.motor
+	var c0: float = m.charge
+	for i in 500: m.step(0.02, 12.0, 0.7, 0.24)
+	var c1: float = m.charge
+	m.slows = 3.0
+	for i in 100: m.step(0.02, 12.0, 0.0, 0.24)
+	say(c1 < c0 and m.charge > c1 and m.power < -15.0, "120 m with the pedal down take %.2f kWh; slowing gives %.2f back (%.0f kW)" % [c0 - c1, m.charge - c1, m.power])
+	m.slows = 0.0
 	for i in 40000:                                             # 60 km more on the engine alone
 		g.motor.step(0.02, 12.0, 0.7, 0.24)
 	for i in 4: g.motor.hole(i)
-	say(g.motor.running and g.motor.fuel == f and g.motor.leak == 0.0 and g.motor.flat() < 0 and g.motor.heat < 100.0,
-		"%d km later: nothing used up, nothing broken (%d C)" % [roundi(g.motor.odo), roundi(g.motor.heat)])
+	say(m.running and m.charge == 0.0 and m.leak == 0.0 and m.flat() < 0, "%d km later: the battery empty, nothing broken" % roundi(m.odo))
+	g._start()
+	g.vel = Vector2.ZERO
+	key(KEY_W, true)
+	await wait(4.0)
+	key(KEY_W, false)
+	say(g.vel.length() > 2.0 and g.vel.length() < 5.5, "with none left it still goes, slowly (%d km/h)" % roundi(g.vel.length() * 3.6))
+	g.pos = g.charger.to_place(g.charger.BAYS[0]); g.yaw = g.charger.ang; g.vel = Vector2.ZERO; g.spin = 0.0
+	say(g.place.free_at(g.pos) > 0.9, "the bay is free (%.1f m)" % g.place.free_at(g.pos))
+	await wait(3.0)
+	say(m.charging and m.charge > 1.5, "on the plate it charges: %.1f kWh in 3 s" % m.charge)
+	m.charge = m.CELLS - 0.3
+	await wait(1.5)
+	say(not m.charging and is_equal_approx(m.charge, m.CELLS) or m.charge > m.CELLS - 0.02, "and stops when full")
 	say(g.drone != null and me_in(), "nobody gets out: F is the drone's (trials/drone.gd)")
 	# the off-road car: over the grass, each wheel by itself
 	say(g.jeep and g.hold.FRONT > 0.0 and is_equal_approx(g.wheel_r, 0.38), "it is the off-road car")

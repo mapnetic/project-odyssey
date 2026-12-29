@@ -1434,6 +1434,13 @@ painted-map at e39ca39, `oil.jpg` 5400 x 6194, 14 MB. Two windows (`render.py ..
 `dunwall.py` (now any number of streets; the gardens keep their colours) in 25 min with UNDER=1 on 4 cores, joined, then `SOFT=.75 oil.py`: finer
 brushes, the render's own colours (7.5 min, 9 GB; the same again for the ground under). Only the picture is new: the LiDAR, what stops the car and the
 rest of the village are still of the older render; a new fence or shed may be on the map and not in the way.
+**Electric** since 29 Dec (Adrian: "can we make the car electric and be done with it?", "go electric"): `motor.gd` with `electric`: 24 kWh, 15 per
+100 km (a metre driven counts for 25), no gears, no water; the pedal let go or the brake gives back. The needles: the battery, the power (green: into it);
+under them per cent and km left. `charger.gd`: the old station's yard by the main road, panels, two bays with a plate in the ground: stand on one and it
+charges, some 25 s from low to full; under 30 per cent an arrow shows the way. Empty it still goes, 18 km/h. The drone lives on the same battery. Sound
+(M, off at first): `hum`, `whine`, `wind` from `tools/sounds.py`, through a small microphone's narrow band. The older petrol car, its cans and its
+station stay asleep in the code (`-- --all`).
+
 **Now the pure render** (29 Dec, Adrian: "without any filter... without the painting's effect"): the same piece by `looks/pure.py` (nothing of
 dunwall.py or oil.py; painted-map's own light, sun at 106 degrees, 45 high, and its `ortho.finish`), 60 min for both windows with the ground under, 12
 samples. `oil.json`: `"sun"` turns the car's shade the same way, `"paint": false` takes the brush off the car. The painted one: commit 964f84f.

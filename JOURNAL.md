@@ -5189,3 +5189,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian: "the sound will be a problem... I have nothing realistic to put in", then "can we make the car electric and be done with it?" Claude: yes, an old
   saloon turned electric; the charge becomes the journey's worry in place of petrol. Section 7 of STORY.md; not built.
 - The two streets as painted-map's pure render are in the game, in its morning sun; the painted ones stay in the history (964f84f).
+- "Go electric": done the same day. Claude's choice: plates in the ground instead of cables, for nobody is there to plug one in; and an empty battery only
+  slows the car, never ends the game.

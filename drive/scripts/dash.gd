@@ -1,9 +1,12 @@
 extends Control
-## The dashboard: the speed, the fuel, the water's heat, the counter; three lamps. Nothing else is told.
+## The dashboard: the speed, the fuel, the water's heat, the counter; three lamps. Nothing else is told. The electric car's:
+## the battery (and how far it still goes), the power it takes or gives back.
 
 const FACE := Color(0.045, 0.045, 0.05, 0.92)
 const INK := Color(0.90, 0.88, 0.80)
 const RED := Color(0.95, 0.25, 0.12)
+const GREEN := Color(0.20, 0.80, 0.45)
+const MOST := 80.0                       # kW, the needle's end
 
 var m: RefCounted
 var speed := 0.0
@@ -26,6 +29,10 @@ func _process(dt: float) -> void:
 		return
 	var on := 1.0 if m.running or m.cranking > 0.0 else 0.0
 	var to := [speed * 3.6, m.fuel / m.TANK * on, clampf((m.heat - 50.0) / 75.0, 0.0, 1.0) * on]
+	if m.electric:
+		to[1] = m.charge / m.CELLS
+		to[2] = 0.3 + (0.7 * m.power / MOST if m.power > 0.0 else 0.3 * m.power / 40.0)
+		if m.charging: to[2] = 0.05
 	for i in 3:
 		shown[i] = lerpf(shown[i], to[i], 1.0 - exp(-dt * [10.0, 2.5, 3.0][i]))
 	queue_redraw()
@@ -63,6 +70,9 @@ func _draw() -> void:
 	_say(c + Vector2(0, 34), "km/h", 11, Color(INK, 0.7))
 	draw_rect(Rect2(c + Vector2(-30, 42), Vector2(60, 17)), Color(0.01, 0.01, 0.01))
 	_say(c + Vector2(0, 55), "%05d" % int(48213 + m.odo), 13)
+	if m.electric:
+		_electric()
+		return
 	var f := Vector2(62, 72)
 	_dial(f, 46, deg_to_rad(200), deg_to_rad(340), shown[1], 4, 0.0, 0.10)
 	_say(f + Vector2(-26, 26), "E", 13)
@@ -82,3 +92,26 @@ func _draw() -> void:
 		var r := Rect2(Vector2(26 + i * 62, 142), Vector2(54, 22))
 		draw_rect(r, RED if on else Color(0.17, 0.10, 0.09))
 		_say(r.get_center() + Vector2(0, 5), lamps[i][0], 12, Color(1, 0.95, 0.9) if on else Color(0.42, 0.34, 0.32))
+
+
+func _electric() -> void:
+	var f := Vector2(62, 60)
+	var left: float = m.charge / m.CELLS
+	_dial(f, 46, deg_to_rad(200), deg_to_rad(340), shown[1], 4, 0.0, 0.15)
+	_say(f + Vector2(-26, 26), "0", 13)
+	_say(f + Vector2(24, 26), "1", 13)
+	_say(f + Vector2(0, 32), "battery", 11, Color(INK, 0.7))
+	var h := Vector2(174, 60)
+	_dial(h, 46, deg_to_rad(200), deg_to_rad(340), shown[2], 10, 0, 0)
+	draw_arc(h, 41, deg_to_rad(200), deg_to_rad(242), 16, GREEN, 4.0, true)
+	_say(h + Vector2(0, 32), "power", 11, Color(INK, 0.7))
+	_say(Vector2(118, 133), "%d%%   %d km" % [roundi(left * 100.0), roundi(m.charge / m.USES / 0.95 * 100.0)], 15, RED if left < 0.15 else INK)
+	if clock != "":
+		draw_rect(Rect2(212, 143, 52, 20), Color(0.01, 0.01, 0.01))
+		_say(Vector2(238, 158), clock, 14, Color(1.0, 0.62, 0.25))
+	var lamps := [["READY", m.running, GREEN], ["LOW", left < 0.15, RED], ["PLATE", m.charging, GREEN]]
+	for i in 3:
+		var on: bool = lamps[i][1]
+		var r := Rect2(Vector2(26 + i * 62, 142), Vector2(54, 22))
+		draw_rect(r, (lamps[i][2] as Color).darkened(0.25) if on else Color(0.12, 0.12, 0.12))
+		_say(r.get_center() + Vector2(0, 5), lamps[i][0], 12, Color(1, 0.98, 0.94) if on else Color(0.36, 0.36, 0.35))

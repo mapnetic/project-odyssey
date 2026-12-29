@@ -19,6 +19,7 @@ var BEST := [0.20, 0.115, 0.17]          # rad: the angle at which a tyre holds 
 var PULL := 4.4                          # the engine at its best, and its power
 var POWER := 40.0
 var BRAKES := 8.0
+var EASE := 0.35                         # what slows it when the pedal is let go (m/s2)
 var FRONT := 0.0                         # the front wheels' share of the engine on the grass; on a road a quarter of it (they have the curve to hold)
 
 var vf := 0.0                            # along the car
@@ -95,7 +96,7 @@ func _sub(dt: float, g: Array, best: Array, roll: float, top: float, tug: float,
 		var b := brk * BRAKES * way * clampf(v * 2.0, 0.0, 1.0)
 		on_f -= b * 0.70
 		on_b -= b * 0.30
-	if gas < 0.05 and not back: on_b -= way * 0.35 * clampf(v * 3.0, 0.0, 1.0)      # (the engine's own braking)
+	if gas < 0.05 and not back: on_b -= way * EASE * clampf(v * 3.0, 0.0, 1.0)      # (the engine's own braking)
 	on_f = clampf(on_f, -hold_f * 0.94, hold_f * 0.94)
 	var foot := lerpf(0.97, 0.12, smoothstep(0.1, 0.65, slip_b) * smoothstep(2.0, 5.0, v))                    # (a key is all or nothing, a foot is not: it eases as the tail goes)
 	on_b = clampf(on_b, -hold_b * foot, hold_b * foot)

@@ -6,6 +6,7 @@ engine_<rpm>.wav  an old four-cylinder at that speed, pulling: its firings (two 
 starter.wav       the starter turning it over         road.wav  the tyres on the road         gravel.wav  on dirt
 skid.wav          the tyres sliding                   steam.wav the radiator boiling          flat.wav    a flat tyre, a turn
 bump.wav          into something (once)
+hum.wav, whine.wav, wind.wav   the electric car: its warning hum, its motor, the wind on the microphone
 """
 import sys
 import wave
@@ -91,3 +92,10 @@ save('flat', np.exp(-k * 38) * np.sin(2 * np.pi * 62 * k) * 2 + np.exp(-k * 70) 
 n = int(R * 0.55)
 k = np.arange(n) / R
 save('bump', np.exp(-k * 13) * np.sin(2 * np.pi * 70 * k) + 0.7 * np.exp(-k * 22) * noise(n, 150, 4000, -0.3), 0.18)
+n = R * 2                                                  # (whole turns of every tone in it: no seam)
+t = np.arange(n) / R
+save('hum', sum(a * np.sin(2 * np.pi * f * t + p) * (1 + .25 * np.sin(2 * np.pi * b * t)) for f, a, p, b in
+                ((196, 1, 0, 1.5), (294, .7, 1, 2), (392.5, .45, 2, 1), (588, .22, 0, 2.5))) + .10 * noise(n, 250, 1800, -.4), 0.12)
+save('whine', sum(a * np.sin(2 * np.pi * f * t + .6 * np.sin(2 * np.pi * 9 * t)) for f, a in    # (at 36 km/h; its gear, the current's own tones)
+                  ((310, .5), (620, 1), (1240, .55), (1395, .25), (2480, .22))) + .12 * noise(n, 500, 3500, -.3), 0.10)
+save('wind', noise(n, 60, 1500, -.8) * (1 + .45 * noise(n, .4, 3)), 0.10)
