@@ -1437,7 +1437,7 @@ rest of the village are still of the older render; a new fence or shed may be on
 **The archive's map, uncovered** (a trial, 29 Dec; STORY.md, section 9): at first the place is a drawn map (`tools/paper.py` -> `paper_ink.png`,
 `paper_tint.jpg`, `scan.png`; from painted-map's `scene.npz`, after `pack.py` and `tops.py`), lying on the ground of the same picture. The car's LiDAR turns as
 it goes (`scripts/archive.gd`: 38 m, rays over cells of 0.5 m), the drone's too (27 m): first points on the paper, then what is there (`uncover` in
-`shaders/place.gdshader`). A house stops the rays and comes whole once its wall is met; a board fence hides the yard behind it: that is the drone's. P: the map
+`shaders/place.gdshader`; `place_scan.gdshader` keeps the same small on the picture, redrawn only where it changes, so that a pixel asks one thing). A house stops the rays and comes whole once its wall is met; a board fence hides the yard behind it: that is the drone's. P: the map
 away and back. Not kept from one start to the next. `trials/archive.tscn`.
 
 **Electric** since 29 Dec (Adrian: "can we make the car electric and be done with it?", "go electric"): `motor.gd` with `electric`: 24 kWh, 15 per

@@ -20,11 +20,15 @@ var n := 0                               # cells a side, as the heights and tops
 var wall: PackedByteArray                # m x 5: what stops a ray
 var home: PackedInt32Array               # the house there, 0 none
 var homes := {}                          # its cells
+var bounds := {}                         # and where they lie, in cells
 var hits := {}                           # how often a ray met it
 var aim: PackedByteArray                 # what a cell will be
 var got: PackedByteArray                 # what it is
 var busy := PackedInt32Array()           # those still on their way
 var pic: ImageTexture
+var view := SubViewport.new()            # the same on the picture, small: place_scan.gdshader, a piece at a time
+var part := ColorRect.new()
+var area := Rect2()                      # (of the ground: where cells are changing)
 var turn := 0.0
 var tick := 0.0
 var last := Vector3.INF                  # where the last full turn began, and how much of it is done
@@ -47,9 +51,25 @@ func open(game: Node, dir: String) -> bool:
 		if h > 0:
 			if not homes.has(h): homes[h] = []
 			homes[h].append(i)
+	for h: int in homes:
+		var r := Rect2(homes[h][0] % n, homes[h][0] / n, 1, 1)
+		for i: int in homes[h]: r = r.expand(Vector2(i % n, i / n))
+		bounds[h] = r
 	pic = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_L8, got))
 	var m: ShaderMaterial = g.back_mat
 	m.set_shader_parameter("scan_t", pic)
+	view.size = Vector2i(g.place.tex.hide.get_size() / 4.0)
+	view.disable_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	view.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+	part.material = g._mat("place_scan", Vector3.UP)
+	g.mats.erase(part.material)
+	part.material.set_shader_parameter("scan_t", pic)
+	part.material.set_shader_parameter("size", g.place.size)
+	part.size = Vector2(view.size)
+	view.add_child(part)
+	add_child(view)
+	m.set_shader_parameter("seen_t", view.get_texture())
 	m.set_shader_parameter("ink_t", ImageTexture.create_from_image(g.place._image(dir + "/paper_ink.png")))
 	m.set_shader_parameter("paper_t", ImageTexture.create_from_image(g.place._image(dir + "/paper_tint.jpg")))
 	show_it(true)
@@ -82,6 +102,9 @@ func live(dt: float) -> void:
 				var q := cell(from + Vector2(i, j) * 0.5)
 				if i * i + j * j < 84 and aim[q] < 255: _mark(q, 255)
 		done = 0
+	if done < RAYS * 2:
+		var a := Rect2((from.x - g.place.u0) / g.place.size * n, (g.place.y0 + g.place.size - from.y) / g.place.size * n, 0, 0).grow(CAR / g.place.size * n + 3.0)
+		area = a if area.size.x == 0.0 else area.merge(a)
 	if done < RAYS * 2:                                      # (it stands and has seen all there is: nothing to do)
 		var k := clampi(roundi(RAYS * TURNS * dt), 1, 40)
 		for i in k:
@@ -122,6 +145,7 @@ func _ray(from: Vector2, up: float, a: float, reach: float) -> void:
 			if h > 0 and s <= sure and hits.get(h, 0) < 4:
 				hits[h] = hits.get(h, 0) + 1
 				if hits[h] == 4:
+					area = area.merge(bounds[h])
 					for w: int in homes[h]:
 						if aim[w] < 255: _mark(w, 255)
 		edge = maxf(edge, (z + wall[q] * 0.2) / r)
@@ -139,4 +163,25 @@ func _grow() -> void:
 		got[q] = v
 		if v < aim[q]: left.append(q)
 	busy = left
+	_redraw()
+	if busy.is_empty(): area = Rect2()
 	pic.update(Image.create_from_data(n, n, false, Image.FORMAT_L8, got))
+
+
+## the piece of the picture over the ground where something changes, with what stands there
+func _redraw() -> void:
+	var z: float = g.place.z_at(g.drone.p if g.drone.out() else g.pos)
+	var k: float = g.place.size / n
+	var north: float = g.place.y0 + g.place.size - area.position.y * k
+	var south: float = g.place.y0 + g.place.size - area.end.y * k
+	var high: float = g.place.size * g.Place.SP
+	var top: float = 1.0 - (north * g.Place.SP + (z + 34.0) * g.Place.CP - g.place.v0) / high
+	var low: float = 1.0 - (south * g.Place.SP + (z - 8.0) * g.Place.CP - g.place.v0) / high
+	var s := Vector2(view.size)
+	var r := Rect2(Vector2(area.position.x / n, top) * s, Vector2(area.size.x / n, low - top) * s).intersection(Rect2(Vector2.ZERO, s))
+	r = Rect2(r.position.floor(), r.size.ceil())
+	if r.size.x < 1.0 or r.size.y < 1.0: return
+	part.position = r.position
+	part.size = r.size
+	part.material.set_shader_parameter("part", Vector4(r.position.x / s.x, r.position.y / s.y, r.size.x / s.x, r.size.y / s.y))
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE

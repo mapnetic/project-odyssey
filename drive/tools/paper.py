@@ -106,6 +106,10 @@ t = np.asarray(tint, np.float32).copy()
 for f, c in ((r_any, (250, 246, 232)), (sm[0], (231, 180, 104))):
     k = np.clip((ndi.map_coordinates(f, J2, order=1) - .5) * 6 + .5, 0, 1)[..., None]
     t += (np.array(c) - t) * k
+rng = np.random.default_rng(5)                           # the paper's own unevenness: broad, and its grain
+broad = ndi.zoom(rng.random((9, 16)), (t.shape[0] / 9, t.shape[1] / 16), order=3)[:t.shape[0], :t.shape[1]]
+grain = ndi.gaussian_filter(rng.standard_normal(t.shape[:2]), (.6, .9))
+t *= (.985 + .03 * (broad - .5) + .016 * grain)[..., None]
 Image.fromarray(t.clip(0, 255).astype(np.uint8)).save(out / 'paper_tint.jpg', quality=92, subsampling=0)
 from skimage import measure  # noqa: E402
 for c in measure.find_contours(r_any, .5):

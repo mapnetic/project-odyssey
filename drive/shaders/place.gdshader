@@ -13,6 +13,7 @@ uniform sampler2D face_t : filter_linear_mipmap, repeat_disable;
 uniform float film[18];                                                               // (tools/relit.py)
 uniform float paper = 0.0;                                         // 1: the archive's map, where nothing is scanned (scripts/archive.gd)
 uniform sampler2D scan_t : filter_linear, repeat_disable;          // from above: 0 the paper .. 0.35 points .. 1 as it is
+uniform sampler2D seen_t : filter_linear, repeat_disable;          // the same on the picture, smaller (place_scan.gdshader)
 uniform sampler2D ink_t : filter_linear, repeat_disable;
 uniform sampler2D paper_t : source_color, filter_linear, repeat_disable;
 varying vec3 wp;
@@ -80,15 +81,14 @@ bool ahead(vec2 far) {
 }
 
 // the archive's map: paper, its ink sharp however near one is
-vec3 drawn(vec2 uv, vec2 q) {
+vec3 drawn(vec2 uv) {
 	float a = textureLod(ink_t, uv, 0.0).r;
 	vec3 c = textureLod(paper_t, uv, 0.0).rgb;
-	c *= 0.97 + 0.06 * dabs(q * 0.05) + 0.05 * (dabs(q * vec2(5.0, 9.0)) - 0.5);
 	return mix(c, vec3(0.026, 0.020, 0.016), a * 0.92) * 0.97;
 }
 // what the scanning has of it: the LiDAR's points on the paper first, then the thing itself round them, dab by dab
 vec3 uncover(vec3 real, vec2 uv, vec3 p, float m, float up) {
-	vec3 c = drawn(uv, p.xy);
+	vec3 c = drawn(uv);
 	if (m < 0.004) return c;
 	vec2 q = vec2(p.x, p.y * SP + p.z * CP) / 0.42, i = floor(q);
 	vec2 o = vec2(dab(i), dab(i + 37.0));
@@ -105,9 +105,8 @@ vec3 uncover(vec3 real, vec2 uv, vec3 p, float m, float up) {
 	return mix(c, amber, dot_ * (1.0 - smoothstep(0.5, 0.95, m)));
 }
 
-void fragment() {
-	vec3 p = place_of(wp);
-	vec2 uv = uv_of(p);
+// the picture as it is
+vec3 as_it_is(vec3 p, vec2 uv) {
 	// what stands here is asked only where it matters: near the car, in its opening, in its lamps' reach (else a tenth of the work for nothing)
 	float h = 0.0, gy = 0.0, k = 0.0;
 	vec3 g = p;
@@ -172,13 +171,23 @@ void fragment() {
 		col *= mix(vec3(1.0), vec3(0.20, 0.23, 0.30), sh * lit);
 		col *= 1.0 - 0.62 * ao * (1.0 - 0.5 * sh * lit);
 	}
-	if (paper > 0.5) {
-		if (!near) {
-			h = textureLod(hide_t, uv, 0.0).r * 25.5;
-			gy = textureLod(ground_y_t, uv, 0.0).r;
+	return col;
+}
+
+void fragment() {
+	vec3 p = place_of(wp);
+	vec2 uv = uv_of(p);
+	// (first the small one, then only what it calls for: nearly all of the screen is wholly paper or wholly seen)
+	float m = paper > 0.5 ? textureLod(seen_t, uv, 0.0).r : 1.0;
+	vec3 c;
+	if (m < 0.003) c = drawn(uv);
+	else {
+		c = as_it_is(p, uv);
+		if (m < 0.985) {
+			float h = textureLod(hide_t, uv, 0.0).r * 25.5, gy = textureLod(ground_y_t, uv, 0.0).r;
+			m = textureLod(scan_t, vec2(p.x - org.x, org.y - (gy - h)) / size + 0.5, 0.0).r;
+			if (m < 0.985) c = uncover(c, uv, vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP), m, h * SP / CP);
 		}
-		float m = textureLod(scan_t, vec2(p.x - org.x, org.y - (gy - h)) / size + 0.5, 0.0).r;
-		if (m < 0.985) col = uncover(col, uv, vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP), m, h * SP / CP);
 	}
-	ALBEDO = col;
+	ALBEDO = c;
 }

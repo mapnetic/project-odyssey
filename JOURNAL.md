@@ -5202,3 +5202,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian, for later: larger loads with a trailer; antennas one connects with the drone, a national network without which the vehicles do not set out
   (STORY.md, sections 10, 11). "If I make this map at national level, is it too ambitious? would it take many gigabytes?" Rendered: terabytes, centuries.
   Drawn, with a dozen places rendered: yes, it can be done (section 12).
+- Adrian: "it is really nice how you made the effect... it affects the FPS... we have 47" (56 before). Every pixel asked, each frame, what stands there, where,
+  and whether it was scanned, and the picture under the paper was worked out though nobody saw it. Now one small question first. Here, without a graphics
+  card, a frame of the whole village: 60 -> 37 ms; near the car 43 -> 40. On the laptop: to be told.
