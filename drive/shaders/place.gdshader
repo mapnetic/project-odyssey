@@ -41,7 +41,7 @@ vec3 picture(sampler2D pic, vec2 uv) {
 vec3 painted(sampler2D pic, vec2 uv) {
 	vec2 n = vec2(textureSize(pic, 0));
 	vec2 fw = fwidth(uv) * n;
-	if (max(fw.x, fw.y) > 0.9) {                                                  // (from far: no smaller copies of it are kept)
+	if (max(fw.x, fw.y) > (n.x > 8000.0 ? 1.7 : 0.9)) {        // (0.05 m a dot: its finest things are two dots wide, one look is enough for longer; four made fewer pixels slower than more)                                                  // (from far: no smaller copies of it are kept)
 		vec2 d = max(fw, vec2(1.0)) * 0.25 / n;
 		return 0.25 * (textureLod(pic, uv + d, 0.0).rgb + textureLod(pic, uv - d, 0.0).rgb + textureLod(pic, uv + vec2(d.x, -d.y), 0.0).rgb + textureLod(pic, uv + vec2(-d.x, d.y), 0.0).rgb);
 	}

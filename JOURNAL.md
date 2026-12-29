@@ -5205,3 +5205,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian: "it is really nice how you made the effect... it affects the FPS... we have 47" (56 before). Every pixel asked, each frame, what stands there, where,
   and whether it was scanned, and the picture under the paper was worked out though nobody saw it. Now one small question first. Here, without a graphics
   card, a frame of the whole village: 60 -> 37 ms; near the car 43 -> 40. On the laptop: to be told.
+- On the laptop: "about 50, I caught 56 too... not bad... I still aim for 60, but for now that is it"; and "if I choose a lower resolution the FPS falls".
+  Claude: with fewer pixels each looked at the picture four times instead of once; now once until the dots are well smaller than a pixel (here, three pairs
+  of runs: 38 -> 36 ms). Whether that was all of it, the laptop will tell.
+- Adrian: the cars that stand into the render itself, for towns full of them. Agreed: with the pandemic's render (STORY.md, section 9).

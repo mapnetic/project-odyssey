@@ -137,6 +137,11 @@ from the pandemic, and then, when the autonomous vehicles begin to leave supplie
 3. **Alive: the render of now.** When supplies arrive. (Claude: not all at once: round the gate where the parcel was left, yard by yard; then smoke, washing,
    hens, a light in the evening.)
 
+**The cars that stand** (Adrian, 29 Dec: "if we put them in the original render, would the FPS grow? I plan to put many cars... in towns"): into the
+pandemic's render, with real models, Blender's light and shade. However many, they cost the game nothing then, and they come out of the paper as the houses
+do: scanned. Kept apart: where each stands (what stops the car and the LiDAR's rays, its shape in the LiDAR). As models in the game: only what moves or
+changes. Claude: agreed; the few there are now are boxes, too bright beside the picture, their shades laid twice.
+
 Claude's notes, NOT decided:
 
 - The drone gets its reason: the car sees the street, the yards behind the houses only the drone.
