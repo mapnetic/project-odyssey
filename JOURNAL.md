@@ -5226,3 +5226,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   seen); it was not put in the game. The hairpins climb a slope that looks north, away from the eye: if the road can be seen there, it can nearly anywhere.
 - Magura's hairpins, first quick renders: from the view of now 15% of the road is seen, the forest hides the rest (the ground hides nothing). Three ways put
   to Adrian in pictures: as now, 50 degrees down, or looking south. Claude would take 50 degrees with the roadside cleared (STORY.md, 14).
+- Adrian: "and isn't it all right if it is covered by the forest? it becomes transparent where the car goes anyway". Right: the view stays at 35 degrees, the woods whole.
+  Claude's addition, accepted: the transparency runs ahead along the road. Done in the game (scripts/way.gd); the hairpins at 0.05 m are being rendered.

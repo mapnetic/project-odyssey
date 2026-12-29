@@ -17,7 +17,7 @@ uniform vec2 part = vec2(0.0, 1.0);      // the strip being done: from, how much
 void fragment() {
 	vec2 uv = vec2(UV.x, part.x + UV.y * part.y);
 	float gy = texture(ground_y_t, uv).r;
-	vec3 p = vec3(win.x + uv.x * win.z, gy - texture(hide_t, uv).r * 25.5 * (1.0 - bare), 0.0);
+	vec3 p = vec3(win.x + uv.x * win.z, gy - texture(hide_t, uv).r * hide_m * (1.0 - bare), 0.0);
 	p.z = (win.y + (1.0 - uv.y) * win.w - p.y * SP) / CP;
 	vec4 face = texture(face_t, uv);
 	vec3 tint = texture(tint_t, uv).rgb, n = face.xyz * 2.0 - 1.0;

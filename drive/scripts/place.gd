@@ -20,6 +20,7 @@ var zmin := INF
 var surface: PackedByteArray
 var solid: PackedByteArray
 var hide: PackedByteArray
+var hide_step := 0.1             # m a step of hide.png (more where high woods stand on slopes)
 var tex := {}
 var loop := PackedVector2Array()
 var extra := []                  # what we put there ourselves and stops one: [middle, half, angle]
@@ -30,7 +31,7 @@ func open(dir: String) -> bool:
 	if js.is_empty():
 		return false
 	d = JSON.parse_string(js)
-	u0 = d.u0; v0 = d.v0; y0 = d.y0; size = d.size; n = int(d.top_n); hn = int(d.height_n)
+	u0 = d.u0; v0 = d.v0; y0 = d.y0; size = d.size; n = int(d.top_n); hide_step = d.get("hide_step", 0.1); hn = int(d.height_n)
 	height = FileAccess.get_file_as_bytes(dir + "/height.f32").to_float32_array()
 	for h in height:
 		zmin = minf(zmin, h)
@@ -123,5 +124,5 @@ func hidden(p: Vector2, over: float) -> bool:
 	if u < 0 or u >= 1 or v < 0 or v >= 1:
 		return false
 	var w := int(d.px[0])
-	var h := hide[int(v * int(d.px[1])) * w + int(u * w)] / 10.0
+	var h := hide[int(v * int(d.px[1])) * w + int(u * w)] * hide_step
 	return h > 0.3 and gy[mini(int(v * gyh), gyh - 1) * gyw + mini(int(u * gyw), gyw - 1)] - h < p.y - 0.4

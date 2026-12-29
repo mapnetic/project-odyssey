@@ -105,6 +105,23 @@ vec3 uncover(vec3 real, vec2 uv, vec3 p, float m, float up) {
 	return mix(c, amber, dot_ * (1.0 - smoothstep(0.5, 0.95, m)));
 }
 
+// the road ahead, opened through what stands before it (scripts/way.gd): its points on the picture (x, v), their y, how far open
+uniform vec4 way[14];
+uniform vec4 way_box = vec4(1.0, 1.0, 0.0, 0.0);
+vec2 way_at(vec3 p) {        // how far open, and the road's y there
+	vec2 q = vec2(p.x, p.y * SP + p.z * CP), got = vec2(0.0);
+	if (q.x < way_box.x || q.y < way_box.y || q.x > way_box.z || q.y > way_box.w) return got;
+	for (int i = 0; i < 13; i++) {
+		vec4 a = way[i], b = way[i + 1];
+		if (max(a.w, b.w) < 0.01) continue;
+		vec2 l = b.xy - a.xy;
+		float t = clamp(dot(q - a.xy, l) / max(dot(l, l), 0.01), 0.0, 1.0);
+		float o = mix(a.w, b.w, t) * (1.0 - smoothstep(3.0, 6.2, length((q - a.xy - l * t) * vec2(1.0, 1.2))));
+		if (o > got.x) got = vec2(o, mix(a.z, b.z, t));
+	}
+	return got;
+}
+
 // the picture as it is
 vec3 as_it_is(vec3 p, vec2 uv) {
 	// what stands here is asked only where it matters: near the car, in its opening, in its lamps' reach (else a tenth of the work for nothing)
@@ -112,13 +129,15 @@ vec3 as_it_is(vec3 p, vec2 uv) {
 	vec3 g = p;
 	vec2 far = vec2(p.x - car.x, p.y * SP + p.z * CP - (car.y * SP + car.z * CP));       // from the car, on the picture
 	bool lamps_on = ahead(far);
-	bool near = dot(far, far) < 200.0 || home_h.w > 0.001 || relit < 0.5 || lamps_on || open_at(p) > 0.001;
+	vec2 on_way = way_at(p);
+	bool near = on_way.x > 0.001 || dot(far, far) < 200.0 || home_h.w > 0.001 || relit < 0.5 || lamps_on || open_at(p) > 0.001;
 	if (near) {
-		h = textureLod(hide_t, uv, 0.0).r * 25.5;
+		h = textureLod(hide_t, uv, 0.0).r * hide_m;
 		gy = textureLod(ground_y_t, uv, 0.0).r;
 		// the opening: only through what stands in front of the car
 		g = vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP);     // the ground at this pixel
 		k = open_at(p) * step(0.3, h) * smoothstep(-1.0, 0.5, who.y - (gy - h));
+		k = max(k, on_way.x * step(0.3, h) * smoothstep(-1.0, 0.5, on_way.y - (gy - h)));
 		k = max(k * 0.9, step(0.3, h) * gone(vec2(p.x, gy - h)));
 	}
 	float sh = 0.0, ao = 0.0;
@@ -184,7 +203,7 @@ void fragment() {
 	else {
 		c = as_it_is(p, uv);
 		if (m < 0.985) {
-			float h = textureLod(hide_t, uv, 0.0).r * 25.5, gy = textureLod(ground_y_t, uv, 0.0).r;
+			float h = textureLod(hide_t, uv, 0.0).r * hide_m, gy = textureLod(ground_y_t, uv, 0.0).r;
 			m = textureLod(scan_t, vec2(p.x - org.x, org.y - (gy - h)) / size + 0.5, 0.0).r;
 			if (m < 0.985) c = uncover(c, uv, vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP), m, h * SP / CP);
 		}

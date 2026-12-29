@@ -49,6 +49,8 @@ var lean := Vector2.ZERO                 # pitch, roll from what the car does
 var lean_v := Vector2.ZERO
 var bumped := 0.0
 var xray := 0.0
+var way_mat: ShaderMaterial
+var road_way: RefCounted                      # the road ahead, open through the woods (scripts/way.gd)
 var turned := 0.0
 var at := Vector2.ZERO                   # the camera's middle on the picture (u, v)
 var width := 90.0                       # m across the screen
@@ -166,6 +168,7 @@ func _ready() -> void:
 	var sun := Vector2(deg_to_rad(place.d.sun[0]), deg_to_rad(place.d.sun[1]))
 	var to_sun := Vector3(sin(sun.x) * cos(sun.y), cos(sun.x) * cos(sun.y), sin(sun.y))
 	var back := _mat("place", to_sun)
+	way_mat = back
 	back.set_shader_parameter("map_t", place.tex.map)
 	back.set_shader_parameter("under_t", place.tex.under)
 	car_mat = _mat("car", to_sun)
@@ -553,6 +556,7 @@ func _mat(name_: String, to_sun: Vector3) -> ShaderMaterial:
 	m.set_shader_parameter("org", org)
 	m.set_shader_parameter("to_sun", to_sun)
 	m.set_shader_parameter("hide_t", place.tex.hide)
+	m.set_shader_parameter("hide_m", place.hide_step * 255.0)
 	m.set_shader_parameter("ground_y_t", place.tex.ground_y)
 	m.set_shader_parameter("light_t", place.tex.light)
 	mats.append(m)
@@ -813,6 +817,9 @@ func _process(dt: float) -> void:
 	if on_foot:
 		hid = 1.0 if place.hidden(me.pos, 1.0 + me.z - place.z_at(me.pos)) else 0.0
 	xray = lerpf(xray, clampf(hid * 1.6, 0.0, 1.0), 1.0 - exp(-dt * 7.0))
+	if road_way == null: road_way = preload("res://scripts/way.gd").new(place)
+	road_way.live(pos, vel.normalized() if vel.length() > 1.0 else fwd, vel.length(), not on_foot and not (drone and drone.out()), dt)
+	road_way.give(way_mat)
 	for m in mats:
 		m.set_shader_parameter("car", Vector4(pos.x, pos.y, z, yaw))
 		m.set_shader_parameter("xray", xray)

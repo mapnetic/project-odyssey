@@ -270,4 +270,9 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - Claude's choice: 50 degrees, looking north, with the roadside cleared: it works on slopes of both kinds, and north stays up. Looking south would only
   move the trouble to the slopes that look south. The price: more roofs and fewer walls, about a third more picture for the same ground, and
   Neudorf rendered again for the same angle.
-- Not decided yet; the 0.05 m render waits for it.
+- **Decided (Adrian: "isn't it all right if the forest covers it? it becomes transparent where the car goes anyway"): the view stays at 35 degrees and the woods
+  stay whole**; only the trees within 5.5 m of the road's middle are taken out (506 on this map). Claude had counted the picture alone, without the
+  transparency. Neudorf keeps its pictures.
+- And the woods open before the car, not only round it: the road ahead shows through what hides it, 20 to 45 m by the speed, and closes behind
+  (scripts/way.gd).
+- The road to Magura is of gravel, "very bad" in OpenStreetMap: it is rendered as it is, pale, no lines.

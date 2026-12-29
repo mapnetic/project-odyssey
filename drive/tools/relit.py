@@ -61,7 +61,7 @@ def rows(im, w, h, a, b, how):
 
 def where(w, h, a, b):
     """what stands at the pixels of the rows a..b: its place on the 0.25 m grid, its height, whether it is a crown"""
-    y = rows(Image.fromarray(gy), w, h, a, b, Image.BILINEAR) - rows(hide, w, h, a, b, Image.NEAREST).astype(np.float32) / 10
+    y = rows(Image.fromarray(gy), w, h, a, b, Image.BILINEAR) - rows(hide, w, h, a, b, Image.NEAREST).astype(np.float32) * pl.get('hide_step', .1)
     x = np.broadcast_to((u0 + (np.arange(w, dtype=np.float32) + .5) / w * size), (b - a, w))
     v = (v0 + size * SP * (1 - (np.arange(a, b, dtype=np.float32) + .5) / h))[:, None]
     hz = ((v - y * SP) / CP - zmin).astype(np.float32)

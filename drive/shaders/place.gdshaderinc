@@ -4,7 +4,8 @@ const float SP = 0.573576436;
 const float CP = 0.819152044;
 uniform vec4 win;            // u0, v0, the width in u, the height in v (m)
 uniform vec3 org;            // the scene's origin in the place's metres (x, y, z)
-uniform sampler2D hide_t : filter_linear, repeat_disable;       // x 25.5 m: how far south of the ground the thing seen stands
+uniform float hide_m = 25.5;
+uniform sampler2D hide_t : filter_linear, repeat_disable;       // x hide_m: how far south of the ground the thing seen stands
 uniform sampler2D ground_y_t : filter_linear, repeat_disable;   // the y of the ground at a pixel
 uniform sampler2D light_t : filter_linear, repeat_disable;      // the sun on the ground
 uniform vec4 car;            // the car's middle on the ground (x, y, z), its heading
@@ -78,7 +79,7 @@ float gone(vec2 q) {
 // what is left of a point at p behind the trees, houses and fences seen in front of it
 float seen(vec3 p) {
 	vec2 uv = uv_of(p);
-	float h = texture(hide_t, uv).r * 25.5;
+	float h = texture(hide_t, uv).r * hide_m;
 	float before = smoothstep(0.1, 0.5, p.y - 0.25 - (texture(ground_y_t, uv).r - h)) * step(0.3, h);
 	before *= 1.0 - gone(vec2(p.x, texture(ground_y_t, uv).r - h));
 	return mix(1.0, open_at(p) * 0.85, before);

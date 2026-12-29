@@ -4,7 +4,7 @@
     python pack.py <painted-map> <chunk folder> <render.py's folder> <data folder>
 
 map.jpg      the picture (painted-map's finish on it)        under.jpg   the same without trees, houses, fences (half size)
-hide.png     8 bits, 0.1 m a step: how far south of the ground behind it the thing seen at a pixel stands (0: the ground)
+hide.png     8 bits, 0.1 m a step (or place.json's hide_step): how far south of the ground behind it the thing seen at a pixel stands (0: the ground)
 ground_y.f32 the y (north, m) of the ground at each pixel of a picture of 0.4 m a pixel, float32
 light.png    the sun on the ground at each pixel, the same size (255: full sun)
 height.f32   the ground's height, 0.5 m, north first, float32            surface.png 0.25 m: 0 grass, 1 asphalt, 2 a street
@@ -77,7 +77,8 @@ gy.tofile(out / 'ground_y.f32')
 front = np.load(src / 'front.npy')
 gfull = np.asarray(Image.fromarray(gy).resize((W, H), Image.BILINEAR))
 d = np.nan_to_num(gfull - front, nan=0.0, posinf=0.0, neginf=0.0)
-hide = np.clip(np.where(d < 0.35, 0, d) * 10, 0, 255).astype(np.uint8)
+step = 0.1 if np.percentile(d, 99.5) < 25 else 0.4                     # (high woods on a slope reach farther)
+hide = np.clip(np.round(np.where(d < 0.35, 0, d) / step), 0, 255).astype(np.uint8)
 Image.fromarray(hide).save(out / 'hide.png', optimize=True)
 print('hide: %.0f%% of the pixels' % (100 * (hide > 0).mean()))
 
@@ -158,7 +159,7 @@ if ask:
     loop = ndi.uniform_filter1d(loop, 5, axis=0, mode='wrap')
     print('loop: %.0f m' % np.hypot(*np.diff(np.r_[loop, loop[:1]], axis=0).T).sum())
 (out / 'place.json').write_text(json.dumps(dict(
-    u0=u0, v0=v0, size=size, px=[W, H], quarter=[gw, gh], y0=y0, height_n=n // 2, top_n=n, sun=pl['sun'],
+    u0=u0, v0=v0, size=size, px=[W, H], quarter=[gw, gh], y0=y0, height_n=n // 2, hide_step=step, top_n=n, sun=pl['sun'],
     loop=[[round(float(a), 2), round(float(b), 2)] for a, b in loop],
     roads=[[[round(float(a), 1), round(float(b), 1)] for a, b in m] for _, _, m in roads])))
 print({p.name: p.stat().st_size // 1024 for p in out.iterdir()})
