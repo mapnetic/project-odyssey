@@ -1429,6 +1429,11 @@ only where there is something to tell; the land in the colours of a painting of 
 street plain and light. 110 m at 0.05 m: some 5 min to render, 36 s to paint. The painting is given to it, not kept in the repository.
 In the game (28 Dec, "Put it in the game"): `looks/put.py` -> `data/<place>/oil.jpg`, `oil_under.jpg` (the ground under the houses and trees,
 for the car behind them), `oil.json` (window, hour, the start). The probe starts in it; **N**: in oils, Blender's shadows, the game's.
+**Two streets** since 29 Dec (Adrian, of painted-map's better renders: "do you want to make 2 streets of the village?"): 270 x 540 m from
+painted-map at e39ca39, `oil.jpg` 5400 x 6194, 14 MB. Two windows (`render.py ... -456 -62.5 270` and `-456 92.4 270`, DRIVE_PARTS=scene), each by
+`dunwall.py` (now any number of streets; the gardens keep their colours) in 25 min with UNDER=1 on 4 cores, joined, then `SOFT=.75 oil.py`: finer
+brushes, the render's own colours (7.5 min, 9 GB; the same again for the ground under). Only the picture is new: the LiDAR, what stops the car and the
+rest of the village are still of the older render; a new fence or shed may be on the map and not in the way.
 The car is painted by its shader (`oil` in `place.gdshaderinc`), its shade plum, thrown as the render's: `HOUR=16.3 TALL=1 UNDER=1 RAW=1`
 to dunwall.py. One hour, 110 m of the street; beyond it the old picture.
 **No driver: the car is driven from a distance** (28 Dec), a drone on its roof (`scripts/drone.gd`; yards in `data/<place>/parcels.json`). Stopped,

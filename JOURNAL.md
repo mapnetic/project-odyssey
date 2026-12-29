@@ -5178,3 +5178,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   (`STORY.md`, 5), with Claude's proposal of what each opens.
 - Adrian, of a car chosen each day: "I was thinking of a journey across the country, and then it is harder to keep combining the cars". Noted instead:
   one journey, one car that changes on the way; the regions its chapters.
+- Adrian, 29 Dec: "I have progressed some more with the renders, do you want to make 2 streets of the village to see how it looks?" Made from the newest
+  painted-map (vegetable gardens, chimneys, tiles, yards, the churches), 270 x 540 m at 5 cm, and put in the game. The first way of painting hid the
+  new details, so a lighter one was made: finer brushes, the render's own colours. Claude's view: this is the best the village has looked; next the
+  LiDAR and the walls from the same new render, so that both views tell the same.
