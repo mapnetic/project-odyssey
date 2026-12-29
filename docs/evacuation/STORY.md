@@ -80,3 +80,14 @@ across the country, and then it is harder to keep combining the cars". So: **one
 - It leans to one side by what one chooses: towards the 4x4, or towards the muscle car; there is not room for both.
 - The regions are the journey's chapters, each with its own land, light and one story: Banat, Transylvania, over the mountains, the plain, the sea
   (the older plan's Arad to Constanta, IDEA.md).
+
+## 6. The player is the operator (Adrian, 29 Dec 2026)
+
+"It seems immersive to me like this... the player sits at their computer and in fact remote controls a car that is in Romania." So nobody is played:
+the one at the desk is the one at the desk. What follows from it, Claude's proposals, NOT decided:
+
+- The player may be anywhere in the world; the car is in Romania. That is why they do not know the place, and why the map and the LiDAR are all they have.
+- What is on the screen is all there is: every instrument, message and fault is the program's own; no hands, no cutscenes, no music but what the car hears.
+- The link is the danger, not death: a poor signal gives a grainy LiDAR, a late picture; lost, the car stops and waits. Never a delay in the steering itself.
+- Quitting the game is closing the program: the car stays parked where it was left, and is there the next time.
+- The people there speak to the player as to somebody far away: "Where are you calling from?"

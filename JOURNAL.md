@@ -5182,3 +5182,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   painted-map (vegetable gardens, chimneys, tiles, yards, the churches), 270 x 540 m at 5 cm, and put in the game. The first way of painting hid the
   new details, so a lighter one was made: finer brushes, the render's own colours. Claude's view: this is the best the village has looked; next the
   LiDAR and the walls from the same new render, so that both views tell the same.
+- Adrian: "the player sits at their computer and in fact remote controls a car that is in Romania... what do you say?" Claude: yes, it is the game's
+  strongest idea, for nothing on the screen has to be pretended; noted as section 6 of STORY.md.
+- Adrian asked for the two streets as the pure render, "without any filter"; and whether one could render small and enlarge with AI. Claude: one can, the
+  squares given with a margin; better the light at 10 cm and the edges at 5 cm, both real. "Not now."
