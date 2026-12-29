@@ -5221,3 +5221,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian drew the zone: "Bucegi, Brasov, Piatra Craiului... is it feasible to have all the roads and render everything?" and, the forests left out, "but the towns
   and all the roads through them? the villages too, all?" Measured: yes, 2700 km, 3 months on these 4 cores, 7 GB. "Yes, we stay with the third row":
   every road and every street, no forest tracks. STORY.md, section 13.
+- Where to begin at 0.05 m: Adrian thinks of "Zarnesti, Sirnea, Moeciu"; Claude: Magura first, small and the hardest. Then "cancel Neudorf... start rendering, as you said,
+  a trial of 1 km of hairpins between Zarnesti and Magura". The strip west of Neudorf stays as pictures (585 m, about 1 h; the join with the village cannot be
+  seen); it was not put in the game. The hairpins climb a slope that looks north, away from the eye: if the road can be seen there, it can nearly anywhere.

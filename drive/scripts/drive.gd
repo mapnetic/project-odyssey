@@ -594,8 +594,10 @@ func _over_the_edge() -> void:
 		var a := Vector2(-1, 0) if k == "west" else Vector2(1, 0)
 		var edge: float = place.u0 if k == "west" else place.u0 + place.size
 		if absf(pos.x - edge) > 4.5 or vel.dot(a) < 0.5: continue
+		var there := place_dir.get_base_dir() + "/" + str(place.d.beside[k])
+		if not FileAccess.file_exists(there + "/oil.json"): continue
 		var on := (edge + a.x * 5.0 - pos.x) / Vector2.from_angle(yaw).x
-		carried = {"dir": place_dir.get_base_dir() + "/" + str(place.d.beside[k]), "pos": pos + Vector2.from_angle(yaw) * on, "yaw": yaw, "vel": vel}
+		carried = {"dir": there, "pos": pos + Vector2.from_angle(yaw) * on, "yaw": yaw, "vel": vel}
 		if get_tree().current_scene == self: get_tree().reload_current_scene()
 		return
 

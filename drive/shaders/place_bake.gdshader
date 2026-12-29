@@ -37,7 +37,8 @@ void fragment() {
 	COLOR = vec4(sqrt(clamp(dim(m * (1.0 + m * film[14]) / (1.0 + m)), 0.0, 1.0)), 1.0);      // (its root: the dark needs the finer steps)
 	if (oil_win.z > 0.0) {
 		vec2 at = (uv - oil_win.xy) / oil_win.zw;
-		vec2 e = min(at, 1.0 - at) * vec2(1.0, 0.5736);
+		vec2 past = vec2(step(oil_win.x, 0.001), step(0.999, oil_win.x + oil_win.z));       // (where it reaches the place's edge it goes on in the next one: no fading)
+		vec2 e = vec2(min(at.x + past.x, 1.0 - at.x + past.y), min(at.y, 1.0 - at.y) * 0.5736);
 		vec3 c = bare > 0.5 ? textureLod(oil_u, at, 0.0).rgb : textureLod(oil_t, at, 0.0).rgb;
 		c = sqrt(c + 0.028 * exp(-11.0 * c));                                    // (so that the screen shows it as it was painted: measured with a grey scale)
 		COLOR.rgb = mix(COLOR.rgb, c, smoothstep(0.0, 0.045, min(e.x, e.y)));

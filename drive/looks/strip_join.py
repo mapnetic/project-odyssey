@@ -29,8 +29,8 @@ st = ortho.load(project)
 cols = json.loads((src / 'strip.json').read_text())
 sizes = {c['file']: Image.open(src / c['file']).size for c in cols}
 fine = [c for c in cols if '_under' not in c['file']]
-top = max(c['top'] for c in fine)
-low = min(c['top'] - sizes[c['file']][1] * c['m'] for c in fine)
+top = max(c['top'] for c in fine) + 12                   # (the game fades its picture's upper and lower edge into the coarse one)
+low = min(c['top'] - sizes[c['file']][1] * c['m'] for c in fine) - 12
 tall = v0 + size * SP
 for tag, m, coarse in (('', .05, 'full'), ('_under', .1, 'under')):
     w, h = round(size / m), round((top - low) / m)
