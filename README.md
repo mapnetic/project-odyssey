@@ -1434,6 +1434,9 @@ painted-map at e39ca39, `oil.jpg` 5400 x 6194, 14 MB. Two windows (`render.py ..
 `dunwall.py` (now any number of streets; the gardens keep their colours) in 25 min with UNDER=1 on 4 cores, joined, then `SOFT=.75 oil.py`: finer
 brushes, the render's own colours (7.5 min, 9 GB; the same again for the ground under). Only the picture is new: the LiDAR, what stops the car and the
 rest of the village are still of the older render; a new fence or shed may be on the map and not in the way.
+**Now the pure render** (29 Dec, Adrian: "without any filter... without the painting's effect"): the same piece by `looks/pure.py` (nothing of
+dunwall.py or oil.py; painted-map's own light, sun at 106 degrees, 45 high, and its `ortho.finish`), 60 min for both windows with the ground under, 12
+samples. `oil.json`: `"sun"` turns the car's shade the same way, `"paint": false` takes the brush off the car. The painted one: commit 964f84f.
 The car is painted by its shader (`oil` in `place.gdshaderinc`), its shade plum, thrown as the render's: `HOUR=16.3 TALL=1 UNDER=1 RAW=1`
 to dunwall.py. One hour, 110 m of the street; beyond it the old picture.
 **No driver: the car is driven from a distance** (28 Dec), a drone on its roof (`scripts/drone.gd`; yards in `data/<place>/parcels.json`). Stopped,
