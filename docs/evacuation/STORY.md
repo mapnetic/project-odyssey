@@ -123,3 +123,25 @@ Claude's proposals, NOT decided:
 - A road may close again, seldom and for a reason; one chooses to go back or to find another way. No upkeep as a duty.
 - Unlike Death Stranding: no ghosts, no walking with a load; a real country, a wrong map, and somebody at a desk.
 - First to build: one bunker, one road, a second bunker, the first vehicle that goes alone. If that moment is not good, more bunkers do not help.
+
+## 9. One place, three pictures (Adrian, 29 Dec 2026)
+
+"Maybe 2 renders are needed?... the render of now is more full of life... a very simple one at first... then with the LiDAR one scans the zone... a render
+from the pandemic, and then, when the autonomous vehicles begin to leave supplies, one sees the places come to life and it is rendered as it is now."
+
+1. **The archive**: a drawn map, no more. (Claude: like a sheet of an old topographic map: paper, the houses as shapes, the roads, contour lines, names.
+   Drawn from the data there is, no render.)
+2. **Scanned: as it is in the pandemic.** It appears only where the car or the drone has seen it, from their own points; the rest stays drawn. (Claude: the
+   same houses at an overcast hour: gates and shutters closed, gardens gone to weeds, leaves in the street, nobody. Months, not years: no ruins. A
+   render of its own; a grey filter over the other would be seen for what it is.)
+3. **Alive: the render of now.** When supplies arrive. (Claude: not all at once: round the gate where the parcel was left, yard by yard; then smoke, washing,
+   hens, a light in the evening.)
+
+Claude's notes, NOT decided:
+
+- The drone gets its reason: the car sees the street, the yards behind the houses only the drone.
+- The eye keeps the score: from paper to grey to green, on the village and, from farther, on the whole country. No percentages.
+- The earlier shock (section 2, the map against the LiDAR) stays: the paper is clean and calm, what comes out of the points is not.
+- The cost: two renders a place (the 270 x 540 m of Neudorf: 1 h each on 4 cores), the same camera, so that they lie one on the other to the dot;
+  the game keeps three pictures and a mask of who has seen what.
+- First to build: the paper and the scanning, over the render there is; no new render needed to see whether uncovering a street is a joy.

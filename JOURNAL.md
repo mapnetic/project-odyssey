@@ -5195,3 +5195,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   frame of 80 ms.
 - Adrian: bunkers across the country to unlock, and vehicles that drive themselves on the roads we have scanned. Claude: this is the game's reason, the
   first that ties the car, the LiDAR, the wrong map and the parcels together; STORY.md, section 8. To be proved small: two bunkers, one road.
+- Adrian: a very simple picture at first, the pandemic's where one has scanned, and the lively one of now when the supplies arrive. Claude: the best idea of
+  the day, for the map itself becomes what one plays for; STORY.md, section 9. Not built.
