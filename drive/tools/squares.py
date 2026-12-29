@@ -58,9 +58,23 @@ def ready(i, j):
     return all((src / f'{i}_{j}{s}').exists() for s in ('.png', '.npy', '_under.png', '_under.npy'))
 
 
+def lit(im):
+    """Under a house and a dense crown no light comes at all: there the ground round it, in the shade."""
+    a = np.asarray(im, np.float32)
+    lum = a @ np.array((.2126, .7152, .0722), np.float32)
+    dark = ndi.binary_dilation(ndi.gaussian_filter(lum, 1.5) < 26, iterations=3)
+    if not dark.any() or dark.all():
+        return im
+    at = ndi.distance_transform_edt(dark, return_distances=False, return_indices=True)
+    fill = ndi.gaussian_filter(a[tuple(at)], (9, 9, 0))
+    fill *= np.minimum(1, 48 / np.maximum(fill @ np.array((.2126, .7152, .0722), np.float32), 1))[..., None]
+    k = np.clip(ndi.gaussian_filter(dark.astype(np.float32), 2.5) * 1.6, 0, 1)[..., None]
+    return Image.fromarray(np.clip(a * (1 - k) + fill * k, 0, 255).astype(np.uint8))
+
+
 def square(i, j):
     fin(Image.open(src / f'{i}_{j}.png')).save(out / 's' / f'{i}_{j}.webp', quality=82, method=6)
-    under = fin(Image.open(src / f'{i}_{j}_under.png'))
+    under = lit(fin(Image.open(src / f'{i}_{j}_under.png')))
     under.save(out / 's' / f'{i}_{j}_under.webp', quality=78, method=6)
     g = np.load(src / f'{i}_{j}_under.npy').astype(np.float64)
     n = len(g)

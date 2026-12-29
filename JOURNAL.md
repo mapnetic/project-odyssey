@@ -5298,3 +5298,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   blocks of ground read on other threads round the car, 23 km of main road from the village to both ends of the map. The car that drives itself went over nearly all of them in pieces (some 23 km), and left the road only in the hairpins it took too fast.
   Where the render has not come yet the picture is soft (the glider's 0.4 m, or 1.5 m), so the whole can be driven now and gets sharper as the squares come. `road.py` now keeps, for each dot, where what it shows stands:
   the game needs it to hide the car behind trees and houses; the four squares rendered before that were done again. Found: two games of the old places opened beside the render took all the memory and ended it; it now begins again by itself.
+- The first squares of all Magura at 0.05 m in the game: the picture, the houses that open round the car and its shadow are right, and the road runs on without a step into the soft squares. Found: the windows of the render were too low for two
+  rows of squares (their height is only sin 35 of their width), so the upper row came out cut; they are 268.8 m wide now, and a square that does not fit stops the render instead. Under the houses the ground is filled with what lies round it: no
+  light comes there, and it was a black stain once the house opened.

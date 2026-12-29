@@ -16,6 +16,7 @@ import numpy as np
 
 SP, CP = math.sin(math.radians(35)), math.cos(math.radians(35))
 SIDE, NU, NV = 76.8, 3, 2
+WIDE = 268.8                                              # a window's own width: only sin 35 of it is seen up the picture, and two rows need 153.6 m
 SEE = 52.0, 31.0                                          # m of picture round the car: across, up and down
 pm, project, out = sys.argv[1:4]
 mid = [float(v) for v in (sys.argv[4] if len(sys.argv) > 4 else '0,0').split(',')]
@@ -65,7 +66,7 @@ wins = {}
 for (i, j), rank in want.items():
     wins.setdefault((i // NU, j // NV), []).append([i, j, .05 if (i, j) in homes else .07, rank[0], round(rank[1])])
 order = sorted(wins, key=lambda k: min((q[3], q[4]) for q in wins[k]))
-plan = [dict(u0=round(k[0] * NU * SIDE, 2), v0=round(k[1] * NV * SIDE, 2), size=round(NU * SIDE, 2), squares=sorted(wins[k], key=lambda q: (q[2], q[3], q[4]))) for k in order]
+plan = [dict(u0=round(k[0] * NU * SIDE - (WIDE - NU * SIDE) / 2, 2), v0=round(k[1] * NV * SIDE, 2), size=WIDE, squares=sorted(wins[k], key=lambda q: (q[2], q[3], q[4]))) for k in order]
 json.dump(dict(side=SIDE, windows=plan), open(out, 'w'), indent=1)
 print('km by kind', {k: round(float(v), 1) for k, v in kinds.items()})
 for name, f in (('main', lambda q: q[3] == 0), ('all', lambda q: True)):

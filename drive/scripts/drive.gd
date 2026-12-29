@@ -134,6 +134,7 @@ var auto_ram := false                    # (--ram: the gas down and no steering,
 var auto_in := 0.0                       # the deepest a corner of it got into something
 var auto_i := 0
 var auto_t := 0.0
+var auto_at := Vector2.INF                 # (--at <x,y>: standing there: what hides it, how it opens)
 var auto_log := {"top": 0.0, "hits": 0, "hidden": 0.0, "off": 0.0, "laps": 0, "stuck": 0.0, "at": []}
 
 
@@ -153,6 +154,7 @@ func _ready() -> void:
 		if a[i] == "--all": whole = true
 		if a[i] == "--saloon": jeep = false
 		if a[i] == "--from": auto_i = int(a[i + 1])
+		if a[i] == "--at": auto_at = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
 	if carried.has("dir"): dir = carried.dir
 	place_dir = dir
 	if DirAccess.dir_exists_absolute(dir + "/s"):
@@ -1211,6 +1213,9 @@ func _panel(t: String) -> void:
 # --- the car that drives itself round the loop: the check, and the pictures
 
 func _auto(dt: float) -> Vector3:
+	if auto_at != Vector2.INF:
+		pos = auto_at
+		return Vector3.ZERO
 	if auto_ram:
 		for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
 			auto_in = maxf(auto_in, -place.free_at(pos + (c * half).rotated(yaw)))

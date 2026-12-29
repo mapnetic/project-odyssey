@@ -53,13 +53,14 @@ def window(w, side, out, blend, spp):
             if os.path.exists(f):
                 continue
             t = time.time()
-            n = round(side / px / 2) if under else round(side / px / 2) * 2       # (a whole number of dots a square)
+            n = round(side / px / 4) * (2 if under else 4)              # (a whole number of dots a square, and a window)
             dot = side / n
             W = round(w['size'] / dot)
             H = round(W * tall)
             r.resolution_x, r.resolution_y, r.resolution_percentage = W, H, 100
             a = round((i * side - w['u0']) / dot)
             c = round((top - (j + 1) * side) / dot)
+            assert a >= 0 and c >= 0 and a + n <= W and c + n <= H, ('outside the window', i, j, a, c, W, H)
             X0, X1, Y0, Y1 = max(0, a - over), min(W, a + n + over), max(0, c - over), min(H, c + n + over)
             r.border_min_x, r.border_max_x = (X0 + .3) / W, min(1.0, (X1 + .3) / W)
             r.border_min_y, r.border_max_y = (H - Y1 + .3) / H, min(1.0, (H - Y0 + .3) / H)
