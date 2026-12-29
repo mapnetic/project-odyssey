@@ -16,7 +16,7 @@ metres), then drawn several ways:
                            light, and where each surface looks (x east, y north, z up); under_* the same without what
                            stands. The game puts the sun of any hour on them (pack.py, relit)
 DRIVE_PARTS=relit: only these last (DRIVE_PARTS=top: only the two heights, when they are not there;
-DRIVE_PARTS=picture: only the picture; DRIVE_PARTS=sun DRIVE_SUNS=15,17.5: the sun's light alone at these hours). DRIVE_LOOK=miniature: in that look of painted-map's
+DRIVE_PARTS=shape: these and front; DRIVE_PARTS=picture: only the picture; DRIVE_PARTS=sun DRIVE_SUNS=15,17.5: the sun's light alone at these hours). DRIVE_LOOK=miniature: in that look of painted-map's
 Finer than 0.1 m a pixel only what has edges is drawn so (front, tint, face); the light stays at 0.1 m (relit.py joins them)
 """
 import json
@@ -74,6 +74,16 @@ for o in objs:
             k_ = float(os.environ.get('DRIVE_DICE', k_))        # (DRIVE_DICE=4: a coarse picture over a large window, in less memory)
             print('DRIVE dicing', o.name, m_.name, round(m_.adaptive_pixel_size, 2), 'px x', round(k_, 2), flush=True)
             m_.adaptive_pixel_size *= k_
+
+
+def bed(dot):
+    """the roads' beds folded every 0.2 m whatever the picture's dot (m): coarser, the level road cut into a slope slumps at its edges"""
+    for o in objs:
+        for m_ in o.modifiers:
+            if base(o) == 'roadbed' and m_.type == 'SUBSURF' and m_.use_adaptive_subdivision:
+                m_.adaptive_pixel_size = max(1.0, 0.2 / dot)
+
+
 VIS = ('visible_camera',)
 vis0 = {o.name: o.visible_camera for o in stand}
 
@@ -272,6 +282,7 @@ if not all(os.path.exists(os.path.join(out, f)) for f in ('top_ground.npy', 'top
     sc.render.pixel_aspect_x = sc.render.pixel_aspect_y = 1.0
     for o in stand:
         o.hide_render = True
+    bed(0.25)
     position('top_ground', n, n, {'top_ground': 2})
     for o in stand:
         o.hide_render = o.name in trees or base(o) == 'wires'           # (a cable stops no car)
@@ -299,7 +310,11 @@ if os.environ.get('DRIVE_PARTS') == 'top':
 cam.location, cam.rotation_euler, cam.data.ortho_scale, cam.data.clip_start, cam.data.clip_end = keep
 # --- the map's view
 sc.render.pixel_aspect_x, sc.render.pixel_aspect_y = aspect
+bed(size / W)
 position('front', W, H, {'front': 1})
+if os.environ.get('DRIVE_PARTS') == 'shape':
+    print('DRIVE done %.0f s' % (time.time() - t00), flush=True)
+    os._exit(0)
 
 json.dump(dict(u0=u0, v0=v0, size=size, px=[W, H], y0=y0, top=0.25,
                sun=[float(g['z']['sun_az']), float(g['z']['sun_alt'])]), open(os.path.join(out, 'place.json'), 'w'))

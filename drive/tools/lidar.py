@@ -23,7 +23,7 @@ pm, work, src, out = (Path(a) for a in sys.argv[1:5])
 sys.path[:0] = [str(pm / 'engine'), str(pm / 'map3d' / 'diorama')]
 import houses3d  # noqa: E402
 import village  # noqa: E402
-import landcover as lc  # noqa: E402
+import widths  # noqa: E402
 
 z = np.load(work / 'scene.npz')
 cx, cy = float(z['cx']), float(z['cy'])
@@ -148,8 +148,9 @@ np.c_[a[ok], b[ok], c[ok], a[ok], c[ok], d[ok]].astype(np.int32).tofile(out / 'f
 # --- the roads
 KINDS = dict(primary=0, secondary=0, tertiary=0, residential=1, unclassified=1, track=1, service=1)     # (pack.py's)
 from scipy.spatial import cKDTree  # noqa: E402
+LINES = widths.lines(pm, work.resolve().parts[-4])
 lines = [(k, float(w), np.asarray(q, float)) for k, w, q, *_ in
-         lc.load_lines(pm / 'projects' / work.resolve().parts[-4] / 'lines.npz') if k in KINDS]
+         LINES if k in KINDS]
 n = pl['top_n']
 ax = u0 + (np.arange(n) + 0.5) * size / n
 ay = y0 + size - (np.arange(n) + 0.5) * size / n
@@ -169,7 +170,7 @@ for c in (0, 1):                                        # (from the roads' own l
     chan.append(np.clip((ndi.gaussian_filter(best.reshape(n, n), 2.5) + 3.2) * 40, 0, 255).astype(np.uint8))
 Image.fromarray(np.dstack(chan + [chan[0] * 0])).save(out / 'roads.png', optimize=True)
 marks = []
-for kind, w, q, *_ in lc.load_lines(pm / 'projects' / work.resolve().parts[-4] / 'lines.npz'):
+for kind, w, q, *_ in LINES:
     if kind not in ('primary', 'secondary', 'tertiary'):
         continue
     q = np.asarray(q, float)

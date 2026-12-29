@@ -692,7 +692,7 @@ func _physics_process(dt: float) -> void:
 	hold.vf = vf
 	hold.vl = vl
 	hold.spin = spin
-	# a mountain road is cut level into its slope; the picture's ground is not: on a road the wheels feel little of the tilt
+	# (a stopgap until Magura's new heights are in: the old ones tilt its road; then the slope as it is)
 	var cut := 1.0 - hold.under.count(0) / 4.0
 	hold.step(dt, gas, brk, turn, hand, pull, rev, Vector2(sl.dot(fwd) * lerpf(1.0, 0.5, cut), sl.dot(left) * lerpf(1.0, 0.12, cut)), motor.limp())
 	vf = hold.vf
@@ -1161,7 +1161,8 @@ func _auto(dt: float) -> Vector3:
 			auto_log.laps += 1
 	var aim := lp[auto_i]
 	if place.surface_at(aim) == 1:                           # (its own side of the road)
-		aim += (lp[(auto_i + 2) % nl] - aim).normalized().rotated(-PI / 2) * 1.9
+		var own := (lp[(auto_i + 2) % nl] - aim).normalized().rotated(-PI / 2)
+		aim += own * (1.9 if place.surface_at(aim + own * 2.9) == 1 else 0.8)      # (a narrow one: nearer its middle)
 	var want := wrapf((aim - pos).angle() - yaw, -PI, PI)
 	var road := (lp[(auto_i + 1) % nl] - lp[auto_i]).normalized()
 	want -= clampf(road.cross(pos - aim) * 0.12, -0.25, 0.25)     # (and back to the line, not only toward its far end)

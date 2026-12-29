@@ -23,7 +23,7 @@ from scipy import ndimage as ndi
 
 pm, work, src, out = (Path(a) for a in sys.argv[1:5])
 sys.path[:0] = [str(pm / 'engine'), str(pm / 'map3d' / 'diorama')]
-import landcover as lc  # noqa: E402
+import widths  # noqa: E402
 import ortho  # noqa: E402
 
 out.mkdir(parents=True, exist_ok=True)
@@ -95,7 +95,7 @@ px = lambda p: ((p[0] - u0) * n / size, (y0 + size - p[1]) * n / size)
 surf = Image.new('L', (n, n), 0)
 dr = ImageDraw.Draw(surf)
 roads = []
-for kind, w, m, *_ in lc.load_lines(pm / 'projects' / work.resolve().parts[-4] / 'lines.npz'):
+for kind, w, m, *_ in widths.lines(pm, work.resolve().parts[-4]):
     m = np.asarray(m, float)
     if kind not in KINDS or not ((m[:, 0] > u0) & (m[:, 0] < u0 + size) & (m[:, 1] > y0) & (m[:, 1] < y0 + size)).any():
         continue

@@ -51,10 +51,13 @@ r = sc.render
 tall = r.resolution_y / r.resolution_x
 sc.cycles.samples = spp
 r.use_persistent_data = True
+beds = []                                                 # (but the roads' beds: every 0.2 m, or the level road slumps at its edges)
 for o in bpy.data.objects:                                # (as pure.py: finer folds do not fit in 16 GB)
     for m in o.modifiers:
         if m and m.type == 'SUBSURF' and m.use_adaptive_subdivision:
             m.adaptive_pixel_size *= 3
+            if o.name.split('.')[0] == 'roadbed':
+                beds.append(m)
 f = os.path.join(out, 'strip.json')
 done = json.load(open(f)) if os.path.exists(f) else []
 for under in (False, True):
@@ -63,6 +66,8 @@ for under in (False, True):
             if o.type in ('MESH', 'CURVE', 'CURVES', 'POINTCLOUD') and o.name.split('.')[0] not in ('ground', 'rock', 'roadbed') and 'water' not in o.name:
                 o.visible_camera = False
     k = 2 if under else 1
+    for m in beds:
+        m.adaptive_pixel_size = 0.2 / (PX * k)
     W = round(size / PX / k)
     H = round(W * tall)
     r.resolution_x, r.resolution_y, r.resolution_percentage = W, H, 100
