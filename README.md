@@ -1450,6 +1450,8 @@ station stay asleep in the code (`-- --all`).
 **Now the pure render** (29 Dec, Adrian: "without any filter... without the painting's effect"): the same piece by `looks/pure.py` (nothing of
 dunwall.py or oil.py; painted-map's own light, sun at 106 degrees, 45 high, and its `ortho.finish`), 60 min for both windows with the ground under, 12
 samples. `oil.json`: `"sun"` turns the car's shade the same way, `"paint": false` takes the brush off the car. The painted one: commit 964f84f.
+A street from pieces, a trial, pictures only (29 Dec; `docs/evacuation/STORY.md`, section 12): `looks/pieces/`, in this order: `choose.py` (which houses serve),
+`sheet.py full 0.05` (the pieces and their shades), `soil.py`, `lev.py`, `street.py`; run in `$PIECES/kit`, with `$PIECES/n2` holding the scene and the render.
 The car is painted by its shader (`oil` in `place.gdshaderinc`), its shade plum, thrown as the render's: `HOUR=16.3 TALL=1 UNDER=1 RAW=1`
 to dunwall.py. One hour, 110 m of the street; beyond it the old picture.
 **No driver: the car is driven from a distance** (28 Dec), a drone on its roof (`scripts/drone.gd`; yards in `data/<place>/parcels.json`). Stopped,

@@ -5209,3 +5209,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Claude: with fewer pixels each looked at the picture four times instead of once; now once until the dots are well smaller than a pixel (here, three pairs
   of runs: 38 -> 36 ms). Whether that was all of it, the laptop will tell.
 - Adrian: the cars that stand into the render itself, for towns full of them. Agreed: with the pandemic's render (STORY.md, section 9).
+- "Make the street from pieces": made, beside the true one (STORY.md, section 12). 67 pieces, 0.7 MB, and it looks close. Adrian, before seeing it: it will not be
+  as original as the whole render; and then: "is there really no other way? some trick? I would really insist that we can put the rendered version in the game,
+  for everything is unique, no place is like another." Claude agrees that this is what the game has and others do not: the pieces stay a reserve, and the way
+  to more country is to render only a strip along the roads one drives. Not tried yet.

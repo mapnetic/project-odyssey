@@ -198,6 +198,20 @@ Claude's view, NOT decided, nothing of it tried:
 - **On the archive's map: yes.** It is drawn from data (roads, houses, heights), so the game can draw it as one drives, anywhere.
 - **What the scanning uncovers there: put together from pieces.** The eye never turns and the hour is one, so a house, a tree, a fence, a field can be rendered
   once in Blender, with its shade, from this very angle, and set down where the data says one stands, as games seen from above long did. Some hundreds of
-  pieces for a whole country. Less particular than a render of its own; the chosen places keep theirs. To be proved on Neudorf, beside its render.
+  pieces for a whole country. Less particular than a render of its own; the chosen places keep theirs. Tried: below.
 - The distances are real: some 700 km across, 12 hours at 60 km/h. Most of it one would not drive but pass over on the map.
 - To be looked at first: how whole the data is; in many villages the houses may be missing from the open map.
+
+### The street from pieces, tried; and what Adrian wants instead (29 Dec 2026)
+
+Tried on 90 x 65 m of Neudorf's picture, beside its render: 67 pieces (houses, trees, fences, crops, a lamp) are 0.7 MB with their shades and 6 minutes of
+rendering; 58 of them, laid 821 times by the map's data, make the street in 20 s. By eye close to the render. What is lost: the houses are other houses, a tree's
+shade does not climb a wall, joined houses meet badly, a bed of vegetables can end up on a roof.
+
+Adrian: it would not be as original as the whole render; "I would really insist that we can put the rendered version in the game, for everything is unique, no
+place is like another." So **the render stays, the pieces are a reserve.** Claude's proposal for more country, NOT decided, nothing of it tried:
+
+- **Render a strip along the roads one drives**, not the country: 150 m wide, 100 km of road is 15 km2, some 100 h on 4 cores and 1.1 GB (0.4 GB in a better
+  format), reckoned from the two streets. The rest stays the archive's drawn map.
+- To be measured before any long road: open country (fields, woods) may cost less or more than a village; a computer with a real graphics card should render
+  many times faster, how many is not known here.
