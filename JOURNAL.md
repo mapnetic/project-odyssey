@@ -5274,3 +5274,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   **Decided: back to the car.** The glider probe stays as it is, set aside; its LiDAR view was stopped before it ran and is not in the repository; its fine picture stopped at 7 pieces of 60 (one is in the probe).
 - Adrian: "what if we make a single town? and a few villages around the town? would the job be lighter?" Claude: yes, much; a small area with clear edges can be finished. The hard part is the town's many streets,
   so a small one: Zarnesti, with Magura (prepared), Pestera, Sirnea and Moieciu; it can open street by street with the deliveries. Its size and hours of rendering are to be worked out. Not decided.
+- Then Adrian: "or on the plain? Arad and the villages around it?"; "or would it be more practical to choose only something rural?"; and "Magura would do better, with Sirnea and Pestera... only I was thinking that
+  the map would start more deserted, and then if I deliver seeds, crops appear, etc." So: rural, leaning to Magura, Pestera and Sirnea; no town for now.
+- Claude, of the map that comes to life: it can be done with rendered pictures. The place is rendered bare; each thing that can come (a potato field, a garden, an orchard, mown hay, sheep, a mended roof) is rendered once more,
+  only its own patch, same camera and light, and laid over when its delivery is made. Up there it would be potatoes, gardens, orchards, hay and animals rather than wheat. Proposed: a trial on one place at Magura. Not started.
