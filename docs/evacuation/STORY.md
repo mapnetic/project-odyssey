@@ -91,3 +91,13 @@ the one at the desk is the one at the desk. What follows from it, Claude's propo
 - The link is the danger, not death: a poor signal gives a grainy LiDAR, a late picture; lost, the car stops and waits. Never a delay in the steering itself.
 - Quitting the game is closing the program: the car stays parked where it was left, and is there the next time.
 - The people there speak to the player as to somebody far away: "Where are you calling from?"
+
+## 7. An electric car (Adrian, 29 Dec 2026: "can we make the car electric and be done with it?")
+
+Said of the sound, for which there is nothing realistic. Claude: yes; it also suits a car driven from afar. Proposals, NOT decided:
+
+- An old small saloon turned electric in the bunker: the old body, a new inside. It keeps the charm and explains the cameras, the LiDAR, the drone's bed.
+- Heard: a low hum and a whine made in code, the tyres, the wind, what is outside; all as through a cheap microphone on the car.
+- The charge instead of petrol: one store for the wheels, the LiDAR, the lamps, the drone and the radio; cold and hills eat it.
+- Charged from people's sockets (a reason to stop at a gate and to be let in), a dead station's panels, the car's own panel on the roof, slowly.
+- Upgrades: battery, motor, panel, instead of tank and engine. The petrol station stays as a place, no longer for petrol.

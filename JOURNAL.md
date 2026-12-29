@@ -5186,3 +5186,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   strongest idea, for nothing on the screen has to be pretended; noted as section 6 of STORY.md.
 - Adrian asked for the two streets as the pure render, "without any filter"; and whether one could render small and enlarge with AI. Claude: one can, the
   squares given with a margin; better the light at 10 cm and the edges at 5 cm, both real. "Not now."
+- Adrian: "the sound will be a problem... I have nothing realistic to put in", then "can we make the car electric and be done with it?" Claude: yes, an old
+  saloon turned electric; the charge becomes the journey's worry in place of petrol. Section 7 of STORY.md; not built.
