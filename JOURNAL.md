@@ -5176,3 +5176,5 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   folders... we do not do it yet, but for the future". Noted in `STORY.md`: the operator at home, the car in the bunker, the desktop for later.
 - Adrian: the whole country by regions, a car with upgrades and the drone the same, from a small sedan to a 4x4 or a muscle car. Noted
   (`STORY.md`, 5), with Claude's proposal of what each opens.
+- Adrian, of a car chosen each day: "I was thinking of a journey across the country, and then it is harder to keep combining the cars". Noted instead:
+  one journey, one car that changes on the way; the regions its chapters.

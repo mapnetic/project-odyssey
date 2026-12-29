@@ -68,17 +68,15 @@ car you gave directions to by telephone, the last evening they called.
 - No monsters; no blame on those who came home. The illness is not named.
 - Small new things are painted into the map (a tree, a car): it becomes true little by little, by your work. That is the game's end as well.
 
-## 5. Regions, and cars that grow (Adrian, 28 Dec 2026; later)
+## 5. One journey, one car that changes (Adrian, 28 and 29 Dec 2026; later)
 
-"We can do it in the whole country... or no, by regions for now... a car with upgrades, the drone the same... we start with a small sedan and can
-get to a 4x4 or a muscle car". Claude: yes; so that each is a choice and not only a bigger number, each opens something:
+First: "the whole country... or by regions for now... a car with upgrades, the drone the same... from a small sedan to a 4x4 or a muscle car".
+Claude proposed a depot in each region and a car picked for the day. Adrian: "I don't know if we should do it so... I was thinking of a journey
+across the country, and then it is harder to keep combining the cars". So: **one way, one car**. Claude's proposal for it, NOT decided:
 
-| | Opens | Costs |
-|---|---|---|
-| The small sedan (the start) | the roads; easy to turn in a village | little room, stuck off the road, its LiDAR short |
-| The 4x4 | the fields: round a column, over a closed bridge's ford | slow, thirsty |
-| The muscle car | the long road: what must arrive in time | a small boot, hopeless on earth |
-| The drone | farther radio, a heavier parcel, a lamp for the night, a better eye | - |
-
-The old car is kept in the depot; one picks for the day's order. A region: a depot, three to five painted places, the 2D map between them, one
-story of its own (whose is the column). The first: Banat, where Neudorf is.
+- The small sedan leaves the bunker and is the same car at the end, changed on the way: what it wears is where it has been.
+- The parts come from the road: from left cars and from those one brings parcels to. Each opens something: tall springs and rough tyres the
+  fields; a tank the long stretches; a stronger engine the passes with a load; a better LiDAR the night; the drone's radio and lamp likewise.
+- It leans to one side by what one chooses: towards the 4x4, or towards the muscle car; there is not room for both.
+- The regions are the journey's chapters, each with its own land, light and one story: Banat, Transylvania, over the mountains, the plain, the sea
+  (the older plan's Arad to Constanta, IDEA.md).
