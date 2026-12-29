@@ -5289,3 +5289,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   of road in the mountains, 4 on the plain), not measured on such a road: some 800 km, two pictures across: about 320 hours of rendering here and 3 to 8 GB, the preparing of the map apart; at 60 km/h 13 hours of driving.
   It can be computed; what cannot be done is filling and checking 800 km. Proposed: the same journey from 8 to 10 true stretches of 3 to 5 km, some 40 km: about 16 hours and 160 to 400 MB, a map between them. A road one does not
   come back on loses the village that is rebuilt; the two ideas pull apart, and Adrian has to choose. Not decided.
+- Adrian: "do Magura in the meantime at 0.05, with the woods at 0.07, as you proposed". Begun: `drive/looks/road_plan.py` cuts the picture into squares of 76.8 m and keeps those the screen can reach from a road (cars' roads, no tracks):
+  1178, of which 805 have a house in them (0.05 m a dot), the rest 0.07; the main roads alone 550. `drive/looks/road.py` renders them window by window, the village's middle first, and goes on where it was when stopped.
+  Next: the game has to show such squares as one drives (now it knows places of 540 m).

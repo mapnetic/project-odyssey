@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""The squares of road_plan.py, rendered, window by window; stopped and begun again, it goes on where it was:
+
+    <a python with bpy> road.py <painted-map> <project> <plan.json> <out folder> [samples: 12]
+
+<i>_<j>.png: the picture, <i>_<j>_under.png: half as fine, the ground alone in the shade of what stands on it (shown round the car where something hides it).
+Painted-map's own light, unfinished (ortho.finish comes when they are packed). ROAD_WINDOWS=0,1: these windows only. ROAD_MAX=1300: only the windows with
+a road within so many metres of the plan's middle.
+"""
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def window(w, side, out, blend, spp):
+    import bpy
+    from PIL import Image
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    sc = bpy.context.scene
+    r = sc.render
+    tall = r.resolution_y / r.resolution_x
+    sc.cycles.samples = spp
+    r.use_persistent_data = True
+    r.use_border = r.use_crop_to_border = True
+    for o in bpy.data.objects:                            # (finer folds do not fit in 16 GB; the roads' beds no finer either: that drew stripes across them)
+        for m in o.modifiers:
+            if m.type == 'SUBSURF' and m.use_adaptive_subdivision:
+                m.adaptive_pixel_size *= 3
+    top = w['v0'] + w['size'] * math.sin(math.radians(35))
+    over = 24                                             # dots more on each side, for the denoiser
+    for under in (False, True):
+        if under:
+            for o in sc.collection.all_objects:
+                if o.type in ('MESH', 'CURVE', 'CURVES', 'POINTCLOUD') and o.name.split('.')[0] not in ('ground', 'rock', 'roadbed') and 'water' not in o.name:
+                    o.visible_camera = False
+        for i, j, px, *_ in w['squares']:
+            f = os.path.join(out, '%d_%d%s.png' % (i, j, '_under' if under else ''))
+            if os.path.exists(f):
+                continue
+            t = time.time()
+            n = round(side / px / 2) if under else round(side / px / 2) * 2       # (a whole number of dots a square)
+            dot = side / n
+            W = round(w['size'] / dot)
+            H = round(W * tall)
+            r.resolution_x, r.resolution_y, r.resolution_percentage = W, H, 100
+            a = round((i * side - w['u0']) / dot)
+            c = round((top - (j + 1) * side) / dot)
+            X0, X1, Y0, Y1 = max(0, a - over), min(W, a + n + over), max(0, c - over), min(H, c + n + over)
+            r.border_min_x, r.border_max_x = (X0 + .3) / W, min(1.0, (X1 + .3) / W)
+            r.border_min_y, r.border_max_y = (H - Y1 + .3) / H, min(1.0, (H - Y0 + .3) / H)
+            r.filepath = os.path.join(out, 'tmp.png')
+            bpy.ops.render.render(write_still=True)
+            im = Image.open(r.filepath).convert('RGB')
+            assert im.size == (X1 - X0, Y1 - Y0), (im.size, X1 - X0, Y1 - Y0)
+            im.crop((a - X0, c - Y0, a - X0 + n, c - Y0 + n)).save(f + '.t.png')
+            os.replace(f + '.t.png', f)
+            print('ROAD %s %d dots %.0f s' % (os.path.basename(f), n, time.time() - t), flush=True)
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == '--window':
+        w = json.loads(sys.argv[2])
+        window(w, float(sys.argv[3]), sys.argv[4], sys.argv[5], int(sys.argv[6]))
+        sys.stdout.flush()
+        os._exit(0)
+    pm, project, plan, out = sys.argv[1:5]
+    spp = sys.argv[5] if len(sys.argv) > 5 else '12'
+    p = json.load(open(plan))
+    os.makedirs(out, exist_ok=True)
+    only = os.environ.get('ROAD_WINDOWS')
+    for k, w in enumerate(p['windows']):
+        if only and str(k) not in only.split(','):
+            continue
+        if min(q[4] for q in w['squares']) > float(os.environ.get('ROAD_MAX', 'inf')):
+            continue
+        lack = [q for q in w['squares'] if not all(os.path.exists(os.path.join(out, '%d_%d%s.png' % (q[0], q[1], s))) for s in ('', '_under'))]
+        if not lack:
+            continue
+        t = time.time()
+        tmp = os.path.join(out, 'scene_%d' % k)
+        blend = os.path.join(tmp, 'scene.blend')
+        log = open(os.path.join(out, 'log_%d.txt' % k), 'a')
+        if not os.path.exists(blend + '.ok'):
+            subprocess.run([sys.executable, '-u', os.path.join(HERE, '..', 'tools', 'render.py'), pm, os.path.join(pm, 'projects', project, 'maptiles', 'chunks', '0_0'),
+                            tmp, str(w['u0']), str(w['v0']), str(w['size']), str(round(w['size'] / .05)), spp], env=dict(os.environ, DRIVE_PARTS='scene'), stdout=log, stderr=log)
+            if not os.path.exists(blend):
+                print('WINDOW %d: no scene, see log_%d.txt' % (k, k), flush=True)
+                continue
+            open(blend + '.ok', 'w').close()
+        print('WINDOW %d of %d: scene %.0f s, %d squares' % (k, len(p['windows']), time.time() - t, len(lack)), flush=True)
+        for go in range(3):                               # (killed for want of memory: once more, from where it was)
+            c = subprocess.run([sys.executable, '-u', os.path.abspath(__file__), '--window', json.dumps(dict(w, squares=lack)), str(p['side']), out, blend, spp], stdout=log, stderr=log).returncode
+            if c == 0:
+                break
+            print('WINDOW %d: ended with %d, again' % (k, c), flush=True)
+        else:
+            continue
+        shutil.rmtree(tmp)
+        print('WINDOW %d done %.0f s' % (k, time.time() - t), flush=True)
+    print('ROAD END', flush=True)
