@@ -66,6 +66,7 @@ var steam := CPUParticles3D.new()
 var has := {"wheel": 1, "can": 1, "empty": 0, "bottle": Crew.BOTTLE}     # in the boot
 var crew := Crew.new()
 var charger: Node3D = null
+static var carried := {}                  # over the edge of a place into the next one: where, how fast
 var archive: Archive = null              # the drawn map, uncovered as it is scanned
 var drone: Drone = null                  # on the roof, if the place has yards to bring something to (Adrian, 28 Dec 2026: the car has no driver)
 var now_: Now = null                     # what is there now and the map does not show
@@ -143,6 +144,7 @@ func _ready() -> void:
 		if a[i] == "--all": whole = true
 		if a[i] == "--saloon": jeep = false
 		if a[i] == "--from": auto_i = int(a[i + 1])
+	if carried.has("dir"): dir = carried.dir
 	place_dir = dir
 	if not place.open(dir):
 		push_error("no place in " + dir)
@@ -580,6 +582,22 @@ func _start() -> void:
 		yaw = (place.loop[(auto_i + 2) % place.loop.size()] - pos).angle()
 	vel = Vector2.ZERO
 	spin = 0.0
+	if carried.has("dir"):
+		pos = carried.pos; yaw = carried.yaw; vel = carried.vel
+		carried = {}
+
+
+## the road goes on past this place's edge, in the one beside it (place.json's "beside": {"west": folder}): the car with it, as fast
+func _over_the_edge() -> void:
+	if not place.d.has("beside") or place.surface_at(pos) != 1: return
+	for k: String in place.d.beside:
+		var a := Vector2(-1, 0) if k == "west" else Vector2(1, 0)
+		var edge: float = place.u0 if k == "west" else place.u0 + place.size
+		if absf(pos.x - edge) > 4.5 or vel.dot(a) < 0.5: continue
+		var on := (edge + a.x * 5.0 - pos.x) / Vector2.from_angle(yaw).x
+		carried = {"dir": place_dir.get_base_dir() + "/" + str(place.d.beside[k]), "pos": pos + Vector2.from_angle(yaw) * on, "yaw": yaw, "vel": vel}
+		if get_tree().current_scene == self: get_tree().reload_current_scene()
+		return
 
 
 func _to_road() -> void:                                     # back on the nearest road, along it
@@ -810,6 +828,7 @@ func _process(dt: float) -> void:
 			lidar.walk(_w(me.pos, me.z + 1.62), me.yaw, me.nod, me.step, body.transform)
 		else: lidar.follow(body.transform, sag, vel.dot(fwd), steer, motor, dt)
 	if now_: now_.live(dt)
+	if auto <= 0.0 and carried.is_empty(): _over_the_edge()
 	if archive: archive.live(dt)
 	if charger: charger.live(dt)
 	if painted:

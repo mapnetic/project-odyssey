@@ -63,7 +63,7 @@ if os.environ.get('DRIVE_PARTS') == 'scene':             # (the scene as it stan
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(out), 'scene.blend'), compress=False)
     os._exit(0)
 W, H = sc.render.resolution_x, sc.render.resolution_y
-LW = min(W, int(round(size / 0.1)))                      # the light's width
+LW = min(W, int(round(size / float(os.environ.get('DRIVE_LIGHT', '0.1')))))     # the light's width (DRIVE_LIGHT: m a dot, where only the shape of the place is wanted)
 aspect = (sc.render.pixel_aspect_x, sc.render.pixel_aspect_y)
 beauty = (sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.filter_width, sc.cycles.use_adaptive_sampling)
 # (the ground's own folds, cut by the picture's pixels: at 0.05 m they took more than 16 GB: there every 0.3 m)

@@ -22,6 +22,7 @@ var home: PackedInt32Array               # the house there, 0 none
 var homes := {}                          # its cells
 var bounds := {}                         # and where they lie, in cells
 var hits := {}                           # how often a ray met it
+var fine: PackedByteArray                # 0: past the road's rendered strip, only points (strip.png; empty: all is rendered)
 var aim: PackedByteArray                 # what a cell will be
 var got: PackedByteArray                 # what it is
 var busy := PackedInt32Array()           # those still on their way
@@ -43,6 +44,7 @@ func open(game: Node, dir: String) -> bool:
 	n = im.get_width()
 	if n != g.place.hn or n != g.drone.tn: return false
 	var b := im.get_data()
+	if FileAccess.file_exists(dir + "/strip.png"): fine = g.place._image(dir + "/strip.png").get_data()
 	wall.resize(n * n); home.resize(n * n); aim.resize(n * n); got.resize(n * n)
 	for i in n * n:
 		wall[i] = b[i * 3]
@@ -152,6 +154,9 @@ func _ray(from: Vector2, up: float, a: float, reach: float) -> void:
 
 
 func _mark(q: int, k: int) -> void:
+	if fine.size() and fine[q] == 0:
+		k = mini(k, POINTS)
+		if aim[q] >= k: return
 	if aim[q] == got[q]: busy.append(q)
 	aim[q] = k
 
