@@ -29,9 +29,8 @@ func go() -> void:
 	if visible:                            # (the list is there: away with it)
 		visible = false
 		return
-	was = {"vsync": DisplayServer.window_get_vsync_mode(), "less": g.less, "mine": g.pace.mine}
+	was = {"vsync": DisplayServer.window_get_vsync_mode(), "less": g.less}
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	g.pace.mine = true
 	got = []
 	visible = true
 	_part(0)
@@ -66,7 +65,7 @@ func _process(_dt: float) -> void:
 		return
 	at = -1
 	g.still = false; g.hud.visible = true; g.cam.cull_mask = 1
-	g.less = was.less; g.pace.mine = was.mine; g.pace.age = 0
+	g.less = was.less
 	g._pixels()
 	DisplayServer.window_set_vsync_mode(was.vsync)
 	var s := "Where a frame's time goes (F5: away with this)\n\n"

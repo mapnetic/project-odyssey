@@ -115,8 +115,8 @@ var auto_echo := false                   # (--echo: the LiDAR in its other look)
 var auto_seat := false                   # (--seat: from the seat at first; --look <degrees>: the head turned so far to the left)
 var auto_look := 0.0
 var lows := [0, 0]
-var less := 0                            # 0..2: fewer pixels, when it is slow
-var pace := {"t": 0.0, "n": 0, "worst": 0.0, "slow": 0, "age": 0, "soft": false, "mine": false, "last": 0}
+var less := 0                            # 0..2: fewer pixels, by F4 alone (Adrian, 29 Dec 2026: all of the detail, always: "that is the benchmark")
+var pace := {"t": 0.0, "n": 0, "worst": 0.0, "last": 0}
 var meter := Meter.new()                 # (F3)
 var bake: Bake
 var back_mat: ShaderMaterial
@@ -431,7 +431,7 @@ func _pixels() -> void:
 	if lidar and lidar.less != less: lidar.ease_off(less)
 
 
-## the pace: how many frames a second, the slowest of them; too few for five seconds: fewer pixels
+## the pace: how many frames a second, the slowest of them
 func _pace(dt: float) -> void:
 	var now := Time.get_ticks_usec()                                   # (the clock's: the engine's own is smoothed, and stops growing when very slow)
 	if auto <= 0.0 and pace.last > 0: dt = (now - pace.last) / 1e6
@@ -441,15 +441,7 @@ func _pace(dt: float) -> void:
 	pace.worst = maxf(pace.worst, dt)
 	if pace.t < 1.0:
 		return
-	pace.age += 1
 	var fps: float = pace.n / pace.t
-	var hz := DisplayServer.screen_get_refresh_rate()
-	pace.slow = pace.slow + 1 if fps < minf(60.0, hz if hz > 20.0 else 60.0) * 0.75 and pace.age > 4 else 0
-	if pace.slow >= 5 and less < 2 and auto <= 0.0 and not pace.soft and not pace.mine:
-		less += 1
-		pace.slow = 0
-		pace.age = 0
-		_pixels()
 	var card := RenderingServer.get_video_adapter_name()
 	var seat := lidar and lidar.visible
 	meter.tell(fps, pace.worst * 1000.0, "%s, detail %d of 3 (F4): %d px\n%.1f ms on the card\n%s" % ["from the seat" if seat else "from above", 3 - less,
@@ -464,8 +456,6 @@ func _change() -> void:
 	lows[int(lidar.visible)] = less
 	lidar.show_it(not lidar.visible)
 	less = lows[int(lidar.visible)]
-	pace.slow = 0
-	pace.age = 0
 	_pixels()
 
 
@@ -744,9 +734,7 @@ func _physics_process(dt: float) -> void:
 	hold.vf = vf
 	hold.vl = vl
 	hold.spin = spin
-	# (a stopgap until Magura's new heights are in: the old ones tilt its road; then the slope as it is)
-	var cut := 1.0 - hold.under.count(0) / 4.0
-	hold.step(dt, gas, brk, turn, hand, pull, rev, Vector2(sl.dot(fwd) * lerpf(1.0, 0.5, cut), sl.dot(left) * lerpf(1.0, 0.12, cut)), motor.limp())
+	hold.step(dt, gas, brk, turn, hand, pull, rev, Vector2(sl.dot(fwd), sl.dot(left)), motor.limp())
 	vf = hold.vf
 	vl = hold.vl
 	spin = hold.spin
@@ -1057,7 +1045,6 @@ func _hud() -> void:
 	meter.offset_top = over_ - Meter.H; meter.offset_bottom = over_
 	meter.z_index = 6
 	meter.visible = auto <= 0.0
-	pace.soft = "llvmpipe" in RenderingServer.get_video_adapter_name() or DisplayServer.get_name() == "headless"
 	small = Control.new()                                    # the whole place, small: the way driven on it
 	l.add_child(small)
 	small.visible = whole                                    # (asleep since 28 Dec 2026: "take the small map out, we don't need it now")
@@ -1118,8 +1105,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_F3: meter.visible = not meter.visible
 			KEY_F5: fps_test.go()
-			KEY_F4:                                                       # (the detail by hand: it no longer changes by itself)
-				pace.mine = true
+			KEY_F4:                                                       # (the detail, by hand alone)
 				less = (less + 1) % 3
 				_pixels()
 				meter.visible = true
@@ -1206,33 +1192,39 @@ func _auto(dt: float) -> Vector3:
 		return Vector3(1, 0, 0) if fmod(auto_t, 8.0) < 5.0 else Vector3(0, 1, 1)
 	var lp := place.loop
 	var nl := lp.size()
-	while lp[auto_i].distance_to(pos) < 6.0 + vel.length() * 0.45:
+	var side := func(k: int) -> Vector2: return (lp[(k + 2) % nl] - lp[k % nl]).normalized().rotated(-PI / 2)
+	var here: Vector2 = lp[auto_i]
+	var narrow: bool = place.surface_at(here) == 1 and place.surface_at(here + side.call(auto_i) * 2.9) != 1
+	while lp[auto_i].distance_to(pos) < (4.5 if narrow else 6.0) + vel.length() * (0.35 if narrow else 0.45):
 		auto_i += 1
 		if auto_i >= nl:
 			auto_i = 0
 			auto_log.laps += 1
-	var aim := lp[auto_i]
-	if place.surface_at(aim) == 1:                           # (its own side of the road)
-		var own := (lp[(auto_i + 2) % nl] - aim).normalized().rotated(-PI / 2)
-		aim += own * (1.9 if place.surface_at(aim + own * 2.9) == 1 else 0.8)      # (a narrow one: nearer its middle)
+	var keep := 0.0                                          # its own side of the road (a narrow one: nearer its middle)
+	if place.surface_at(lp[auto_i]) == 1: keep = 0.5 if narrow else 1.9
+	var aim: Vector2 = lp[auto_i] + side.call(auto_i) * keep
 	var want := wrapf((aim - pos).angle() - yaw, -PI, PI)
-	var road := (lp[(auto_i + 1) % nl] - lp[auto_i]).normalized()
-	want -= clampf(road.cross(pos - aim) * 0.12, -0.25, 0.25)     # (and back to the line, not only toward its far end)
+	var near := auto_i                                       # (and back to the line where it is, not only toward its far end)
+	for k in range(1, 14):
+		var o := (auto_i - k + nl) % nl
+		if lp[o].distance_to(pos) < lp[near].distance_to(pos): near = o
+	var right: Vector2 = side.call(near)
+	want += clampf((pos - lp[near]).dot(right) - keep, -2.0, 2.0) * (0.16 if narrow else 0.12)
 	var v := vel.length()
-	var ok := 19.0                                           # no faster than lets it slow down for each turn ahead
-	for k in range(0, 34, 2):
-		var a := lp[(auto_i + k) % nl]
-		var b := lp[(auto_i + k + 3) % nl]
-		var c := lp[(auto_i + k + 6) % nl]
+	var ok := 9.0 if narrow else 19.0                        # no faster than lets it slow down for each turn ahead
+	for k in range(-4, 34, 2):                               # (from the turn it is still in)
+		var a := lp[(near + k + nl) % nl]
+		var b := lp[(near + k + 3 + nl) % nl]
+		var c := lp[(near + k + 6 + nl) % nl]
 		var bend := absf(wrapf((c - b).angle() - (b - a).angle(), -PI, PI)) / 6.0
-		ok = minf(ok, sqrt(clampf(3.0 / maxf(bend, 0.004), 12.0, 361.0) + 2.0 * 2.0 * maxf(0.0, k * 2.0 - 4.0)))
+		ok = minf(ok, sqrt(clampf(3.0 / maxf(bend, 0.004), 12.0, 361.0) + 2.0 * 2.0 * maxf(0.0, k * 2.0 - 2.0)))
 	auto_log.top = maxf(auto_log.top, v * 3.6)
 	if place.surface_at(pos) == 0: auto_log.off += dt
 	if xray > 0.5:
 		auto_log.hidden += dt
 		if not auto_i in auto_log.at: auto_log.at.append(auto_i)
 	if v < 0.5 and auto_t > 3.0: auto_log.stuck += dt
-	return Vector3(clampf((ok - v) * 0.5, 0, 1), clampf((v - ok - 0.5) * 0.4, 0, 1), clampf(want * 3.0, -1, 1))
+	return Vector3(clampf((ok - v) * 0.5, 0, 1), clampf((v - ok - 0.3) * 0.7, 0, 1), clampf(want * 3.0, -1, 1))
 
 
 var _shot := 0.0

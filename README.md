@@ -1514,10 +1514,10 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
 - **An even pace** (Adrian, once the map followed the hour: "it's super nice but it runs jerkily", then "maybe we can make it update
   more rarely"): the picture from above is not lit at every frame. The game paints it anew every six seconds or so, in 96 strips, one a frame
   (`scripts/bake.gd`, `shaders/place_bake.gdshader`), and blends the last two; between them it is a plain picture, and the edges
-  of the shade stand still on it. Only the car's shade and the headlights are worked out at every frame. Under some 45
-  frames a second for five seconds the detail goes down by itself (3840, 2560, 1920 pixels wide). **F3**: the frame
+  of the shade stand still on it. Only the car's shade and the headlights are worked out at every frame. The detail starts
+  at its most and never goes down by itself (Adrian: "that is the benchmark"). **F3**: the frame
   meter (`scripts/meter.gd`, there from the start): frames a second, the slowest one of the last second, the last frames as bars
-  (the line is 60 a second), the detail, the graphics card. **F4**: the detail by hand, and it stays so.
+  (the line is 60 a second), the detail, the graphics card. **F4**: the detail, by hand alone.
 - **The seat's view, lighter** (Adrian's meter: "between 20 and 28 at most"). It was most of the work, and half of that the
   forest on the far hills. Now (`scripts/painted.gd`): a fourth, coarser degree of the trees beyond 260 m; a leaf's light worked out by corner, not
   by pixel; a crown's far side not drawn; the ground and the houses in squares, those out of sight left out; the car drawn first, so

@@ -285,3 +285,7 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - And Adrian's next doubt ("or does cut into slope not work properly?") led to the second cause: painted-map's own cut is right (5 m level, median, with a clear bank), but
   our render folds the ground more coarsely to save memory (`DRIVE_DICE` in render.py x 4, looks/strip.py x 3: about 1.3 to 1.7 m), roadbed too, so in the picture and
   the heights only some 3 m stay level and the edges slump. To mend: the roadbed left as fine as painted-map asks, then the heights and the strip rendered again.
+- Both mended. The heights rendered again: level over some 4 m, the bank after it; the road in the data 5 to 6 m wide; the softened tilt taken out. The strip's picture
+  did not need it: its first column rendered again is the same (0.1% of its pixels differ to the eye), so the rest was stopped and the first picture kept. The car that drives itself now keeps to
+  32 km/h on a narrow road, measures its place where it is and not at the point ahead, and counts the turn it is still in: up and down, never off the road.
+  Only at the loop's two ends, where it would have to turn round on 5 m, it does not manage.

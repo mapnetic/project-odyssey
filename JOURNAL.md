@@ -5242,3 +5242,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   thousand triangles, points and lines a frame in three places looked at. From above, the opening along the road is worked out once a frame on a small picture, not
   at every pixel of the screen; the view is the same to the eye. What either brings on Adrian's laptop is not measured.
 - Adrian: "in lidar... can you show the car in third person? and with the same details as in 2.5D?" Done: C is first the view from behind the car, then its nose.
+- Adrian measured 50 FPS after this (34 before): "it is decent". And: "if I lower the detail the FPS drops, but it does not matter... put the highest detail by default, we want to
+  use only that one for now anyway, that is the benchmark". Done: it starts at the most and no longer goes down by itself; F4 stays, by hand. Why fewer pixels cost FPS there is not known.
+- Magura's road is mended in the game (STORY.md, 14): level heights, its true width. The fine picture was not rendered again after all: its first column came out the same,
+  so Claude stopped the rest. Driven by itself up and down: never off the road, no hits; the two ends, where it must turn round, it does not manage. Every trial ok.
