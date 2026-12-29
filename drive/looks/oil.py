@@ -55,7 +55,7 @@ def keep_(k, v):                                                 # (measured on 
 
 
 H, W = a.shape[:2]
-u = W / 2200                                                     # (the brushes are of a picture this wide)
+u = W / float(sys.argv[8]) / 20 if len(sys.argv) > 8 else W / 2200          # (the brushes are of a picture of 20 dots a metre)
 p = Image.open(ref).convert('RGB')
 p = p.crop((0, int(p.size[1] * .38), int(p.size[0] * .62), int(p.size[1] * .90)))      # (its land)
 p = lab(np.asarray(p, np.float32) / 255).reshape(-1, 3)
@@ -69,6 +69,7 @@ def cloth(cell):
 
 # --- the street: its stones gone, its light and shade kept
 road = np.zeros((H, W), np.float32)
+stands = np.zeros((H, W), bool)
 if len(sys.argv) > 8:
     import json
     from pathlib import Path
@@ -93,6 +94,7 @@ if len(sys.argv) > 8:
     a[..., 0] += .05 * road
 
 own = a.copy()
+SOFT = float(os.environ.get('SOFT', '0'))                         # (0..1: the render's own colours and small things kept)
 
 # --- clouds pass: broad patches of light; then its values and its colours
 sun = np.clip(.5 + .75 * cloth(520 * u) + .25 * cloth(170 * u), 0, 1)
@@ -121,6 +123,13 @@ a[..., 1:] = a[..., 1:] * (1 - .6 * road[..., None]) + np.array((.004, -.002), n
 hue = cloth(95 * u)                                              # (violet and cold green wander through the greys, ochre through the light)
 a[..., 1] += .010 * hue * shade - .004 * hue * (1 - shade)
 a[..., 2] += -.012 * np.abs(hue) * shade + .016 * np.clip(cloth(60 * u), 0, 2) * (1 - shade)
+
+if SOFT:
+    mine = own.copy()
+    mine[..., 0] = .07 + mine[..., 0] * (.99 + .12 * sun)            # (lighter: one drives in it)
+    mine[..., 1:] *= 1.12
+    a = a * (1 - SOFT) + mine * SOFT
+    L2 = a[..., 0]
 
 # --- the brushes: bristles, a dry end
 stamps = {}
@@ -163,7 +172,8 @@ wild = cloth(210 * u) * .8
 edge = G(np.hypot(gx, gy), 3 * u)
 busy = np.clip(edge / keep_('e', np.percentile(edge, 93)), 0, 1)
 count = []
-for w, far, need, give in ((88, 3.0, -1, .95), (44, 3.6, .018, .88), (22, 4.2, .024, .85), (11, 4.6, .030, .85), (6, 4.5, .040, .9)):
+for w, far, need, give in ((88, 3.0, -1, .95), (44, 3.6, .018, .88), (22, 4.2, .024, .85), (11, 4.6, .030, .85), (6, 4.5, .040, .9)) if not SOFT else (
+        (44, 3.0, -1, .95), (22, 3.6, .016, .9), (11, 4.2, .018, .9), (6, 4.2, .020, .92), (4, 4.0, .022, .95)):
     w = max(3, round(w * u)); l = round(w * far)
     see = G(a, w * .20)
     s = w * .5
@@ -209,6 +219,7 @@ for y, x in lit[R.choice(len(lit), min(len(lit), int(5200)), replace=False)]:
     pic = canvas[a0:a0 + d, b0:b0 + d]
     pic += (a[y, x] + np.array((.075, -.002, .004)) - pic) * al[..., None] * .75
 ok = (busy < .30) & (road < .05) & (red < .1) & (L2 > keep_('d', np.percentile(L2, 30)))
+ok &= G(stands.astype(np.float32), 5 * u) < .1                    # (none on the roofs)
 where = np.argwhere(ok[::4, ::4]) * 4
 where = where[cloth(130 * u)[where[:, 0], where[:, 1]] > .35]
 for y, x in where[R.choice(len(where), min(len(where), 3800), replace=False)]:

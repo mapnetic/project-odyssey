@@ -203,6 +203,8 @@ for m in list(bpy.data.materials):
         worn(m, .50, 1.0, .86)
     elif k.startswith('h_wall') or k == 'h_stone':
         worn(m, .66, 1.15, .86)
+    elif k in ('d_crop', 'd_leafy', 'd_yard_leaf', 'd_yard_hay', 'd_yard_cloth', 'b_leaf', 'b_petal', 'b_clay'):   # (gardens and what gives the
+        continue                                                 # yards their colours: as painted-map makes them)
     elif k.startswith(('fence', 'd_', 'h_')):
         worn(m, .5, .55, .72)
     elif k.startswith('ground'):
@@ -274,20 +276,28 @@ L.new(ramp(wet, 0, 1, .62, .16), b.inputs['Roughness'])
 bu = node('ShaderNodeBump'); bu.inputs['Distance'].default_value = .07
 L.new(ramp(wet, 0, 1, .9, .25), bu.inputs['Strength'])
 L.new(ramp(ve.outputs[0], 0, .16, 0, 1), bu.inputs['Height']); L.new(bu.outputs[0], b.inputs['Normal'])
-ys = np.arange(y0 - 40, y1 + 40, .5)
-xs = np.arange(u0 + size * .2, u0 + size * .8, .1)
-on = surface(*[q.ravel() for q in np.meshgrid(xs, ys)]).reshape(len(ys), len(xs)) > 0
-mid = np.array([xs[r_].mean() if r_.any() else np.nan for r_ in on]); wid = np.array([r_.sum() * .1 for r_ in on])
-ok = np.isfinite(mid) & (wid < 9)
-fit = np.polyfit(ys[ok], mid[ok], 3)
-w = np.median(wid[ok]) / 2
-print('the street', round(float(w * 2), 1), 'm wide', flush=True)
-at = np.linspace(-1, 1, 25)
-gx = np.polyval(fit, ys)[:, None] + at[None] * (w + .15 * np.sin(ys * 1.7)[:, None] * abs(at[None]) ** 3 + .1)
-gy = np.repeat(ys[:, None], len(at), 1)
-gz = height(gx, gy) + .06 * (1 - at[None] ** 4) + .03
+# (every street and asphalt of the place's surface.png in the window, however they lie; a little round in the middle)
+c = pl['size'] / SU.shape[0]
+way = ndi.gaussian_filter((SU > 0).astype(np.float32), 2.2)              # (its edge even)
+far_in = np.minimum(ndi.distance_transform_edt(way > .5) * c, 2.5) / 2.5
+g_ = .5                                                                  # m a square
+xs, ys = np.arange(x0 - 5, x1 + 5, g_), np.arange(y0 - 12, y1 + 12, g_)
+gx, gy = np.meshgrid(xs, ys)
+ij = [(pl['y0'] + pl['size'] - gy) / c - .5, (gx - pl['u0']) / c - .5]
+wy = ndi.map_coordinates(way, ij, order=1, mode='constant')
+fi = ndi.map_coordinates(ndi.gaussian_filter(far_in.astype(np.float32), 1.5), ij, order=1, mode='constant')
+# the corners outside are drawn in to the edge, along the way's own slope
+dy, dx = np.gradient(wy, g_)
+sl = np.maximum(np.hypot(dx, dy), 1e-3)
+out_ = np.where(wy < .5, np.clip((.5 - wy) / sl, 0, g_ * 1.2), 0)
+gx, gy = gx + dx / sl * out_, gy + dy / sl * out_
+gz = height(gx, gy) + .025 + .065 * np.sqrt(np.clip(fi, 0, 1))
 q = np.arange(gx.size).reshape(gx.shape)
-mesh('street', np.c_[gx.ravel(), gy.ravel(), gz.ravel()], np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 4), m).data.shade_smooth()
+f = np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 4)
+f = f[(wy.ravel()[f] > .5).any(1)]
+u_, i_ = np.unique(f, return_inverse=True)
+mesh('street', np.c_[gx.ravel(), gy.ravel(), gz.ravel()][u_], i_.reshape(-1, 4), m).data.shade_smooth()
+print('the streets', len(f), 'faces', flush=True)
 
 # --- dry grass, in clumps; none in the street, on the paths, in the houses
 UT = np.asarray(Image.open(data / 'under_tint.jpg'), np.float32) / 255
@@ -300,8 +310,7 @@ c = UT[((1 - (y * SP + z * CP - pl['v0']) / (pl['size'] * SP)) * hh).astype(int)
 cl = pl['size'] / solid.shape[0]
 st = solid[((pl['y0'] + pl['size'] - y) / cl).astype(int).clip(0, solid.shape[0] - 1), ((x - pl['u0']) / cl).astype(int).clip(0, solid.shape[1] - 1)]
 p1, p2 = noise_of(9)(x, y), noise_of(2.2)(x, y)
-off = abs(x - np.polyval(fit, y))
-keep = (off > w) & (c.mean(1) < .50) & (st > 136) & (surface(x, y) == 0) & (R.random(k) < np.clip((p1 * .7 + p2 * .6 - .34) * 2.6, .05, 1))
+keep = (c.mean(1) < .50) & (st > 136) & (surface(x, y) == 0) & (R.random(k) < np.clip((p1 * .7 + p2 * .6 - .34) * 2.6, .05, 1))
 x, y, z, p1 = x[keep], y[keep], z[keep], p1[keep]
 k, B = len(x), 9
 print('clumps of grass', k, flush=True)
