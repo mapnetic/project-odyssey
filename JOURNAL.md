@@ -5281,3 +5281,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - Adrian: "or it would work really well if everything were a ruin... and I hitch the trailer with which I will carry materials and the village gets built". Claude: the strongest form of the idea so far, it gives the trailer
   (asked for on 28 Dec) its reason. Proposed: a mountain village its people left and are coming back to, not a war or a disaster; some 12 to 20 houses that can be rebuilt, each in three pictures (ruin, scaffolding, house),
   the other houses left out or left as ruins; one house with somebody in it from the start. Trial proposed: one house and the trailer. Not started, not decided.
+- Adrian: "now, well... I would honestly like a linear story too". Claude: it suits rendered pictures (the order is known, so each place needs only the states the story asks for). Outline proposed, NOT decided, "The last page":
+  your grandfather was the driver who carried everything for three mountain villages; you inherit his car, his ruined house at Magura and his notebook of deliveries he never got to make. Each page is a chapter:
+  Magura (his house, the first neighbour back), Pestera (the road, the school's bell), Sirnea (the farthest, the first snow near). Each delivery raises a house and tells something of why people left. The last page has no parcel:
+  it is your grandmother, to be brought home from the town, at night, through villages whose windows are lit again. The order of the chapters is fixed; within one, the player chooses which delivery first.
