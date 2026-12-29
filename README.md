@@ -1459,8 +1459,9 @@ to dunwall.py. One hour, 110 m of the street; beyond it the old picture.
 (`tools/tops.py` -> `tops.png`), **Space** lets the parcel down at the ring (over a parcel, empty: takes it up). **Through its camera (C)** the
 mouse turns it, freely; **W S A D** ahead, back, sideways while held (43 km/h at most), let go it stops; **Space Ctrl** up, down; the **left button**
 the parcel; the wheel zoom. Its weight: it leans first and its speed comes after, it leans back to stop (from 32 km/h in 1.9 s, 8 m), and its
-camera lets a fifth of the lean through (`FELT`). Its radio reaches 130 m. **C**: the fixed cameras (the car's
-front and back; the drone's own), over the whole screen, LiDAR only. On foot stays in the code (`--all`). Trial: `trials/drone.tscn`.
+camera lets a fifth of the lean through (`FELT`). Its radio reaches 130 m. **C**: over the whole screen, LiDAR only: from behind
+the car (the same model as from above, `shaders/car_lidar.gdshader`; the mouse looks round it), then its front camera (backing: the back one); the drone out,
+its own. The trees' points are in squares of 30 m, the far ones thinner (`lidar.gd`, `_crowns`). On foot stays in the code (`--all`). Trial: `trials/drone.tscn`.
 **What the map does not know** (`scripts/now.gd`, `data/<place>/now.json`): a tree across the street, behind it a queue of five
 left cars and an open van, somebody in the yard of No. 12 (the story: `docs/evacuation/STORY.md`).
 Nothing of them is on the painting. The car scans as it goes: from 32 m on they come onto the map as LiDAR points (`shaders/dots.gdshader`), and

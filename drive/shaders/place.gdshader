@@ -105,21 +105,15 @@ vec3 uncover(vec3 real, vec2 uv, vec3 p, float m, float up) {
 	return mix(c, amber, dot_ * (1.0 - smoothstep(0.5, 0.95, m)));
 }
 
-// the road ahead, opened through what stands before it (scripts/way.gd): its points on the picture (x, v), their y, how far open
-uniform vec4 way[14];
+// the road ahead, opened through what stands before it: its own small picture (scripts/way.gd, way_mask.gdshader), round what is open
+uniform sampler2D way_t : filter_linear, repeat_disable;
 uniform vec4 way_box = vec4(1.0, 1.0, 0.0, 0.0);
+uniform float way_y = 0.0;
 vec2 way_at(vec3 p) {        // how far open, and the road's y there
-	vec2 q = vec2(p.x, p.y * SP + p.z * CP), got = vec2(0.0);
-	if (q.x < way_box.x || q.y < way_box.y || q.x > way_box.z || q.y > way_box.w) return got;
-	for (int i = 0; i < 13; i++) {
-		vec4 a = way[i], b = way[i + 1];
-		if (max(a.w, b.w) < 0.01) continue;
-		vec2 l = b.xy - a.xy;
-		float t = clamp(dot(q - a.xy, l) / max(dot(l, l), 0.01), 0.0, 1.0);
-		float o = mix(a.w, b.w, t) * (1.0 - smoothstep(3.0, 6.2, length((q - a.xy - l * t) * vec2(1.0, 1.2))));
-		if (o > got.x) got = vec2(o, mix(a.z, b.z, t));
-	}
-	return got;
+	vec2 q = vec2(p.x, p.y * SP + p.z * CP);
+	if (q.x < way_box.x || q.y < way_box.y || q.x > way_box.z || q.y > way_box.w) return vec2(0.0);
+	vec2 a = textureLod(way_t, (q - way_box.xy) / (way_box.zw - way_box.xy), 0.0).rg;
+	return vec2(a.r, (a.g - 0.5) * 128.0 + way_y);
 }
 
 // the picture as it is

@@ -188,7 +188,10 @@ func _ready() -> void:
 	await tap(KEY_F)
 	await wait(30.0)
 	await tap(KEY_C)
-	say(g.lidar.visible and "FRONT" in g.eye_l.text, "C: the camera ahead")
+	var off: Vector3 = g.lidar.cam.position - g.body.position
+	say(g.lidar.visible and "BEHIND" in g.eye_l.text and absf(off.length() - 8.6) < 1.5 and g.twins[0].size() >= 5 and g.twins[0][0].visible, "C: from behind the car, %.1f m, the car itself there" % off.length())
+	await tap(KEY_C)
+	say(g.lidar.visible and "FRONT" in g.eye_l.text and not g.twins[0][0].visible, "C: the camera ahead")
 	g.vel = Vector2.from_angle(g.yaw) * -2.0
 	await wait(0.1)
 	say("BACK" in g.eye_l.text, "backing: the camera behind")

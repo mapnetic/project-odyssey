@@ -73,7 +73,11 @@ static var carried := {}                  # over the edge of a place into the ne
 var archive: Archive = null              # the drawn map, uncovered as it is scanned
 var drone: Drone = null                  # on the roof, if the place has yards to bring something to (Adrian, 28 Dec 2026: the car has no driver)
 var now_: Now = null                     # what is there now and the map does not show
-var eye_i := 0                           # C: 0 from above, 1 the car's front camera, 2 the back one; the drone out: 1 its own
+var eye_i := 0                           # C: 0 from above, 3 behind the car, 1 its front camera, 2 the back one; the drone out: 1 its own
+var chase := 0.0                         # the way the eye behind the car looks: it comes round after it
+var chase_at := Vector3.INF
+var twins := [[], []]                    # the car, the drone, as they are among the LiDAR's points
+var twin_mat: ShaderMaterial
 var eye_l := Label.new()
 var goal: Goal = null                    # the village's own: the car made ready, then the way out
 var whole := false                       # (--all, --free: with all that was built round the driving; else the driving and on foot, the houses closed)
@@ -477,7 +481,7 @@ func _cameras() -> void:
 			lidar = null
 			return
 		lidar.show_it(false)
-	_eye(0 if eye_i > 0 else 1)
+	_eye({0: 1, 1: 0} [mini(eye_i, 1)] if drone.out() else {0: 3, 3: 1, 1: 0, 2: 0}[eye_i])
 
 
 func _eye(i: int) -> void:
@@ -485,8 +489,53 @@ func _eye(i: int) -> void:
 	if lidar and lidar.visible != (i > 0): _change()
 	sun_l.visible = i == 0
 	eye_l.position.y = 20.0
-	eye_l.text = ["", "DRONE  ·  CAM 1", ""][i] if drone.out() else ["", "CAM 1  ·  FRONT", "CAM 2  ·  BACK"][i]
-	if i > 0: eye_l.text += "\nLiDAR only: no picture on this link      C: " + ("from above")
+	eye_l.text = ["", "DRONE  ·  CAM 1", ""][i] if drone.out() else ["", "CAM 1  ·  FRONT", "CAM 2  ·  BACK", "BEHIND THE CAR"][i]
+	if i > 0: eye_l.text += "\nLiDAR only: no picture on this link      C: " + ("its front camera" if i == 3 else "from above")
+	chase_at = Vector3.INF
+	if i > 0 and twin_mat == null and lidar:
+		twin_mat = ShaderMaterial.new()
+		twin_mat.shader = preload("res://shaders/car_lidar.gdshader")
+		twin_mat.set_shader_parameter("paint", car_mat.get_shader_parameter("paint"))
+		_twin(body, twins[0])
+		if drone.craft: _twin(drone.craft, twins[1])
+	for m: Node3D in twins[0]: m.visible = i == 3 or drone.out()
+	for m: Node3D in twins[1]: m.visible = i == 3
+
+
+## the same meshes once more, for the LiDAR's camera
+func _twin(n: Node, to: Array) -> void:
+	for k in n.get_children():
+		if n == body and drone and k == drone.craft: continue
+		_twin(k, to)
+	if n is MeshInstance3D and n.material_override == car_mat:
+		var t := MeshInstance3D.new()
+		t.mesh = n.mesh
+		t.material_override = twin_mat
+		t.layers = Lidar.SCAN
+		n.add_child(t)
+		to.append(t)
+
+
+## the eye behind the car: it comes round after it, never under the ground; the mouse looks round it
+func _behind() -> void:
+	var dt := get_process_delta_time()
+	var to := yaw + (PI if vel.dot(Vector2.from_angle(yaw)) < -1.0 else 0.0)
+	lidar.idle += dt
+	if lidar.idle > 2.5 and vel.length() > 3.0: lidar.head = lidar.head.lerp(Vector2.ZERO, 1.0 - exp(-dt * 3.0))
+	if chase_at == Vector3.INF: chase = to
+	chase = lerp_angle(chase, to, 1.0 - exp(-dt * 3.5))
+	var a: float = chase + lidar.head.x
+	var up: float = clampf(0.27 - lidar.head.y, 0.05, 1.2)
+	var mid := body.position + Vector3(0, 1.3, 0)
+	var back := 8.2
+	var at := mid - Vector3(cos(a) * cos(up), -sin(up), -sin(a) * cos(up)) * back
+	var ground := place.z_at(Vector2(at.x + org.x, org.y - at.z)) - org.z
+	at.y = maxf(at.y, ground + 1.0)
+	chase_at = at if chase_at == Vector3.INF else Vector3(at.x, lerpf(chase_at.y, at.y, 1.0 - exp(-dt * 8.0)), at.z)
+	var d := (mid + Vector3(0, 0.5, 0) - chase_at).normalized()
+	twin_mat.set_shader_parameter("brake", braking)
+	# (fixed's own way is along x)
+	lidar.fixed(chase_at, Basis(d, d.cross(Vector3.UP).normalized().cross(d), d.cross(Vector3.UP).normalized()), body.transform, false, 58.0)
 
 
 func _look() -> void:                                        # through the camera that is on
@@ -494,11 +543,14 @@ func _look() -> void:                                        # through the camer
 	if eye_l.has_meta("out") and eye_l.get_meta("out") != was: _eye(0 if eye_i > 1 else eye_i)
 	eye_l.set_meta("out", was)
 	if eye_i == 0: return
+	if eye_i == 3:
+		_behind()
+		return
 	if not was:                                               # (backing: the one behind, as in any car)
 		var v := vel.dot(Vector2.from_angle(yaw))
 		if absf(v) > 0.5 and (2 if v < 0.0 else 1) != eye_i: _eye(3 - eye_i)
 	if was:
-		lidar.fixed(_w(drone.p, drone.alt - 0.15), drone.sight(), body.transform, true, drone.fov)
+		lidar.fixed(_w(drone.p, drone.alt - 0.15), drone.sight(), body.transform, false, drone.fov)
 	else:
 		var b := body.transform * (body.get_node("body") as Node3D).transform
 		var at_ := Vector3(1.95, 0.98, 0.0) if eye_i == 1 else Vector3(-2.16, 1.62, 0.0)
@@ -830,7 +882,7 @@ func _process(dt: float) -> void:
 	if on_foot:
 		hid = 1.0 if place.hidden(me.pos, 1.0 + me.z - place.z_at(me.pos)) else 0.0
 	xray = lerpf(xray, clampf(hid * 1.6, 0.0, 1.0), 1.0 - exp(-dt * 7.0))
-	if road_way == null: road_way = preload("res://scripts/way.gd").new(place)
+	if road_way == null: road_way = preload("res://scripts/way.gd").new(place, self)
 	road_way.live(pos, vel.normalized() if vel.length() > 1.0 else fwd, vel.length(), not on_foot and not (drone and drone.out()), dt)
 	road_way.give(way_mat)
 	for m in mats:
@@ -988,7 +1040,7 @@ func _hud() -> void:
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: the cameras\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5

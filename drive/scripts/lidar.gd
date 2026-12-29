@@ -108,13 +108,14 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3, bare := f
 		b[i] = Vector2(f[i * 7 + 5], f[i * 7 + 6])
 	_put(world, _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: _corners(f, 7, org), Mesh.ARRAY_TEX_UV: a,
 		Mesh.ARRAY_TEX_UV2: b}), _mat("lidar_solid"))
-	_put(world, _mesh(Mesh.PRIMITIVE_POINTS, {Mesh.ARRAY_VERTEX: _corners(read.call("points.f32"), 3, org)}), _mat("lidar_points"))
+	_crowns(world, _corners(read.call("points.f32"), 3, org), place.size)
 	var white := StandardMaterial3D.new()
 	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	white.albedo_color = Color(0.80, 0.76, 0.64)
 	white.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var marks := _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: _corners(read.call("marks.f32"), 3, org)})
-	_put(world, marks, white)
+	var lines: PackedVector3Array = _corners(read.call("marks.f32"), 3, org)       # (a gravel road has none)
+	var marks := _mesh(Mesh.PRIMITIVE_TRIANGLES, {Mesh.ARRAY_VERTEX: lines}) if lines.size() else ArrayMesh.new()
+	if lines.size(): _put(world, marks, white)
 	painted = Painted.new()
 	if bare: painted = null
 	elif painted.open(world, dir, place, org, ht, gm.get_shader_parameter("roads_t"), pm, far, marks):
@@ -181,6 +182,28 @@ func open(world: Node3D, dir: String, place: RefCounted, org: Vector3, bare := f
 	get_viewport().size_changed.connect(_lay)
 	_lay()
 	return true
+
+
+## the trees' points, in squares: what is out of sight is not asked for, and the farther a square the fewer of its points (a forest's million and a
+## half, all of them at every frame, were 22 ms on Adrian's card)
+const SQUARE := 30.0
+const FAR := [[0.12, 0.0], [0.38, 130.0], [1.0, 60.0]]       # so many of a square's points as far as (m; 0: always)
+
+func _crowns(world: Node3D, v: PackedVector3Array, size_: float) -> void:
+	var m := _mat("lidar_points")
+	var n := ceili(size_ / SQUARE)
+	var cells := []
+	for i in n * n: cells.append(PackedVector3Array())
+	for p in v:                                                       # (in no order in the file: any first part of a square is all of it, thinner)
+		cells[clampi(int((p.z + size_ / 2) / SQUARE), 0, n - 1) * n + clampi(int((p.x + size_ / 2) / SQUARE), 0, n - 1)].append(p)
+	for c: PackedVector3Array in cells:
+		var a := 0
+		for f: Array in FAR:
+			var b := int(c.size() * f[0])
+			if b - a > 2:
+				var i := _put(world, _mesh(Mesh.PRIMITIVE_POINTS, {Mesh.ARRAY_VERTEX: c.slice(a, b)}), m)
+				i.visibility_range_end = f[1]
+			a = b
 
 
 ## the car's outside, its edges

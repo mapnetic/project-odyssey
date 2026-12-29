@@ -5236,3 +5236,9 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   leaves the road once, after some 600 m; not looked into. Every trial is ok; the FPS on Adrian's laptop not measured.
 - Adrian, shown the claim that the road is not cut into its slope: "but I have the option in painted map, no?" Right, and it was on. Claude's claim was wrong: measured, the
   road is nearly level across; the game's data take it for 9 m wide instead of some 5, and the car ran on its edge (STORY.md, 14). Not mended yet.
+- Adrian: "repair and render". The hairpins are being rendered again with the roadbed as fine as painted-map asks (the level width measured: 4.75 m, it was 3.5).
+- Adrian: "it runs with a low fps... if we delete Neudorf, is it better?" No: one map is loaded at a time. In the LiDAR all 1.5 million of the forest's points were drawn at
+  every frame, even those behind the camera (34 FPS on Adrian's laptop, 22.2 ms on the card). Now only the squares in sight, the far ones thinner: some 320 to 400
+  thousand triangles, points and lines a frame in three places looked at. From above, the opening along the road is worked out once a frame on a small picture, not
+  at every pixel of the screen; the view is the same to the eye. What either brings on Adrian's laptop is not measured.
+- Adrian: "in lidar... can you show the car in third person? and with the same details as in 2.5D?" Done: C is first the view from behind the car, then its nose.

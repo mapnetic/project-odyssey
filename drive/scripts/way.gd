@@ -14,10 +14,22 @@ var hid := PackedByteArray()     # is it behind something? 0: not asked yet, 1 n
 var path := []                   # the points round the car, from behind it to the farthest ahead
 var out: Array[Vector4] = []
 var box := Vector4.ZERO
+var mid := 0.0                   # the y their picture's green is told from
+var view := SubViewport.new()    # their picture (way_mask.gdshader)
+var mask := ShaderMaterial.new()
 
 
-func _init(p: RefCounted) -> void:
+func _init(p: RefCounted, host: Node) -> void:
 	place = p
+	view.size = Vector2i(96, 96)
+	view.disable_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	mask.shader = preload("res://shaders/way_mask.gdshader")
+	var all := ColorRect.new()
+	all.size = Vector2(view.size)
+	all.material = mask
+	view.add_child(all)
+	host.add_child(view)
 	var ends := []
 	for r: Array in p.d.roads:
 		var line := PackedVector2Array()
@@ -87,6 +99,7 @@ func live(pos: Vector2, dir: Vector2, speed: float, on: bool, dt: float) -> void
 			any = true
 			lo = lo.min(q)
 			hi = hi.max(q)
+	mid = pos.y
 	box = Vector4(lo.x - 11.0, lo.y - 11.0, hi.x + 11.0, hi.y + 11.0) if any else Vector4(1, 1, 0, 0)
 
 
@@ -114,5 +127,12 @@ func _walk(i: int, dir: Vector2, most: int) -> Array:
 func give(m: ShaderMaterial) -> void:
 	var a := out.duplicate()
 	while a.size() < MOST: a.append(a[-1] if a.size() else Vector4.ZERO)
-	m.set_shader_parameter("way", a)
+	var any := box.z > box.x
+	if any:
+		mask.set_shader_parameter("way", a)
+		mask.set_shader_parameter("way_box", box)
+		mask.set_shader_parameter("way_y", mid)
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	m.set_shader_parameter("way_t", view.get_texture())
 	m.set_shader_parameter("way_box", box)
+	m.set_shader_parameter("way_y", mid)

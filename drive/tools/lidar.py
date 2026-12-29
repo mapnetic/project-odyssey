@@ -170,8 +170,8 @@ for c in (0, 1):                                        # (from the roads' own l
     chan.append(np.clip((ndi.gaussian_filter(best.reshape(n, n), 2.5) + 3.2) * 40, 0, 255).astype(np.uint8))
 Image.fromarray(np.dstack(chan + [chan[0] * 0])).save(out / 'roads.png', optimize=True)
 marks = []
-for kind, w, q, *_ in LINES:
-    if kind not in ('primary', 'secondary', 'tertiary'):
+for kind, w, q, *_, lined in LINES:
+    if kind not in ('primary', 'secondary', 'tertiary') or not lined:
         continue
     q = np.asarray(q, float)
     t = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
