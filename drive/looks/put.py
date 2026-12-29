@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The painted piece into the game's data:  python put.py <painted.png> <under.png> <data folder> <u0> <v0> <size m> <hour> <from: the loop's point the car starts at>"""
+"""The painted piece into the game's data:  python put.py <painted.png> <under.png> <data folder> <u0> <v0> <size m> <hour> <from: the loop's point the car starts at> [the sun: degrees from north, degrees high: a pure render]"""
 import json
 import math
 import sys
@@ -18,4 +18,7 @@ win = [(u0 - pl['u0']) / pl['size'], 1 - (v0 + tall - pl['v0']) / (pl['size'] * 
 pic.save(d / 'oil.jpg', quality=93, subsampling=0)
 b = Image.open(b).convert('RGB')
 b.resize((b.width // 2, b.height // 2), Image.LANCZOS).save(d / 'oil_under.jpg', quality=90, subsampling=0)
-(d / 'oil.json').write_text(json.dumps({'hour': hour, 'file': 'oil.jpg', 'under': 'oil_under.jpg', 'win': win, 'from': int(sys.argv[8])}))
+js = {'hour': hour, 'file': 'oil.jpg', 'under': 'oil_under.jpg', 'win': win, 'from': int(sys.argv[8])}
+if len(sys.argv) > 10:                                            # (a pure render: painted-map's own sun, no brush on the car)
+    js.update(sun=[float(sys.argv[9]), float(sys.argv[10])], paint=False)
+(d / 'oil.json').write_text(json.dumps(js))

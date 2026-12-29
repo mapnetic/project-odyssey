@@ -376,15 +376,26 @@ func _open_suns() -> void:
 ## in the light of the moment sun_i; -1: the game's own shadows, as time passes
 func _suns() -> void:
 	painted.day.still = sun_i >= 0 or oil_on
-	if oil_on: painted.day.hour = oil.hour
+	painted.day.own_sun = Vector3.ZERO
+	if oil_on:
+		painted.day.hour = oil.hour
+		if oil.has("sun"):                                              # (painted-map's own sun: from the north, and how high)
+			var a := deg_to_rad(oil.sun[0])
+			var b := deg_to_rad(oil.sun[1])
+			painted.day.own_sun = Vector3(sin(a) * cos(b), sin(b), -cos(a) * cos(b))
 	elif sun_i >= 0: painted.day.hour = suns.hours[sun_i]
-	for m in mats: m.set_shader_parameter("oil", 1.0 if oil_on else 0.0)
+	for m in mats: m.set_shader_parameter("oil", 1.0 if brushed() else 0.0)
 	painted.day.first = true
 	painted.day.step = -1
 	painted.day.finished = false
 	bake.busy = false
 	bake.slow = 2.5
-	sun_l.text = "" if auto > 0.0 else "Painted in oils, %s   ·   N: Blender's shadows" % painted.day.clock() if oil_on else "Shadows: %s, %s" % ["Blender's" if sun_i >= 0 else "the game's", painted.day.clock()] + "   ·   N: " + ("the game's" if sun_i >= 0 else "Blender's" if oil.is_empty() else "in oils") + ("   ·   T: another hour" if sun_i >= 0 and suns.hours.size() > 1 else "")
+	sun_l.text = "" if auto > 0.0 else ("Painted in oils" if brushed() else "Rendered in Blender") + ", %s   ·   N: the older picture" % painted.day.clock() if oil_on else "Shadows: %s, %s" % ["Blender's" if sun_i >= 0 else "the game's", painted.day.clock()] + "   ·   N: " + ("the game's" if sun_i >= 0 else "Blender's" if oil.is_empty() else "in oils") + ("   ·   T: another hour" if sun_i >= 0 and suns.hours.size() > 1 else "")
+
+
+## is the picture painted with a brush, and so all that is drawn on it (oil.json's "paint": false: the pure render)
+func brushed() -> bool:
+	return oil_on and oil.get("paint", true)
 
 
 ## all the screen's pixels; fewer if it is slow

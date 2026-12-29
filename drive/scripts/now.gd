@@ -159,7 +159,7 @@ func _legs(n: Node3D, seen: Material, scan: Material) -> void:
 func _on_map(t: Dictionary) -> Node3D:
 	var m: ShaderMaterial = g._mat("car", Vector3.UP)
 	m.set_shader_parameter("made", 0.0)
-	m.set_shader_parameter("oil", 1.0 if g.oil_on else 0.0)
+	m.set_shader_parameter("oil", 1.0 if g.brushed() else 0.0)
 	t.mat = m
 	var n := Node3D.new()
 	add_child(n)

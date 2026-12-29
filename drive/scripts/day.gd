@@ -28,6 +28,7 @@ const TABLE := [
 ]
 
 var hour := 16.5
+var own_sun := Vector3.ZERO              # where the sun stands, when the picture was rendered with another than this hour's (x east, y up, z south)
 var still := false                         # time stands (the shadows are Blender's, of this hour)
 var rush := false
 var mats: Array[ShaderMaterial] = []
@@ -114,7 +115,7 @@ func _pass() -> void:
 
 
 func _light() -> void:
-	var s := toward(hour, DECL)
+	var s := own_sun if own_sun != Vector3.ZERO else toward(hour, DECL)
 	var l := toward(hour + 12.0, -DECL)
 	alt = rad_to_deg(asin(s.y))
 	var i := 0
