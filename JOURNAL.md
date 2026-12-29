@@ -5285,3 +5285,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   your grandfather was the driver who carried everything for three mountain villages; you inherit his car, his ruined house at Magura and his notebook of deliveries he never got to make. Each page is a chapter:
   Magura (his house, the first neighbour back), Pestera (the road, the school's bell), Sirnea (the farthest, the first snow near). Each delivery raises a house and tells something of why people left. The last page has no parcel:
   it is your grandmother, to be brought home from the town, at night, through villages whose windows are lit again. The order of the chapters is fixed; within one, the player chooses which delivery first.
+- Adrian: "what if I make a single road... rendered from Arad to Constanta? would it be feasible... everything linear?" Claude's estimate, from the hairpin's 7 cm render (69 s for 96 x 54 m, wood) and Magura's guess (some 10 MB a km
+  of road in the mountains, 4 on the plain), not measured on such a road: some 800 km, two pictures across: about 320 hours of rendering here and 3 to 8 GB, the preparing of the map apart; at 60 km/h 13 hours of driving.
+  It can be computed; what cannot be done is filling and checking 800 km. Proposed: the same journey from 8 to 10 true stretches of 3 to 5 km, some 40 km: about 16 hours and 160 to 400 MB, a map between them. A road one does not
+  come back on loses the village that is rebuilt; the two ideas pull apart, and Adrian has to choose. Not decided.
