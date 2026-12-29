@@ -102,3 +102,24 @@ game: battery, power needle, a charging yard with plates in the ground. The rest
 - The charge instead of petrol: one store for the wheels, the LiDAR, the lamps, the drone and the radio; cold and hills eat it.
 - Charged from people's sockets (a reason to stop at a gate and to be let in), a dead station's panels, the car's own panel on the roof, slowly.
 - Upgrades: battery, motor, panel, instead of tank and engine. The petrol station stays as a place, no longer for petrol.
+
+## 8. Reconnecting the country (Adrian, 29 Dec 2026): the reason for all of it
+
+"I liked the idea from Death Stranding... that you go to reconnect Romania... what if there are more bunkers in the country, and I have to unlock them...
+and then we can send vehicles that drive themselves on the road we have been on and have scanned... that is why we scan the road: to map it for the
+autonomous vehicles, so that they can go on the route planned by us?" Claude: yes; it answers why one scans, why a person drives and why one goes on.
+
+Adrian's: bunkers across the country, each opened when reached; the way between two, driven and scanned, becomes a road for vehicles without a driver.
+
+Claude's proposals, NOT decided:
+
+- Why they cannot go alone: they only know the archive's map, and it is no longer true. They can repeat a way somebody has driven (as real robots are
+  taught: driven once by hand, then repeated).
+- The plan first, on the archive's map: a dashed line. Driven and scanned, it turns solid. Where the queue of cars stood, the line shows how one went round.
+- How one drives is how they will: a narrow squeeze lets only a small one pass, a wide clean way lets the lorries through. Nothing is graded; one sees it.
+- After: small lights move on the map of the country, by themselves, on the player's own road; now and then one meets them. That is the reward.
+- A bunker opened: charging, a part for the car, the map of its region, a voice; and what the vehicles bring to the villages near it changes them
+  (a light in a window, a parcel at a gate, smoke at a chimney).
+- A road may close again, seldom and for a reason; one chooses to go back or to find another way. No upkeep as a duty.
+- Unlike Death Stranding: no ghosts, no walking with a load; a real country, a wrong map, and somebody at a desk.
+- First to build: one bunker, one road, a second bunker, the first vehicle that goes alone. If that moment is not good, more bunkers do not help.

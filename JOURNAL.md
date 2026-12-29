@@ -5191,3 +5191,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - The two streets as painted-map's pure render are in the game, in its morning sun; the painted ones stay in the history (964f84f).
 - "Go electric": done the same day. Claude's choice: plates in the ground instead of cables, for nobody is there to plug one in; and an empty battery only
   slows the car, never ends the game.
+- Adrian, of the pure render: "this picture gives me a more countryside vibe"; 56 frames a second on their laptop at 3840 px, 11.8 ms on the card, one
+  frame of 80 ms.
+- Adrian: bunkers across the country to unlock, and vehicles that drive themselves on the roads we have scanned. Claude: this is the game's reason, the
+  first that ties the car, the LiDAR, the wrong map and the parcels together; STORY.md, section 8. To be proved small: two bunkers, one road.
