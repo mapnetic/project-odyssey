@@ -5218,3 +5218,6 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   Piatra Craiului... and several side routes". Claude: the round one, one comes back there to what one has changed.
 - "I will want to see the mountains from afar too, that is how they will be beautiful"; his render of the Bucegi over Busteni, "and maybe a pin where the car is".
 - "I would honestly like the towns with all their streets"; and "the town opens gradually, by the deliveries you make": decided. STORY.md, section 13.
+- Adrian drew the zone: "Bucegi, Brasov, Piatra Craiului... is it feasible to have all the roads and render everything?" and, the forests left out, "but the towns
+  and all the roads through them? the villages too, all?" Measured: yes, 2700 km, 3 months on these 4 cores, 7 GB. "Yes, we stay with the third row":
+  every road and every street, no forest tracks. STORY.md, section 13.

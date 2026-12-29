@@ -234,3 +234,21 @@ place is like another." So **the render stays, the pieces are a reserve.** Claud
 Reckoned from what is measured (about 1 h of rendering on 4 cores and 10 MB a km of road, 3.5 MB in a better format; a village's edge costs as much as a field,
 245 s and 244 s for the same 90 m: it is the area that costs, not the houses). Lengths and areas guessed: the ring with its side roads 3 to 4 weeks, 2 GB; Brasov
 whole (40 km2) 12 days, 1 GB; the other towns (60 km2) 17 days, 1.6 GB. In all about 2 months, 5 GB; twice that at worst with the pandemic's pictures.
+
+### The zone, decided (Adrian, 29 Dec 2026)
+
+**Bucegi, Brasov, Piatra Craiului**: 45.265 to 45.707 N, 25.083 to 25.78 E, 54 x 49 km (Codlea and Sacele in the north, Rucar and Campulung's edge in the west, Comarnic
+in the south). In it **all the roads and all the streets of the towns and villages are rendered**, each with its strip; not the forests between, not the forest and
+field tracks (some chosen ones later: to huts, antennas, bunkers). This takes the place of Claude's larger ring; the Transfagarasan may come later.
+
+Measured on the zone's real roads (Overture, 16 Dec 2026), strips 130 m wide, at the pace of the trial at Neudorf:
+
+| | km | ground rendered | on 4 cores | in a better format |
+|---|---|---|---|---|
+| national roads | 419 | 45 km2 | 2 weeks | 1.2 GB |
+| and the county ones, between villages | 963 | 111 km2 | 6 weeks | 3 GB |
+| **and all streets (decided)** | **2 700** | **261 km2** | **3 months** | **7 GB** |
+| and forest and field tracks | 5 100 | 542 km2 | 6 months | 14 GB |
+
+Claude's order, NOT decided: Busteni whole, with the mountains' map over it; the Prahova valley to Predeal and Rasnov; Bran, Fundata, Rucar, Zarnesti; Brasov by
+quarters. The great rendering once, at the end, when painted-map's look no longer changes; how much faster on a real graphics card: to be measured.
