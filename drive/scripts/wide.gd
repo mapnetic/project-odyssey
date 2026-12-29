@@ -1,0 +1,266 @@
+extends "res://scripts/place.gd"
+## A place too large to be held at once (Adrian, 29 Dec 2026: "make the game load the squares while driving"): tools/squares.py's. The squares of the
+## picture round the screen, and those the car is coming to, are read on other threads and laid one a frame; those left behind are let go. The ground
+## the same, in its own blocks. Where no square is rendered yet the whole is seen, from far, soft.
+
+const AHEAD := 2.6                       # s: what will be on the screen then is asked for now
+const ROUND := 26.0                      # m more on each side
+const BLOCKS := 160                      # of ground, kept
+const NEAR := 2                          # squares a side of the small window the car's own shaders read
+
+var side := 76.8
+var low := 192
+var hc := 128                            # cells of height a block, of surfaces
+var fc := 256
+var floor_ := 0.0
+var middle := Vector2.ZERO
+var land: PackedFloat32Array
+var known := {}                          # Vector2i: the squares there are
+var solid_ground := {}                   # Vector2i: the blocks there are
+var ground := {}                         # Vector2i: [bytes, when last asked]
+var laid := {}                           # Vector2i: {node, mat, hide, gy, light}, or null: asked for
+var got := []
+var gate := Mutex.new()
+var holder := Node3D.new()
+var flat_quad := ArrayMesh.new()
+var make: Callable                       # drive.gd's _mat, for a square's shader
+var near_at := Vector2i(1 << 20, 0)
+var near_old := true
+var win := Vector4(0, 0, 1, 1)           # what tex.hide, .ground_y, .light cover now
+var none := {}                           # (in place of a square that is not there)
+var tick := 0
+var told := {"laid": 0, "most": 0, "late": 0, "ms": 0.0, "blocks": 0}      # (for the trials)
+
+
+func open(dir: String) -> bool:
+	var js := FileAccess.get_file_as_string(dir + "/place.json")
+	if js.is_empty(): return false
+	d = JSON.parse_string(js)
+	d.dir = dir
+	side = d.side; hide_step = d.hide_step; low = int(d.low); hc = int(d.heights); fc = int(d.fine); floor_ = d.floor
+	middle = Vector2(d.middle[0], d.middle[1])
+	u0 = d.far[0]; v0 = d.far[1]; size = d.far[2]
+	y0 = d.land[1] - d.land[2] * (d.land[4] - 1)
+	d.px = [int(size / 0.05), int(d.far[3] / 0.05)]
+	for k: String in d.squares:
+		var a := k.split("_")
+		known[Vector2i(int(a[0]), int(a[1]))] = d.squares[k]
+	for b: Array in d.blocks: solid_ground[Vector2i(int(b[0]), int(b[1]))] = true
+	land = FileAccess.get_file_as_bytes(dir + "/land.bin").decompress(int(d.land[3] * d.land[4]) * 4, FileAccess.COMPRESSION_DEFLATE).to_float32_array()
+	height = land                                        # (drive.gd: is there a place at all?)
+	zmin = z_at(middle)
+	for p in d.loop: loop.append(Vector2(p[0], p[1]))
+	none.hide = Image.create_empty(768, 768, false, Image.FORMAT_R8)
+	none.gy = Image.create_empty(low, low, false, Image.FORMAT_RF)
+	none.light = Image.create_empty(low, low, false, Image.FORMAT_R8)
+	none.light.fill(Color(1, 1, 1))
+	tex.hide = ImageTexture.create_from_image(Image.create_empty(768 * NEAR, 768 * NEAR, false, Image.FORMAT_R8))
+	tex.ground_y = ImageTexture.create_from_image(Image.create_empty(low * NEAR, low * NEAR, false, Image.FORMAT_RF))
+	tex.light = ImageTexture.create_from_image(Image.create_empty(low * NEAR, low * NEAR, false, Image.FORMAT_R8))
+	return true
+
+
+## the pictures' own nodes, under the game's; every one on the view's plane, which goes with the car's depth
+func show_in(game: Node3D, mat: Callable) -> void:
+	make = mat
+	game.add_child(holder)
+	var up := Vector3(0, CP, -SP) * side
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3(side, 0, 0), Vector3(side, 0, 0) + up, Vector3.ZERO, Vector3(side, 0, 0) + up, up])
+	flat_quad.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var im := _image(d.dir + "/far.webp")
+	im.generate_mipmaps()
+	var q := QuadMesh.new()
+	q.size = Vector2(d.far[2], d.far[3])
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = ImageTexture.create_from_image(im)
+	m.texture_repeat = false
+	q.material = m
+	var n := MeshInstance3D.new()
+	n.mesh = q
+	n.rotation.x = deg_to_rad(-35)
+	n.position = _on(Vector2(u0 + d.far[2] / 2.0, v0 + d.far[3] / 2.0)) + Vector3(0, -SP, -CP) * 5.0
+	holder.add_child(n)
+
+
+func org() -> Vector3:
+	return Vector3(middle.x, middle.y, zmin)
+
+
+func _on(uv: Vector2) -> Vector3:
+	return Vector3(uv.x - middle.x, 0, 0) + Vector3(0, CP, -SP) * (uv.y - middle.y * SP - zmin * CP)
+
+
+## at: the screen's middle on the picture; half: half of what it shows; go: how fast it moves there; car: where the car is on it
+func live(at: Vector2, half: Vector2, go: Vector2, car_uv: Vector2, pos: Vector2) -> void:
+	tick += 1
+	var t := Time.get_ticks_usec()
+	var see := Rect2(at - half, half * 2.0)
+	var want := see.merge(Rect2(see.position + go * AHEAD, see.size)).grow(ROUND)
+	var keep := want.grow(side * 0.35)
+	var a := Vector2i((want.position / side).floor())
+	var b := Vector2i((want.end / side).floor())
+	for j in range(a.y, b.y + 1):
+		for i in range(a.x, b.x + 1):
+			var k := Vector2i(i, j)
+			if known.has(k) and not laid.has(k):
+				laid[k] = null
+				WorkerThreadPool.add_task(_fetch.bind(k))
+	gate.lock()
+	var one: Dictionary = got.pop_front() if not got.is_empty() else {}
+	gate.unlock()
+	if not one.is_empty(): _lay(one)
+	for k: Vector2i in laid.keys():
+		if laid[k] == null:
+			if see.intersects(Rect2(Vector2(k) * side, Vector2(side, side))): told.late += 1        # (seen before it is there)
+		elif not keep.intersects(Rect2(Vector2(k) * side, Vector2(side, side))):
+			laid[k].node.queue_free()
+			laid.erase(k)
+	told.most = maxi(told.most, laid.size())
+	var c := Vector2i((car_uv / side).round())
+	if c != near_at or near_old: _near(c)
+	# the ground the car is coming to: a block a frame
+	var here := Vector2i((pos / side).floor())
+	var k2 := here + Vector2i(tick % 3 - 1, (tick / 3) % 3 - 1)
+	if solid_ground.has(k2): _block(k2)
+	if ground.size() > BLOCKS and tick % 60 == 0:
+		var old := ground.keys()
+		old.sort_custom(func(x: Vector2i, y: Vector2i) -> bool: return ground[x][1] < ground[y][1])
+		for k: Vector2i in old.slice(0, BLOCKS / 4): ground.erase(k)
+	told.ms = maxf(told.ms, (Time.get_ticks_usec() - t) / 1000.0)
+
+
+func _fetch(k: Vector2i) -> void:            # (on another thread)
+	var f: String = "%s/s/%d_%d" % [d.dir, k.x, k.y]
+	var r := {"k": k}
+	for n: String in ["", "_under"]:
+		if n != "" and not FileAccess.file_exists(f + n + ".webp"): continue
+		var im := _image(f + n + ".webp")
+		im.convert(Image.FORMAT_RGBA8)
+		im.generate_mipmaps()
+		r["pic" + n] = im
+	if FileAccess.file_exists(f + ".bin"):
+		var by := FileAccess.get_file_as_bytes(f + ".bin").decompress(low * low * 5, FileAccess.COMPRESSION_DEFLATE)
+		r.gy = Image.create_from_data(low, low, false, Image.FORMAT_RF, by.slice(0, low * low * 4))
+		r.light = Image.create_from_data(low, low, false, Image.FORMAT_R8, by.slice(low * low * 4))
+		r.hide = _image(f + ".png")
+		r.hide.convert(Image.FORMAT_R8)
+	gate.lock()
+	got.append(r)
+	gate.unlock()
+
+
+func _lay(r: Dictionary) -> void:
+	var k: Vector2i = r.k
+	if not laid.has(k): return
+	var fine: bool = r.has("gy") and r.has("pic_under")
+	if not fine: r.merge(none)
+	var m: ShaderMaterial = make.call("square")
+	m.set_shader_parameter("win", Vector4(k.x * side, k.y * side, side, side))
+	m.set_shader_parameter("map_t", ImageTexture.create_from_image(r.pic))
+	if fine: m.set_shader_parameter("under_t", ImageTexture.create_from_image(r.pic_under))
+	for n: Array in [["hide_t", r.hide], ["ground_y_t", r.gy], ["light_t", r.light]]:
+		m.set_shader_parameter(n[0], ImageTexture.create_from_image(n[1]) if fine else null)
+	m.set_shader_parameter("fine", 1.0 if fine else 0.0)
+	var q := MeshInstance3D.new()
+	q.mesh = flat_quad
+	q.material_override = m
+	q.position = _on(Vector2(k) * side)
+	holder.add_child(q)
+	laid[k] = {"node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine}
+	told.laid += 1
+	if absi(k.x - near_at.x) <= NEAR and absi(k.y - near_at.y) <= NEAR: near_old = true
+
+
+## the squares round the car in one small window, for what is drawn on them: the car, its tracks, the dust
+func _near(c: Vector2i) -> void:
+	near_at = c
+	near_old = false
+	var from := c - Vector2i(1, 1)
+	win = Vector4(from.x * side, from.y * side, side * NEAR, side * NEAR)
+	for n: Array in [["hide", "hide", 768], ["ground_y", "gy", low], ["light", "light", low]]:
+		var px: int = n[2]
+		var all := Image.create_empty(px * NEAR, px * NEAR, false, none[n[1]].get_format())
+		for j in NEAR:
+			for i in NEAR:
+				var s: Variant = laid.get(from + Vector2i(i, j))
+				var im: Image = (s if s != null else none)[n[1]]
+				if im.get_width() != px:                      # (a square of 0.07 m a dot)
+					im = im.duplicate()
+					im.resize(px, px, Image.INTERPOLATE_NEAREST)
+				all.blit_rect(im, Rect2i(0, 0, px, px), Vector2i(i * px, (NEAR - 1 - j) * px))
+		(tex[n[0]] as ImageTexture).update(all)
+
+
+func _block(k: Vector2i) -> PackedByteArray:
+	if ground.has(k):
+		ground[k][1] = tick
+		return ground[k][0]
+	var w := hc + 2
+	var s := fc + 2
+	var b := FileAccess.get_file_as_bytes("%s/g/%d_%d.bin" % [d.dir, k.x, k.y]).decompress(w * w * 2 + s * s * 2, FileAccess.COMPRESSION_DEFLATE)
+	ground[k] = [b, tick]
+	told.blocks += 1
+	return b
+
+
+func z_at(p: Vector2) -> float:
+	var k := Vector2i((p / side).floor())
+	if not solid_ground.has(k):
+		var a := clampf((p.x - d.land[0]) / d.land[2], 0.0, d.land[3] - 1.001)
+		var b := clampf((d.land[1] - p.y) / d.land[2], 0.0, d.land[4] - 1.001)
+		var i := int(a) + int(b) * int(d.land[3])
+		var w := int(d.land[3])
+		return lerpf(lerpf(land[i], land[i + 1], a - int(a)), lerpf(land[i + w], land[i + w + 1], a - int(a)), b - int(b))
+	var g := _block(k)
+	var n := hc + 2
+	var q := (p / side - Vector2(k)) * hc + Vector2(0.5, 0.5)            # (one cell more on each side)
+	var x := int(q.x)
+	var y := int(q.y)
+	var o := (y * n + x) * 2
+	return floor_ + lerpf(lerpf(g.decode_u16(o), g.decode_u16(o + 2), q.x - x), lerpf(g.decode_u16(o + n * 2), g.decode_u16(o + n * 2 + 2), q.x - x), q.y - y) * 0.01
+
+
+func surface_at(p: Vector2) -> int:
+	var k := Vector2i((p / side).floor())
+	if not solid_ground.has(k): return 0
+	var q := (p / side - Vector2(k)) * fc
+	return _block(k)[(hc + 2) * (hc + 2) * 2 + (int(q.y) + 1) * (fc + 2) + int(q.x) + 1]
+
+
+func free_at(p: Vector2) -> float:
+	var s := 6.0
+	var k := Vector2i((p / side).floor())
+	if solid_ground.has(k):
+		var g := _block(k)
+		var n := fc + 2
+		var q := (p / side - Vector2(k)) * fc + Vector2(0.5, 0.5)
+		var x := int(q.x)
+		var y := int(q.y)
+		var o := (hc + 2) * (hc + 2) * 2 + n * n + y * n + x
+		s = lerpf(lerpf(g[o], g[o + 1], q.x - x), lerpf(g[o + n], g[o + n + 1], q.x - x), q.y - y) / 20.0 - 6.4
+	for e: Array in extra:
+		var q := ((p - e[0]) as Vector2).rotated(-e[2]).abs() - (e[1] as Vector2)
+		s = minf(s, Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0))
+	var l: Array = d.land                                    # (the end of the map)
+	return minf(s, minf(minf(p.x - l[0], l[0] + l[2] * l[3] - p.x), minf(p.y - y0, l[1] - p.y)) - 12.0)
+
+
+func hidden(p: Vector2, over: float) -> bool:
+	var uv := Vector2(p.x, p.y * SP + (z_at(p) + over) * CP) / side
+	var k := Vector2i(uv.floor())
+	var s: Variant = laid.get(k)
+	if s == null or not s.fine: return false
+	var q := Vector2(uv.x - k.x, 1.0 - (uv.y - k.y))
+	var w: int = s.hide.get_width()
+	var h: float = s.hide.get_pixel(clampi(int(q.x * w), 0, w - 1), clampi(int(q.y * w), 0, w - 1)).r * 255.0 * hide_step
+	if h <= 0.3: return false
+	return s.gy.get_pixel(clampi(int(q.x * low), 0, low - 1), clampi(int(q.y * low), 0, low - 1)).r - h < p.y - 0.4
+
+
+## is the picture there? (one asked too early is asked again: way.gd)
+func known_at(p: Vector2) -> bool:
+	var k := Vector2i((Vector2(p.x, p.y * SP + z_at(p) * CP) / side).floor())
+	return not known.has(k) or laid.get(k) != null

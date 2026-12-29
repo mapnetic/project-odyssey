@@ -126,3 +126,11 @@ func hidden(p: Vector2, over: float) -> bool:
 	var w := int(d.px[0])
 	var h := hide[int(v * int(d.px[1])) * w + int(u * w)] * hide_step
 	return h > 0.3 and gy[mini(int(v * gyh), gyh - 1) * gyw + mini(int(u * gyw), gyw - 1)] - h < p.y - 0.4
+
+
+func org() -> Vector3:                       # the scene's middle
+	return Vector3(u0 + size / 2, y0 + size / 2, zmin)
+
+
+func known_at(_p: Vector2) -> bool:          # (wide.gd: is the picture there yet?)
+	return true

@@ -5,12 +5,14 @@ extends RefCounted
 const STEP := 5.0
 const MOST := 14                 # (place.gdshader's way[])
 const BACK := 3
+const CELL := 9.0
 
 var place: RefCounted
 var at := PackedVector2Array()   # the roads' points
 var next := []                   # of each, those it goes on to
 var open := PackedFloat32Array() # how far each is open
 var hid := PackedByteArray()     # is it behind something? 0: not asked yet, 1 no, 2 yes
+var cells := {}                  # Vector2i (of CELL m): which of them are there
 var path := []                   # the points round the car, from behind it to the farthest ahead
 var out: Array[Vector4] = []
 var box := Vector4.ZERO
@@ -53,8 +55,12 @@ func _init(p: RefCounted, host: Node) -> void:
 				next[first + j - 1].append(first + j)
 		ends.append(first)
 		ends.append(first + k)
+	for i in at.size():
+		var c := Vector2i((at[i] / CELL).floor())
+		if not cells.has(c): cells[c] = PackedInt32Array()
+		cells[c].append(i)
 	for e: int in ends:                                      # (where a road ends, the one that goes on from there)
-		for j in at.size():
+		for j in _round(at[e]):
 			if j != e and not j in next[e] and at[j].distance_to(at[e]) < 3.0:
 				next[e].append(j)
 				next[j].append(e)
@@ -62,7 +68,17 @@ func _init(p: RefCounted, host: Node) -> void:
 	hid.resize(at.size())
 
 
+func _round(p: Vector2) -> PackedInt32Array:                 # those within CELL m, and some more
+	var c := Vector2i((p / CELL).floor())
+	var got := PackedInt32Array()
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			if cells.has(c + Vector2i(x, y)): got.append_array(cells[c + Vector2i(x, y)])
+	return got
+
+
 func _hidden(i: int) -> bool:
+	if hid[i] == 0 and not place.known_at(at[i]): return false
 	if hid[i] == 0: hid[i] = 2 if place.hidden(at[i], 0.4) else 1
 	return hid[i] == 2
 
@@ -71,7 +87,7 @@ func _hidden(i: int) -> bool:
 func live(pos: Vector2, dir: Vector2, speed: float, on: bool, dt: float) -> void:
 	var near := -1
 	var best := 81.0
-	for i in at.size():
+	for i in _round(pos):
 		var d := at[i].distance_squared_to(pos)
 		if d < best:
 			best = d

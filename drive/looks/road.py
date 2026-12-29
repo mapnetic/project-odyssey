@@ -4,6 +4,7 @@
     <a python with bpy> road.py <painted-map> <project> <plan.json> <out folder> [samples: 6]
 
 <i>_<j>.png: the picture, <i>_<j>_under.png: half as fine, the ground alone in the shade of what stands on it (shown round the car where something hides it).
+<i>_<j>.npy, <i>_<j>_under.npy: the y (north, the project's metres, float32) of what is seen at each dot, every 0.1 m: what hides the car; the ground's shape.
 Painted-map's own light, unfinished (ortho.finish comes when they are packed). ROAD_WINDOWS=0,1: these windows only. ROAD_MAX=1300: only the windows with
 a road within so many metres of the plan's middle.
 """
@@ -20,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def window(w, side, out, blend, spp):
     import bpy
+    import numpy as np
     from PIL import Image
     bpy.ops.wm.open_mainfile(filepath=blend)
     sc = bpy.context.scene
@@ -32,6 +34,13 @@ def window(w, side, out, blend, spp):
         for m in o.modifiers:
             if m.type == 'SUBSURF' and m.use_adaptive_subdivision:
                 m.adaptive_pixel_size *= 3
+    sc.view_layers[0].use_pass_position = True            # (one sample's, not blended: as render.py's `position`)
+    ng = sc.compositing_node_group
+    rl, fo = ng.nodes.new('CompositorNodeRLayers'), ng.nodes.new('CompositorNodeOutputFile')
+    fo.format.media_type, fo.format.file_format, fo.format.color_mode, fo.format.color_depth = 'IMAGE', 'OPEN_EXR', 'RGB', '32'
+    fo.file_output_items.new('RGBA', 'pos')
+    ng.links.new(rl.outputs['Position'], fo.inputs['pos'])
+    fo.directory, fo.file_name = out + os.sep, 'pos_'
     top = w['v0'] + w['size'] * math.sin(math.radians(35))
     over = 24                                             # dots more on each side, for the denoiser
     for under in (False, True):
@@ -58,6 +67,16 @@ def window(w, side, out, blend, spp):
             bpy.ops.render.render(write_still=True)
             im = Image.open(r.filepath).convert('RGB')
             assert im.size == (X1 - X0, Y1 - Y0), (im.size, X1 - X0, Y1 - Y0)
+            ex = [q for q in os.listdir(out) if q.startswith('pos_') and q.endswith('.exr')]
+            assert len(ex) == 1, ex
+            e = bpy.data.images.load(os.path.join(out, ex[0]))
+            assert tuple(e.size) == im.size, (tuple(e.size), im.size)
+            y = np.empty(e.size[0] * e.size[1] * e.channels, np.float32)
+            e.pixels.foreach_get(y)
+            y = y.reshape(e.size[1], e.size[0], e.channels)[::-1, :, 1][c - Y0:c - Y0 + n, a - X0:a - X0 + n] + w['cy']
+            bpy.data.images.remove(e)
+            os.remove(os.path.join(out, ex[0]))
+            np.save(f[:-4] + '.npy', (y if under else y[::2, ::2]).astype(np.float32))
             im.crop((a - X0, c - Y0, a - X0 + n, c - Y0 + n)).save(f + '.t.png')
             os.replace(f + '.t.png', f)
             print('ROAD %s %d dots %.0f s' % (os.path.basename(f), n, time.time() - t), flush=True)
@@ -72,6 +91,8 @@ if __name__ == '__main__':
     pm, project, plan, out = sys.argv[1:5]
     spp = sys.argv[5] if len(sys.argv) > 5 else "6"
     p = json.load(open(plan))
+    import numpy as np
+    cy = float(np.load(os.path.join(pm, 'projects', project, 'maptiles', 'chunks', '0_0', 'scene.npz'))['cy'])
     os.makedirs(out, exist_ok=True)
     only = os.environ.get('ROAD_WINDOWS')
     for k, w in enumerate(p['windows']):
@@ -95,7 +116,7 @@ if __name__ == '__main__':
             open(blend + '.ok', 'w').close()
         print('WINDOW %d of %d: scene %.0f s, %d squares' % (k, len(p['windows']), time.time() - t, len(lack)), flush=True)
         for go in range(3):                               # (killed for want of memory: once more, from where it was)
-            c = subprocess.run([sys.executable, '-u', os.path.abspath(__file__), '--window', json.dumps(dict(w, squares=lack)), str(p['side']), out, blend, spp], stdout=log, stderr=log).returncode
+            c = subprocess.run([sys.executable, '-u', os.path.abspath(__file__), '--window', json.dumps(dict(w, squares=lack, cy=cy)), str(p['side']), out, blend, spp], stdout=log, stderr=log).returncode
             if c == 0:
                 break
             print('WINDOW %d: ended with %d, again' % (k, c), flush=True)

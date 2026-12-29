@@ -1,0 +1,39 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+// a square of a large place (scripts/wide.gd): the render as it is, the car's shadow on it, opened where it hides the car or the road ahead
+#include "place.gdshaderinc"
+#include "place_open.gdshaderinc"
+uniform sampler2D map_t : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D under_t : source_color, filter_linear_mipmap, repeat_disable;
+uniform float fine = 1.0;                                          // 0: the picture alone is there
+varying vec3 wp;
+
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
+void fragment() {
+	vec3 p = place_of(wp);
+	vec2 uv = uv_of(p);
+	vec3 col = texture(map_t, uv).rgb;
+	vec2 far = vec2(p.x - car.x, p.y * SP + p.z * CP - (car.y * SP + car.z * CP));
+	vec2 on_way = way_at(p);
+	if (on_way.x > 0.001 || dot(far, far) < 200.0 || open_at(p) > 0.001) {
+		float h = fine * textureLod(hide_t, uv, 0.0).r * hide_m, gy = textureLod(ground_y_t, uv, 0.0).r;
+		if (fine < 0.5) gy = (p.y * SP + p.z * CP - car.z * CP) / SP;                       // (as if level)
+		vec3 g = vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP);
+		float k = max(open_at(p) * smoothstep(-1.0, 0.5, who.y - (gy - h)), on_way.x * smoothstep(-1.0, 0.5, on_way.y - (gy - h)));
+		k *= 0.9 * step(0.3, h);
+		if (k > 0.001) col = mix(col, textureLod(under_t, uv, 0.0).rgb, k);
+		vec2 r = g.xy - car.xy;
+		if (dot(r, r) < 100.0) {
+			float c = cos(car.w), s = sin(car.w);
+			vec3 a = vec3(r.x * c + r.y * s, -r.x * s + r.y * c, clamp(g.z - car.z, -0.1, 0.1));
+			vec3 d = vec3(to_sun.x * c + to_sun.y * s, -to_sun.x * s + to_sun.y * c, to_sun.z) + vec3(1e-4);
+			float sh = max(through(a, d, low_mid, low_half), through(a, d, high_mid, high_half));
+			float ao = 1.0 - smoothstep(0.0, 0.55, length(max(abs(a.xy) - vec2(2.0, 0.68), 0.0)));
+			float ground = max(1.0 - smoothstep(0.1, 0.5, h), k), lit = fine > 0.5 ? textureLod(light_t, uv, 0.0).r : 1.0;
+			col *= mix(vec3(1.0), vec3(0.24, 0.27, 0.36), sh * lit * ground);
+			col *= 1.0 - 0.62 * ao * ground * (1.0 - 0.5 * sh * lit);
+		}
+	}
+	ALBEDO = col;
+}

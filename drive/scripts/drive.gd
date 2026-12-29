@@ -6,6 +6,7 @@ extends Node3D
 ##   godot --path drive -- [--place <folder>] [--width <m>] [--auto <seconds> <folder for pictures, or -> [--from <point of the loop>]]
 
 const Place := preload("res://scripts/place.gd")
+const Wide := preload("res://scripts/wide.gd")
 const CarMesh := preload("res://scripts/car_mesh.gd")
 const Jeep := preload("res://scripts/jeep_mesh.gd")
 const PLACE_SUN := Vector3(2.35, 1.95, 1.42)     # (day.gd's table, about the hour the picture was drawn for)
@@ -37,6 +38,7 @@ var lift := [0.0, 0.0, 0.0, 0.0]         # each wheel over the plane the car sta
 var rough := FastNoiseLite.new()         # the grass' tufts and holes, too small for the place's heights
 
 var place := Place.new()
+var wide: Wide = null                    # the same, if it is too large to be held at once: its squares come as one drives
 var org := Vector3.ZERO
 var pos := Vector2.ZERO
 var yaw := 0.0
@@ -55,7 +57,7 @@ var turned := 0.0
 var at := Vector2.ZERO                   # the camera's middle on the picture (u, v)
 var width := 90.0                       # m across the screen
 var nearest := 90.0                      # m across: nearer, the picture's own dots show
-const PLACES := ["res://data/neudorf", "res://data/magura"]
+const PLACES := ["res://data/neudorf", "res://data/magura", "res://data/magura_sat"]
 var place_dir: String = PLACES[0]   # (--place <folder>)
 var want_width := 90.0
 var driven := 0.0
@@ -153,6 +155,10 @@ func _ready() -> void:
 		if a[i] == "--from": auto_i = int(a[i + 1])
 	if carried.has("dir"): dir = carried.dir
 	place_dir = dir
+	if DirAccess.dir_exists_absolute(dir + "/s"):
+		wide = Wide.new()
+		place = wide
+		whole = false; auto_seat = false; auto_echo = false      # (from above alone, for now)
 	if not place.open(dir):
 		push_error("no place in " + dir)
 		get_tree().quit(1)
@@ -169,13 +175,21 @@ func _ready() -> void:
 	if js != "":
 		oil = JSON.parse_string(js)
 		if auto <= 0.0 and auto_i == 0: auto_i = int(oil.from)
-	org = Vector3(place.u0 + place.size / 2, place.y0 + place.size / 2, place.zmin)
+	org = place.org()
+	if wide and auto_i == 0: auto_i = int(place.d.start)
 	var sun := Vector2(deg_to_rad(place.d.sun[0]), deg_to_rad(place.d.sun[1]))
 	var to_sun := Vector3(sin(sun.x) * cos(sun.y), cos(sun.x) * cos(sun.y), sin(sun.y))
-	var back := _mat("place", to_sun)
-	way_mat = back
-	back.set_shader_parameter("map_t", place.tex.map)
-	back.set_shader_parameter("under_t", place.tex.under)
+	var back: ShaderMaterial
+	if wide:
+		wide.show_in(self, func(n: String) -> ShaderMaterial:
+			var sm := _mat(n, to_sun)
+			mats.erase(sm)
+			return sm)
+	else:
+		back = _mat("place", to_sun)
+		way_mat = back
+		back.set_shader_parameter("map_t", place.tex.map)
+		back.set_shader_parameter("under_t", place.tex.under)
 	car_mat = _mat("car", to_sun)
 	car_mat.set_shader_parameter("paint", Color(0.10, 0.27, 0.36) if jeep else Color(0.56, 0.33, 0.17))
 	mark_mat = _mat("mark", to_sun)
@@ -197,7 +211,7 @@ func _ready() -> void:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	q.mesh = m
 	q.material_override = back
-	add_child(q)
+	if not wide: add_child(q)
 
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
@@ -310,7 +324,7 @@ func _ready() -> void:
 			if auto_echo:
 				while lidar.style < 2: lidar.next()
 			lidar.show_it(auto_seat or auto_echo)
-	if lidar == null:
+	if lidar == null and not wide:
 		painted = Painted.new()
 		if not painted.above(self, dir, place): painted = null
 	if painted:
@@ -605,7 +619,7 @@ func _mat(name_: String, to_sun: Vector3) -> ShaderMaterial:
 	mats.append(m)
 	if jeep:                                                  # (its lamps, its shadow: place.gdshaderinc, place.gdshader)
 		m.set_shader_parameter("lamps", Vector3(1.90, 0.50, 0.84))
-		if name_ == "place":
+		if name_ == "place" or name_ == "square":
 			m.set_shader_parameter("low_mid", Vector3(-0.02, 0.0, 0.80)); m.set_shader_parameter("low_half", Vector3(1.95, 0.84, 0.36))
 			m.set_shader_parameter("high_mid", Vector3(-0.72, 0.0, 1.50)); m.set_shader_parameter("high_half", Vector3(1.16, 0.71, 0.45))
 	return m
@@ -639,7 +653,7 @@ func _start() -> void:
 func _other_place() -> void:
 	var i := PLACES.find(place_dir)
 	var there: String = PLACES[(i + 1) % PLACES.size()]
-	if not FileAccess.file_exists(there + "/oil.json") or get_tree().current_scene != self: return
+	if not FileAccess.file_exists(there + "/place.json") or get_tree().current_scene != self: return
 	carried = {"dir": there}
 	get_tree().reload_current_scene()
 
@@ -872,8 +886,16 @@ func _process(dt: float) -> void:
 	xray = lerpf(xray, clampf(hid * 1.6, 0.0, 1.0), 1.0 - exp(-dt * 7.0))
 	if road_way == null: road_way = preload("res://scripts/way.gd").new(place, self)
 	road_way.live(pos, vel.normalized() if vel.length() > 1.0 else fwd, vel.length(), not on_foot and not (drone and drone.out()), dt)
-	road_way.give(way_mat)
-	for m in mats:
+	if way_mat: road_way.give(way_mat)
+	var on_all := mats
+	if wide:                                                 # (its squares' own, and what is drawn on them: their small window)
+		for m in mats: m.set_shader_parameter("win", wide.win)
+		on_all = mats.duplicate()
+		for s_: Variant in wide.laid.values():
+			if s_ != null:
+				on_all.append(s_.mat)
+				road_way.give(s_.mat)
+	for m in on_all:
 		m.set_shader_parameter("car", Vector4(pos.x, pos.y, z, yaw))
 		m.set_shader_parameter("xray", xray)
 		if drone and drone.out(): m.set_shader_parameter("who", Vector4(drone.p.x, drone.p.y, place.z_at(drone.p), 0))
@@ -917,14 +939,19 @@ func _process(dt: float) -> void:
 		to = Vector2(on.x, on.y * Place.SP + me.z * Place.CP)
 	if drone and drone.out(): to = drone.eye()
 	at = at.lerp(to, 1.0 - exp(-dt * 2.6))
-	var vh := place.size * Place.SP
+	var vh: float = place.d.far[3] if wide else place.size * Place.SP
 	if tall > vh:
 		tall = vh
 		width = tall * view.x / view.y
 	at.x = clampf(at.x, place.u0 + width / 2, place.u0 + place.size - width / 2)
 	at.y = clampf(at.y, place.v0 + tall / 2, place.v0 + vh - tall / 2)
 	cam.size = width
-	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) - Vector3(0, -Place.SP, -Place.CP) * 500.0
+	var deep := 0.0
+	if wide:                                                 # (so large that the car goes nearer the eye and farther: the eye with it, the picture too)
+		deep = body.position.dot(Vector3(0, -Place.SP, -Place.CP))
+		wide.holder.position = Vector3(0, -Place.SP, -Place.CP) * (deep + 500.0)
+		wide.live(at, Vector2(width, tall) / 2.0, _uv(pos + vel) - _uv(pos), _uv(pos), pos)
+	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) + Vector3(0, -Place.SP, -Place.CP) * (deep - 500.0)
 
 	dash.speed = sp
 	dash.visible = not on_foot and not (lidar and lidar.visible and not drone) and not (drone and drone.out())              # (else they are on the car's own dashboard)
@@ -1028,7 +1055,7 @@ func _hud() -> void:
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura, all of Magura   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1082,7 +1109,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_E: if whole and motor.running and vel.length() < 1.0 and crew.me.seat == 0: motor.stop()
 			KEY_F:
 				if drone: drone.use()
-				else: crew.use(crew.me)
+				elif not wide: crew.use(crew.me)
 			KEY_SPACE: if drone and drone.out() and not drone.eyed: drone.drop()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
 			KEY_M: AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
@@ -1118,7 +1145,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_RIGHT and lidar: lidar.ahead()
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: want_width = maxf(nearest, want_width / 1.12)
-		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: want_width = minf(place.size, want_width * 1.12)
+		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: want_width = minf(minf(place.size, 140.0) if wide else place.size, want_width * 1.12)
 
 
 # --- what can be done here (crew.gd), told
@@ -1217,13 +1244,20 @@ func _auto(dt: float) -> Vector3:
 		var b := lp[(near + k + 3 + nl) % nl]
 		var c := lp[(near + k + 6 + nl) % nl]
 		var bend := absf(wrapf((c - b).angle() - (b - a).angle(), -PI, PI)) / 6.0
-		ok = minf(ok, sqrt(clampf(3.0 / maxf(bend, 0.004), 12.0, 361.0) + 2.0 * 2.0 * maxf(0.0, k * 2.0 - 2.0)))
+		ok = minf(ok, sqrt(clampf((1.7 if wide else 3.0) / maxf(bend, 0.004), 6.0 if wide else 12.0, 361.0) + 2.0 * 2.0 * maxf(0.0, k * 2.0 - 2.0)))
 	auto_log.top = maxf(auto_log.top, v * 3.6)
 	if place.surface_at(pos) == 0: auto_log.off += dt
 	if xray > 0.5:
 		auto_log.hidden += dt
 		if not auto_i in auto_log.at: auto_log.at.append(auto_i)
 	if v < 0.5 and auto_t > 3.0: auto_log.stuck += dt
+	if wide and (pos.distance_to(lp[near]) > 12.0 or (v < 0.5 and auto_t > 3.0 and fmod(auto_log.stuck, 2.0) > 1.95)):      # (lost: back on its way)
+		pos = lp[near]
+		yaw = (lp[(near + 2) % nl] - pos).angle()
+		vel = Vector2.ZERO
+		auto_i = near
+		auto_log["back"] = auto_log.get("back", 0) + 1
+		print("BACK on the way at %s" % pos.round())
 	return Vector3(clampf((ok - v) * 0.5, 0, 1), clampf((v - ok - 0.3) * 0.7, 0, 1), clampf(want * 3.0, -1, 1))
 
 
@@ -1240,5 +1274,6 @@ func _auto_pictures(dt: float) -> void:
 		_shots += 1
 	if auto_t >= auto:
 		auto_log["m"] = roundi(driven)
+		if wide: auto_log["squares"] = wide.told
 		print("AUTO ", auto_log)
 		get_tree().quit()
