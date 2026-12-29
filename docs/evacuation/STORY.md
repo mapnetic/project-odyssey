@@ -200,7 +200,7 @@ Claude's view, NOT decided, nothing of it tried:
   once in Blender, with its shade, from this very angle, and set down where the data says one stands, as games seen from above long did. Some hundreds of
   pieces for a whole country. Less particular than a render of its own; the chosen places keep theirs. Tried: below.
 - The distances are real: some 700 km across, 12 hours at 60 km/h. Most of it one would not drive but pass over on the map.
-- To be looked at first: how whole the data is; in many villages the houses may be missing from the open map.
+- The houses: whole enough. painted-map takes them from Meta's data too; Adrian has had no trouble with them so far.
 
 ### The street from pieces, tried; and what Adrian wants instead (29 Dec 2026)
 
@@ -215,3 +215,22 @@ place is like another." So **the render stays, the pieces are a reserve.** Claud
   format), reckoned from the two streets. The rest stays the archive's drawn map.
 - To be measured before any long road: open country (fields, woods) may cost less or more than a village; a computer with a real graphics card should render
   many times faster, how many is not known here.
+
+## 13. Where: a round piece of the country, its mountains, its towns (Adrian, 29 Dec 2026)
+
+- **The road is the game**: "as in Euro Truck Simulator, we keep to the road; off it we break the car anyway". Rendered: the road and some 65 m on each side
+  of it; past that the archive's map, where the LiDAR brings only points. Adrian adds the crops in painted-map: no long road is rendered before that.
+- **A round piece rather than one long way from west to east** (Adrian's thought, Claude for it): Fagaras, Bucegi, Piatra Craiului. In a ring one comes back to
+  what one has brought to life, and there is another way when one is blocked. Claude's proposal of the ring, NOT decided: Brasov, Bran, Rucar, Campulung, Curtea de
+  Arges, the Transfagarasan, Cartisoara, Fagaras, Brasov, some 350 km, and as much again of side roads. To be tried first: the hairpins under Balea, on the
+  north side; the eye looks from the south and a steep slope may hide the road.
+- **The mountains must be seen from afar.** Adrian's picture: painted-map's render of the Bucegi over Busteni, "and a pin where the car is". So the large map
+  is such a picture of each valley, the car's pin going along its road. Claude's additions, NOT decided: scanned roads lit, bunkers, antennas, the vehicles as
+  small lights, the villages grey until supplies come; drawn on paper at first, the picture uncovered by the antenna; and views at some stops.
+- **Towns with all their streets** (Adrian: "I would honestly like that"), and **a town opens little by little, by the deliveries one makes** (decided). At first
+  the way in and the centre; a quarter more for each link made; what is closed is closed by the pandemic: barricades, quarantine. The first whole town a
+  small one, Busteni or Zarnesti (Claude's proposal).
+
+Reckoned from what is measured (about 1 h of rendering on 4 cores and 10 MB a km of road, 3.5 MB in a better format; a village's edge costs as much as a field,
+245 s and 244 s for the same 90 m: it is the area that costs, not the houses). Lengths and areas guessed: the ring with its side roads 3 to 4 weeks, 2 GB; Brasov
+whole (40 km2) 12 days, 1 GB; the other towns (60 km2) 17 days, 1.6 GB. In all about 2 months, 5 GB; twice that at worst with the pandemic's pictures.

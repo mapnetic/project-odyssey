@@ -5213,3 +5213,8 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   as original as the whole render; and then: "is there really no other way? some trick? I would really insist that we can put the rendered version in the game,
   for everything is unique, no place is like another." Claude agrees that this is what the game has and others do not: the pieces stay a reserve, and the way
   to more country is to render only a strip along the roads one drives. Not tried yet.
+- The strip along the road: "yes, as in Euro Truck Simulator, we keep to the road, off it we break the car anyway"; "this way we no longer need the whole area".
+  All the roads of the country? Ten years of rendering, 300 GB: no; a chosen net: yes. Adrian: a long way from west to east, "or a round piece... Fagaras, Bucegi,
+  Piatra Craiului... and several side routes". Claude: the round one, one comes back there to what one has changed.
+- "I will want to see the mountains from afar too, that is how they will be beautiful"; his render of the Bucegi over Busteni, "and maybe a pin where the car is".
+- "I would honestly like the towns with all their streets"; and "the town opens gradually, by the deliveries you make": decided. STORY.md, section 13.
