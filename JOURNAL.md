@@ -5246,3 +5246,8 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
   use only that one for now anyway, that is the benchmark". Done: it starts at the most and no longer goes down by itself; F4 stays, by hand. Why fewer pixels cost FPS there is not known.
 - Magura's road is mended in the game (STORY.md, 14): level heights, its true width. The fine picture was not rendered again after all: its first column came out the same,
   so Claude stopped the rest. Driven by itself up and down: never off the road, no hits; the two ends, where it must turn round, it does not manage. Every trial ok.
+- Adrian, with a picture of Magura half on the archive's paper, the road under the car too: "I would like the LiDAR to detect about the whole zone when the car passes... would that
+  be realistic? it looks strange like this". Claude: yes, a real one's pulses go between the leaves and it adds up what it sees along the way. Three causes, all mended: the
+  ground itself hid all below the road's edge; the reach was 38 m (now 62, farther up a slope that faces the car); and on a slope that rises toward the eye the trees
+  before the road stand 100 m nearer, not scanned, so paper was drawn over a scanned road (now a tree is there when the ground behind it is). Houses and full fences still hide
+  what is behind them: the yards stay the drone's. 0.9 ms a frame while driving, it was 0.4 (measured here, not on Adrian's laptop).

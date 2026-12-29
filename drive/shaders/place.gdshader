@@ -14,6 +14,7 @@ uniform float film[18];                                                         
 uniform float paper = 0.0;                                         // 1: the archive's map, where nothing is scanned (scripts/archive.gd)
 uniform sampler2D scan_t : filter_linear, repeat_disable;          // from above: 0 the paper .. 0.35 points .. 1 as it is
 uniform sampler2D seen_t : filter_linear, repeat_disable;          // the same on the picture, smaller (place_scan.gdshader)
+#include "scanned.gdshaderinc"
 uniform sampler2D ink_t : filter_linear, repeat_disable;
 uniform sampler2D paper_t : source_color, filter_linear, repeat_disable;
 varying vec3 wp;
@@ -198,7 +199,7 @@ void fragment() {
 		c = as_it_is(p, uv);
 		if (m < 0.985) {
 			float h = textureLod(hide_t, uv, 0.0).r * hide_m, gy = textureLod(ground_y_t, uv, 0.0).r;
-			m = textureLod(scan_t, vec2(p.x - org.x, org.y - (gy - h)) / size + 0.5, 0.0).r;
+			m = scanned(scan_t, p.x, gy, h);
 			if (m < 0.985) c = uncover(c, uv, vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP), m, h * SP / CP);
 		}
 	}

@@ -1436,7 +1436,8 @@ brushes, the render's own colours (7.5 min, 9 GB; the same again for the ground 
 rest of the village are still of the older render; a new fence or shed may be on the map and not in the way.
 **The archive's map, uncovered** (a trial, 29 Dec; STORY.md, section 9): at first the place is a drawn map (`tools/paper.py` -> `paper_ink.png`,
 `paper_tint.jpg`, `scan.png`; from painted-map's `scene.npz`, after `pack.py` and `tops.py`), lying on the ground of the same picture. The car's LiDAR turns as
-it goes (`scripts/archive.gd`: 38 m, rays over cells of 0.5 m), the drone's too (27 m): first points on the paper, then what is there (`uncover` in
+it goes (`scripts/archive.gd`: 62 m, farther up a slope that lies thin in the picture; rays over cells of 0.5 m; only houses and full fences stop
+them, and a tree is there when the ground behind it is scanned: `shaders/scanned.gdshaderinc`), the drone's too (45 m): first points on the paper, then what is there (`uncover` in
 `shaders/place.gdshader`; `place_scan.gdshader` keeps the same small on the picture, redrawn only where it changes, so that a pixel asks one thing). A house stops the rays and comes whole once its wall is met; a board fence hides the yard behind it: that is the drone's. P: the map
 away and back. Not kept from one start to the next. `trials/archive.tscn`.
 

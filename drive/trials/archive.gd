@@ -17,11 +17,11 @@ func _ready() -> void:
 	say(not g.charger.visible, "and what the archive does not know is not there")
 	await wait(4.0)
 	var s0 := share()
-	say(a.seen(g.pos) == 1.0 and s0 > 0.3 and s0 < 3.0, "standing, the car uncovers what is round it: %.1f %% of the place" % s0)
+	say(a.seen(g.pos) == 1.0 and s0 > 0.3 and s0 < 8.0, "standing, the car uncovers what is round it: %.1f %% of the place" % s0)
 	say(a.busy.is_empty() and a.done >= a.RAYS * 2, "then there is nothing more to do")
 	var yard: Vector2 = g.drone.yards[1].at
-	var road: Vector2 = g.pos + Vector2.from_angle(g.yaw) * 60.0
-	say(a.seen(road) < 0.1, "60 m ahead: still paper")
+	var road: Vector2 = g.pos + Vector2.from_angle(g.yaw) * 80.0
+	say(a.seen(road) < 0.1, "80 m ahead: still paper")
 	key(KEY_W, true)
 	await wait(4.5)
 	key(KEY_W, false)
