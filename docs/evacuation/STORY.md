@@ -282,3 +282,6 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
   across the middle 2 m the tilt is 2% (median), against 39% of the slope as nature left it. The game's data are wrong, not the picture: they take the road for 9 m
   wide, it is drawn about 5 m wide, so the car that drives itself, keeping its own side, ran on the edge, where the bank begins. To mend: the road's true
   width in drive/tools/pack.py, its own side nearer the middle, and the softened tilt in scripts/drive.gd taken out again. Nothing to do in painted-map.
+- And Adrian's next doubt ("or does cut into slope not work properly?") led to the second cause: painted-map's own cut is right (5 m level, median, with a clear bank), but
+  our render folds the ground more coarsely to save memory (`DRIVE_DICE` in render.py x 4, looks/strip.py x 3: about 1.3 to 1.7 m), roadbed too, so in the picture and
+  the heights only some 3 m stay level and the edges slump. To mend: the roadbed left as fine as painted-map asks, then the heights and the strip rendered again.
