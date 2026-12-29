@@ -5258,3 +5258,7 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - The same hairpin rendered at 5 and at 7 cm: 119 s and 69 s, 0.31 and 0.16 MB. Side by side hardly a difference; at the 4K screen's size the leaves are a little softer.
   Claude proposes 7 cm in the woods, 5 cm in villages; Adrian has yet to say. Fine stripes across the road in both come from the finer roadbed (`adaptive_pixel_size` 0.2 / PX in
   looks/strip.py), not in the game's picture, which is older: take that setting out before the village's render.
+- "What if we render at a lower resolution and upscale with AI? And lower than 10 cm?" Tried on the same hairpin (96 x 54 m, 4 cores, no graphics card), up to 5 cm with Real-ESRGAN,
+  its big model (x4plus) and its small one (animevideov3). Render: 10 cm 43 s, 15 cm 23 s, 20 cm 19 s; the big model adds 102, 44 and 27 s, the small one 1 to 2 s.
+  The big model from 10 cm is slower (145 s) than 5 cm rendered (119 s), and it smears needles and leaves into flakes; at 15 cm the big model turns the stripes on the road into cracks, at 20 cm the trees are
+  melted. Claude's view: 7 cm rendered (69 s) looks better than any of them; no upscaling with ready-made models. One taught on our own renders might do better; it needs a graphics card.
