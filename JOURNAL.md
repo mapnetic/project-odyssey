@@ -5335,3 +5335,6 @@ some 65-70 hours more. The game side (loading, opening, the ground) does not cha
   The render goes over the whole map, from the village outwards: 4020 squares, 3819 left, some 129 hours at 122 s each (more than the 116 first said: the count was an estimate).
 - Adrian: "it is just right... then the resolution stays at 10 cm... you can do all of Magura". The machine's size and the 10 cm are settled.
   Rendered since in one piece, a window of six squares at a time: 551 s against 808, the picture the same (0.04 to 0.25 of 255 apart on average): some 98 hours for what is left, not 129.
+- Adrian: "with this resolution, from further away... would a whole town be feasible?", "only 1.5 GB??", then "finish Magura" and "tell me when pieces are ready in the game".
+  Answered (estimates from the measured square, not tried): Brasov's 40 to 50 km2 take 5 to 9 days of rendering and 1 to 1.5 GB; Zarnesti's 5 to 6 km2 take 15 to 30 hours and 0.1 GB. Blocks and dense streets have not been tried yet.
+  Decided: all of Magura first, in batches told to Adrian; then a trial on a quarter of Brasov, blocks and houses, about a screenful.
