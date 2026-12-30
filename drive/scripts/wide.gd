@@ -6,6 +6,7 @@ extends "res://scripts/place.gd"
 const AHEAD := 2.6                       # s: what will be on the screen then is asked for now
 const ROUND := 26.0                      # m more on each side
 const BLOCKS := 160                      # of ground, kept
+const Houses := preload("res://scripts/houses.gd")
 const NEAR := 2                          # squares a side of the small window the car's own shaders read
 
 var side := 76.8
@@ -30,6 +31,7 @@ const DONE := 64                         # dots a side of it
 var most := 1 << 14                       # dots a side of a square, no more: from afar they are read smaller
 var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
+var houses: Houses                       # those that are built again
 var flat_quad := ArrayMesh.new()
 var make: Callable                       # drive.gd's _mat, for a square's shader
 var near_at := Vector2i(1 << 20, 0)
@@ -61,6 +63,7 @@ func open(dir: String) -> bool:
 	height = land                                        # (drive.gd: is there a place at all?)
 	zmin = z_at(middle)
 	for p in d.loop: loop.append(Vector2(p[0], p[1]))
+	houses = Houses.new(self, dir)
 	none.hide = Image.create_empty(768, 768, false, Image.FORMAT_R8)
 	none.gy = Image.create_empty(low, low, false, Image.FORMAT_RF)
 	none.light = Image.create_empty(low, low, false, Image.FORMAT_R8)
@@ -159,9 +162,12 @@ func change() -> void:
 	_again()
 
 
+func again() -> void: _again()
+
+
 func _again() -> void:
 	for k: Vector2i in laid:
-		if laid[k] != null and _wants(k) != laid[k].kind: jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
+		if laid[k] != null and (_wants(k) != laid[k].kind or laid[k].turn != houses.turned.get(k, 0)): jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
 
 
 ## before the game or the place ends: a thread still reading when all is taken down never came back, and the window stayed
@@ -180,11 +186,17 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 	if over: return
 	var kind := _wants(k)
 	var f: String = "%s/%s/%d_%d" % [d.dir, "s10" if kind.x else "s", k.x, k.y]
-	var r := {"k": k, "kind": kind}
+	var r := {"k": k, "kind": kind, "turn": houses.turned.get(k, 0)}
+	var near: bool = houses.patches.has(k)
 	for n: String in ["", "_under", "_lost"]:
 		if n != "" and not FileAccess.file_exists(f + n + ".webp"): continue
 		var im := _image(f + n + ".webp")
 		im.convert(Image.FORMAT_RGBA8)
+		if n == "" and near:
+			if FileAccess.file_exists(f + ".png"):
+				r.hide = _image(f + ".png")
+				r.hide.convert(Image.FORMAT_R8)
+			houses.lay(k, im, r.get("hide"))
 		while im.get_width() > kind.y: im.shrink_x2()
 		im.generate_mipmaps()
 		r["pic" + n] = im
@@ -192,8 +204,9 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 		var by := FileAccess.get_file_as_bytes(f + ".bin").decompress(low * low * 5, FileAccess.COMPRESSION_DEFLATE)
 		r.gy = Image.create_from_data(low, low, false, Image.FORMAT_RF, by.slice(0, low * low * 4))
 		r.light = Image.create_from_data(low, low, false, Image.FORMAT_R8, by.slice(low * low * 4))
-		r.hide = _image(f + ".png")
-		r.hide.convert(Image.FORMAT_R8)
+		if not r.has("hide"):
+			r.hide = _image(f + ".png")
+			r.hide.convert(Image.FORMAT_R8)
 		if r.hide.get_width() > kind.y: r.hide.resize(kind.y, kind.y, Image.INTERPOLATE_NEAREST)
 	gate.lock()
 	got.append(r)
@@ -203,7 +216,7 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 func _lay(r: Dictionary) -> void:
 	var k: Vector2i = r.k
 	if not laid.has(k): return
-	if r.kind != _wants(k):              # (changed while it was read)
+	if r.kind != _wants(k) or r.turn != houses.turned.get(k, 0):              # (changed while it was read)
 		jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
 		return
 	if laid[k] != null: laid[k].node.queue_free()
@@ -224,7 +237,7 @@ func _lay(r: Dictionary) -> void:
 	q.material_override = m
 	q.position = _on(Vector2(k) * side)
 	holder.add_child(q)
-	laid[k] = {"node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine, "kind": r.kind, "lost": r.has("pic_lost")}
+	laid[k] = {"node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine, "kind": r.kind, "turn": r.turn, "lost": r.has("pic_lost")}
 	told.laid += 1
 	if absi(k.x - near_at.x) <= NEAR and absi(k.y - near_at.y) <= NEAR: near_old = true
 
