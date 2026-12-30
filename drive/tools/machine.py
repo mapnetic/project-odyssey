@@ -33,8 +33,7 @@ MATS = {
     'cream': ((.44, .385, .275), .30, .9, .5), 'wood': ((.235, .140, .070), .05, .25, .5), 'amber': ((.75, .27, .02), .5, .3, .2),
     'glass': ((.020, .030, .036), 1.0, 0, .25), 'red': ((.35, .02, .012), .5, .1, .2), 'rubber': ((.022, .021, .020), .08, .1, .7),
     'stripe': ((.50, .30, .03), .3, 1.0, .5), 'lamp': ((.80, .76, .62), .9, 0, .1),
-    'canvas': ((.250, .212, .135), .06, 0, .45), 'canvas2': ((.150, .126, .080), .06, 0, .3), 'rope': ((.33, .27, .16), .05, 0, .1)}
-CLOTH = {'canvas', 'canvas2', 'rope'}
+    'shell': ((.285, .28, .25), .35, .45, .45), 'shell2': ((.235, .235, .215), .35, .45, .4), 'cell': ((.012, .020, .042), .8, 0, .25)}
 NAMES = list(MATS)
 
 
@@ -109,11 +108,8 @@ def material(name):
     big, fine, streak = noise(1.7), noise(14.0, 6.0), noise(5.0, 5.0, (2.2, 2.2, .35))
     # the paint, uneven, faded where the sun falls on it
     c = mix(step(big, .35, .70), tuple(v * .80 for v in col), tuple(min(1, v * 1.16) for v in col))
-    if name in ('paint', 'paint2', 'cream', 'stripe'):
+    if name in ('paint', 'paint2', 'cream', 'stripe', 'shell', 'shell2'):
         c = mix(math_('MULTIPLY', step(up.outputs[2], .2, 1.0), .24), c, tuple(.6 * v + .4 * w for v, w in zip(col, (.36, .24, .15))))
-    if name == 'canvas':                                               # faded, streaked by the rain
-        c = mix(math_('MULTIPLY', step(noise(6.0, 5.0, (1.6, .5, .5)), .48, .72), .55), c, (.13, .115, .075))
-        c = mix(math_('MULTIPLY', step(up.outputs[2], .3, 1.0), .28), c, (.36, .325, .24))
     if name == 'wood':
         c = mix(step(noise(4.0, 6.0, (.25, 9, 9)), .32, .68), tuple(v * .45 for v in col), tuple(min(1, v * 1.25) for v in col))
     if name == 'stripe':
@@ -130,11 +126,11 @@ def material(name):
     # dust on what looks up, dirt in the corners, mud up from the toe
     dust = math_('MULTIPLY', math_('MULTIPLY', step(up.outputs[2], .3, 1.0), step(math_('ADD', big, math_('MULTIPLY', fine, .5)), .55, 1.0)), dusty, True)
     c = mix(dust, c, (.30, .255, .165))
-    c = mix(math_('MULTIPLY', step(math_('SUBTRACT', 1.0, open_), .25, .85), .55 if name != 'glass' and name not in CLOTH else 0.0), c, (.055, .045, .030))
+    c = mix(math_('MULTIPLY', step(math_('SUBTRACT', 1.0, open_), .25, .85), .55 if name != 'glass' else 0.0), c, (.055, .045, .030))
     toe = N('Attribute', attribute_name='toe').outputs['Fac']
     mud = step(math_('ADD', toe, math_('MULTIPLY', math_('SUBTRACT', fine, .5), .9)), .35, .75)
     c = mix(math_('MULTIPLY', mud, .85), c, mix(step(big, .4, .6), (.105, .078, .045), (.165, .130, .078)))
-    dark = math_('ADD', math_('MULTIPLY', math_('POWER', open_, 1.35), .86), .14) if name not in CLOTH else math_('ADD', math_('MULTIPLY', open_, .68), .32)
+    dark = math_('ADD', math_('MULTIPLY', math_('POWER', open_, 1.35), .86), .14)
     fin = N('VectorMath', operation='SCALE')
     link(c, fin.inputs[0])
     link(dark, fin.inputs['Scale'])
@@ -420,57 +416,55 @@ def wheel():
 
 
 def cover():
-    """the bed's cover (Adrian: "covered, in a half circle, as a greenhouse is... it looks more like a spider too"): canvas over hoops, always on, round and closed behind:
-    the load is never seen"""
+    """the bed's cover: a closed cargo module of rigid panels (Adrian: "too much of a spider; something more modern"); always on, the load is never seen"""
     s = Shape()
-    X0, X1, FOOT, W = .93, -3.52, .75, 1.150
-    END = X1 + 1.05                                                      # (from here it comes down round)
-    HOOPS = [X0 - .03 - i * (X0 - .03 - END) / 5 for i in range(6)]
-    N, M = 28, 50
+    X0, X1 = .93, -3.52
+    P = ((1.150, .56), (1.150, 1.10), (.80, 1.52), (-.80, 1.52), (-1.150, 1.10), (-1.150, .56))      # its section: upright, a wide chamfer, flat on top
 
-    def at(x, a, off=0.0):
-        """a point of the canvas: a from 0 (left edge) to pi"""
-        t = (X0 - x) / (X0 - X1)
-        full = .84 + .20 * math.sin(math.pi * min(1, t * .90 + .10) ** .85) - .05 * t
-        if x < END:
-            full *= math.sqrt(max(0.0, 1 - ((END - x) / (END - X1)) ** 2.3))
-        sag = .030 * math.sin(math.pi * min(1, max(0, (HOOPS[0] - x) / (HOOPS[0] - HOOPS[1])) % 1)) * (x > END) * math.sin(a)
-        r = 1 - sag + off
-        return (x, math.cos(a) * W * r, FOOT + math.sin(a) * W * full * r)
-    b = bmesh.new()
-    xs = [X0 + (END - X0) * i / (M - 15) for i in range(M - 14)] + [END - (END - X1) * math.sin(math.pi / 2 * i / 14) for i in range(1, 15)]
-    g = [[b.verts.new(p) for p in [(x, W, FOOT - .20)] + [at(x, math.pi * j / N) for j in range(N + 1)] + [(x, -W, FOOT - .20)]] for x in xs]
-    for u, v in zip(g, g[1:]):
-        for j in range(N + 2):
-            b.faces.new((u[j], u[j + 1], v[j + 1], v[j])).smooth = True
-    u = g[-1]                                                           # down over the tailgate
-    b.faces.new(u + [b.verts.new((X1, 0, FOOT - .20))])
-    s.add(b, 'canvas')
-    b = bmesh.new()                                                     # its front wall
-    lo = [at(X0 - .02, math.pi * j / N, -.02) for j in range(N + 1)]
-    v = [b.verts.new(p) for p in lo] + [b.verts.new((p[0] - .02, p[1], p[2])) for p in lo]
-    b.faces.new(v[:N + 1])
-    b.faces.new(v[N + 1:])
-    for j in range(N):
-        b.faces.new((v[j], v[j + 1], v[N + 2 + j], v[N + 1 + j]))
-    s.add(b, 'canvas')
-    for k, x in enumerate(HOOPS):                                       # its hoops, seen as ridges, with a band sewn over them
-        for j in range(20):
-            s.rod(at(x, math.pi * j / 20, -.010), at(x, math.pi * (j + 1) / 20, -.010), .026, 'canvas2', 6)
+    def shell(xs, mat, off=0.0, cut=.018):
+        """closed, through sections: [x, how far its top comes down there]"""
+        b = bmesh.new()
+        rows = [[b.verts.new((x, y - math.copysign(off, y), min(z, 1.60 - d) - (off if z > .6 else 0))) for y, z in P] for x, d in xs]
+        for u, v in zip(rows, rows[1:]):
+            for i in range(6):
+                b.faces.new((u[i], u[(i + 1) % 6], v[(i + 1) % 6], v[i]))
+        b.faces.new(rows[0])
+        b.faces.new(rows[-1])
+        s.add(b, mat, cut)
+    shell([(X0 - .02, .0), (X1 + .06, .0)], 'dark', .035, 0)                               # the frame, seen in the joints
+    n, gap = 4, .030
+    long = (X0 - X1) / n
+    for k in range(n):
+        a, b = X0 - k * long - gap / 2, X0 - (k + 1) * long + gap / 2
+        shell([(a, .0), (b, .0)], 'shell' if k != n - 1 else 'shell2')
+        m = (a + b) / 2
         for y in (1, -1):
-            s.rod((x, 1.158 * y, FOOT + .02), (x, 1.158 * y, FOOT - .22), .016, 'steel', 5)
-    for y in (1, -1):                                                   # its hem, tied to the boards
-        s.rod((X0, 1.156 * y, FOOT - .19), (X1, 1.156 * y, FOOT - .19), .018, 'canvas2', 6)
-        for i in range(22):
-            x = X0 - .10 - i * .20
-            s.rod((x, 1.160 * y, FOOT - .18), (x - .05, 1.160 * y, FOOT - .32), .007, 'rope', 4)
-    for a in (.30, .80, 1.30, math.pi - 1.30, math.pi - .80, math.pi - .30):           # seams down its round end, a hem behind
-        q = [at(END - (END - X1) * math.sin(math.pi / 2 * i / 9), a, .003) for i in range(10)]
-        for u, v in zip(q, q[1:]):
-            s.rod(u, v, .013, 'canvas2', 5)
-    s.rod((X1 - .006, -W, FOOT - .19), (X1 - .006, W, FOOT - .19), .018, 'canvas2', 6)
-    for i in range(11):
-        s.rod((X1 - .012, (i - 5) * .2, FOOT - .18), (X1 - .012, (i - 5) * .2 + .04, FOOT - .32), .007, 'rope', 4)
+            s.block([m - .40, m + .40, .012, .66], [m - .40, m + .40, .012, 1.03], 'shell2', 1.150 * y, .008)                  # a panel on its side, its latches
+            for x in (-.28, .28):
+                s.block([m + x - .035, m + x + .035, .014, .69], [m + x - .035, m + x + .035, .014, .75], 'dark', 1.160 * y, .004)
+            s.block([a - .10, a - .05, .02, .56], [a - .10, a - .05, .02, .62], 'steel', 1.155 * y, .004)
+        if k in (0, 2):                                                 # on its roof: a hatch, solar panels, a cooler
+            for y in (.40, -.40):
+                s.block([m - .44, m + .44, .34, 1.515], [m - .44, m + .44, .34, 1.545], 'iron', y, .006)
+                for i in range(4):
+                    s.block([m - .42 + i * .212, m - .42 + i * .212 + .20, .322, 1.545], [m - .42 + i * .212, m - .42 + i * .212 + .20, .322, 1.550], 'cell', y, 0)
+        elif k == 1:
+            s.block([m - .30, m + .30, .36, 1.51], [m - .28, m + .28, .34, 1.57], 'shell2', 0, .015)
+            s.rod((m + .20, -.12, 1.585), (m + .20, .12, 1.585), .014, 'steel', 6)
+        else:
+            s.block([m - .32, m + .32, .52, 1.51], [m - .28, m + .28, .48, 1.66], 'iron', 0, .02)
+            for y in (.24, -.24):
+                s.rod((m, y, 1.655), (m, y, 1.675), .20, 'dark', 18)
+                s.rod((m, y, 1.67), (m, y, 1.69), .05, 'steel', 8)
+    for y in (1, -1):                                                   # a stripe along it, lights at its corners
+        s.block([X1 + .10, X0 - .10, .006, .585], [X1 + .10, X0 - .10, .006, .625], 'paint', 1.152 * y, 0)
+        for x in (X0 - .06, X1 + .10):
+            s.block([x - .03, x + .03, .02, 1.02], [x - .03, x + .03, .02, 1.07], 'amber', 1.155 * y, .004)
+        s.block([X1 - .02, X1 + .02, .47, .62], [X1 - .02, X1 + .02, .47, 1.08], 'shell', .52 * y, .010)                          # its doors, their bars
+        for d in (.22, .78):
+            s.rod((X1 - .035, d * y, .60), (X1 - .035, d * y, 1.10), .014, 'steel', 6)
+        s.block([X1 - .02, X1 + .02, .05, 1.14], [X1 - .02, X1 + .02, .05, 1.20], 'red', .72 * y, .006)
+    s.block([X1 - .015, X1 + .02, .62, 1.24], [X1 - .015, X1 + .02, .52, 1.40], 'stripe', 0, .006)
     return s.done('cover')
 
 
