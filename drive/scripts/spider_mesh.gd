@@ -96,3 +96,11 @@ func lower() -> ArrayMesh:
 	beam(5.1, 5.75, 0.15, 0.17, 0.20, 0.22, DARK)
 	beam(5.75, LOW + 0.05, 0.20, 0.22, 0.04, 0.05, DARK.lightened(0.05))
 	return st.commit()
+
+
+## what a wheel hangs on: 0 to 1 along x (rolls.gd stretches it)
+func arm() -> ArrayMesh:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	beam(0.0, 1.0, 0.11, 0.16, 0.08, 0.11, STEEL.darkened(0.5))
+	return st.commit()

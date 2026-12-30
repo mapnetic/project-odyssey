@@ -1635,7 +1635,10 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   54 km/h empty, 47 with provisions, 36 with materials. No road is needed: two sets of four legs step in turn, each foot finds its own place, never on a house or a trunk, and a leg
   goes over a roof, not through it. A roof met with its belly stops it and is counted ("Houses damaged"), with rubble. Houses and trees come from `stand.bin`
   (`tools/squares.py`); its shadow is a small picture of its own (`shaders/walk_shade.gdshader`), on the ground only, not on roofs. `K` in `spider.gd` is its size.
-  `--walk "x,y x,y" --at x,y` for pictures; `trials/spider.tscn` checks it. The truck and the old car: `--truck`, `--car`.
+  Q: on wheels, on legs (a trial; `scripts/rolls.gd`): standing still, the hull comes down on six wheels in 1.7 s, its legs lift off one by one and fold back along
+  it, 4.2 s in all; Q again: up. On wheels 90 km/h empty, 79 with provisions, 65 with materials, on grass three quarters of it, and a third of the battery's use; houses
+  and tall trees stop it (8 m wide), hedges and fences pass under it. It comes down only where there is room and no more than 45% of slope. `trials/rolls.tscn` checks it.
+  `--walk "x,y x,y" --at x,y --shift s,s` for pictures; `trials/spider.tscn` checks it. The truck and the old car: `--truck`, `--car`.
 - **All of Magura is rendered for it**, not only the strips along the roads: `PLAN_ALL=1 road_plan.py ...`, from the middle of the village outwards: 4020 squares.
 - `trials/plain`, `drone`, `archive` and `now` were driven in Neudorf: they need its data back (above) until the large place has what they try.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints

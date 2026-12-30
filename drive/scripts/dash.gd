@@ -105,7 +105,7 @@ func _electric() -> void:
 	_dial(h, 46, deg_to_rad(200), deg_to_rad(340), shown[2], 10, 0, 0)
 	draw_arc(h, 41, deg_to_rad(200), deg_to_rad(242), 16, GREEN, 4.0, true)
 	_say(h + Vector2(0, 32), "power", 11, Color(INK, 0.7))
-	_say(Vector2(118, 133), "%d%%   %d km" % [roundi(left * 100.0), roundi(m.charge / m.USES / 0.95 * 100.0)], 15, RED if left < 0.15 else INK)
+	_say(Vector2(118, 133), "%d%%   %d km" % [roundi(left * 100.0), roundi(m.charge / m.USES / m.thirst / 0.95 * 100.0)], 15, RED if left < 0.15 else INK)
 	if clock != "":
 		draw_rect(Rect2(212, 143, 52, 20), Color(0.01, 0.01, 0.01))
 		_say(Vector2(238, 158), clock, 14, Color(1.0, 0.62, 0.25))

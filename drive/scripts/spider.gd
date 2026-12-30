@@ -4,6 +4,7 @@ extends RefCounted
 ## the tall ones. The hull hangs over its feet on springs. A roof it meets with its belly stops it, and is counted as damaged.
 
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
+const Rolls := preload("res://scripts/rolls.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -39,6 +40,8 @@ var hull := Node3D.new()
 var freight_n := [MeshInstance3D.new(), MeshInstance3D.new()]
 var up_m := MultiMesh.new()
 var low_m := MultiMesh.new()
+var rolls: Rolls                         # its wheels
+var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
 var shade := ShaderMaterial.new()
 var view := SubViewport.new()
 var eye := Camera3D.new()
@@ -60,13 +63,14 @@ func _init(game: Node) -> void:
 	for m: MultiMesh in [up_m, low_m]:
 		m.transform_format = MultiMesh.TRANSFORM_3D
 		m.instance_count = 8
+	rolls = Rolls.new(self)
 	for k in 2:                                              # itself, and what throws its shadow
 		var b := MeshInstance3D.new()
 		b.mesh = body
 		hull.add_child(b)
 		hull.add_child(freight_n[k])
 		var all: Array = [b, freight_n[k]]
-		for m: MultiMesh in [up_m, low_m]:
+		for m: MultiMesh in [up_m, low_m, rolls.wheel_m, rolls.arm_m]:
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = m
 			node.add_child(n)
@@ -150,7 +154,8 @@ func put() -> void:
 		var p := _room(l, g.pos + (l.rest as Vector2).rotated(g.yaw), g.pos, g.yaw)
 		l.foot = Vector3(p.x, p.y, place.z_at(p))
 		l.t = -1.0
-	z = _over()
+	rolls.reset()
+	z = _over() if rolls.up() else place.z_at(g.pos) + rolls.HIGH
 
 
 # --- what stands there
@@ -317,6 +322,11 @@ func _rubble(p: Vector2, n: Vector2) -> void:                # what falls off a 
 
 func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	_look()
+	rolls.live(dt)
+	if rolls.want or rolls.t > 0.0:
+		rolls.go(dt, gas, brk, turn, stay)
+		return
+	if rolls.ask: stay = true
 	var fwd := Vector2.from_angle(g.yaw)
 	var up: float = (place.slope_at(g.pos) as Vector2).dot(fwd) * (1.0 if gas >= brk else -1.0)
 	var most: float = FAST[g.freight] * clampf(1.0 - maxf(up, 0.0) * 0.8 - maxf(-up, 0.0) * 0.4, 0.2, 1.0)
@@ -365,7 +375,7 @@ func _legs(dt: float) -> void:
 				since = 0.0
 				g.dust.position = g._w(Vector2(l.to.x, l.to.y), l.to.z + 0.2)
 		else: busy = true
-	if busy: return
+	if busy or rolls.ask and speed == 0.0: return
 	var v := absf(speed)
 	var long := lerpf(1.05, 0.46, clampf(v / FAST[0], 0.0, 1.0))
 	var ahead: float = long + 0.10 + (long + 0.10) * 0.5       # (it stands as long as the others step: its rest passes over it half way)
@@ -456,8 +466,16 @@ func draw() -> void:
 		told.far = maxf(told.far, w.length())
 		var d := clampf(w.length(), (Mesh_.LOW - Mesh_.A + 0.1) * K, (Mesh_.LOW + Mesh_.A - 0.02) * K)
 		var knee := _knee(hip, foot, Vector3.UP)
+		var toe := hip + w.normalized() * d
+		var k: float = rolls.fold(i) if rolls.t > 0.0 else 0.0
+		if k > 0.0:                                          # (folding, or folded)
+			var way := rolls.pose(i, k, b, (knee - hip).normalized(), (toe - knee).normalized())
+			knee = hip + way[0] * Mesh_.A * K
+			toe = knee + way[1] * Mesh_.LOW * K
+		drawn[i] = [hip, knee, toe]
 		up_m.set_instance_transform(i, _along(hip, knee))
-		low_m.set_instance_transform(i, _along(knee, hip + w.normalized() * d))
+		low_m.set_instance_transform(i, _along(knee, toe))
+	rolls.draw(b, at)
 	g.car_mat.set_shader_parameter("stand", ground)
 	var sl: Vector2 = place.slope_at(g.pos)
 	shade.set_shader_parameter("to_sun", g.sun_dir)

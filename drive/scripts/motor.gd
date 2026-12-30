@@ -8,6 +8,7 @@ const CELLS := 24.0                      # kWh: the electric car's (Adrian, 29 D
 const USES := 15.0                       # kWh per 100 km, driven gently
 const BACK := 0.60                       # of what the wheels give back when it slows, what the battery keeps
 const KG := 1500.0
+var thirst := 1.0                        # (the walking machine on its legs: more)
 const TANK := 45.0                       # l
 const WATER := 6.0                       # l
 const THIRST := 8.0                      # l per 100 km, driven gently
@@ -144,7 +145,7 @@ func _hum(dt: float, s: float, gas: float, metres: float) -> float:
 	if gas < 0.05 and s > 1.0: want = -minf(60.0, KG * maxf(slows, 0.0) * s / 1000.0 * BACK)
 	power = lerpf(power, want, 1.0 - exp(-dt * 6.0))
 	if drains:
-		var used := metres * WAY / 100000.0 * USES * (0.75 + 0.7 * gas) + 0.0008 * dt      # (and the LiDAR, the radio)
+		var used := metres * WAY / 100000.0 * USES * thirst * (0.75 + 0.7 * gas) + 0.0008 * dt      # (and the LiDAR, the radio)
 		if want < 0.0: used -= metres * WAY / 100000.0 * USES * clampf(slows / 2.0, 0.0, 1.0) * BACK * 1.6
 		charge = clampf(charge - used, 0.0, CELLS)
 	rpm = s / (TAU * WHEEL) * 60.0 * 9.0

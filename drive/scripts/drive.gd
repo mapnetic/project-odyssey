@@ -32,6 +32,7 @@ const Now := preload("res://scripts/now.gd")
 
 var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
 var truck := false                       # the truck instead of it (--car: not), in the large place alone
+var shift_at := []
 var spider: Spider                       # the walking machine, the game's own (30 Dec 2026)
 var walks := false                       # (it goes: always, in the large place; --truck, --car: not)
 var walk_to := []                        # (--walk <x,y x,y ...>: where it goes by itself)
@@ -175,6 +176,8 @@ func _ready() -> void:
 		if a[i] == "--walk":
 			walks = true
 			for q: String in a[i + 1].split(" "): walk_to.append(Vector2(float(q.split(",")[0]), float(q.split(",")[1])))
+		if a[i] == "--shift":                                # (when it changes from legs to wheels and back, s)
+			for q: String in a[i + 1].split(","): shift_at.append(float(q))
 		if a[i] == "--load": freight = int(a[i + 1])
 		if a[i] == "--from": auto_i = int(a[i + 1])
 		if a[i] == "--at": auto_at = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
@@ -775,6 +778,7 @@ func _to_road() -> void:                                     # back on the neare
 	vel = Vector2.ZERO
 	spin = 0.0
 	trail.append(null)
+	if walks: spider.put()
 
 
 # --- the driving
@@ -822,10 +826,15 @@ func _physics_process(dt: float) -> void:
 	if walks:
 		if auto > 0.0 and not walk_to.is_empty():
 			var way_: Vector2 = walk_to[0] - pos
-			if way_.length() < 4.0: walk_to.pop_front()
+			if way_.length() < (4.0 if spider.rolls.up() else 9.0): walk_to.pop_front()
+			if not shift_at.is_empty() and auto_t >= shift_at[0]:
+				shift_at.pop_front()
+				spider.rolls.change()
 			var off := wrapf(way_.angle() - yaw, -PI, PI)
 			gas = 1.0 if absf(off) < 0.6 else 0.25; brk = 0.0; turn = clampf(off * 3.0, -1.0, 1.0)
-		motor.step(dt, vel.length(), 0.0, vel.length() * dt)
+			if spider.rolls.down(): gas = clampf((14.0 - vel.length()) * 0.6, 0.0, 1.0)
+		motor.thirst = 1.0 if spider.rolls.down() else 3.0       # (legs ask for three times as much)
+		motor.step(dt, vel.length(), gas, vel.length() * dt)
 		spider.step(dt, gas, brk, turn, hand)
 		spin = spider.spin
 		braking = 0.0
@@ -1159,7 +1168,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nB: its bed empty, with provisions, with materials   ·   M: sound\nX, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   B: its bed empty, with provisions, with materials   ·   M: sound\nX, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1232,6 +1241,7 @@ func _unhandled_input(e: InputEvent) -> void:
 						sun_i = -1
 					else: sun_i = sun_was
 					_suns()
+			KEY_Q: if walks: spider.rolls.change()
 			KEY_B:                                                        # (what is on it)
 				if truck:
 					freight = (freight + 1) % Truck.LOADS.size()
@@ -1280,7 +1290,8 @@ func _tell() -> void:
 		var n := int(24.0 * p.doing.t / p.doing.all)
 		_panel("[b]%s[/b]\n\n%s[color=#4a5258]%s[/color]" % [p.doing.say, "▬".repeat(mini(n, 24)), "▬".repeat(maxi(0, 24 - n))])
 	elif p.seat >= 0:
-		if vel.length() < 0.6:
+		if walks: h = spider.rolls.said if spider.rolls.said_t > 0.0 else ""
+		elif vel.length() < 0.6:
 			if drone: h = drone.hint()
 			elif not whole:
 				h = "F: get out" if driven > 5.0 else ""
