@@ -45,6 +45,18 @@ func off_road() -> void:
 	FRONT = 0.5
 
 
+## the truck (truck_mesh.gd): long, tall, heavy; load 0..1: how much of what it can carry is on it
+func truck(load_: float) -> void:
+	A = 2.10; B = 1.75; BASE = A + B
+	TRACK = 0.92; TALL = lerpf(0.95, 1.20, load_); TURNS = lerpf(3.8, 4.4, load_)
+	GRIP = [6.2, 7.2, 6.6]
+	ROLL = [lerpf(0.70, 0.95, load_), 0.20, 0.32]
+	TOP = [15.0, 25.0, 21.0]
+	BEST = [0.22, 0.15, 0.18]
+	PULL = lerpf(5.2, 4.6, load_); POWER = lerpf(24.0, 14.0, load_); BRAKES = lerpf(6.8, 5.6, load_)
+	FRONT = 0.5
+
+
 static func _curve(x: float) -> float:   # a tyre's hold by its angle: up to 1 at 1, then less
 	return 2.0 * x / (1.0 + x * x) if absf(x) < 1.0 else signf(x) * maxf(2.0 * absf(x) / (1.0 + x * x), 0.84)
 

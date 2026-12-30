@@ -29,7 +29,7 @@ void fragment() {
 			vec3 a = vec3(r.x * c + r.y * s, -r.x * s + r.y * c, clamp(g.z - car.z, -0.1, 0.1));
 			vec3 d = vec3(to_sun.x * c + to_sun.y * s, -to_sun.x * s + to_sun.y * c, to_sun.z) + vec3(1e-4);
 			float sh = max(through(a, d, low_mid, low_half), through(a, d, high_mid, high_half));
-			float ao = 1.0 - smoothstep(0.0, 0.55, length(max(abs(a.xy) - vec2(2.0, 0.68), 0.0)));
+			float ao = 1.0 - smoothstep(0.0, 0.55, length(max(abs(a.xy) - foot, 0.0)));
 			float ground = max(1.0 - smoothstep(0.1, 0.5, h), k), lit = fine > 0.5 ? textureLod(light_t, uv, 0.0).r : 1.0;
 			col *= mix(vec3(1.0), vec3(0.24, 0.27, 0.36), sh * lit * ground);
 			col *= 1.0 - 0.62 * ao * ground * (1.0 - 0.5 * sh * lit);

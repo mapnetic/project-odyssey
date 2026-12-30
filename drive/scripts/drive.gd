@@ -9,6 +9,7 @@ const Place := preload("res://scripts/place.gd")
 const Wide := preload("res://scripts/wide.gd")
 const CarMesh := preload("res://scripts/car_mesh.gd")
 const Jeep := preload("res://scripts/jeep_mesh.gd")
+const Truck := preload("res://scripts/truck_mesh.gd")
 const PLACE_SUN := Vector3(2.35, 1.95, 1.42)     # (day.gd's table, about the hour the picture was drawn for)
 const PLACE_SKY := Vector3(0.78, 0.88, 1.08)
 const Lidar := preload("res://scripts/lidar.gd")
@@ -29,6 +30,9 @@ const Drone := preload("res://scripts/drone.gd")
 const Now := preload("res://scripts/now.gd")
 
 var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
+var truck := false                       # the truck instead of it (K; --car: not), in the large place alone
+var freight := 1                         # what is on its bed (B; Truck.LOADS)
+var track := Jeep.TRACK
 var half := Vector2(2.18, 0.80)          # the car's, in plan
 var wheel_r := CarMesh.WHEEL_R
 var axles := Vector2(CarMesh.AXLE_F, CarMesh.AXLE_R)
@@ -143,6 +147,7 @@ var auto_log := {"top": 0.0, "hits": 0, "hidden": 0.0, "off": 0.0, "laps": 0, "s
 func _ready() -> void:
 	var dir := place_dir
 	var a := OS.get_cmdline_user_args()
+	var truck_too := true
 	for i in a.size():
 		if a[i] == "--place": dir = a[i + 1]
 		if a[i] == "--auto": auto = float(a[i + 1]); auto_dir = a[i + 2]
@@ -156,6 +161,8 @@ func _ready() -> void:
 		if a[i] == "--free": no_goal = true; whole = true
 		if a[i] == "--all": whole = true
 		if a[i] == "--saloon": jeep = false
+		if a[i] == "--car": truck_too = false
+		if a[i] == "--load": freight = int(a[i + 1])
 		if a[i] == "--from": auto_i = int(a[i + 1])
 		if a[i] == "--at": auto_at = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
 	if carried.has("dir"): dir = carried.dir
@@ -174,6 +181,7 @@ func _ready() -> void:
 		half = Jeep.HALF
 		wheel_r = Jeep.R
 		axles = Vector2(Jeep.F, Jeep.B)
+		if wide and truck_too: truck = true
 		rough.frequency = 0.45
 	nearest = clampf(1200.0 * place.size / float(place.d.px[0]), 60.0, 90.0)
 	if wide:                                                 # (its squares are at 0.1 m a dot: nearer they look soft)
@@ -230,24 +238,9 @@ func _ready() -> void:
 	cam.rotation = Vector3(deg_to_rad(-35), 0, 0)
 	add_child(cam)
 
-	var cm: CarMesh = Jeep.new() if jeep else CarMesh.new()
-	var b := MeshInstance3D.new()
-	b.mesh = cm.body()
-	b.material_override = car_mat
-	body.add_child(b)
-	b.name = "body"
-	var wm := cm.wheel()
-	for x: float in [axles.x, axles.y]:
-		for y: float in ([Jeep.TRACK, -Jeep.TRACK] if jeep else [0.745, -0.745]):
-			var h := Node3D.new()
-			h.position = Vector3(x, wheel_r, -y)
-			var w := MeshInstance3D.new()
-			w.mesh = wm
-			w.material_override = car_mat
-			h.add_child(w)
-			body.add_child(h)
-			wheels.append(h)
+	_build()
 	add_child(body)
+	if truck: _vehicle()
 
 	var puff := QuadMesh.new()
 	puff.size = Vector2(1.5, 1.5)
@@ -626,12 +619,62 @@ func _mat(name_: String, to_sun: Vector3) -> ShaderMaterial:
 	m.set_shader_parameter("ground_y_t", place.tex.ground_y)
 	m.set_shader_parameter("light_t", place.tex.light)
 	mats.append(m)
-	if jeep:                                                  # (its lamps, its shadow: place.gdshaderinc, place.gdshader)
-		m.set_shader_parameter("lamps", Vector3(1.90, 0.50, 0.84))
-		if name_ == "place" or name_ == "square":
-			m.set_shader_parameter("low_mid", Vector3(-0.02, 0.0, 0.80)); m.set_shader_parameter("low_half", Vector3(1.95, 0.84, 0.36))
-			m.set_shader_parameter("high_mid", Vector3(-0.72, 0.0, 1.50)); m.set_shader_parameter("high_half", Vector3(1.16, 0.71, 0.45))
+	if jeep: _shape(m)
 	return m
+
+
+## the car's body and wheels, as jeep and truck say
+func _build() -> void:
+	for c in body.get_children():
+		body.remove_child(c)
+		c.queue_free()
+	wheels.clear()
+	var cm: CarMesh = Truck.new() if truck else Jeep.new() if jeep else CarMesh.new()
+	var b := MeshInstance3D.new()
+	b.mesh = cm.body()
+	b.material_override = car_mat
+	body.add_child(b)
+	b.name = "body"
+	if truck and freight > 0:
+		var on := MeshInstance3D.new()
+		on.mesh = cm.freight(freight)
+		on.material_override = car_mat
+		b.add_child(on)
+	var wm := cm.wheel()
+	for x: float in [axles.x, axles.y]:
+		for y: float in ([track, -track] if jeep else [0.745, -0.745]):
+			var h := Node3D.new()
+			h.position = Vector3(x, wheel_r, -y)
+			var w := MeshInstance3D.new()
+			w.mesh = wm
+			w.material_override = car_mat
+			h.add_child(w)
+			body.add_child(h)
+			wheels.append(h)
+
+
+## K, B: the truck or the car, what is on the truck; built anew where it stands
+func _vehicle() -> void:
+	if truck:
+		hold.truck([0.0, 0.3, 1.0][freight])
+		half = Truck.T_HALF; wheel_r = Truck.T_R; axles = Vector2(Truck.T_F, Truck.T_B); track = Truck.T_TRACK
+	else:
+		hold.off_road()
+		half = Jeep.HALF; wheel_r = Jeep.R; axles = Vector2(Jeep.F, Jeep.B); track = Jeep.TRACK
+	hold.EASE = 0.9
+	car_mat.set_shader_parameter("paint", Color(0.50, 0.21, 0.07) if truck else Color(0.10, 0.27, 0.36))
+	_build()
+	for m in mats: _shape(m)
+
+
+## what the picture's shaders know of it: its lamps, the two boxes that throw its shadow
+func _shape(m: ShaderMaterial) -> void:
+	var up := [0.0, 0.10, 0.10][freight] as float
+	for x: Array in ([["lamps", Vector3(3.34, 0.60, 1.18)], ["low_mid", Vector3(-0.05, 0.0, 1.15 + up)], ["low_half", Vector3(3.38, 1.10, 0.58 + up)],
+			["high_mid", Vector3(1.75, 0.0, 2.10)], ["high_half", Vector3(0.78, 1.00, 0.45)], ["foot", Vector2(3.25, 0.98)]] if truck else
+			[["lamps", Vector3(1.90, 0.50, 0.84)], ["low_mid", Vector3(-0.02, 0.0, 0.80)], ["low_half", Vector3(1.95, 0.84, 0.36)],
+			["high_mid", Vector3(-0.72, 0.0, 1.50)], ["high_half", Vector3(1.16, 0.71, 0.45)], ["foot", Vector2(2.0, 0.68)]]):
+		m.set_shader_parameter(x[0], x[1])
 
 
 func _w(p: Vector2, z: float) -> Vector3:                    # the place's metres -> the scene's
@@ -784,13 +827,13 @@ func _ride(dt: float) -> void:
 	var z := place.z_at(pos)
 	var sl := place.slope_at(pos)
 	for i in 4:
-		var off := fwd * (axles.x if i < 2 else axles.y) + side * (Jeep.TRACK if i % 2 == 0 else -Jeep.TRACK)
+		var off := fwd * (axles.x if i < 2 else axles.y) + side * (track if i % 2 == 0 else -track)
 		var p := pos + off
 		var up := place.z_at(p) - z - sl.dot(off)
 		if hold.under[i] == 0: up += rough.get_noise_2dv(p) * 0.11
 		lift[i] = lerpf(lift[i], clampf(up, -0.16, 0.16), 1.0 - exp(-dt * 30.0))
 	var to := Vector3((lift[0] + lift[1] + lift[2] + lift[3]) / 4.0, (lift[0] + lift[1] - lift[2] - lift[3]) / 2.0 / (axles.x - axles.y),
-		(lift[0] + lift[2] - lift[1] - lift[3]) / 2.0 / (2.0 * Jeep.TRACK))
+		(lift[0] + lift[2] - lift[1] - lift[3]) / 2.0 / (2.0 * track))
 	ride_v += ((to - ride) * 150.0 - ride_v * 11.0) * dt
 	ride += ride_v * dt
 
@@ -798,6 +841,7 @@ func _ride(dt: float) -> void:
 func _bump() -> void:
 	var fwd := Vector2.from_angle(yaw)
 	var side := Vector2(-fwd.y, fwd.x)
+	var heavy: float = hold.TURNS if truck else 1.9
 	for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, 0), Vector2(-1, 0),
 			Vector2(0.4, 1), Vector2(0.4, -1), Vector2(-0.4, 1), Vector2(-0.4, -1)]:
 		var arm := fwd * c.x * half.x + side * c.y * half.y
@@ -812,11 +856,11 @@ func _bump() -> void:
 		var vn := vp.dot(n)
 		if vn < 0.0:
 			var ra := arm.cross(n)
-			var j := -1.2 * vn / (1.0 + ra * ra / 1.9)
+			var j := -1.2 * vn / (1.0 + ra * ra / heavy)
 			vel += n * j
 			var t := Vector2(-n.y, n.x)
 			vel -= t * vel.dot(t) * minf(0.25, j * 0.04)
-			spin += ra * j / 1.9
+			spin += ra * j / heavy
 			if vn < -1.0 and bumped <= 0.0:
 				bumped = 0.4
 				auto_log.hits += 1
@@ -877,7 +921,7 @@ func _process(dt: float) -> void:
 	# is it behind something? the picture opens round it
 	var hid := 0.0
 	for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1), Vector2(0, 0)]:
-		if place.hidden(pos + fwd * c.x * 1.7 + side * c.y * 0.6, 0.7): hid += 0.2
+		if place.hidden(pos + fwd * c.x * half.x * 0.8 + side * c.y * half.y * 0.7, 0.7): hid += 0.2
 	if drone:
 		drone.live(dt)
 		if drone.out(): hid = 1.0 if place.hidden(drone.p, 0.3) and drone.top_at(drone.p) < 1.2 else 0.0
@@ -989,7 +1033,7 @@ func _leave(fwd: Vector2, side: Vector2) -> void:            # the tracks: on th
 	var v := PackedVector3Array()
 	var c := PackedColorArray()
 	var t := PackedVector2Array()
-	var wide := 0.14 if jeep else 0.1
+	var wide := 0.2 if truck else 0.14 if jeep else 0.1
 	for i in range(1, trail.size()):
 		if trail[i] == null or trail[i - 1] == null:
 			continue
@@ -1056,7 +1100,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nM: sound   ·   X, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nK: the truck, the car   ·   B: the truck empty, with provisions, with materials   ·   M: sound\nX, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1129,6 +1173,11 @@ func _unhandled_input(e: InputEvent) -> void:
 						sun_i = -1
 					else: sun_i = sun_was
 					_suns()
+			KEY_K, KEY_B:                                                 # (the truck or the car; what is on the truck)
+				if wide:
+					if e.physical_keycode == KEY_K: truck = not truck
+					elif truck: freight = (freight + 1) % Truck.LOADS.size()
+					_vehicle()
 			KEY_X:                                                        # (the picture at 5 or at 10 cm a dot, where there are both)
 				if wide and not wide.coarse.is_empty():
 					wide.change()

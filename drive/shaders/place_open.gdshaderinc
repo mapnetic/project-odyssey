@@ -3,6 +3,7 @@ uniform vec3 low_mid = vec3(0.0, 0.0, 0.55);          // the two boxes that thro
 uniform vec3 low_half = vec3(2.15, 0.8, 0.33);
 uniform vec3 high_mid = vec3(-0.3, 0.0, 1.2);
 uniform vec3 high_half = vec3(0.8, 0.62, 0.42);
+uniform vec2 foot = vec2(2.0, 0.68);                   // the dark under it: half its length, its width
 // how much of the ray from a (the car's own axes) toward the sun goes through a box
 float through(vec3 a, vec3 d, vec3 mid, vec3 h) {
 	vec3 m = (a - mid) / d, k = abs(h / d);
