@@ -112,29 +112,83 @@ func leg() -> Array:
 	return got
 
 
-## a toe of a foot, along x from its hinge, in metres (feet.gd)
-func toe() -> ArrayMesh:
+# --- the feet (feet.gd), in metres: each toe's pieces, along x from their hinges
+
+const HORN := Color(0.105, 0.095, 0.085)
+
+## a rounded piece through rings [x, half its width, its bottom, its top]; the squarer, the nearer 0
+func loft(rings: Array, col: Color, y := 0.0, square := 0.75) -> void:
+	var at := func(r: Array, k: int) -> Vector3:
+		var c := cos(TAU * (k + 0.5) / 10)
+		var u := sin(TAU * (k + 0.5) / 10)
+		return Vector3(r[0], y + r[1] * signf(c) * pow(absf(c), square), (r[2] + r[3]) / 2.0 + (r[3] - r[2]) / 2.0 * signf(u) * pow(absf(u), square))
+	for i in rings.size() - 1:
+		var a: Array = rings[i]
+		var b: Array = rings[i + 1]
+		mid = Vector3((a[0] + b[0]) / 2.0, y, (a[2] + a[3] + b[2] + b[3]) / 4.0)
+		for k in 10: quad(at.call(a, k), at.call(a, k + 1), at.call(b, k + 1), at.call(b, k), col)
+	for r: Array in [rings[0], rings[-1]]:
+		mid = Vector3((rings[0][0] + rings[-1][0]) / 2.0, y, (r[2] + r[3]) / 2.0)
+		for k in range(0, 10, 2): quad(mid * Vector3(0, 1, 1) + Vector3(r[0], 0, 0), at.call(r, k), at.call(r, k + 1), at.call(r, k + 2), col)
+
+
+func _piece(make: Callable) -> ArrayMesh:
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	beam(-0.12, 0.26, 0.17, 0.17, 0.20, 0.17, STEEL.darkened(0.45))
-	beam(0.20, 1.50, 0.28, 0.13, 0.62, 0.09, PAINT.darkened(0.15), 0.05)
-	beam(0.24, 1.55, 0.31, 0.06, 0.66, 0.06, DARK, -0.08)                    # rubber under it
-	beam(1.46, 1.58, 0.64, 0.12, 0.56, 0.10, AMBER.darkened(0.15), 0.03)
-	beam(1.55, 2.10, 0.48, 0.10, 0.07, 0.03, STEEL.darkened(0.40), -0.03)     # its claw
+	make.call()
 	return st.commit()
 
 
-## the round rubber sole for a road, under the ankle at 0
-func sole() -> ArrayMesh:
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for ring: Array in [[0.95, 1.10, -0.50, -0.24, DARK], [0.62, 0.40, -0.24, 0.0, STEEL.darkened(0.4)]]:
-		for i in 12:
-			var p := func(k: float, r: float, z: float) -> Vector3: return Vector3(cos(TAU * k / 12) * r, sin(TAU * k / 12) * r, z)
-			mid = Vector3(0, 0, (ring[2] + ring[3]) / 2.0)
-			quad(p.call(i, ring[0], ring[2]), p.call(i + 1, ring[0], ring[2]), p.call(i + 1, ring[1], ring[3]), p.call(i, ring[1], ring[3]), ring[4])
-			quad(Vector3(0, 0, ring[3]), p.call(i, ring[1], ring[3]), p.call(i + 0.5, ring[1], ring[3]), p.call(i + 1, ring[1], ring[3]), ring[4])
-	return st.commit()
+## the chamois': the pastern with its dewclaw, half a hoof
+func hoof() -> Array:
+	return [
+		_piece(func() -> void:
+			loft([[-0.25, 0.26, -0.24, 0.24], [0.0, 0.34, -0.32, 0.32], [0.45, 0.27, -0.25, 0.25], [0.95, 0.36, -0.36, 0.34]], PAINT.darkened(0.25))
+			loft([[0.15, 0.15, -0.50, -0.24], [0.50, 0.13, -0.66, -0.36], [0.78, 0.05, -0.70, -0.54]], HORN)),
+		_piece(func() -> void:
+			loft([[-0.62, 0.30, -0.30, 0.22], [-0.35, 0.40, -0.40, 0.40], [0.10, 0.41, -0.40, 0.42], [0.35, 0.40, -0.40, 0.26]], PAINT.darkened(0.25), 0.0, 0.7)
+			loft([[-0.72, 0.30, -0.54, -0.20], [-0.40, 0.43, -0.54, -0.06], [0.25, 0.47, -0.54, 0.22], [0.75, 0.42, -0.54, 0.02], [1.12, 0.30, -0.54, -0.20], [1.30, 0.17, -0.54, -0.34]], HORN.lightened(0.07), 0.0, 0.55)
+			loft([[-0.70, 0.30, -0.62, -0.52], [-0.38, 0.46, -0.62, -0.52], [0.25, 0.50, -0.62, -0.52], [0.75, 0.45, -0.62, -0.52], [1.14, 0.33, -0.62, -0.52], [1.36, 0.18, -0.62, -0.52]], STEEL.darkened(0.25), 0.0, 0.5))]
+
+
+## a heron's: two bones with their knuckles, the last with its claw
+func bird() -> Array:
+	var bone := func(l: float, w: float, col: Color) -> void:
+		loft([[-0.22, 0.10, -0.08, 0.14], [-0.08, w * 1.45, -0.15, 0.26], [0.10, w * 1.45, -0.15, 0.26], [0.28, w, -0.12, 0.17], [l - 0.15, w * 0.88, -0.11, 0.14]], col)
+		loft([[-0.05, w * 1.35, -0.19, -0.08], [l * 0.45, w * 1.25, -0.20, -0.08], [l - 0.12, w * 0.9, -0.17, -0.08]], HORN)
+	return [
+		_piece(func() -> void: bone.call(1.05, 0.21, PAINT.darkened(0.2))),
+		_piece(func() -> void: bone.call(0.95, 0.18, PAINT.darkened(0.3))),
+		_piece(func() -> void:
+			bone.call(0.80, 0.15, PAINT.darkened(0.4))
+			loft([[0.58, 0.14, -0.10, 0.17], [0.80, 0.11, -0.05, 0.18], [1.02, 0.07, -0.08, 0.09], [1.22, 0.015, -0.17, -0.12]], HORN.lightened(0.05)))]
+
+
+## a beetle's: three small joints, heart-shaped, the last with its two hooks and the pad between them
+func insect() -> Array:
+	var joint := func(l: float, w: float, col: Color) -> void:
+		loft([[-0.12, w * 0.45, -0.14, 0.14], [0.10, w * 0.60, -0.17, 0.18], [l * 0.70, w, -0.24, 0.21], [l + 0.10, w * 0.80, -0.22, 0.12]], col)
+		loft([[l * 0.35, w * 0.7, -0.32, -0.16], [l * 0.85, w * 0.85, -0.34, -0.16], [l + 0.08, w * 0.6, -0.30, -0.16]], HORN)
+	return [
+		_piece(func() -> void: joint.call(0.85, 0.36, PAINT.darkened(0.2))),
+		_piece(func() -> void: joint.call(0.75, 0.40, PAINT.darkened(0.28))),
+		_piece(func() -> void: joint.call(0.70, 0.44, PAINT.darkened(0.36))),
+		_piece(func() -> void:
+			loft([[-0.12, 0.18, -0.13, 0.13], [0.25, 0.22, -0.16, 0.20], [0.62, 0.34, -0.18, 0.20], [0.80, 0.26, -0.16, 0.12]], PAINT.darkened(0.45))
+			loft([[0.35, 0.22, -0.30, -0.10], [0.85, 0.42, -0.30, -0.12], [1.25, 0.34, -0.30, -0.16], [1.42, 0.16, -0.30, -0.20]], HORN)
+			for y: float in [1.0, -1.0]:                      # (its hooks, curved out and down)
+				var was := [Vector3(0.55, 0.16, 0.05), 0.17]
+				for k: Array in [[Vector3(0.95, 0.48, 0.20), 0.15], [Vector3(1.35, 0.72, 0.12), 0.11], [Vector3(1.65, 0.78, -0.08), 0.07], [Vector3(1.80, 0.72, -0.30), 0.015]]:
+					var a: Vector3 = was[0] * Vector3(1, y, 1)
+					var b: Vector3 = k[0] * Vector3(1, y, 1)
+					var n := (b - a).normalized()
+					var u := n.cross(Vector3(0, 0, 1)).normalized()
+					var v := u.cross(n)
+					mid = (a + b) / 2.0
+					for q in 6:
+						var o := func(e: int, r: float) -> Vector3: return (u * cos(TAU * e / 6) + v * sin(TAU * e / 6)) * r
+						quad(a + o.call(q, was[1]), a + o.call(q + 1, was[1]), b + o.call(q + 1, k[1]), b + o.call(q, k[1]), HORN.lightened(0.05))
+					was = k)]
 
 
 ## what a wheel hangs on: 0 to 1 along x (rolls.gd stretches it)

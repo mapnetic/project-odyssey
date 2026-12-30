@@ -157,5 +157,20 @@ func _ready() -> void:
 			if bank == Vector2.INF and s.round_[1].size() == 0 and g.place.slope_at(g.pos).length() > 0.36 and g.place.laid.size() >= 0 and g.place.known.has(Vector2i((Vector2(x, y * g.place.SP + g.place.z_at(g.pos) * g.place.CP) / g.place.side).floor())): bank = g.pos
 	print("a steep meadow: ", bank)
 	say(got.min() > 0 and wrong == 0, "its feet: %d broad, %d claws, %d soles, %d wrong" % [got[0], got[1], got[2], wrong])
+	var low := 0.0                                           # each form's lowest point, standing on the meadow: on the ground?
+	for name: String in F.FORMS:
+		s.feet.wear(name)
+		for l: Dictionary in s.legs:
+			l.t = -1.0
+			l.grip = F.PAD
+			l.slope = Vector2.ZERO
+			s.feet.draw(s.legs.find(l), Vector3(0, s.feet.now(l)[0][0], 0), Vector3.UP, s.feet.now(l), 0.0)
+		for n in s.feet.form.toes.size():
+			var at_: Transform3D = s.feet.ends[n]
+			var least := INF
+			for v: Vector3 in s.feet.piece_m[-1].mesh.get_faces(): least = minf(least, (at_ * v).y)
+			low = maxf(low, absf(least))
+	s.feet.wear("insect")
+	say(low < 0.15, "all three kinds of feet stand on the ground: %.2f m off at most" % low)
 	print("bad: ", bad)
 	get_tree().quit(bad)

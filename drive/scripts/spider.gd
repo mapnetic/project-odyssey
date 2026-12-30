@@ -76,7 +76,7 @@ func _init(game: Node) -> void:
 		hull.add_child(b)
 		hull.add_child(freight_n[k])
 		var all: Array = [b, freight_n[k]]
-		for m: MultiMesh in leg_m.map(func(a: Array) -> MultiMesh: return a[0]) + [rolls.wheel_m, rolls.arm_m, feet.toe_m, feet.sole_m]:
+		for m: MultiMesh in leg_m.map(func(a: Array) -> MultiMesh: return a[0]) + [rolls.wheel_m, rolls.arm_m] + feet.every():
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = m
 			node.add_child(n)
@@ -472,7 +472,7 @@ func draw() -> void:
 		var foot: Vector3 = g._w(Vector2(l.foot.x, l.foot.y), l.foot.z)
 		var stand := feet.now(l)
 		told.far = maxf(told.far, foot.distance_to(hip))
-		foot.y += stand[0].y                                 # (the ankle)
+		foot.y += stand[0][0]                               # (the ankle)
 		var w := foot - hip
 		var d := clampf(w.length(), (Mesh_.LOW - Mesh_.A + 0.1) * K, (Mesh_.LOW + Mesh_.A - 0.02) * K)
 		var knee := _knee(hip, foot, Vector3.UP)
