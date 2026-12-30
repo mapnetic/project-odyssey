@@ -11,7 +11,7 @@ const UNDER := 2.4                       # m from the hull's middle down to its 
 const REACH := 18.9                      # m from the hull's middle to where a foot rests
 const LONG := 27.8                       # m: a foot is not set farther than this from its hip (the leg is 33 m)
 const TURN := [0.55, 1.22, 1.92, 2.59]   # rad from ahead: where each leg of a side points
-const FAST := [10.5, 9.0, 7.0]            # m/s, by the load
+const FAST := [15.0, 13.0, 10.0]          # m/s, by the load
 const LAYER := 1 << 18
 const SHADE := 140.0                      # m: how much ground the shadow's picture covers
 const TRUNK := 0.45
@@ -326,10 +326,10 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 		var hip: Vector2 = g.pos + (l.hip as Vector2).rotated(g.yaw)
 		l.len = Vector3(l.foot.x - hip.x, l.foot.y - hip.y, l.foot.z - z).length()
 		if l.t < 0.0: long = maxf(long, l.len)
-	want *= 1.0 - 0.9 * smoothstep(29.0, 32.0, long)
+	want *= 1.0 - 0.95 * smoothstep(29.0, 31.5, long)
 	want *= 1.0 - 0.9 * smoothstep(1.0, 5.0, _need() - z)      # (it lifts itself first, then goes on over)
-	speed = move_toward(speed, want, dt * (2.6 if absf(want) > absf(speed) else 5.0 + 14.0 * smoothstep(29.5, 32.0, long)))
-	spin = move_toward(spin, turn * lerpf(0.50, 0.32, absf(speed) / 10.5), dt * 1.0)
+	speed = move_toward(speed, want, dt * (3.8 if absf(want) > absf(speed) else 5.0 + 25.0 * smoothstep(29.0, 31.5, long)))
+	spin = move_toward(spin, turn * lerpf(0.50, 0.28, absf(speed) / FAST[0]), dt * 1.0)
 	g.yaw = wrapf(g.yaw + spin * dt, -PI, PI)
 	fwd = Vector2.from_angle(g.yaw)
 	g.vel = fwd * speed
@@ -367,7 +367,7 @@ func _legs(dt: float) -> void:
 		else: busy = true
 	if busy: return
 	var v := absf(speed)
-	var long := lerpf(1.05, 0.62, clampf(v / 10.5, 0.0, 1.0))
+	var long := lerpf(1.05, 0.46, clampf(v / FAST[0], 0.0, 1.0))
 	var ahead: float = long + 0.10 + (long + 0.10) * 0.5       # (it stands as long as the others step: its rest passes over it half way)
 	var worst := [0.0, 0.0]
 	for l: Dictionary in legs:
@@ -386,7 +386,7 @@ func _legs(dt: float) -> void:
 		var p := _room(l, mid + (l.rest as Vector2).rotated(yaw), mid, yaw)
 		l.from = l.foot
 		l.to = Vector3(p.x, p.y, place.z_at(p))
-		l.late = 0.06 * (i % 4)
+		l.late = 0.06 * (i % 4) * clampf(long / 0.62, 0.0, 1.0)
 		l.long = long
 		l.up = clampf(2.6 + 0.12 * (l.to as Vector3).distance_to(l.from), 2.6, 4.5)                    # (over any fence)
 		for h: int in round_[0]:

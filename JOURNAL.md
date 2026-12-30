@@ -5338,3 +5338,4 @@ some 65-70 hours more. The game side (loading, opening, the ground) does not cha
 - Adrian: "with this resolution, from further away... would a whole town be feasible?", "only 1.5 GB??", then "finish Magura" and "tell me when pieces are ready in the game".
   Answered (estimates from the measured square, not tried): Brasov's 40 to 50 km2 take 5 to 9 days of rendering and 1 to 1.5 GB; Zarnesti's 5 to 6 km2 take 15 to 30 hours and 0.1 GB. Blocks and dense streets have not been tried yet.
   Decided: all of Magura first, in batches told to Adrian; then a trial on a quarter of Brasov, blocks and houses, about a screenful.
+- Adrian: "can we make spidy move a bit faster?". From 38 to 54 km/h empty, 47 with provisions, 36 with materials (`FAST` in `spider.gd`); its steps are quicker, not only longer, and it gathers way sooner. The trial passes; a leg over-stretched at the tallest house, so a stretched leg holds the hull back earlier.

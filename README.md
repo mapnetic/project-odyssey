@@ -1632,7 +1632,7 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
 - **The walking machine** (30 Dec; it is the game's vehicle since: "we go on with the spider". Adrian: "a machine with eight spider's legs, much larger...
   that walks over the ground like a spider", then "I want it larger... to pass over the houses"; `scripts/spider.gd`, `spider_mesh.gd`): some 40 m across its
   feet, the hull 13 m up and lifting itself over what is taller (23 m at most), nine truck loads on its back (B). W S: on, back; A D: it turns on the spot;
-  38 km/h empty, 25 with materials. No road is needed: two sets of four legs step in turn, each foot finds its own place, never on a house or a trunk, and a leg
+  54 km/h empty, 47 with provisions, 36 with materials. No road is needed: two sets of four legs step in turn, each foot finds its own place, never on a house or a trunk, and a leg
   goes over a roof, not through it. A roof met with its belly stops it and is counted ("Houses damaged"), with rubble. Houses and trees come from `stand.bin`
   (`tools/squares.py`); its shadow is a small picture of its own (`shaders/walk_shade.gdshader`), on the ground only, not on roofs. `K` in `spider.gd` is its size.
   `--walk "x,y x,y" --at x,y` for pictures; `trials/spider.tscn` checks it. The truck and the old car: `--truck`, `--car`.
