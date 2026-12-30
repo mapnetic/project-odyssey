@@ -144,19 +144,13 @@ func _ready() -> void:
 	say(there.call() == 0, "the old road is gone: %d of 40 points" % there.call())
 	await put(pts[0], pts[2])
 	r = await way(pts.slice(0, 40), 60.0)
-	var bare := 0
-	for i in 40: bare += int(g.place.state_at(pts[i]) == 2)
-	say(bare > 30 and s.mill.cleared > 0 and r.top < 9.5, "cleared along it: bare earth, %d of 40 points, %d km/h at most" % [bare, r.top * 3.6])
+	say(there.call() == 0, "the machine itself mends nothing: %d of 40 points" % there.call())
 	var slow: float = r.top
-	g.freight = 2
-	await put(pts[0], pts[2])
-	r = await way(pts.slice(0, 40), 60.0)
-	var got: int = there.call()
-	say(got > 30, "with materials along it: there again, %d of 40 points" % got)
+	for i in 40: g.place.mark(pts[i], 5.0, 0)                # (as its round drones would: trials/balls.gd)
 	g.freight = 0
 	await put(pts[0], pts[2])
 	r = await way(pts.slice(0, 40), 60.0)
-	say(r.top > slow + 1.5, "and faster on it: %d km/h at most, %d clearing it (these keys hold it at 50)" % [r.top * 3.6, slow * 3.6])
+	say(r.top > slow + 1.5, "and faster on it: %d km/h at most, %d before (these keys hold it at 50)" % [r.top * 3.6, slow * 3.6])
 	say(r.left < 60 and r.bad == 0 and r.top > 12.0, "along the road through the village by the keys: %d points of 140 left, %d km/h at most, %d hits, the ground under a wheel %.1f m off at most" % [r.left, r.top * 3.6, w.told.hits - was, w.told.off])
 	# into a house, into a wood
 	for case: String in ["house", "wood"]:

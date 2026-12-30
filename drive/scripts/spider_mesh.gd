@@ -112,6 +112,42 @@ func leg() -> Array:
 	return got
 
 
+## the round drones (balls.gd), in metres: their two caps with eyes and a bow over the belt; the belt with its teeth, that rolls
+const BALL := 1.2
+
+func ball() -> ArrayMesh:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p := func(i: int, a: float, y: float) -> Vector3: return Vector3(cos(TAU * i / 16) * cos(a) * BALL, y * sin(a) * BALL, sin(TAU * i / 16) * cos(a) * BALL)
+	mid = Vector3.ZERO
+	for y: float in [1.0, -1.0]:
+		var lat := [0.42, 0.55, 0.85, 1.15, PI / 2]
+		for j in 4:
+			for i in 16: quad(p.call(i, lat[j], y), p.call(i + 1, lat[j], y), p.call(i + 1, lat[j + 1], y), p.call(i, lat[j + 1], y), [DARK, PAINT, PAINT, STEEL.darkened(0.3)][j])
+		block([0.62, 1.02, 0.13, 0.18], [0.60, 0.90, 0.13, 0.50], Color(0.1, 0.1, 0.1, 0.5), y * 0.72, true)
+	for i in 6:                                              # (the bow)
+		var a := 0.45 + i * 0.375
+		var b := a + 0.375
+		mid = Vector3(cos(a + 0.19), 0, sin(a + 0.19)) * BALL * 0.9
+		quad(Vector3(cos(a) * 1.34, -0.10, sin(a) * 1.34), Vector3(cos(a) * 1.34, 0.10, sin(a) * 1.34), Vector3(cos(b) * 1.34, 0.10, sin(b) * 1.34), Vector3(cos(b) * 1.34, -0.10, sin(b) * 1.34), STEEL.darkened(0.2))
+	for y: float in [1.0, -1.0]: block([-0.10, 0.10, 0.25, 1.05], [-0.08, 0.08, 0.25, 1.34], STEEL.darkened(0.3), y * 0.33, true)
+	return st.commit()
+
+
+func belt() -> ArrayMesh:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p := func(k: float, r: float, y: float) -> Vector3: return Vector3(cos(TAU * k / 14) * r, y, sin(TAU * k / 14) * r)
+	for i in 14:
+		mid = Vector3.ZERO
+		quad(p.call(i, 1.12, -0.47), p.call(i + 1, 1.12, -0.47), p.call(i + 1, 1.12, 0.47), p.call(i, 1.12, 0.47), DARK)
+		var y := -0.23 if i % 2 else 0.23
+		mid = p.call(i + 0.5, 1.1, y)
+		quad(p.call(i + 0.25, 1.26, y - 0.2), p.call(i + 0.75, 1.26, y - 0.2), p.call(i + 0.75, 1.26, y + 0.2), p.call(i + 0.25, 1.26, y + 0.2), STEEL.darkened(0.1))
+		for e: float in [0.25, 0.75]: quad(p.call(i + e, 1.08, y - 0.2), p.call(i + e, 1.26, y - 0.2), p.call(i + e, 1.26, y + 0.2), p.call(i + e, 1.08, y + 0.2), STEEL.darkened(0.4))
+	return st.commit()
+
+
 ## what a wheel hangs on: 0 to 1 along x (rolls.gd stretches it)
 func arm() -> ArrayMesh:
 	st = SurfaceTool.new()

@@ -31,7 +31,6 @@ var said := ""                           # why not
 var said_t := 0.0
 var wheel_m := MultiMesh.new()
 var arm_m := MultiMesh.new()
-var since_mend := 0.0
 var folds := "low"
 var told := {"hits": 0, "in": 0.0, "off": 0.0}      # (for the trial)
 
@@ -115,7 +114,6 @@ func _reach() -> void:
 
 func go(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	var was := t
-	s.mill.live(dt, down())
 	t = move_toward(t, TAKES if want else 0.0, dt)
 	if down(): _drive(dt, gas, brk, turn, stay)
 	else:
@@ -177,7 +175,6 @@ func _drive(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	var road: int = s.place.state_at(g.pos)
 	var soft := road < 3                                     # (the grass, what is left of a road under it, bare earth)
 	var most: float = FAST[g.freight] * [0.5, 0.5, 0.75, 1.0][road]
-	if s.mill.on: most = minf(most, s.mill.FAST)
 	var heavy: float = 1.0 + 0.25 * g.freight
 	var acc := 0.0
 	if ask or stay: acc = -signf(v) * 8.0
@@ -206,25 +203,9 @@ func _drive(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	turned += v / R * dt
 	for e: float in p_off: told.off = maxf(told.off, absf(e))
 	_bump(dt)
-	if s.place.lost and g.freight == 2 and absf(v) > 0.5 and not ask: _mend(dt)
 	if soft and absf(v) > 5.0 and s.since > 0.12:
 		s.since = 0.0
 		g.dust.position = g._w(g.pos - Vector2.from_angle(g.yaw) * AXLES[0] * K, s.place.z_at(g.pos) + 0.3)
-
-
-## with building materials on it, along an old road: the road is there again behind it (Adrian, 30 Dec 2026: "they will appear bit by bit"; a trial)
-func _mend(dt: float) -> void:
-	since_mend += dt
-	if since_mend < 0.1: return
-	since_mend = 0.0
-	var fwd := Vector2.from_angle(g.yaw)
-	var at: Vector2 = g.pos + fwd * AXLES[2] * K
-	for o: float in [0.0, 2.5, -2.5, 4.5, -4.5]:             # (it is wider than the lanes: the road may lie beside its middle)
-		var p := at + fwd.orthogonal() * o
-		if s.place.road_at(p) != 0:
-			if not s.place.mended_at(p): told.mended = told.get("mended", 0) + 1
-			s.place.mark(p, 5.5, 0)
-			return
 
 
 ## a house or a trunk within its room, the deepest in: [the way out, how far, the house or -1]

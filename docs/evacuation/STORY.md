@@ -294,4 +294,5 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 
 - Its legs end in sharp points, and it carries tons, yet it does not sink: once a point is in the ground, fins extend from it down there, level, and hold it; they retract if needed, when the leg lifts.
   Nothing of this is drawn; it is there for whoever asks.
-- The tools that clear an old road are under the machine as well, out of sight. An idea of Adrian's, not built: two small round drones it lets out do that work instead, along the plan of the roads.
+- It is too wide for the lanes, so it does not mend them itself (Adrian): two round drones ride under it, know the plan of the roads from the archive, clear them and lay them again, and come back to it for a
+  charge and for materials.

@@ -5,7 +5,7 @@ extends RefCounted
 
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const Rolls := preload("res://scripts/rolls.gd")
-const Mill := preload("res://scripts/mill.gd")
+const Balls := preload("res://scripts/balls.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -41,7 +41,7 @@ var hull := Node3D.new()
 var freight_n := [MeshInstance3D.new(), MeshInstance3D.new()]
 var leg_m := []                          # its legs' pieces: [a MultiMesh of 8, 0 the upper or 1 the lower, how far it slides in]
 var rolls: Rolls                         # its wheels
-var mill: Mill                           # what clears an old road
+var balls: Balls                         # its two round drones, that clear and mend the old roads
 var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
 var shade := ShaderMaterial.new()
 var view := SubViewport.new()
@@ -66,7 +66,7 @@ func _init(game: Node) -> void:
 		m.instance_count = 8
 		leg_m.append([m, a[1], a[2]])
 	rolls = Rolls.new(self)
-	mill = Mill.new(self)
+	balls = Balls.new(self)
 	for k in 2:                                              # itself, and what throws its shadow
 		var b := MeshInstance3D.new()
 		b.mesh = body
@@ -158,6 +158,7 @@ func put() -> void:
 		l.foot = Vector3(p.x, p.y, place.z_at(p))
 		l.t = -1.0
 	rolls.reset()
+	balls.reset()
 	z = _over() if rolls.up() else place.z_at(g.pos) + rolls.HIGH
 
 
@@ -479,6 +480,7 @@ func draw() -> void:
 		var on := [_along(hip, knee), _along(knee, toe)]
 		for a: Array in leg_m: a[0].set_instance_transform(i, on[a[1]].translated_local(Vector3(-a[2] * k, 0, 0)))
 	rolls.draw(b, at)
+	balls.draw()
 	g.car_mat.set_shader_parameter("stand", ground)
 	var sl: Vector2 = place.slope_at(g.pos)
 	shade.set_shader_parameter("to_sun", g.sun_dir)
