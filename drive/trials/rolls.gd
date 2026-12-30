@@ -105,7 +105,7 @@ func _ready() -> void:
 			var on := Vector2(p.x + g.org.x, -p.z + g.org.y)
 			low = minf(low, p.y + g.org.z - g.place.z_at(on))
 			out = maxf(out, absf((on - g.pos).rotated(-g.yaw).y))
-	say(low > 1.0 and out < 9.0, "its legs folded: %.1f m over the ground, %.1f m to the side at most" % [low, out])
+	say(low > 1.0 and out < 1.7, "its legs folded: %.1f m over the ground, %.1f m to the side at most" % [low, out])
 	at = g.pos
 	key(KEY_W, true); await wait(5.0); key(KEY_W, false)
 	say(s.speed > 11.0, "over the meadow: %d km/h after 5 s, %d m" % [s.speed * 3.6, at.distance_to(g.pos)])
