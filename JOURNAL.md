@@ -5334,3 +5334,4 @@ some 65-70 hours more. The game side (loading, opening, the ground) does not cha
   Claude: this is the game's face now. What it costs: a house can hardly be damaged any more, as it steps by itself where there is room; if care is to be a part of the game, it must come from elsewhere (the load, people, fences, crops).
   The render goes over the whole map, from the village outwards: 4020 squares, 3819 left, some 129 hours at 122 s each (more than the 116 first said: the count was an estimate).
 - Adrian: "it is just right... then the resolution stays at 10 cm... you can do all of Magura". The machine's size and the 10 cm are settled.
+  Rendered since in one piece, a window of six squares at a time: 551 s against 808, the picture the same (0.04 to 0.25 of 255 apart on average): some 98 hours for what is left, not 129.
