@@ -74,28 +74,41 @@ func cargo(kind: int, k: float) -> ArrayMesh:
 	return all.commit()
 
 
-func upper() -> ArrayMesh:
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	beam(-0.28, 0.28, 0.26, 0.30, 0.26, 0.30, DARK)
-	beam(0.20, A - 0.25, 0.20, 0.27, 0.15, 0.20, PAINT)
-	beam(0.60, A - 1.2, 0.09, 0.07, 0.09, 0.07, STEEL, -0.36)                            # the ram under it
-	beam(0.45, 1.9, 0.12, 0.10, 0.12, 0.10, DARK, -0.36)
-	beam(A - 1.15, A - 0.85, 0.185, 0.245, 0.18, 0.235, DARK)
-	beam(A - 0.32, A + 0.30, 0.22, 0.27, 0.22, 0.27, DARK)                              # the knee
-	return st.commit()
+## a leg's pieces, each along x from its joint: the upper one in two, the lower one in three, that slide into one another as a crane's do
+## [mesh, 0 the upper or 1 the lower, how far it slides in]
+const IN_UP := 1.7
+const IN_LOW := 3.2
 
 
-func lower() -> ArrayMesh:
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	beam(0.0, 1.5, 0.15, 0.20, 0.17, 0.24, DARK)
-	beam(1.5, 2.1, 0.18, 0.25, 0.17, 0.23, PAINT)
-	beam(2.1, 5.2, 0.15, 0.20, 0.10, 0.12, STEEL.darkened(0.55))
-	beam(3.3, 3.6, 0.15, 0.18, 0.14, 0.17, AMBER)
-	beam(5.1, 5.75, 0.15, 0.17, 0.20, 0.22, DARK)
-	beam(5.75, LOW + 0.05, 0.20, 0.22, 0.04, 0.05, DARK.lightened(0.05))
-	return st.commit()
+func leg() -> Array:
+	var got := []
+	for k in 5:
+		st = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		match k:
+			0:
+				beam(-0.28, 0.28, 0.26, 0.30, 0.26, 0.30, DARK)
+				beam(0.20, 2.45, 0.20, 0.27, 0.18, 0.24, PAINT)
+				beam(2.35, 2.62, 0.205, 0.265, 0.205, 0.265, DARK)                 # its collar
+				beam(0.60, 2.45, 0.09, 0.07, 0.09, 0.07, STEEL, -0.36)              # the ram under it
+				beam(0.45, 1.5, 0.12, 0.10, 0.12, 0.10, DARK, -0.36)
+			1:
+				beam(2.10, A - 0.25, 0.145, 0.195, 0.14, 0.185, PAINT.darkened(0.12))
+				beam(A - 0.55, A - 0.35, 0.17, 0.22, 0.17, 0.22, STEEL)
+				beam(A - 0.32, A + 0.30, 0.22, 0.27, 0.22, 0.27, DARK)              # the knee
+			2:
+				beam(0.0, 0.7, 0.16, 0.21, 0.18, 0.25, DARK)
+				beam(0.7, 1.8, 0.18, 0.25, 0.17, 0.23, PAINT)
+				beam(1.72, 1.95, 0.19, 0.25, 0.19, 0.25, DARK)
+			3:
+				beam(1.75, 3.6, 0.145, 0.195, 0.14, 0.185, STEEL.darkened(0.45))
+				beam(3.42, 3.65, 0.155, 0.205, 0.155, 0.205, AMBER)
+			4:
+				beam(3.5, 5.2, 0.11, 0.145, 0.10, 0.13, STEEL.darkened(0.25))
+				beam(5.1, 5.75, 0.15, 0.17, 0.20, 0.22, DARK)
+				beam(5.75, LOW + 0.05, 0.20, 0.22, 0.04, 0.05, DARK.lightened(0.05))
+		got.append([st.commit(), int(k > 1), [0.0, IN_UP, 0.0, 1.65, IN_LOW][k]])
+	return got
 
 
 ## what a wheel hangs on: 0 to 1 along x (rolls.gd stretches it)

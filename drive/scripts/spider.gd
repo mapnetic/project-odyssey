@@ -38,8 +38,7 @@ var touched := {}                        # house (-1: a trunk): when last
 var node := Node3D.new()
 var hull := Node3D.new()
 var freight_n := [MeshInstance3D.new(), MeshInstance3D.new()]
-var up_m := MultiMesh.new()
-var low_m := MultiMesh.new()
+var leg_m := []                          # its legs' pieces: [a MultiMesh of 8, 0 the upper or 1 the lower, how far it slides in]
 var rolls: Rolls                         # its wheels
 var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
 var shade := ShaderMaterial.new()
@@ -58,11 +57,12 @@ func _init(game: Node) -> void:
 	shade.set_shader_parameter("org", g.org)
 	var body := cm.body()
 	cm = Mesh_.new()
-	up_m.mesh = cm.upper()
-	low_m.mesh = cm.lower()
-	for m: MultiMesh in [up_m, low_m]:
+	for a: Array in cm.leg():
+		var m := MultiMesh.new()
+		m.mesh = a[0]
 		m.transform_format = MultiMesh.TRANSFORM_3D
 		m.instance_count = 8
+		leg_m.append([m, a[1], a[2]])
 	rolls = Rolls.new(self)
 	for k in 2:                                              # itself, and what throws its shadow
 		var b := MeshInstance3D.new()
@@ -70,7 +70,7 @@ func _init(game: Node) -> void:
 		hull.add_child(b)
 		hull.add_child(freight_n[k])
 		var all: Array = [b, freight_n[k]]
-		for m: MultiMesh in [up_m, low_m, rolls.wheel_m, rolls.arm_m]:
+		for m: MultiMesh in leg_m.map(func(a: Array) -> MultiMesh: return a[0]) + [rolls.wheel_m, rolls.arm_m]:
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = m
 			node.add_child(n)
@@ -470,11 +470,11 @@ func draw() -> void:
 		var k: float = rolls.fold(i) if rolls.t > 0.0 else 0.0
 		if k > 0.0:                                          # (folding, or folded)
 			var way := rolls.pose(i, k, b, (knee - hip).normalized(), (toe - knee).normalized())
-			knee = hip + way[0] * Mesh_.A * K
-			toe = knee + way[1] * Mesh_.LOW * K
+			knee = hip + way[0] * (Mesh_.A - Mesh_.IN_UP * k) * K
+			toe = knee + way[1] * (Mesh_.LOW - Mesh_.IN_LOW * k) * K
 		drawn[i] = [hip, knee, toe]
-		up_m.set_instance_transform(i, _along(hip, knee))
-		low_m.set_instance_transform(i, _along(knee, toe))
+		var on := [_along(hip, knee), _along(knee, toe)]
+		for a: Array in leg_m: a[0].set_instance_transform(i, on[a[1]].translated_local(Vector3(-a[2] * k, 0, 0)))
 	rolls.draw(b, at)
 	g.car_mat.set_shader_parameter("stand", ground)
 	var sl: Vector2 = place.slope_at(g.pos)
