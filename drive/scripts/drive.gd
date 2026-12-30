@@ -57,7 +57,7 @@ var turned := 0.0
 var at := Vector2.ZERO                   # the camera's middle on the picture (u, v)
 var width := 90.0                       # m across the screen
 const WIDE_NEAR := 140.0                 # m across, in the large place: the nearest (Adrian, 30 Dec 2026) ...
-const WIDE_FAR := 180.0                  # ... and the farthest
+const WIDE_FAR := 384.0                  # ... and the farthest: 0.1 m a dot of a 4K screen (he chooses the distance later)
 var nearest := 90.0                      # m across: nearer, the picture's own dots show
 const PLACES := ["res://data/neudorf", "res://data/magura", "res://data/magura_sat"]
 var place_dir: String = PLACES[0]   # (--place <folder>)
@@ -468,7 +468,7 @@ func _pace(dt: float) -> void:
 	var fps: float = pace.n / pace.t
 	var card := RenderingServer.get_video_adapter_name()
 	var seat := lidar and lidar.visible
-	meter.tell(fps, pace.worst * 1000.0, "%s, detail %d of 3 (F4): %d px\n%.1f ms on the card\n%s" % ["from the seat" if seat else "10 cm a dot" if wide and wide.at_ten else "from above", 3 - less,
+	meter.tell(fps, pace.worst * 1000.0, "%s, detail %d of 3 (F4): %d px\n%.1f ms on the card\n%s" % ["from the seat" if seat else "%d m across%s" % [roundi(width), ", 10 cm a dot" if wide and wide.at_ten else ""], 3 - less,
 		lidar.view.size.x if seat else roundi(get_window().size.x * get_viewport().scaling_3d_scale),
 		_cost(lidar.view if seat else get_viewport()), card])
 	pace.t = 0.0; pace.n = 0; pace.worst = 0.0
