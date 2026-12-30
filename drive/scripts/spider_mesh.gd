@@ -1,0 +1,82 @@
+extends "res://scripts/truck_mesh.gd"
+## The walking machine, built in code (Adrian, 30 Dec 2026: "instead of the truck... a machine with eight spider's legs, much larger... that walks over the
+## ground like a spider"): worn plant, not a robot: a hull that hangs between its legs, its eyes ahead, the truck's own load on its back.
+## x forward, y left, z up; the hull's middle is 0, 0, 0; a leg's piece lies along x from its joint.
+
+const A := 4.6                           # a leg's upper piece, its lower one (m)
+const LOW := 6.4
+const HIPS := [Vector2(1.55, 1.15), Vector2(0.55, 1.30), Vector2(-0.55, 1.30), Vector2(-1.55, 1.15)]      # on its left; the right ones mirrored
+const LIFT := -0.92                      # the truck's bed, moved to the hull's top
+
+
+## a beam along x, its half width and half height at each end
+func beam(x0: float, x1: float, w0: float, h0: float, w1: float, h1: float, col: Color, z := 0.0) -> void:
+	mid = Vector3((x0 + x1) / 2, 0, z)
+	var a := []
+	var b := []
+	for c: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]:
+		a.append(Vector3(x0, c.x * w0, z + c.y * h0))
+		b.append(Vector3(x1, c.x * w1, z + c.y * h1))
+	for i in 4: quad(a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i], col)
+	quad(a[0], a[1], a[2], a[3], col)
+	quad(b[0], b[1], b[2], b[3], col)
+
+
+func body() -> ArrayMesh:
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var iron := STEEL.darkened(0.45)
+	block([-2.0, 2.0, 0.80, -0.75], [-2.7, 2.5, 1.15, -0.25], DARK, 0.0, true)
+	var hull := block([-2.8, 2.5, 1.20, -0.25], [-2.9, 2.3, 1.12, 0.22], PAINT, 0.0, true)
+	for f: Array in [hull[1], hull[3]]:
+		for i in 4: pane(f, 0.10 + i * 0.22, 0.24 + i * 0.22, 0.25, 0.75, DARK)
+	for h: Vector2 in HIPS:                                                            # the hips
+		for s: float in [1.0, -1.0]:
+			block([h.x - 0.40, h.x + 0.40, 0.34, -0.42], [h.x - 0.34, h.x + 0.34, 0.30, 0.36], iron, h.y * s, true)
+			block([h.x - 0.20, h.x + 0.20, 0.18, 0.36], [h.x - 0.16, h.x + 0.16, 0.14, 0.46], DARK, h.y * s)
+	# the head
+	var head := block([2.2, 3.55, 0.82, -0.45], [2.2, 3.25, 0.76, 0.55], PAINT, 0.0, true)
+	pane(head[0], 0.08, 0.92, 0.42, 0.86, GLASS)
+	for i in 4: disc(3.52, -0.54 + i * 0.36, -0.22, 0.12, LAMP)
+	block([1.55, 3.27, 0.80, 0.55], [1.60, 3.15, 0.72, 0.74], ROOF)
+	for s: float in [1.0, -1.0]: block([1.72, 1.92, 0.10, 0.74], [1.74, 1.90, 0.08, 0.92], AMBER, 0.56 * s)
+	for i in 12:
+		var p := func(t: float, z: float) -> Vector3: return Vector3(2.55 + cos(t) * 0.24, sin(t) * 0.24, z)
+		mid = Vector3(2.55, 0, 0.9)
+		quad(p.call(TAU * i / 12, 0.74), p.call(TAU * (i + 1) / 12, 0.74), p.call(TAU * (i + 1) / 12, 1.02), p.call(TAU * i / 12, 1.02), DARK)
+		mid = Vector3(2.55, 0, 0.5)
+		quad(Vector3(2.55, 0, 1.02), p.call(TAU * i / 12, 1.02), p.call(TAU * (i + 0.5) / 12, 1.02), p.call(TAU * (i + 1) / 12, 1.02), STEEL)
+	# its back: the bed
+	var z := FLOOR + LIFT
+	block([-3.45, 0.95, 1.12, z - 0.16], [-3.45, 0.95, 1.12, z - 0.03], DARK, 0.0, true)
+	for i in 8: block([-3.40, 0.90, 0.125, z - 0.03], [-3.40, 0.90, 0.125, z], WOOD.lightened(0.05 * (i * 5 % 3)), -0.98 + i * 0.28)
+	for s: float in [1.0, -1.0]:
+		block([-3.45, 0.95, 0.03, z - 0.06], [-3.45, 0.95, 0.03, z + 0.36], PAINT, 1.10 * s)
+		for x: float in [-3.40, -1.95, -0.50, 0.90]: block([x - 0.04, x + 0.04, 0.025, z - 0.10], [x - 0.04, x + 0.04, 0.025, z + 0.39], DARK, 1.14 * s)
+		block([-3.52, -3.46, 0.14, z - 0.32], [-3.52, -3.46, 0.14, z - 0.18], Color(0.45, 0.03, 0.02, 0.2), 0.85 * s)
+	block([-3.48, -3.42, 1.10, z - 0.06], [-3.48, -3.42, 1.10, z + 0.36], PAINT)
+	block([0.92, 0.98, 1.10, z - 0.06], [0.92, 0.98, 1.10, z + 0.55], PAINT)
+	return st.commit()
+
+
+func upper() -> ArrayMesh:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	beam(-0.28, 0.28, 0.26, 0.30, 0.26, 0.30, DARK)
+	beam(0.20, A - 0.25, 0.20, 0.27, 0.15, 0.20, PAINT)
+	beam(0.60, A - 1.2, 0.09, 0.07, 0.09, 0.07, STEEL, -0.36)                            # the ram under it
+	beam(0.45, 1.9, 0.12, 0.10, 0.12, 0.10, DARK, -0.36)
+	beam(A - 1.15, A - 0.85, 0.185, 0.245, 0.18, 0.235, DARK)
+	beam(A - 0.32, A + 0.30, 0.22, 0.27, 0.22, 0.27, DARK)                              # the knee
+	return st.commit()
+
+
+func lower() -> ArrayMesh:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	beam(0.0, 1.5, 0.15, 0.20, 0.17, 0.24, DARK)
+	beam(1.5, 2.1, 0.18, 0.25, 0.17, 0.23, PAINT)
+	beam(2.1, 5.2, 0.15, 0.20, 0.10, 0.12, STEEL.darkened(0.55))
+	beam(3.3, 3.6, 0.15, 0.18, 0.14, 0.17, AMBER)
+	beam(5.1, 5.75, 0.15, 0.17, 0.20, 0.22, DARK)
+	beam(5.75, LOW + 0.05, 0.20, 0.22, 0.04, 0.05, DARK.lightened(0.05))
+	return st.commit()

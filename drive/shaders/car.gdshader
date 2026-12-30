@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, blend_mix, 
 uniform float brake;
 uniform float indoor = 0.0;
 uniform vec3 paint : source_color;
+uniform float stand = -1e6;    // (the walking machine, in pieces: the ground's height under it)
 uniform float made = 1.0;    // (now.gd: a thing painted into the map, dab by dab)
 varying vec3 wp;
 varying vec3 wn;
@@ -18,6 +19,7 @@ void vertex() {
 	up = VERTEX.y;
 	own = VERTEX;
 	foot_z = MODEL_MATRIX[3].y + org.z;
+	if (stand > -1e5) { foot_z = stand; up = wp.y + org.z - stand; }
 }
 
 void fragment() {

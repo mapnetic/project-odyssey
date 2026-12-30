@@ -10,6 +10,7 @@ const Wide := preload("res://scripts/wide.gd")
 const CarMesh := preload("res://scripts/car_mesh.gd")
 const Jeep := preload("res://scripts/jeep_mesh.gd")
 const Truck := preload("res://scripts/truck_mesh.gd")
+const Spider := preload("res://scripts/spider.gd")
 const PLACE_SUN := Vector3(2.35, 1.95, 1.42)     # (day.gd's table, about the hour the picture was drawn for)
 const PLACE_SKY := Vector3(0.78, 0.88, 1.08)
 const Lidar := preload("res://scripts/lidar.gd")
@@ -31,6 +32,11 @@ const Now := preload("res://scripts/now.gd")
 
 var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
 var truck := false                       # the truck instead of it (--car: not), in the large place alone
+var spider: Spider                       # the walking machine, a trial (K)
+var walks := false                       # (it goes instead of the truck)
+var walk_to := []                        # (--walk <x,y x,y ...>: where it goes by itself)
+var rubble_mat: ShaderMaterial
+var sun_dir := Vector3.UP
 var freight := 1                         # what is on its bed (B; Truck.LOADS)
 var track := Jeep.TRACK
 var half := Vector2(2.18, 0.80)          # the car's, in plan
@@ -162,6 +168,10 @@ func _ready() -> void:
 		if a[i] == "--all": whole = true
 		if a[i] == "--saloon": jeep = false
 		if a[i] == "--car": truck_too = false
+		if a[i] == "--spider": walks = true
+		if a[i] == "--walk":
+			walks = true
+			for q: String in a[i + 1].split(" "): walk_to.append(Vector2(float(q.split(",")[0]), float(q.split(",")[1])))
 		if a[i] == "--load": freight = int(a[i + 1])
 		if a[i] == "--from": auto_i = int(a[i + 1])
 		if a[i] == "--at": auto_at = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
@@ -186,7 +196,7 @@ func _ready() -> void:
 	nearest = clampf(1200.0 * place.size / float(place.d.px[0]), 60.0, 90.0)
 	if wide:                                                 # (its squares are at 0.1 m a dot: nearer they look soft)
 		nearest = WIDE_NEAR
-		want_width = maxf(want_width, nearest)
+		if auto <= 0.0: want_width = maxf(want_width, nearest)
 		width = want_width
 	var js := FileAccess.get_file_as_string(dir + "/oil.json")
 	if js != "":
@@ -196,6 +206,7 @@ func _ready() -> void:
 	if wide and auto_i == 0: auto_i = int(place.d.start)
 	var sun := Vector2(deg_to_rad(place.d.sun[0]), deg_to_rad(place.d.sun[1]))
 	var to_sun := Vector3(sin(sun.x) * cos(sun.y), cos(sun.x) * cos(sun.y), sin(sun.y))
+	sun_dir = to_sun
 	var back: ShaderMaterial
 	if wide:
 		wide.show_in(self, func(n: String) -> ShaderMaterial:
@@ -210,6 +221,7 @@ func _ready() -> void:
 	car_mat = _mat("car", to_sun)
 	car_mat.set_shader_parameter("paint", Color(0.10, 0.27, 0.36) if jeep else Color(0.56, 0.33, 0.17))
 	mark_mat = _mat("mark", to_sun)
+	rubble_mat = _mat("car", to_sun)
 	var dust_mat := _mat("mark", to_sun)
 	dust_mat.set_shader_parameter("puff", 1.0)
 
@@ -312,7 +324,11 @@ func _ready() -> void:
 
 	_hud()
 	_start()
+	if auto_at != Vector2.INF and walks:
+		pos = auto_at
+		if not walk_to.is_empty(): yaw = (walk_to[0] - pos).angle()
 	crew.open_place(self, dir, _mat("car", to_sun), _mat("car", to_sun))
+	if walks: _walks(true)
 	add_child(crew)
 	if whole or auto_seat or auto_echo:
 		lidar = Lidar.new()
@@ -667,6 +683,26 @@ func _vehicle() -> void:
 	for m in mats: _shape(m)
 
 
+func _walks(on: bool) -> void:
+	walks = on
+	if spider == null: spider = Spider.new(self)
+	vel = Vector2.ZERO
+	spin = 0.0
+	body.visible = not on
+	spider.show_(on)
+	for m in square_mats(): m.set_shader_parameter("walk", Vector3.ZERO)
+	for m in mats: m.set_shader_parameter("open_k", 2.0 if on else 1.0)
+	if not on: car_mat.set_shader_parameter("stand", -1e6)
+	hint_l.text = ""
+
+
+func square_mats() -> Array:
+	var got := []
+	for s_: Variant in wide.laid.values():
+		if s_ != null: got.append(s_.mat)
+	return got
+
+
 ## what the picture's shaders know of it: its lamps, the two boxes that throw its shadow
 func _shape(m: ShaderMaterial) -> void:
 	var up := [0.0, 0.10, 0.10][freight] as float
@@ -778,6 +814,20 @@ func _physics_process(dt: float) -> void:
 		gas = 0.0; brk = 0.0; turn = 0.0; hand = true
 	if not motor.running and vel.length() < 0.15:            # (left in gear: it does not roll)
 		gas = 0.0; brk = 0.0
+	if walks:
+		if auto > 0.0 and not walk_to.is_empty():
+			var way_: Vector2 = walk_to[0] - pos
+			if way_.length() < 4.0: walk_to.pop_front()
+			var off := wrapf(way_.angle() - yaw, -PI, PI)
+			gas = 1.0 if absf(off) < 0.6 else 0.25; brk = 0.0; turn = clampf(off * 3.0, -1.0, 1.0)
+		motor.step(dt, vel.length(), 0.0, vel.length() * dt)
+		spider.step(dt, gas, brk, turn, hand)
+		spin = spider.spin
+		braking = 0.0
+		auto_log.top = maxf(auto_log.top, vel.length() * 3.6)
+		driven += vel.length() * dt
+		code_us += Time.get_ticks_usec() - began
+		return
 	var vf := vel.dot(fwd)
 	var vl := vel.dot(left)
 	var s := place.surface_at(pos)
@@ -921,7 +971,8 @@ func _process(dt: float) -> void:
 	# is it behind something? the picture opens round it
 	var hid := 0.0
 	for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1), Vector2(0, 0)]:
-		if place.hidden(pos + fwd * c.x * half.x * 0.8 + side * c.y * half.y * 0.7, 0.7): hid += 0.2
+		if walks: hid += 0.2 if place.hidden(pos + (fwd * c.x + side * c.y) * 2.2, 3.5) else 0.0
+		elif place.hidden(pos + fwd * c.x * half.x * 0.8 + side * c.y * half.y * 0.7, 0.7): hid += 0.2
 	if drone:
 		drone.live(dt)
 		if drone.out(): hid = 1.0 if place.hidden(drone.p, 0.3) and drone.top_at(drone.p) < 1.2 else 0.0
@@ -929,7 +980,7 @@ func _process(dt: float) -> void:
 		hid = 1.0 if place.hidden(me.pos, 1.0 + me.z - place.z_at(me.pos)) else 0.0
 	xray = lerpf(xray, clampf(hid * 1.6, 0.0, 1.0), 1.0 - exp(-dt * 7.0))
 	if road_way == null: road_way = preload("res://scripts/way.gd").new(place, self)
-	road_way.live(pos, vel.normalized() if vel.length() > 1.0 else fwd, vel.length(), not on_foot and not (drone and drone.out()), dt)
+	road_way.live(pos, vel.normalized() if vel.length() > 1.0 else fwd, vel.length(), not on_foot and not walks and not (drone and drone.out()), dt)
 	if way_mat: road_way.give(way_mat)
 	var on_all := mats
 	if wide:                                                 # (its squares' own, and what is drawn on them: their small window)
@@ -943,7 +994,8 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("car", Vector4(pos.x, pos.y, z, yaw))
 		m.set_shader_parameter("xray", xray)
 		if drone and drone.out(): m.set_shader_parameter("who", Vector4(drone.p.x, drone.p.y, place.z_at(drone.p), 0))
-		else: m.set_shader_parameter("who", Vector4(me.pos.x, me.pos.y, me.z, 0) if on_foot else Vector4(pos.x, pos.y, z, 0))
+		else: m.set_shader_parameter("who", Vector4(me.pos.x, me.pos.y, me.z, 0) if on_foot else Vector4(pos.x, pos.y, z + (2.5 if walks else 0.0), 0))
+		if walks: m.set_shader_parameter("open_k", 2.0)
 	car_mat.set_shader_parameter("brake", braking)
 
 	if drone and lidar:
@@ -965,12 +1017,13 @@ func _process(dt: float) -> void:
 		dash.clock = painted.day.clock()
 		if lidar: lidar.pass_time(body.transform)
 		if relit and not still: _daylight(dt)
-	_leave(fwd, side)
+	if not walks: _leave(fwd, side)
 	var s := place.surface_at(pos)
 	var sp := vel.length()
 	dust.emitting = (s != 1 and sp > 4.0) or (sliding > 0.4 and sp > 3.0)
-	dust.position = _w(pos - fwd * 1.5, z + 0.25)
+	if not walks: dust.position = _w(pos - fwd * 1.5, z + 0.25)
 	dust.speed_scale = 1.0
+	if walks: spider.draw()
 
 	var closer := (0.34 if me.home >= 0 else 0.7) if on_foot else 0.8 if drone and drone.out() else 1.0
 	width = lerpf(width, want_width * closer * (1.0 + 0.18 * clampf(sp / 25.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0))
@@ -995,6 +1048,7 @@ func _process(dt: float) -> void:
 		deep = body.position.dot(Vector3(0, -Place.SP, -Place.CP))
 		wide.holder.position = Vector3(0, -Place.SP, -Place.CP) * (deep + 500.0)
 		wide.live(at, Vector2(width, tall) / 2.0, _uv(pos + vel) - _uv(pos), _uv(pos), pos)
+		for m in mats: m.set_shader_parameter("win", wide.win)      # (it may have moved just now: a frame with the old one was dark)
 	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) + Vector3(0, -Place.SP, -Place.CP) * (deep - 500.0)
 
 	dash.speed = sp
@@ -1100,7 +1154,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nB: the truck empty, with provisions, with materials   ·   M: sound\nX, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nK: the truck, the spider   ·   B: its bed empty, with provisions, with materials   ·   M: sound\nX, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1173,10 +1227,12 @@ func _unhandled_input(e: InputEvent) -> void:
 						sun_i = -1
 					else: sun_i = sun_was
 					_suns()
-			KEY_B:                                                        # (what is on the truck)
+			KEY_K: if wide and truck: _walks(not walks)                   # (the truck, the walking machine)
+			KEY_B:                                                        # (what is on it)
 				if truck:
 					freight = (freight + 1) % Truck.LOADS.size()
 					_vehicle()
+					if walks: spider.load_()
 			KEY_X:                                                        # (the picture at 5 or at 10 cm a dot, where there are both)
 				if wide and not wide.coarse.is_empty():
 					wide.change()
@@ -1263,6 +1319,7 @@ func _panel(t: String) -> void:
 # --- the car that drives itself round the loop: the check, and the pictures
 
 func _auto(dt: float) -> Vector3:
+	if walks and not walk_to.is_empty(): return Vector3.ZERO   # (its own way: _physics_process)
 	if auto_at != Vector2.INF:
 		pos = auto_at
 		return Vector3.ZERO

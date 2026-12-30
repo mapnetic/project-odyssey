@@ -66,9 +66,10 @@ vec3 dim(vec3 c) {
 	float l = dot(c, vec3(0.30, 0.59, 0.11));
 	return mix(c, l * vec3(0.72, 0.92, 1.35), 0.62 * lamp * (1.0 - smoothstep(0.015, 0.16, l)));
 }
+uniform float open_k = 1.0;    // (wider for a larger one)
 float open_at(vec3 p) {      // the opening round the car, on the picture's plane
 	vec2 d = vec2(p.x - who.x, (p.y - who.y) * SP + (p.z - who.z) * CP);
-	return xray * (1.0 - smoothstep(3.6, 7.5, length(d * vec2(1.0, 1.25))));
+	return xray * (1.0 - smoothstep(3.6 * open_k, 7.5 * open_k, length(d * vec2(1.0, 1.25))));
 }
 // is what stands at q (seen from above) a part of the open house?
 float gone(vec2 q) {

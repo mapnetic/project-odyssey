@@ -7,6 +7,7 @@ Run again whenever more squares are rendered: only what is new is packed.
 place.json   the sun, the roads, a way for the car that drives itself, the squares there are ({"i_j": metres a dot}), the blocks of ground there are
 far.webp     the whole, some 1.5 m a dot: seen where no square is rendered yet
 land.bin     heights every 8 m, rows from the north, float32, deflated
+stand.bin    the houses and the tall trees one by one (stand() below)
 s/<i>_<j>.webp, _under.webp   the picture of a square of SIDE m (u = i SIDE, v = j SIDE), finished; the ground alone, half as fine
 s/<i>_<j>.png                 every 0.1 m: how far south of the ground behind it the thing seen stands, HIDE m a step (0: the ground)
 s/<i>_<j>.bin                 deflated: LOW x LOW float32, the y of the ground at each dot; LOW x LOW bytes, the sun on it
@@ -209,6 +210,21 @@ sticks = np.vstack(sticks)
 road_box = [(np.r_[m.min(0) - w, m.max(0) + w]) for _, w, m in roads]
 
 
+def stand():
+    """What stands higher than a walking machine steps (scripts/spider.gd): int32 houses, trees, tiles; houses (x, y, half length, half width, angle, height),
+    trees (x, y, height) by tiles, float32; the tiles' (a, b, first, last), int32."""
+    k = th > 5
+    x, y, h = tx[k], ty[k], th[k]
+    t = np.c_[np.floor(x / SIDE), np.floor(y / SIDE)].astype(int)
+    o = np.lexsort((t[:, 1], t[:, 0]))
+    x, y, h, t = x[o], y[o], h[o], t[o]
+    cut = np.r_[0, np.nonzero((np.diff(t, axis=0) != 0).any(1))[0] + 1, len(t)]
+    tiles = np.c_[t[cut[:-1]], cut[:-1], cut[1:]]
+    homes = np.c_[hb[:, 0] + cx, hb[:, 1] + cy, hb[:, 2] / 2, hb[:, 3] / 2, hb[:, 6], hb[:, 4] + hb[:, 5]]
+    (out / 'stand.bin').write_bytes(zlib.compress(np.array([len(homes), len(x), len(tiles)], '<i4').tobytes() + np.round(homes, 2).astype('<f4').tobytes() +
+                                                  np.round(np.c_[x, y, h], 1).astype('<f4').tobytes() + tiles.astype('<i4').tobytes(), 9))
+
+
 def block(a, b):
     c = SIDE / HN
     h = heights((np.arange(-1, HN + 1) + .5) * c + a * SIDE, (np.arange(-1, HN + 1) + .5) * c + b * SIDE)
@@ -259,6 +275,7 @@ def touched(a, b):
     return any((math.floor(u / SIDE), math.floor((w + o) / SIDE)) in new for u, w in zip(xs.ravel(), v.ravel()) for o in (-5, 5))
 
 
+stand()
 redo = [q for q in sorted(blocks) if touched(*q)]
 for q in redo:
     block(*q)
