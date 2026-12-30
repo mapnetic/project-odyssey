@@ -18,7 +18,7 @@ void fragment() {
 	vec3 col = texture(map_t, uv).rgb;
 	vec2 far = vec2(p.x - car.x, p.y * SP + p.z * CP - (car.y * SP + car.z * CP));
 	vec2 on_way = way_at(p);
-	if (on_way.x > 0.001 || dot(far, far) < (walk.z > 0.0 ? 1000.0 : 200.0) || open_at(p) > 0.001) {
+	if (on_way.x > 0.001 || dot(far, far) < (walk.z > 0.0 ? walk.z * walk.z * 0.5 : 200.0) || open_at(p) > 0.001) {
 		float h = fine * textureLod(hide_t, uv, 0.0).r * hide_m, gy = textureLod(ground_y_t, uv, 0.0).r;
 		if (fine < 0.5) gy = (p.y * SP + p.z * CP - car.z * CP) / SP;                       // (as if level)
 		vec3 g = vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP);
@@ -30,11 +30,11 @@ void fragment() {
 			vec2 q = (vec2(p.x, p.y * SP + p.z * CP) - walk.xy) / walk.z;
 			if (max(abs(q.x), abs(q.y)) < 0.49) {
 				q = vec2(q.x, -q.y) + 0.5;
-				vec2 e = vec2(0.16, 0.0) / walk.z;
+				vec2 e = vec2(0.0035 * walk.z, 0.0) / walk.z;
 				float sh = (textureLod(walk_t, q + e.xy, 0.0).a + textureLod(walk_t, q - e.xy, 0.0).a + textureLod(walk_t, q + e.yx, 0.0).a + textureLod(walk_t, q - e.yx, 0.0).a) * 0.25;
 				float ground = max(1.0 - smoothstep(0.1, 0.5, h), k), lit = fine > 0.5 ? textureLod(light_t, uv, 0.0).r : 1.0;
 				col *= mix(vec3(1.0), vec3(0.24, 0.27, 0.36), sh * lit * ground);
-				col *= 1.0 - 0.22 * (1.0 - smoothstep(0.5, 4.5, length(r))) * ground;
+				col *= 1.0 - 0.22 * (1.0 - smoothstep(1.0, 13.0, length(r))) * ground;
 			}
 		} else if (dot(r, r) < 100.0) {
 			float c = cos(car.w), s = sin(car.w);

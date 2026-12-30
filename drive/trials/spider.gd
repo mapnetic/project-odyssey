@@ -25,7 +25,7 @@ func go(at: Vector2, to: Vector2, sec: float, hold_yaw := false) -> Dictionary:
 	s.round_at = Vector2.INF
 	s.put()
 	at = g.pos
-	var r := {"far": 0.0, "in": 0, "slip": 0.0, "near": INF, "hits": s.told.hits, "way": 0.0, "steps": s.told.steps, "fence": 0, "low": INF, "nowhere": s.told.nowhere}
+	var r := {"far": 0.0, "in": 0, "slip": 0.0, "near": INF, "hits": s.told.hits, "way": 0.0, "steps": s.told.steps, "fence": 0, "low": INF, "nowhere": s.told.nowhere, "over": 0, "through": 0}
 	var was := []
 	for l in s.legs: was.append([l.foot, l.t])
 	key(KEY_W, true)
@@ -45,8 +45,15 @@ func go(at: Vector2, to: Vector2, sec: float, hold_yaw := false) -> Dictionary:
 			if l.t < 0.0:
 				for h: int in s.round_[0]:
 					if s._wall(h, f)[0] < 0.0: r.in += 1
+			if k % 10 == 0:                                  # (does a leg, as it is drawn, go through a house?)
+				var a := Vector3(hip.x, hip.y, s.z)
+				var kn: Vector3 = s._knee(a, l.foot, Vector3(0, 0, 1))
+				for h: int in s.round_[0]:
+					for t: float in [0.2, 0.4, 0.6, 0.8]:
+						var q := (l.foot as Vector3).lerp(kn, t)
+						if q.z < s._top(h) - 0.5 and s._wall(h, Vector2(q.x, q.y))[0] < -0.2: r.through += 1
 			was[i] = [l.foot, l.t]
-		for h: int in s.round_[0]: r.near = minf(r.near, s._wall(h, g.pos)[0])
+		for h: int in s.round_[0]: if s._wall(h, g.pos)[0] < 0.0: r.over += 1; r.near = minf(r.near, s.z - s.UNDER - s._top(h))
 		if g.pos.distance_to(to) < 5.0: break
 	for k in [KEY_W, KEY_A, KEY_D]: key(k, false)
 	for k in 60: await get_tree().physics_frame
@@ -59,11 +66,9 @@ func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
 	for i in 20: await get_tree().process_frame
-	key(KEY_K, true); key(KEY_K, false)
-	for i in 5: await get_tree().process_frame
 	var s = g.spider
-	say(g.walks and s != null and s.node.visible and not g.body.visible, "K: the spider, the truck is not seen")
-	var reach: float = s.Mesh_.A + s.Mesh_.LOW
+	say(g.walks and s != null and s.node.visible and not g.body.visible, "it is the spider, the truck is not seen")
+	var reach: float = (s.Mesh_.A + s.Mesh_.LOW) * s.K
 	var MEADOW := Vector2.ZERO                               # 90 m with nothing on it, not steep
 	var flat := INF
 	for y in range(-700, 300, 20):
@@ -77,18 +82,23 @@ func _ready() -> void:
 	print("meadow ", MEADOW, " wood, slope below")
 	var r := await go(MEADOW, MEADOW + Vector2(70, 0), 25.0)
 	print(r)
-	say(r.left < 6.0 and r.steps > 60, "over the meadow: %d m, %d steps" % [r.way, r.steps])
+	say(r.left < 6.0 and r.steps > 16, "over the meadow: %d m, %d steps" % [r.way, r.steps])
 	say(r.slip < 0.001, "a foot that stands does not slip")
 	say(r.far < reach, "no leg longer than it is (%.1f of %.1f m)" % [r.far, reach])
 	r = await go(Vector2(60, -260), Vector2(150, -262), 40.0)
 	print(r)
-	say(r.fence > 0 and r.in == 0, "among the houses and over the fences: no foot in a house, %d hits, hull no nearer than %.1f m to a wall" % [r.hits, r.near])
+	say(r.in == 0 and r.left < 6.0, "among the houses: no foot in one, legs through one %d times, %d hits" % [r.through, r.hits])
 	say(r.far < reach, "legs %.1f m at most" % r.far)
-	var n: int = s.hurt.size()
-	r = await go(Vector2(131, -250), Vector2(131, -276), 8.0, true)
+	r = await go(Vector2(131, -235), Vector2(125, -320), 40.0)
 	print(r)
-	say(s.hurt.size() > n and s.tell.text != "", "straight into a house: %s" % s.tell.text)
-	say(r.near > 1.0 and r.in == 0, "and it stays outside (%.1f m from its wall)" % r.near)
+	say(r.over > 0 and r.near > 0.0 and r.hits == 0 and r.in == 0 and r.left < 6.0, "over the houses: its belly %.1f m over a ridge, legs through one %d times" % [r.near, r.through])
+	var tall := 0                                            # the tallest house there is
+	for i in s.homes.size() / 6:
+		if s.homes[i * 6 + 5] > s.homes[tall * 6 + 5] and absf(s.homes[i * 6]) < 2500.0 and absf(s.homes[i * 6 + 1]) < 2500.0: tall = i
+	var c_ := Vector2(s.homes[tall * 6], s.homes[tall * 6 + 1])
+	r = await go(c_ - Vector2(45, 0), c_ + Vector2(45, 0), 40.0)
+	print(c_, r)
+	say(r.over > 0 and r.hits == 0 and r.in == 0 and r.left < 6.0, "over the tallest house, %.1f m: %.1f m over its ridge, legs through one %d times" % [s.homes[tall * 6 + 5], r.near, r.through])
 	var wood := Vector2.INF                                  # the thickest wood within 600 m
 	var most := 0
 	for t: Vector2i in s.tiles:
@@ -96,19 +106,9 @@ func _ready() -> void:
 		if c.distance_to(g.pos) < 700.0 and s.tiles[t][1] - s.tiles[t][0] > most:
 			most = s.tiles[t][1] - s.tiles[t][0]
 			wood = c
-	var from := wood
-	for k in 400:                                            # (from where there is room for it)
-		var p := wood + Vector2.from_angle(k * 2.4) * sqrt(k) * 1.5
-		var free := INF
-		for t: int in s._near(p, 8.0)[1]:
-			var o := Vector2(s.trees[t * 3], s.trees[t * 3 + 1]) - p
-			free = minf(free, Vector2(maxf(absf(o.x) - 1.9, 0.0), o.y).length())
-		if free > 2.4:
-			from = p
-			break
-	r = await go(from, from + Vector2(60, 0), 40.0)
+	r = await go(wood - Vector2(30, 0), wood + Vector2(50, 0), 40.0)
 	print(most, " trees in its square ", r)
-	say(r.far < reach and r.way > 5.0, "in the thickest wood: %d m in 40 s, %.0f m short of 60" % [r.way, r.left])
+	say(r.far < reach and r.left < 6.0, "through the thickest wood: %d m, %.0f m short of 80, legs %.1f m" % [r.way, r.left, r.far])
 	var steep := Vector2.ZERO
 	var up := 0.0
 	for y in range(-900, 900, 20):
@@ -121,11 +121,10 @@ func _ready() -> void:
 				if a[0].is_empty() and a[1].is_empty(): up = sl; steep = p
 	r = await go(steep, steep + (g.place.slope_at(steep) as Vector2).normalized() * 40.0, 25.0)
 	print(steep, r)
-	say(r.way > 10.0 and r.far < reach and r.low > 1.5, "up a slope of %d%%: %d m, the hull %.1f m over it" % [up * 100, r.way, r.low])
-	key(KEY_K, true); key(KEY_K, false)
-	for i in 5: await get_tree().process_frame
-	say(not g.walks and g.body.visible and not s.node.visible, "K: the truck again")
-	key(KEY_K, true); key(KEY_K, false)
+	say(r.way > 10.0 and r.far < reach and r.low > 6.0, "up a slope of %d%%: %d m, the hull %.1f m over it" % [up * 100, r.way, r.low])
+	g._walks(false)
+	say(not g.walks and g.body.visible and not s.node.visible, "the truck can still be had")
+	g._walks(true)
 	for i in 5: await get_tree().process_frame
 	g.pos = Vector2(150, -262); g.spider.put()
 	var t := 0

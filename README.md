@@ -1626,15 +1626,17 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   `drive/data/magura_sat/`, run again whenever more are rendered: only the new ones are packed.
   A trial (30 Dec): 17 squares in the middle of the village also at 10 cm a dot (`s10/`): **X** changes between the two.
   The nearest zoom there is 140 m across the screen, the farthest 384, dot for dot on a 4K screen (F3 tells the metres; WIDE_NEAR, WIDE_FAR): nearer, 10 cm is soft.
-- **The truck** (30 Dec; it is the game's vehicle since: "we stay with the truck". Adrian: "if we made the car larger... a utility truck that can carry materials and provisions?"; `scripts/truck_mesh.gd`,
+- **The truck** (30 Dec; the game's vehicle for a few hours: "we stay with the truck"; now `--truck`. Adrian: "if we made the car larger... a utility truck that can carry materials and provisions?"; `scripts/truck_mesh.gd`,
   `truck()` in `hold.gd`): 6.9 x 2.3 m, 4x4, electric, no driver, an open bed. **B**: its bed empty, with provisions, with
   building materials: the heavier, the slower and the longer to stop. `--car` (the old off-road car, asleep), `--load 0..2` for the trials; `trials/truck.tscn` checks the keys.
-- **The walking machine, a trial** (30 Dec, Adrian: "a machine with eight spider's legs, much larger... that walks over the ground like a spider"; **K**: the
-  truck or it; `scripts/spider.gd`, `spider_mesh.gd`): some 14 m across its feet, the hull 4.3 m up, the truck's loads on its back (B). W S: on, back; A D: it
-  turns on the spot. It needs no road: two sets of four legs step in turn, each foot finds its own place (over fences; never in a house or a trunk), stays
-  there till its next step. Houses stop it, and one that is hit is counted ("Houses damaged"), with rubble; trees over 5 m stop the hull too. The houses and
-  trees come from `stand.bin` (`tools/squares.py`); its shadow is a small picture of its own (`shaders/walk_shade.gdshader`). `--spider`, `--walk "x,y x,y"
-  --at x,y` for pictures; `trials/spider.tscn` checks it. If it stays, all of the map must be rendered, not the strips along the roads: some 2150 squares more.
+- **The walking machine** (30 Dec; it is the game's vehicle since: "we go on with the spider". Adrian: "a machine with eight spider's legs, much larger...
+  that walks over the ground like a spider", then "I want it larger... to pass over the houses"; `scripts/spider.gd`, `spider_mesh.gd`): some 40 m across its
+  feet, the hull 13 m up and lifting itself over what is taller (23 m at most), nine truck loads on its back (B). W S: on, back; A D: it turns on the spot;
+  38 km/h empty, 25 with materials. No road is needed: two sets of four legs step in turn, each foot finds its own place, never on a house or a trunk, and a leg
+  goes over a roof, not through it. A roof met with its belly stops it and is counted ("Houses damaged"), with rubble. Houses and trees come from `stand.bin`
+  (`tools/squares.py`); its shadow is a small picture of its own (`shaders/walk_shade.gdshader`), on the ground only, not on roofs. `K` in `spider.gd` is its size.
+  `--walk "x,y x,y" --at x,y` for pictures; `trials/spider.tscn` checks it. The truck and the old car: `--truck`, `--car`.
+- **All of Magura is rendered for it**, not only the strips along the roads: `PLAN_ALL=1 road_plan.py ...`, from the middle of the village outwards: 4020 squares.
 - `trials/plain`, `drone`, `archive` and `now` were driven in Neudorf: they need its data back (above) until the large place has what they try.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
   its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second (`--echo`,

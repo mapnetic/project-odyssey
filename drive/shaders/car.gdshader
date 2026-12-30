@@ -32,6 +32,7 @@ void fragment() {
 	vec3 foot = vec3(p.xy, foot_z);
 	float lit = relit > 0.5 ? sun_at(p + vec3(0.0, 0.0, 0.1)) : texture(light_t, uv_of(foot)).r;
 	lit = mix(relit > 0.5 ? lit : smoothstep(0.1, 0.8, lit), 0.62, indoor);
+	if (stand > -1e5) lit = mix(lit, 1.0, smoothstep(6.0, 13.0, up));      // (it stands higher than what shades the ground)
 	vec3 ds = mix(day_sun, vec3(1.0), indoor), dk = mix(day_sky, vec3(1.0), indoor);
 	vec3 eye = vec3(0.0, -CP, SP);
 	float s = max(dot(n, to_sun), 0.0);

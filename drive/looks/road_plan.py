@@ -64,6 +64,13 @@ for kind, w, m, *_ in lc.load_lines(os.path.join(pr, 'lines.npz')):
 hx, hy = z['house_x'] + cx, z['house_y'] + cy
 hv = hy * SP + high(hx, hy) * CP
 homes = {(math.floor((a + da) / SIDE), math.floor((b + db) / SIDE)) for a, b in zip(hx, hv) for da in (-9, 9) for db in (-7, 9)}
+if os.environ.get('PLAN_ALL'):                             # (since 30 Dec 2026, the walking machine: "we go on with the spider"; it needs no road: all of the map, from the middle outwards)
+    want = {k: (1, r[1]) for k, r in want.items()}        # (what the roads want at the very edge stays)
+    for i in range(math.ceil((gx[0] + 60) / SIDE), math.floor((gx[-1] - 60) / SIDE)):
+        u = np.linspace(i * SIDE, (i + 1) * SIDE, 12)
+        lo, hi = [np.full(12, y) * SP + high(u, np.full(12, y)) * CP for y in (gy[0] + 60, gy[-1] - 60)]
+        for j in range(math.ceil(lo.max() / SIDE), math.floor(hi.min() / SIDE)):
+            want[i, j] = 0, math.hypot((i + .5) * SIDE - mid[0], (j + .5) * SIDE - (mid[1] * SP + float(high(np.array(mid[0]), np.array(mid[1]))) * CP))
 wins = {}
 for (i, j), rank in want.items():
     wins.setdefault((i // NU, j // NV), []).append([i, j, FINE if (i, j) in homes else REST, rank[0], round(rank[1])])

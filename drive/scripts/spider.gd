@@ -1,15 +1,19 @@
 extends RefCounted
 ## The walking machine (spider_mesh.gd): how it goes, where it puts its feet, what it must not touch. Two sets of four legs step in turn; each foot is set
-## where there is room for it, over fences and bushes, never into a house or a trunk, and stays there while the hull goes on. The hull hangs over its feet
-## on springs. Houses are gone round (Adrian: "and you must go round the houses, so as not to damage them"): a wall stops the hull, and what is hit is counted.
+## where there is room for it, never into a house or a trunk, and stays there while the hull goes on: it walks over houses and woods, and lifts itself over
+## the tall ones. The hull hangs over its feet on springs. A roof it meets with its belly stops it, and is counted as damaged.
 
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
-const HIGH := 4.3                        # m, the hull over the ground
-const REACH := 6.3                       # m from the hull's middle to where a foot rests
+const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
+const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
+const HIGHEST := 23.0
+const UNDER := 2.4                       # m from the hull's middle down to its belly
+const REACH := 18.9                      # m from the hull's middle to where a foot rests
+const LONG := 27.8                       # m: a foot is not set farther than this from its hip (the leg is 33 m)
 const TURN := [0.55, 1.22, 1.92, 2.59]   # rad from ahead: where each leg of a side points
-const FAST := [6.2, 5.2, 4.0]            # m/s, by the load
+const FAST := [10.5, 9.0, 7.0]            # m/s, by the load
 const LAYER := 1 << 18
-const SHADE := 46.0                      # m: how much ground the shadow's picture covers
+const SHADE := 140.0                      # m: how much ground the shadow's picture covers
 const TRUNK := 0.45
 
 var g: Node                              # drive.gd
@@ -70,7 +74,9 @@ func _init(game: Node) -> void:
 		for n: GeometryInstance3D in all:
 			n.material_override = shade if k else g.car_mat
 			n.layers = LAYER if k else 1
-			n.extra_cull_margin = 30.0
+			n.extra_cull_margin = 60.0
+	freight_n[0].scale = Vector3.ONE / K                     # (the load is as large as it is: many a truck's)
+	freight_n[1].scale = Vector3.ONE / K
 	node.add_child(hull)
 	g.add_child(node)
 	view.size = Vector2i(768, 768)
@@ -95,7 +101,7 @@ func _init(game: Node) -> void:
 	for i in 8:
 		var s := 1.0 if i < 4 else -1.0
 		var h: Vector2 = Mesh_.HIPS[i % 4]
-		legs.append({"rest": Vector2(cos(TURN[i % 4]), s * sin(TURN[i % 4])) * REACH, "hip": Vector2(h.x, h.y * s), "foot": Vector3.ZERO, "t": -1.0,
+		legs.append({"rest": Vector2(cos(TURN[i % 4]), s * sin(TURN[i % 4])) * REACH, "hip": Vector2(h.x, h.y * s) * K, "foot": Vector3.ZERO, "t": -1.0,
 			"set": (i % 4 + (0 if i < 4 else 1)) % 2})
 
 
@@ -130,8 +136,7 @@ func show_(on: bool) -> void:
 
 func load_() -> void:
 	for n: MeshInstance3D in freight_n:
-		n.mesh = Mesh_.new().freight(g.freight) if g.freight > 0 else null
-		n.position = Vector3(0.10, Mesh_.LIFT, 0)
+		n.mesh = Mesh_.new().cargo(g.freight, K) if g.freight > 0 else null
 
 
 ## all its feet at once, where it stands
@@ -146,7 +151,6 @@ func put() -> void:
 		l.foot = Vector3(p.x, p.y, place.z_at(p))
 		l.t = -1.0
 	z = _over()
-	for m: Vector2 in [Vector2.ZERO]: _out()
 
 
 # --- what stands there
@@ -186,7 +190,7 @@ var round_at := Vector2.INF
 func _look() -> void:
 	if round_at.distance_to(g.pos) > 3.0:
 		round_at = g.pos
-		round_ = _near(g.pos, 17.0)
+		round_ = _near(g.pos, 48.0)
 
 
 ## where near `to` this foot can stand: as close to it as there is room, else drawn in under the hull
@@ -198,44 +202,75 @@ func _room(l: Dictionary, to: Vector2, mid: Vector2, yaw: float) -> Vector2:
 	var dir := (to - hip).normalized()
 	var far := (to - hip).length()
 	var over: float = z + place.z_at(mid) - place.z_at(g.pos) if z != 0.0 else place.z_at(mid) + HIGH
-	for r: float in [0.0, -0.8, 0.8, -1.7, -2.6, -3.5, -4.3]:
-		for a: float in [0.0, 0.22, -0.22, 0.45, -0.45, 0.8, -0.8]:
-			var c: float = absf(r) + absf(a) * 3.0
+	var hs := []                                             # (only what stands near this leg)
+	for h: int in round_[0]:
+		if (_wall(h, hip.lerp(to, 0.7))[0] as float) < 22.0: hs.append(h)
+	var ts := PackedVector2Array()
+	for i: int in round_[1]:
+		var t := Vector2(trees[i * 3], trees[i * 3 + 1])
+		if absf(t.x - to.x) < 14.0 and absf(t.y - to.y) < 14.0: ts.append(t)
+	for r: float in [0.0, -1.2, 1.2, -2.5, 2.5, -4.5, 4.5, -7.0, -10.0, -13.0]:
+		for a: float in [0.0, 0.07, -0.07, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5, 0.8, -0.8]:
+			var c: float = absf(r) + absf(a) * 9.0
 			if c >= cost: continue
 			var p := hip + dir.rotated(a) * maxf(far + r, 1.0)
-			if Vector3(p.x - hip.x, p.y - hip.y, place.z_at(p) - over).length() > 9.2 or not _fits(p, hip): continue
+			if Vector3(p.x - hip.x, p.y - hip.y, place.z_at(p) - over).length() > LONG or not _fits(p, hip, over, hs, ts): continue
 			cost = c
 			best = p
 	if cost == INF:
 		told.nowhere += 1
-		return g.pos + (l.hip as Vector2).rotated(g.yaw) * 0.6       # (under the hull itself there is always room)
+		for r: float in [0.0, -3.0, 3.0, -6.0, 6.0, -9.0, 9.0, -12.0]:      # (at least on no house, though the leg may brush one)
+			for a: float in [0.0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1]:
+				var p := hip + dir.rotated(a) * maxf(far + r, 1.0)
+				if Vector3(p.x - hip.x, p.y - hip.y, place.z_at(p) - over).length() > 31.0: continue
+				var free := true
+				for h: int in hs: free = free and (_wall(h, p)[0] as float) > 0.7
+				if free: return p
+		return g.pos + (l.hip as Vector2).rotated(g.yaw) * 0.6       # (nowhere: drawn in under the hull)
 	return best
 
 
-func _fits(p: Vector2, hip: Vector2) -> bool:
-	for h: int in round_[0]:
-		if (_wall(h, p)[0] as float) < 0.7: return false
-		for t: float in [0.35, 0.6, 0.8]:                      # (nor may the leg go through one to stand beyond it)
-			if (_wall(h, hip.lerp(p, t))[0] as float) < 0.35: return false
-	for i: int in round_[1]:
-		if Vector2(trees[i * 3] - p.x, trees[i * 3 + 1] - p.y).length_squared() < 0.49: return false
+## may a foot stand at p, its hip at `hip`, `over` m over the sea: nothing there, and the leg goes over the roofs, not through them
+func _fits(p: Vector2, hip: Vector2, over: float, hs: Array, ts: PackedVector2Array) -> bool:
+	for t in ts:
+		if t.distance_squared_to(p) < 1.2: return false
+	for h: int in hs:
+		if (_wall(h, p)[0] as float) < 1.1: return false
+	if hs.is_empty(): return true
+	var foot := Vector3(p.x, p.y, place.z_at(p))
+	var from := Vector3(hip.x, hip.y, over)
+	var knee := _knee(from, foot, Vector3(0, 0, 1))
+	for h: int in hs:
+		var top := _top(h) + 0.8
+		for t: float in [0.3, 0.5, 0.65, 0.8, 0.9, 1.4, 1.75]:       # (up from the foot to the knee, on to the hip)
+			var q := foot.lerp(knee, t) if t < 1.0 else knee.lerp(from, t - 1.0)
+			if q.z < top and (_wall(h, Vector2(q.x, q.y))[0] as float) < 0.9: return false
 	return true
 
 
-## the hull against the walls and the trunks: two rounds of it, ahead and behind
+func _top(h: int) -> float:                                  # a house's ridge, over the sea
+	return place.z_at(Vector2(homes[h * 6], homes[h * 6 + 1])) + homes[h * 6 + 5]
+
+
+func _knee(hip: Vector3, foot: Vector3, up: Vector3) -> Vector3:
+	var a := Mesh_.A * K
+	var low := Mesh_.LOW * K
+	var w := foot - hip
+	var d := clampf(w.length(), low - a + 0.3, low + a - 0.06)
+	var u := w.normalized()
+	var x := (a * a - low * low + d * d) / (2.0 * d)
+	return hip + u * x + (up - u * u.dot(up)).normalized() * sqrt(maxf(a * a - x * x, 0.0))
+
+
+## the hull against the roofs: one it is not yet over, with its belly under the ridge, stops it
 func _out() -> void:
 	_look()
-	for x: float in [1.7, -1.9]:
-		var r := 1.75
-		for k in 2:
-			var p: Vector2 = g.pos + Vector2.from_angle(g.yaw) * x
-			for h: int in round_[0]:
-				var w := _wall(h, p)
-				if w[0] < r: _push(w[1], r - w[0], h)
-			for i: int in round_[1]:
-				var o := p - Vector2(trees[i * 3], trees[i * 3 + 1])
-				var d := o.length()
-				if d < r + TRUNK and d > 0.01: _push(o / d, r + TRUNK - d, -1)
+	for x: float in [5.0, -5.6]:
+		var p: Vector2 = g.pos + Vector2.from_angle(g.yaw) * x
+		for h: int in round_[0]:
+			if z - UNDER > _top(h): continue
+			var w := _wall(h, p)
+			if w[0] < 4.0: _push(w[1], minf(4.0 - w[0], 0.25), h)
 
 
 func _push(n: Vector2, by: float, h: int) -> void:
@@ -254,7 +289,7 @@ func _push(n: Vector2, by: float, h: int) -> void:
 	told.hits += 1
 	if h >= 0:
 		hurt[h] = hurt.get(h, 0.0) - vn
-		_rubble(g.pos - n * 1.75, n)
+		_rubble(g.pos - n * 5.0, n)
 		tell.text = "Houses damaged: %d" % hurt.size()
 
 
@@ -264,8 +299,8 @@ func _rubble(p: Vector2, n: Vector2) -> void:                # what falls off a 
 	var rng := RandomNumberGenerator.new()
 	for i in 16:
 		var x := rng.randfn(0.35, 0.45)
-		var y := rng.randfn(0.0, 0.9)
-		var s := rng.randf_range(0.08, 0.24)
+		var y := rng.randfn(0.0, 2.2)
+		var s := rng.randf_range(0.10, 0.40)
 		cm.block([x - s, x + s, s * 0.7, 0.0], [x - s * 0.8, x + s * 0.8, s * 0.6, s * 1.1],
 			[Color(0.52, 0.22, 0.13), Color(0.62, 0.58, 0.50), Color(0.40, 0.36, 0.32)][i % 3], y)
 	var m := MeshInstance3D.new()
@@ -291,9 +326,10 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 		var hip: Vector2 = g.pos + (l.hip as Vector2).rotated(g.yaw)
 		l.len = Vector3(l.foot.x - hip.x, l.foot.y - hip.y, l.foot.z - z).length()
 		if l.t < 0.0: long = maxf(long, l.len)
-	want *= 1.0 - 0.9 * smoothstep(9.6, 10.6, long)
-	speed = move_toward(speed, want, dt * (2.6 if absf(want) > absf(speed) else 4.5 + 8.0 * smoothstep(9.8, 10.6, long)))
-	spin = move_toward(spin, turn * lerpf(0.75, 0.45, absf(speed) / 6.2), dt * 1.6)
+	want *= 1.0 - 0.9 * smoothstep(29.0, 32.0, long)
+	want *= 1.0 - 0.9 * smoothstep(1.0, 5.0, _need() - z)      # (it lifts itself first, then goes on over)
+	speed = move_toward(speed, want, dt * (2.6 if absf(want) > absf(speed) else 5.0 + 14.0 * smoothstep(29.5, 32.0, long)))
+	spin = move_toward(spin, turn * lerpf(0.50, 0.32, absf(speed) / 10.5), dt * 1.0)
 	g.yaw = wrapf(g.yaw + spin * dt, -PI, PI)
 	fwd = Vector2.from_angle(g.yaw)
 	g.vel = fwd * speed
@@ -302,10 +338,10 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	_legs(dt)
 	# the hull over its feet, on springs
 	var to := _over()
-	vz += ((to - z) * 60.0 - vz * 11.0) * dt
+	vz += ((to - z) * 14.0 - vz * 6.5) * dt
 	z += vz * dt
 	var lean := _lean()
-	tip_v += ((lean - tip) * 45.0 - tip_v * 9.0) * dt
+	tip_v += ((lean - tip) * 15.0 - tip_v * 5.2) * dt
 	tip += tip_v * dt
 	since += dt
 	clock += dt
@@ -317,9 +353,9 @@ func _legs(dt: float) -> void:
 		if l.t < 0.0: continue
 		l.t += dt
 		var k := clampf((l.t - l.late) / l.long, 0.0, 1.0)
-		var e := smoothstep(0.0, 1.0, k)
+		var e := smoothstep(0.0, 1.0, k) if l.up < 7.0 else smoothstep(0.24, 0.78, k)                # (up first, over the roof, then down)
 		var p := (l.from as Vector3).lerp(l.to, e)
-		p.z += sin(PI * pow(k, 0.85)) * l.up
+		p.z += sin(PI * pow(k, 0.85)) * l.up if l.up < 7.0 else smoothstep(0.0, 0.32, k) * (1.0 - smoothstep(0.72, 1.0, k)) * l.up
 		l.foot = p
 		if k >= 1.0:
 			l.foot = l.to
@@ -331,31 +367,33 @@ func _legs(dt: float) -> void:
 		else: busy = true
 	if busy: return
 	var v := absf(speed)
-	var long := lerpf(0.62, 0.36, clampf(v / 6.2, 0.0, 1.0))
+	var long := lerpf(1.05, 0.62, clampf(v / 10.5, 0.0, 1.0))
 	var ahead: float = long + 0.10 + (long + 0.10) * 0.5       # (it stands as long as the others step: its rest passes over it half way)
 	var worst := [0.0, 0.0]
 	for l: Dictionary in legs:
 		var rest: Vector2 = g.pos + (l.rest as Vector2).rotated(g.yaw)
 		l.off = rest.distance_to(Vector2(l.foot.x, l.foot.y))
-		if l.get("len", 0.0) > 9.8: l.off = maxf(l.off, 6.0)
+		if l.get("len", 0.0) > 29.4: l.off = maxf(l.off, 18.0)
 		worst[l.set] = maxf(worst[l.set], l.off)
-	if worst[turn_of] < 0.5 and worst[1 - turn_of] < 0.5: return
-	if worst[turn_of] < 0.5 or worst[1 - turn_of] > worst[turn_of] + 2.5: turn_of = 1 - turn_of
-	if v < 0.3 and absf(spin) < 0.05 and maxf(worst[0], worst[1]) < 0.9: return
+	if worst[turn_of] < 1.5 and worst[1 - turn_of] < 1.5: return
+	if worst[turn_of] < 1.5 or worst[1 - turn_of] > worst[turn_of] + 7.5: turn_of = 1 - turn_of
+	if v < 0.3 and absf(spin) < 0.05 and maxf(worst[0], worst[1]) < 2.7: return
 	var yaw: float = g.yaw + spin * ahead
 	var mid: Vector2 = g.pos + g.vel * ahead
-	for h: int in round_[0]:
-		if (_wall(h, mid)[0] as float) < 1.7: mid = g.pos
 	for i in 8:
 		var l: Dictionary = legs[i]
 		if l.set != turn_of: continue
 		var p := _room(l, mid + (l.rest as Vector2).rotated(yaw), mid, yaw)
 		l.from = l.foot
 		l.to = Vector3(p.x, p.y, place.z_at(p))
-		l.late = 0.035 * (i % 4)
+		l.late = 0.06 * (i % 4)
 		l.long = long
-		l.up = clampf(1.1 + 0.15 * (l.to as Vector3).distance_to(l.from), 1.1, 2.2)
-		if place.free_at(Vector2(l.from.x, l.from.y).lerp(p, 0.5)) < 1.2: l.up = maxf(l.up, 2.3)      # (over a fence)
+		l.up = clampf(2.6 + 0.12 * (l.to as Vector3).distance_to(l.from), 2.6, 4.5)                    # (over any fence)
+		for h: int in round_[0]:
+			for t: float in [0.15, 0.3, 0.5, 0.7, 0.85]:
+				var q := (l.from as Vector3).lerp(l.to, t)
+				if (_wall(h, Vector2(q.x, q.y))[0] as float) < 1.0: l.up = maxf(l.up, maxf(_top(h) + 1.5 - q.z, 7.0))
+		if l.up > 7.0: l.long = long * 1.35
 		l.t = 0.0
 	turn_of = 1 - turn_of
 
@@ -363,7 +401,29 @@ func _legs(dt: float) -> void:
 func _over() -> float:                                       # where the hull hangs: over its feet, and never close to the ground
 	var s := 0.0
 	for l: Dictionary in legs: s += place.z_at(Vector2(l.foot.x, l.foot.y))
-	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH, place.z_at(g.pos + Vector2.from_angle(g.yaw) * 2.5) + 2.8) - 0.25 * (g.freight / 2.0)
+	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH, _need()) - 0.5 * (g.freight / 2.0)
+
+
+## how high the hull must hang for what is under it and just ahead: the ground, the roofs, the thick of the trees' crowns (their tips it brushes)
+func _need() -> float:
+	if clock == need_at: return need
+	need_at = clock
+	var ground: float = place.z_at(g.pos)
+	var at: Vector2 = g.pos + g.vel * 0.9
+	need = maxf(place.z_at(at), place.z_at(g.pos + Vector2.from_angle(g.yaw) * 8.0)) + 8.4
+	for h: int in round_[0]:
+		if minf(_wall(h, at)[0], _wall(h, g.pos)[0]) < 9.5: need = maxf(need, _top(h) + UNDER + 1.0)
+	var top := 0.0
+	for i: int in round_[1]:
+		if trees[i * 3 + 2] < 13.0: continue
+		var t := Vector2(trees[i * 3], trees[i * 3 + 1])
+		if minf(t.distance_squared_to(at), t.distance_squared_to(g.pos)) < 64.0: top = maxf(top, place.z_at(t) + trees[i * 3 + 2] * 0.75)
+	need = minf(maxf(need, top + UNDER), maxf(ground + HIGHEST, need))
+	return need
+
+
+var need := 0.0
+var need_at := -1.0
 
 
 func _lean() -> Vector2:
@@ -376,7 +436,7 @@ func _lean() -> Vector2:
 		var h: float = place.z_at(Vector2(l.foot.x, l.foot.y)) - z
 		a += Vector2(o.dot(fwd), o.dot(left)) * h
 		n += Vector2(o.dot(fwd) * o.dot(fwd), o.dot(left) * o.dot(left))
-		if l.t >= 0.0: a -= Vector2(o.dot(fwd), o.dot(left)) * 0.10      # (it sinks a little to where no leg stands)
+		if l.t >= 0.0: a -= Vector2(o.dot(fwd), o.dot(left)) * 0.30      # (it sinks a little to where no leg stands)
 	return (a / n * 0.85).clampf(-0.55, 0.55)
 
 
@@ -386,7 +446,7 @@ func draw() -> void:
 	var ground: float = place.z_at(g.pos)
 	var at: Vector3 = g._w(g.pos, z)
 	var b := Basis(Vector3.UP, g.yaw) * Basis(Vector3(0, 0, 1), tip.x) * Basis(Vector3(1, 0, 0), tip.y)
-	hull.transform = Transform3D(b, at)
+	hull.transform = Transform3D(b.scaled_local(Vector3(K, K, K)), at)
 	told.far = 0.0
 	for i in 8:
 		var l: Dictionary = legs[i]
@@ -394,13 +454,10 @@ func draw() -> void:
 		var foot: Vector3 = g._w(Vector2(l.foot.x, l.foot.y), l.foot.z)
 		var w := foot - hip
 		told.far = maxf(told.far, w.length())
-		var d := clampf(w.length(), Mesh_.LOW - Mesh_.A + 0.1, Mesh_.LOW + Mesh_.A - 0.02)
-		var u := w.normalized()
-		var n := (Vector3.UP - u * u.y).normalized()
-		var x := (Mesh_.A * Mesh_.A - Mesh_.LOW * Mesh_.LOW + d * d) / (2.0 * d)
-		var knee := hip + u * x + n * sqrt(maxf(Mesh_.A * Mesh_.A - x * x, 0.0))
+		var d := clampf(w.length(), (Mesh_.LOW - Mesh_.A + 0.1) * K, (Mesh_.LOW + Mesh_.A - 0.02) * K)
+		var knee := _knee(hip, foot, Vector3.UP)
 		up_m.set_instance_transform(i, _along(hip, knee))
-		low_m.set_instance_transform(i, _along(knee, hip + u * d))
+		low_m.set_instance_transform(i, _along(knee, hip + w.normalized() * d))
 	g.car_mat.set_shader_parameter("stand", ground)
 	var sl: Vector2 = place.slope_at(g.pos)
 	shade.set_shader_parameter("to_sun", g.sun_dir)
@@ -417,4 +474,4 @@ func draw() -> void:
 func _along(a: Vector3, b: Vector3) -> Transform3D:
 	var x := (b - a).normalized()
 	var s := x.cross(Vector3.UP).normalized()                  # (the leg's own right)
-	return Transform3D(Basis(x, s.cross(x), s), a)
+	return Transform3D(Basis(x, s.cross(x), s).scaled_local(Vector3(K, K, K)), a)

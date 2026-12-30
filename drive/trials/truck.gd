@@ -9,6 +9,7 @@ func key(k: int) -> void:
 func _ready() -> void:
 	var g = load("res://main.tscn").instantiate(); add_child(g)
 	for i in 30: await get_tree().process_frame
+	g._walks(false)
 	say(g.truck and g.wheels.size() == 4 and g.half.x > 3.0, "it is the truck")
 	for want in [2, 0, 1]:
 		await key(KEY_B); say(g.freight == want and g.body.get_node("body").get_child_count() == int(want > 0), "B: load %d, body children %d" % [want, g.body.get_child_count()])

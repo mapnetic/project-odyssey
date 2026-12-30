@@ -1,6 +1,6 @@
 extends "res://scripts/truck_mesh.gd"
 ## The walking machine, built in code (Adrian, 30 Dec 2026: "instead of the truck... a machine with eight spider's legs, much larger... that walks over the
-## ground like a spider"): worn plant, not a robot: a hull that hangs between its legs, its eyes ahead, the truck's own load on its back.
+## ground like a spider"): worn plant, not a robot: a hull that hangs between its legs, its eyes ahead, nine trucks' loads on its back. As built here it is a third of its size (spider.gd: K).
 ## x forward, y left, z up; the hull's middle is 0, 0, 0; a leg's piece lies along x from its joint.
 
 const A := 4.6                           # a leg's upper piece, its lower one (m)
@@ -55,7 +55,23 @@ func body() -> ArrayMesh:
 		block([-3.52, -3.46, 0.14, z - 0.32], [-3.52, -3.46, 0.14, z - 0.18], Color(0.45, 0.03, 0.02, 0.2), 0.85 * s)
 	block([-3.48, -3.42, 1.10, z - 0.06], [-3.48, -3.42, 1.10, z + 0.36], PAINT)
 	block([0.92, 0.98, 1.10, z - 0.06], [0.92, 0.98, 1.10, z + 0.55], PAINT)
+	for s: float in [1.0, -1.0]:                                                       # what tells its size: a rail round it, a ladder, small windows
+		for i in 9: block([-2.70 + i * 0.6, -2.685 + i * 0.6, 0.008, 0.22], [-2.70 + i * 0.6, -2.685 + i * 0.6, 0.008, 0.58], AMBER, 1.17 * s)
+		for h: float in [0.40, 0.57]: block([-2.70, 2.10, 0.008, h], [-2.70, 2.10, 0.008, h + 0.015], AMBER, 1.17 * s)
+		for i in 5: block([2.42 + i * 0.16, 2.52 + i * 0.16, 0.02, 0.12], [2.42 + i * 0.16, 2.52 + i * 0.16, 0.02, 0.30], GLASS, 0.79 * s)
+	for y: float in [-0.09, 0.09]: block([-3.56, -3.53, 0.010, -1.30], [-3.56, -3.53, 0.010, 0.0], STEEL, y)
+	for i in 10: block([-3.555, -3.535, 0.09, -1.25 + i * 0.12], [-3.555, -3.535, 0.09, -1.23 + i * 0.12], STEEL)
 	return st.commit()
+
+
+## what it carries, at its own size: the truck's bed nine times over, on a bed k times larger
+func cargo(kind: int, k: float) -> ArrayMesh:
+	var one := freight(kind)
+	var all := SurfaceTool.new()
+	for i in 3:
+		for j in 3:
+			all.append_from(one, 0, Transform3D(Basis(Vector3.UP, PI if (i + j) % 2 else 0.0), Vector3(-3.75 + (i - 1) * 4.2 + (-1.35 if (i + j) % 2 else 1.35), (FLOOR + LIFT) * k - FLOOR, (j - 1) * 2.1)))
+	return all.commit()
 
 
 func upper() -> ArrayMesh:
