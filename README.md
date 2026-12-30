@@ -1426,7 +1426,7 @@ Adrian, of a tile at 0.1 m a pixel: "I think this would suit a game with a car i
 probe apart from the game (a Godot project of its own): a car on painted-map's picture of 400 x 400 m of Petreștii de
 Jos (4000 x 2294 px). `drive.bat` appears beside `odyssey.bat` after the game's next start; it uses the same Godot.
 
-**The place is Neudorf** (com. Zăbrani, Arad) since 27 Dec (Adrian: "make the village Neudorf... 5 cm a pixel... let's see what
+**The place was Neudorf** (com. Zăbrani, Arad) from 27 to 30 Dec, now all of Magura (below) (Adrian: "make the village Neudorf... 5 cm a pixel... let's see what
 it does"): 540 x 540 m at **0.05 m a pixel** (10800 x 6195 px; some 70 MB of data), from painted-map as of that day, its look
 "Photo, clean houses". The old village: `-- --place res://data/petresti`; `trials/car.tscn` and `village.tscn` are driven there.
 At 0.05 m only what has edges is drawn so fine (the colours and the directions of surfaces); the sky's light stays at 0.1 m
@@ -1613,10 +1613,11 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   cores and some 8 GB of memory: it is drawn in pieces, kept in `parts/`, so a render that was stopped goes on where it was.
   `DRIVE_PARTS=top`: only the two heights from straight above (a minute and a half). The streets' cables are left out of those: they stop no
   car, and too thin for 0.25 m a step they threw their shadow as a row of stripes.
-- **Two places** (29 Dec): G goes from Neudorf to the hairpins of Magura and back (`PLACES` in `scripts/drive.gd`). Magura's fine picture: `looks/strip.py`, then
-  `STRIP_WHOLE=1 looks/strip_join.py` (the coarse picture shows beyond the strip). On a road the wheels feel little of the ground's tilt: a stopgap,
-  for the data take this road for wider than it is drawn (STORY.md, 14).
-- **All of Magura** (29 Dec 2026, Adrian: "make the game load the squares while driving"; the third place on G): 6 x 7 km, too large to be held at once
+- **One place** since 30 Dec (Adrian: "take Neudorf out, and the hairpins, we no longer work on them"): the game opens in all of Magura. The data of the other
+  two are in git's history (commit d723205: `drive/data/neudorf`, `drive/data/magura`; `-- --place res://data/<it>` opens them again). What only they had, the
+  LiDAR, the drone and the archive's map, is in the code, asleep until the large place has it. The hairpins' fine picture was made by `looks/strip.py`,
+  then `STRIP_WHOLE=1 looks/strip_join.py`.
+- **All of Magura** (29 Dec 2026, Adrian: "make the game load the squares while driving"): 6 x 7 km, too large to be held at once
   (`scripts/wide.gd`). The picture is in squares of 76.8 m: those round the screen, and those it will show in 2.6 s, are read on other threads and laid one
   a frame, those left behind let go (some 12 to 16 at a time). Each has its own ground and what hides the car (`shaders/square.gdshader`). Heights,
   surfaces and what stops a car are in blocks along the roads. A square not yet rendered (the first 152 at 0.05 or 0.07 m, since 30 Dec at 0.1) is seen soft (0.4 or 1.5 m a dot), the car always

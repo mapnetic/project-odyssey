@@ -59,8 +59,7 @@ var width := 90.0                       # m across the screen
 const WIDE_NEAR := 140.0                 # m across, in the large place: the nearest (Adrian, 30 Dec 2026) ...
 const WIDE_FAR := 384.0                  # ... and the farthest: 0.1 m a dot of a 4K screen (he chooses the distance later)
 var nearest := 90.0                      # m across: nearer, the picture's own dots show
-const PLACES := ["res://data/neudorf", "res://data/magura", "res://data/magura_sat"]
-var place_dir: String = PLACES[0]   # (--place <folder>)
+var place_dir := "res://data/magura_sat"   # (--place <folder>)
 var want_width := 90.0
 var driven := 0.0
 
@@ -659,15 +658,6 @@ func _start() -> void:
 		carried = {}
 
 
-## G: the other place, from its own start
-func _other_place() -> void:
-	var i := PLACES.find(place_dir)
-	var there: String = PLACES[(i + 1) % PLACES.size()]
-	if not FileAccess.file_exists(there + "/place.json") or get_tree().current_scene != self: return
-	carried = {"dir": there}
-	get_tree().reload_current_scene()
-
-
 ## the road goes on past this place's edge, in the one beside it (place.json's "beside": {"west": folder}): the car with it, as fast
 func _over_the_edge() -> void:
 	if not place.d.has("beside") or place.surface_at(pos) != 1: return
@@ -1065,7 +1055,8 @@ func _hud() -> void:
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura, all of Magura   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   X, all of Magura: 5 or 10 cm   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nM: sound   ·   X, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1138,7 +1129,6 @@ func _unhandled_input(e: InputEvent) -> void:
 						sun_i = -1
 					else: sun_i = sun_was
 					_suns()
-			KEY_G: _other_place()
 			KEY_X:                                                        # (the picture at 5 or at 10 cm a dot, where there are both)
 				if wide and not wide.coarse.is_empty():
 					wide.change()
