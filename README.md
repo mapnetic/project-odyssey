@@ -1507,7 +1507,7 @@ a road mostly the back ones (with the front ones pulling as hard it went straigh
 ground by itself and the body after them on its springs (`_ride()`; the grass' tufts are a noise of a few cm). `-- --saloon`: the old car, which
 also comes with all that sleeps (`--all`, `--free`, `--seat`): the cabin and the troubles are its own.
 
-**Its window** (30 Dec) opens at exactly 1920 x 1080, so that the laptop stays cooler; F11: the whole screen in all its pixels (4K there), and back. F4 lowers the detail of either.
+**Its window** (30 Dec) opens at exactly 1920 x 1080, so that the laptop stays cooler. **F11**: the whole screen, still drawn at 1920 x 1080 (all of the frame, the letters too, stretched once at the end); again: the whole screen's own dots, 4K; again: the window. F4 lowers the detail of each by a sixth, by a third. `trials/window.tscn` checks it, where there is a screen. The machine's shadow is drawn anew only when it moved, every second frame at most.
 
 **How fast it runs** (28 Dec; on Adrian's laptop, Intel UHD 620 and a 4K screen: 58 FPS at full detail, 8.5 ms on the card; it was 45, and no more with fewer dots; at night 50 to 52, 45 before the headlights were worked out only where they reach): **F5** measures by itself where
 a frame's time goes on that machine, some 25 s, parts switched off one at a time, then shows the list (`scripts/fps_test.gd`). Done meanwhile: the picture at

@@ -51,6 +51,9 @@ var tip_mat: ShaderMaterial              # the legs' lower pieces: cut where the
 var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
 var shade := ShaderMaterial.new()
 var view := SubViewport.new()
+var shade_was := []                      # how it stood when its shadow was last drawn
+var shade_wait := 0
+var no_shade := false                    # (F5 measures without it)
 var eye := Camera3D.new()
 var tell := Label.new()
 var told := {"steps": 0, "slip": 0.0, "far": 0.0, "in_house": 0, "hits": 0, "nowhere": 0}      # (for the trial)
@@ -160,7 +163,8 @@ func _stand(file: String) -> void:
 
 func show_(on: bool) -> void:
 	node.visible = on
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE if on else SubViewport.UPDATE_DISABLED
+	shade_was = []
 	if on:
 		load_()
 		put()
@@ -531,10 +535,18 @@ func draw() -> void:
 	shade.set_shader_parameter("to_sun", g.sun_dir)
 	shade.set_shader_parameter("on", Vector3(g.pos.x, g.pos.y, ground))
 	shade.set_shader_parameter("slope", sl)
-	var ahead := Vector3(0, -0.573576436, -0.819152044)
-	eye.position = g._w(g.pos, ground) - ahead * 300.0
+	# (its shadow is drawn anew only when it has moved, every second frame at most: the picture goes with it between)
+	shade_wait -= 1
+	var stands := [hull.transform.origin.snappedf(0.02), hull.transform.basis.x.snappedf(0.01), hull.transform.basis.y.snappedf(0.01), rolls.t, rolls.turned, skin.on]
+	for l: Dictionary in legs: stands.append((l.foot as Vector3).snappedf(0.02))
+	if stands != shade_was and shade_wait <= 0 and not no_shade:
+		shade_was = stands
+		shade_wait = 2
+		var ahead := Vector3(0, -0.573576436, -0.819152044)
+		eye.position = g._w(g.pos, ground) - ahead * 300.0
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for m: ShaderMaterial in g.square_mats():
-		m.set_shader_parameter("walk", Vector3(g.pos.x, g.pos.y * 0.573576436 + ground * 0.819152044, SHADE))
+		m.set_shader_parameter("walk", Vector3(g.pos.x, g.pos.y * 0.573576436 + ground * 0.819152044, 0.001 if no_shade else SHADE))
 		m.set_shader_parameter("walk_t", view.get_texture())
 	g.dust.emitting = since < 0.12
 

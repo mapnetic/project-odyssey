@@ -4,7 +4,8 @@ extends Label
 ## we should look elsewhere".)
 
 const PARTS := [["all as it is", ""], ["the light not repainted", "light"], ["no dials, no letters", "hud"], ["no picture, no car", "picture"],
-	["half the dots (detail 1)", "dots"], ["none of these", "light hud picture dots"], ["all as it is, again", ""]]
+	["no shadow of the machine", "shade"], ["no machine", "shade machine"], ["the other way: 1080p for 4K, or 4K for 1080p", "small"],
+	["fewer dots (detail 1)", "dots"], ["none of these", "light hud picture shade machine dots"], ["all as it is, again", ""]]
 
 var g: Node
 var at := -1
@@ -29,7 +30,7 @@ func go() -> void:
 	if visible:                            # (the list is there: away with it)
 		visible = false
 		return
-	was = {"vsync": DisplayServer.window_get_vsync_mode(), "less": g.less}
+	was = {"vsync": DisplayServer.window_get_vsync_mode(), "less": g.less, "sharp": g.sharp}
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	got = []
 	visible = true
@@ -43,7 +44,11 @@ func _part(i: int) -> void:
 	g.still = "light" in off
 	g.hud.visible = not "hud" in off
 	g.cam.cull_mask = 0 if "picture" in off else 1
+	if g.spider:
+		g.spider.no_shade = "shade" in off
+		g.spider.node.visible = not "machine" in off
 	g.less = 2 if "dots" in off else was.less
+	g.sharp = was.sharp != ("small" in off)
 	g._pixels()
 	text = "Measuring, %d of %d. Hands off for a moment..." % [i + 1, PARTS.size()]
 
@@ -64,15 +69,19 @@ func _process(_dt: float) -> void:
 		_part(at + 1)
 		return
 	at = -1
+	if g.spider:
+		g.spider.no_shade = false
+		g.spider.node.visible = g.walks
 	g.still = false; g.hud.visible = true; g.cam.cull_mask = 1
 	g.less = was.less
+	g.sharp = was.sharp
 	g._pixels()
 	DisplayServer.window_set_vsync_mode(was.vsync)
 	var s := "Where a frame's time goes (F5: away with this)\n\n"
 	for i in PARTS.size():
 		s += "%5.1f ms   %3.0f FPS   %s\n" % [got[i][0], 1000.0 / got[i][0], PARTS[i][0]]
 	var hz := DisplayServer.screen_get_refresh_rate()
-	s += "\nthe game's own code: %.1f ms   the screen: %d x %d, %s Hz\n%s" % [got[0][1], get_window().size.x, get_window().size.y,
+	s += "\nthe game's own code: %.1f ms   the screen: %d x %d, drawn %d across, %s Hz\n%s" % [got[0][1], get_window().size.x, get_window().size.y, g.drawn_px,
 		roundi(hz) if hz > 1.0 else "?", RenderingServer.get_video_adapter_name()]
 	text = s
 	print(s)
