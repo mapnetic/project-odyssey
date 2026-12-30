@@ -303,3 +303,15 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - A house: its ruin in the green; cleared, bare ground and a foundation; bare walls and rafters; finished, with its new fences and its yard, exactly as on today's map. The fence between two neighbours comes with
   the first of the two that is finished.
 - Claude's proposal: the map the machine carries is 40 years old too, so what it shows is what will be built again.
+
+## 17. Everyone speaks in Morse (Adrian's idea, 30 Dec 2026; nothing made yet)
+
+- Adrian: "I was thinking all communication should be in Morse code, with subtitles; would that be too far-fetched?" Then: "note it, but we do nothing for now."
+- Claude's view: not far-fetched. After 40 years the network is dead; Morse gets through on a very weak signal with simple equipment. It belongs with reconnecting the country by its antennas, and it needs no voices.
+- Claude's proposals, not decided:
+  - short messages, like telegrams (a short sentence takes about 20-30 s); the tone quiet, the text stays on the screen;
+  - the subtitles come letter by letter with the beeps, as the machine reads them;
+  - each person has their own hand: quick, slow and hesitant, one who errs and repeats;
+  - on a weak signal letters are missing; nearer, or with an antenna mended, the message is whole;
+  - the player need not know Morse; at most a few hidden messages without subtitles;
+  - one human voice in the whole game, near its end, when the network is whole again.

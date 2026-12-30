@@ -5378,3 +5378,4 @@ some 65-70 hours more. The game side (loading, opening, the ground) does not cha
 - Adrian, of the round canvas in the game: "it looks too much of a spider... something more modern should cover it". Done: a closed module of rigid panels, chamfered, with solar panels, a hatch, a cooler, doors behind.
 - Adrian: "I want the tips of the legs to go slightly into soft ground... when it walks on rock they should not go in". Done: up to 0.8 m into meadow and earth, nothing on rock, scree and roads (painted-map's own rock map, tools/firm.py); the holes stay about 50 s.
 - Adrian, of the holes: "make Spidey's legs go into the ground, but don't make the black hole, make no hole". Done: no hole nor earth; the tip ends in the grass.
+- Adrian: "I was thinking all communication should be in Morse code, with subtitles; would that be too far-fetched?" Claude: no, it suits a dead network and needs no voices. Adrian: "note it, but we do nothing for now." In STORY.md, section 17.
