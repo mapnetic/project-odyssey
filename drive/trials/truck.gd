@@ -12,9 +12,9 @@ func _ready() -> void:
 	say(g.truck and g.wheels.size() == 4 and g.half.x > 3.0, "it is the truck")
 	for want in [2, 0, 1]:
 		await key(KEY_B); say(g.freight == want and g.body.get_node("body").get_child_count() == int(want > 0), "B: load %d, body children %d" % [want, g.body.get_child_count()])
-	await key(KEY_K); say(not g.truck and g.half.x < 2.2 and g.wheels.size() == 4 and is_equal_approx(g.hold.BASE, 2.35), "K: the car")
+	g.truck = false; g._vehicle(); say(not g.truck and g.half.x < 2.2 and g.wheels.size() == 4 and is_equal_approx(g.hold.BASE, 2.35), "the old car can still be had")
 	await key(KEY_B); say(g.freight == 1, "B in the car does nothing")
-	await key(KEY_K); say(g.truck and is_equal_approx(g.hold.BASE, 3.85), "K: the truck")
+	g.truck = true; g._vehicle(); say(g.truck and is_equal_approx(g.hold.BASE, 3.85), "and the truck again")
 	var i := InputEventKey.new(); i.physical_keycode = KEY_W; i.pressed = true; Input.parse_input_event(i)
 	for l in 3:
 		g.freight = l; g._vehicle(); g._start(); g.vel = Vector2.ZERO

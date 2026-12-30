@@ -30,7 +30,7 @@ const Drone := preload("res://scripts/drone.gd")
 const Now := preload("res://scripts/now.gd")
 
 var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
-var truck := false                       # the truck instead of it (K; --car: not), in the large place alone
+var truck := false                       # the truck instead of it (--car: not), in the large place alone
 var freight := 1                         # what is on its bed (B; Truck.LOADS)
 var track := Jeep.TRACK
 var half := Vector2(2.18, 0.80)          # the car's, in plan
@@ -653,7 +653,7 @@ func _build() -> void:
 			wheels.append(h)
 
 
-## K, B: the truck or the car, what is on the truck; built anew where it stands
+## the truck or the car, what is on the truck (B); built anew where it stands
 func _vehicle() -> void:
 	if truck:
 		hold.truck([0.0, 0.3, 1.0][freight])
@@ -1100,7 +1100,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nK: the truck, the car   ·   B: the truck empty, with provisions, with materials   ·   M: sound\nX, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nB: the truck empty, with provisions, with materials   ·   M: sound\nX, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1173,10 +1173,9 @@ func _unhandled_input(e: InputEvent) -> void:
 						sun_i = -1
 					else: sun_i = sun_was
 					_suns()
-			KEY_K, KEY_B:                                                 # (the truck or the car; what is on the truck)
-				if wide:
-					if e.physical_keycode == KEY_K: truck = not truck
-					elif truck: freight = (freight + 1) % Truck.LOADS.size()
+			KEY_B:                                                        # (what is on the truck)
+				if truck:
+					freight = (freight + 1) % Truck.LOADS.size()
 					_vehicle()
 			KEY_X:                                                        # (the picture at 5 or at 10 cm a dot, where there are both)
 				if wide and not wide.coarse.is_empty():
