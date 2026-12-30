@@ -1179,7 +1179,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its other feet   ·   B: its bed empty, with provisions, with materials   ·   G: the roads lost, whole\non wheels along an old road: it is cleared; with materials: mended   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   B: its bed empty, with provisions, with materials   ·   G: the roads lost, whole\non wheels along an old road: it is cleared; with materials: mended   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1253,7 +1253,6 @@ func _unhandled_input(e: InputEvent) -> void:
 					else: sun_i = sun_was
 					_suns()
 			KEY_Q: if walks: spider.rolls.change()
-			KEY_U: if walks: spider.feet.change()                         # (its other feet)
 			KEY_G: if wide: wide.lose(not wide.lost)                      # (the roads as they were, as they are)
 			KEY_B:                                                        # (what is on it)
 				if truck:

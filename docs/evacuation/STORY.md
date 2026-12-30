@@ -289,3 +289,9 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
   did not need it: its first column rendered again is the same (0.1% of its pixels differ to the eye), so the rest was stopped and the first picture kept. The car that drives itself now keeps to
   32 km/h on a narrow road, measures its place where it is and not at the point ahead, and counts the turn it is still in: up and down, never off the road.
   Only at the loop's two ends, where it would have to turn round on 5 m, it does not manage.
+
+## 15. The walking machine: what is not seen (Adrian, 30 Dec 2026)
+
+- Its legs end in sharp points, and it carries tons, yet it does not sink: once a point is in the ground, fins extend from it down there, level, and hold it; they retract if needed, when the leg lifts.
+  Nothing of this is drawn; it is there for whoever asks.
+- The tools that clear an old road are under the machine as well, out of sight. An idea of Adrian's, not built: two small round drones it lets out do that work instead, along the plan of the roads.
