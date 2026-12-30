@@ -1282,3 +1282,7 @@ func _auto_pictures(dt: float) -> void:
 		if wide: auto_log["squares"] = wide.told
 		print("AUTO ", auto_log)
 		get_tree().quit()
+
+
+func _exit_tree() -> void:
+	if wide: wide.close()

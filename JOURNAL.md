@@ -5313,3 +5313,4 @@ render, to make it even nicer... but for now I say it's not bad."
 Claude's view: the speed is settled, the squares cost the card nothing extra. What is open is the order: a
 square rendered now has to be rendered again once the render in painted-map changes, and all of Magura is
 some 65-70 hours more. The game side (loading, opening, the ground) does not change with the look.
+- Found by a trial that would not end: the car's game could hang on closing (Esc, or G to another place) in the large place, when squares were still being read on other threads. It now waits for those begun and drops the rest.

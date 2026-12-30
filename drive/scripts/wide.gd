@@ -21,6 +21,8 @@ var ground := {}                         # Vector2i: [bytes, when last asked]
 var laid := {}                           # Vector2i: {node, mat, hide, gy, light}, or null: asked for
 var got := []
 var gate := Mutex.new()
+var jobs := []                           # the reading under way, on the other threads
+var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
 var flat_quad := ArrayMesh.new()
 var make: Callable                       # drive.gd's _mat, for a square's shader
@@ -107,7 +109,11 @@ func live(at: Vector2, half: Vector2, go: Vector2, car_uv: Vector2, pos: Vector2
 			var k := Vector2i(i, j)
 			if known.has(k) and not laid.has(k):
 				laid[k] = null
-				WorkerThreadPool.add_task(_fetch.bind(k))
+				jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
+	for j: int in jobs.duplicate():
+		if WorkerThreadPool.is_task_completed(j):
+			WorkerThreadPool.wait_for_task_completion(j)
+			jobs.erase(j)
 	gate.lock()
 	var one: Dictionary = got.pop_front() if not got.is_empty() else {}
 	gate.unlock()
@@ -132,7 +138,15 @@ func live(at: Vector2, half: Vector2, go: Vector2, car_uv: Vector2, pos: Vector2
 	told.ms = maxf(told.ms, (Time.get_ticks_usec() - t) / 1000.0)
 
 
+## before the game or the place ends: a thread still reading when all is taken down never came back, and the window stayed
+func close() -> void:
+	over = true
+	for j: int in jobs: WorkerThreadPool.wait_for_task_completion(j)
+	jobs.clear()
+
+
 func _fetch(k: Vector2i) -> void:            # (on another thread)
+	if over: return
 	var f: String = "%s/s/%d_%d" % [d.dir, k.x, k.y]
 	var r := {"k": k}
 	for n: String in ["", "_under"]:
