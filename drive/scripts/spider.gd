@@ -84,6 +84,7 @@ func _init(game: Node) -> void:
 			all.append(n)
 		if skin.on:
 			if k == 0: plain.append([b, body, skin.mesh.hull, g.car_mat, skin.hull_mat])       # (its shadow keeps the light mesh)
+			plain.append([all[8], rolls.arm_m.mesh, skin.mesh.arm, null if k else g.car_mat, null if k else skin.leg_mat])
 			plain.append([all[7], rolls.wheel_m.mesh, skin.mesh.wheel, null if k else g.car_mat, null if k else skin.leg_mat])
 			for i in 5: plain.append([all[2 + i], leg_m[i][0].mesh, skin.mesh["leg%d" % i], null if k else g.car_mat, null if k else skin.leg_mat])
 		for n: GeometryInstance3D in all:
@@ -156,11 +157,16 @@ func wear(new: bool) -> void:                                # (U: as Blender ma
 		if a[0] is MultiMeshInstance3D: a[0].multimesh.mesh = a[2 if new else 1]
 		else: a[0].mesh = a[2 if new else 1]
 		if a[3] != null: a[0].material_override = a[4 if new else 3]
+	load_()
 
 
 func load_() -> void:
 	for n: MeshInstance3D in freight_n:
 		n.mesh = Mesh_.new().cargo(g.freight, K) if g.freight > 0 else null
+	if skin.on and g.freight > 0:                            # (its shadow keeps the light mesh)
+		freight_n[0].mesh = skin.mesh["goods" if g.freight == 1 else "build"]
+		freight_n[0].material_override = skin.loads[g.freight]
+	else: freight_n[0].material_override = g.car_mat
 
 
 ## all its feet at once, where it stands
@@ -501,7 +507,7 @@ func draw() -> void:
 	g.car_mat.set_shader_parameter("stand", ground)
 	if skin.on:
 		var inv := Projection(hull.transform.affine_inverse())
-		for m: ShaderMaterial in [skin.hull_mat, skin.leg_mat]:
+		for m: ShaderMaterial in [skin.hull_mat, skin.leg_mat] + skin.loads.values():
 			m.set_shader_parameter("stand", ground)
 			m.set_shader_parameter("to_hull", inv)
 	var sl: Vector2 = place.slope_at(g.pos)

@@ -58,6 +58,11 @@ func _init(spider: RefCounted) -> void:
 		b.mats = [mat, dark, dusty]
 		b.shell = _put(shell, mat)
 		b.belt = _put(belt, mat)
+		if s.skin.on:                                        # (as Blender made them)
+			var worn: ShaderMaterial = s.skin.dress(_own("machine"), "ball")
+			b.mats.append(worn)
+			s.plain.append([b.shell, shell, s.skin.mesh.ball, mat, worn])
+			s.plain.append([b.belt, belt, s.skin.mesh.belt, mat, worn])
 		b.shadow = _put(flat, dark)
 		var lm := StandardMaterial3D.new()
 		lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -439,4 +444,4 @@ func _paint(b: Dictionary) -> void:                          # (what hides it: i
 			m.set_shader_parameter(t[0], sq.mat.get_shader_parameter(t[0]) if fine else s.place.tex[t[1]])
 		m.set_shader_parameter("who", Vector4(b.pos.x, b.pos.y, b.z, 0))
 		m.set_shader_parameter("xray", 0.55)                 # (under the trees it still shows through)
-		m.set_shader_parameter("stand", s.place.z_at(b.pos) if m == b.mats[0] else -1e6)
+		m.set_shader_parameter("stand", s.place.z_at(b.pos) if m == b.mats[0] or m == b.mats[-1] and b.mats.size() > 3 else -1e6)
