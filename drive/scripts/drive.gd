@@ -844,7 +844,7 @@ func _physics_process(dt: float) -> void:
 			var off := wrapf(way_.angle() - yaw, -PI, PI)
 			gas = 1.0 if absf(off) < 0.6 else 0.25; brk = 0.0; turn = clampf(off * 3.0, -1.0, 1.0)
 			if spider.rolls.down(): gas = clampf((14.0 - vel.length()) * 0.6, 0.0, 1.0)
-		motor.thirst = 1.0 if spider.rolls.down() else 3.0       # (legs ask for three times as much)
+		motor.thirst = (1.8 if spider.blade.on else 1.0) if spider.rolls.down() else 3.0       # (legs ask for three times as much)
 		motor.step(dt, vel.length(), gas, vel.length() * dt)
 		spider.step(dt, gas, brk, turn, hand)
 		spin = spider.spin
@@ -1179,7 +1179,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   B: its bed empty, with provisions, with materials   ·   G: the roads lost, whole\non wheels, with materials, along an old road: it is mended   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   B: its bed empty, with provisions, with materials   ·   G: the roads lost, whole\non wheels along an old road: it is cleared; with materials: mended   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5

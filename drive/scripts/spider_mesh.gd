@@ -137,6 +137,39 @@ func sole() -> ArrayMesh:
 	return st.commit()
 
 
+## the blade that clears a road, in metres, its foot at 0 (blade.gd): two hollow wings, a hood over the drum, a striped edge
+func blade() -> ArrayMesh:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var iron := STEEL.darkened(0.45)
+	block([-0.10, 0.10, 4.2, 0.0], [-0.42, -0.22, 4.2, 0.55], STEEL.darkened(0.25), 0.0, true)
+	block([-0.42, -0.22, 4.2, 0.55], [-0.40, -0.20, 4.2, 1.15], PAINT, 0.0, true)
+	block([-0.40, -0.20, 4.2, 1.15], [-0.05, 0.15, 4.2, 1.65], PAINT, 0.0, true)
+	block([-0.10, 0.75, 4.2, 1.62], [0.0, 0.70, 4.2, 1.74], PAINT.darkened(0.2), 0.0, true)
+	for i in 14: block([0.70, 0.78, 0.15, 1.56], [0.70, 0.78, 0.15, 1.76], AMBER if i % 2 else DARK, -3.9 + i * 0.6, true)
+	for y: float in [4.2, -4.2]: block([-0.35, 1.45, 0.07, 0.10], [-0.10, 0.85, 0.07, 1.70], PAINT.darkened(0.3), y, true)
+	for y: float in [-2.5, 0.0, 2.5]: block([-0.62, -0.30, 0.16, 0.25], [-0.60, -0.10, 0.16, 1.45], iron, y, true)
+	return st.commit()
+
+
+## its drum, along y, teeth all round
+func drum() -> ArrayMesh:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p := func(k: float, r: float, y: float) -> Vector3: return Vector3(cos(TAU * k / 10) * r, y, sin(TAU * k / 10) * r)
+	mid = Vector3.ZERO
+	for i in 10:
+		quad(p.call(i, 0.38, -4.05), p.call(i + 1, 0.38, -4.05), p.call(i + 1, 0.38, 4.05), p.call(i, 0.38, 4.05), STEEL.darkened(0.5))
+		for y: float in [-4.05, 4.05]: quad(Vector3(0, y, 0), p.call(i, 0.38, y), p.call(i + 0.5, 0.38, y), p.call(i + 1, 0.38, y), DARK)
+	for i in 40:
+		var y := -3.9 + i * 0.2
+		var a := i * 3.7
+		mid = p.call(a, 0.40, y)
+		quad(p.call(a - 0.5, 0.36, y - 0.07), p.call(a - 0.5, 0.36, y + 0.07), p.call(a + 0.2, 0.62, y + 0.05), p.call(a + 0.2, 0.62, y - 0.05), STEEL)
+		quad(p.call(a + 0.6, 0.36, y - 0.07), p.call(a + 0.6, 0.36, y + 0.07), p.call(a + 0.2, 0.62, y + 0.05), p.call(a + 0.2, 0.62, y - 0.05), STEEL.darkened(0.3))
+	return st.commit()
+
+
 ## what a wheel hangs on: 0 to 1 along x (rolls.gd stretches it)
 func arm() -> ArrayMesh:
 	st = SurfaceTool.new()

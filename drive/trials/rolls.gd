@@ -132,14 +132,21 @@ func _ready() -> void:
 	await put(pts[0], pts[2])
 	var was: int = w.told.hits
 	w.told.off = 0.0
+	g.place.lose(false)
 	var r := await way(pts, 90.0)
+	g.place.lose(true)
+	g.place.done.clear()
 	print(r, w.told)
 	var there := func() -> int:                              # (of the way's points, those with a road to drive on)
 		var n_ := 0
-		for i in 40: n_ += int(g.place.surface_at(pts[i]) != 0)
+		for i in 40: n_ += int(g.place.state_at(pts[i]) == 3)
 		return n_
-	g.place.done.clear()
 	say(there.call() == 0, "the old road is gone: %d of 40 points" % there.call())
+	await put(pts[0], pts[2])
+	r = await way(pts.slice(0, 40), 60.0)
+	var bare := 0
+	for i in 40: bare += int(g.place.state_at(pts[i]) == 2)
+	say(bare > 30 and s.blade.cleared > 0 and r.top < 9.5, "its blade along it: bare earth, %d of 40 points, %d km/h at most" % [bare, r.top * 3.6])
 	var slow: float = r.top
 	g.freight = 2
 	await put(pts[0], pts[2])
@@ -149,7 +156,7 @@ func _ready() -> void:
 	g.freight = 0
 	await put(pts[0], pts[2])
 	r = await way(pts.slice(0, 40), 60.0)
-	say(r.top > slow + 1.5, "and faster on it: %d km/h at most, %d on the grass (these keys hold it at 50)" % [r.top * 3.6, slow * 3.6])
+	say(r.top > slow + 1.5, "and faster on it: %d km/h at most, %d clearing it (these keys hold it at 50)" % [r.top * 3.6, slow * 3.6])
 	say(r.left < 60 and r.bad == 0 and r.top > 12.0, "along the road through the village by the keys: %d points of 140 left, %d km/h at most, %d hits, the ground under a wheel %.1f m off at most" % [r.left, r.top * 3.6, w.told.hits - was, w.told.off])
 	# into a house, into a wood
 	for case: String in ["house", "wood"]:

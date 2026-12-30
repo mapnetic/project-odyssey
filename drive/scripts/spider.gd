@@ -6,6 +6,7 @@ extends RefCounted
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const Rolls := preload("res://scripts/rolls.gd")
 const Feet := preload("res://scripts/feet.gd")
+const Blade := preload("res://scripts/blade.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -41,6 +42,7 @@ var hull := Node3D.new()
 var freight_n := [MeshInstance3D.new(), MeshInstance3D.new()]
 var leg_m := []                          # its legs' pieces: [a MultiMesh of 8, 0 the upper or 1 the lower, how far it slides in]
 var rolls: Rolls                         # its wheels
+var blade: Blade                         # what clears an old road
 var feet: Feet                           # what its legs stand on
 var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
 var shade := ShaderMaterial.new()
@@ -67,13 +69,14 @@ func _init(game: Node) -> void:
 		leg_m.append([m, a[1], a[2]])
 	rolls = Rolls.new(self)
 	feet = Feet.new(self)
+	blade = Blade.new(self)
 	for k in 2:                                              # itself, and what throws its shadow
 		var b := MeshInstance3D.new()
 		b.mesh = body
 		hull.add_child(b)
 		hull.add_child(freight_n[k])
 		var all: Array = [b, freight_n[k]]
-		for m: MultiMesh in leg_m.map(func(a: Array) -> MultiMesh: return a[0]) + [rolls.wheel_m, rolls.arm_m, feet.toe_m, feet.sole_m]:
+		for m: MultiMesh in leg_m.map(func(a: Array) -> MultiMesh: return a[0]) + [rolls.wheel_m, rolls.arm_m, feet.toe_m, feet.sole_m, blade.part_m, blade.drum_m, blade.arm_m]:
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = m
 			node.add_child(n)
@@ -484,6 +487,7 @@ func draw() -> void:
 		var on := [_along(hip, knee), _along(knee, toe)]
 		for a: Array in leg_m: a[0].set_instance_transform(i, on[a[1]].translated_local(Vector3(-a[2] * k, 0, 0)))
 	rolls.draw(b, at)
+	blade.draw(b, at)
 	g.car_mat.set_shader_parameter("stand", ground)
 	var sl: Vector2 = place.slope_at(g.pos)
 	shade.set_shader_parameter("to_sun", g.sun_dir)

@@ -25,7 +25,7 @@ var jobs := []                           # the reading under way, on the other t
 var coarse := {}                         # Vector2i: the squares there are at 0.1 m a dot too (s10/: a trial, key X)
 var at_ten := false                      # (those shown instead)
 var lost := false                        # the roads are gone under the grass (tools/lost.py: s/i_j_lost.webp), but where they are mended:
-var done := {}                           # Vector2i: a square's [picture of it, 1: mended, its texture]
+var done := {}                           # Vector2i: a square's [picture of it: red mended, green cleared; its texture]
 const DONE := 64                         # dots a side of it
 var most := 1 << 14                       # dots a side of a square, no more: from afar they are read smaller
 var over := false                        # (the game closes: read no more)
@@ -280,7 +280,17 @@ func z_at(p: Vector2) -> float:
 
 func surface_at(p: Vector2) -> int:
 	var s := road_at(p)
-	return s if s == 0 or not lost or mended_at(p) else 0
+	if s == 0 or not lost: return s
+	var c := _done(p)
+	return s if c.r > 0.5 else 2 if c.g > 0.5 else 0
+
+
+## of a road at p: 0 there is none, 1 lost, 2 cleared, 3 as it should be
+func state_at(p: Vector2) -> int:
+	if road_at(p) == 0: return 0
+	if not lost: return 3
+	var c := _done(p)
+	return 3 if c.r > 0.5 else 2 if c.g > 0.5 else 1
 
 
 ## the roads gone or there, as they are in the picture
@@ -290,15 +300,18 @@ func lose(on: bool) -> void:
 		if laid[k] != null: laid[k].mat.set_shader_parameter("lost", 1.0 if on and laid[k].lost else 0.0)
 
 
-func mended_at(p: Vector2) -> bool:
+func mended_at(p: Vector2) -> bool: return _done(p).r > 0.5
+
+
+func _done(p: Vector2) -> Color:
 	var q := Vector2(p.x, p.y * SP + z_at(p) * CP) / side
 	var k := Vector2i(q.floor())
-	if not done.has(k): return false
-	return done[k][0].get_pixel(clampi(int((q.x - k.x) * DONE), 0, DONE - 1), clampi(int((1.0 - q.y + k.y) * DONE), 0, DONE - 1)).r > 0.5
+	if not done.has(k): return Color.BLACK
+	return done[k][0].get_pixel(clampi(int((q.x - k.x) * DONE), 0, DONE - 1), clampi(int((1.0 - q.y + k.y) * DONE), 0, DONE - 1))
 
 
-## the road mended round a point of the ground, r m far
-func mend(p: Vector2, r: float) -> void:
+## the road mended (0) or cleared (1) round a point of the ground, r m far
+func mark(p: Vector2, r: float, what: int) -> void:
 	var at := Vector2(p.x, p.y * SP + z_at(p) * CP)
 	var cell := side / DONE
 	var far := Vector2(r, r * SP) + Vector2(cell, cell) * 2.0
@@ -310,7 +323,7 @@ func mend(p: Vector2, r: float) -> void:
 			if not known.has(k): continue
 			var new := not done.has(k)
 			if new:
-				var im := Image.create_empty(DONE, DONE, false, Image.FORMAT_R8)
+				var im := Image.create_empty(DONE, DONE, false, Image.FORMAT_RG8)
 				done[k] = [im, ImageTexture.create_from_image(im)]
 			var c := Vector2(at.x / cell - i * DONE, (j + 1) * DONE - at.y / cell)
 			var f := far / cell
@@ -318,7 +331,10 @@ func mend(p: Vector2, r: float) -> void:
 				for x in range(maxi(0, int(c.x - f.x)), mini(DONE, int(c.x + f.x) + 1)):
 					var e := ((Vector2(x, y) + Vector2(0.5, 0.5) - c) * cell / Vector2(1.0, SP)).length()
 					var v := clampf(0.5 + (r - e) / 4.0, 0.0, 1.0)            # (soft over 4 m: the grass goes bit by bit)
-					if v > done[k][0].get_pixel(x, y).r: done[k][0].set_pixel(x, y, Color(v, 0, 0))
+					var c0: Color = done[k][0].get_pixel(x, y)
+					if v > c0[what]:
+						c0[what] = v
+						done[k][0].set_pixel(x, y, c0)
 			done[k][1].update(done[k][0])
 			if new and laid.get(k) != null: laid[k].mat.set_shader_parameter("done_t", done[k][1])
 

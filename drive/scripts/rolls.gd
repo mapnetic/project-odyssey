@@ -11,7 +11,7 @@ const OUT := Vector2(1.18, -0.95)        # where a wheel is, down: to the side, 
 const IN := Vector2(0.90, -0.25)
 const HIGH := 5.05                       # m, the hull's middle over the ground, on wheels
 const HALF := Vector2(9.6, 4.0)          # the room it takes, round at its ends: it slides off what it touches with a corner
-const FAST := [25.0, 22.0, 18.0]         # m/s, by the load; on grass three quarters of it
+const FAST := [25.0, 22.0, 18.0]         # m/s, by the load; on grass half of it, on bare earth three quarters
 const TAKES := 4.2                       # s, from legs to wheels
 const LOWERS := 1.7                      # s of them the hull comes down; the legs fold after it
 # the folded legs of its left side, from the front one back: from the hip to the knee, from the knee to the toe (their ways; x forward, y left, z up)
@@ -115,6 +115,7 @@ func _reach() -> void:
 
 func go(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	var was := t
+	s.blade.live(dt, down())
 	t = move_toward(t, TAKES if want else 0.0, dt)
 	if down(): _drive(dt, gas, brk, turn, stay)
 	else:
@@ -173,15 +174,17 @@ func _plane() -> Vector3:
 func _drive(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	var v: float = s.speed
 	var p := _plane()
-	var soft: bool = s.place.surface_at(g.pos) == 0          # (the grass, or what is left of a road under it)
-	var most: float = FAST[g.freight] * (0.5 if soft else 1.0)
+	var road: int = s.place.state_at(g.pos)
+	var soft := road < 3                                     # (the grass, what is left of a road under it, bare earth)
+	var most: float = FAST[g.freight] * [0.5, 0.5, 0.75, 1.0][road]
+	if s.blade.on: most = minf(most, s.blade.FAST)
 	var heavy: float = 1.0 + 0.25 * g.freight
 	var acc := 0.0
 	if ask or stay: acc = -signf(v) * 8.0
 	elif brk > 0.05 and v > 0.4: acc = -9.0 * brk
 	elif brk > 0.05: acc = -3.0 * brk if v > -5.0 else 0.0
 	elif gas > 0.05 and v < -0.4: acc = 9.0 * gas
-	elif gas > 0.05: acc = 5.2 / heavy * gas * clampf((most - v) / 4.0, -1.0, 1.0)
+	elif gas > 0.05: acc = 5.2 / heavy * gas * clampf((most - v) / (4.0 if v < most + 1.0 else 1.5), -1.0, 1.0)
 	else: acc = -signf(v) * minf(1.2, absf(v) * 2.0)
 	var idle := gas < 0.05 and brk < 0.05 or stay or ask
 	if not (idle and absf(v) < 0.6): acc -= 9.81 * 0.75 * p.y / sqrt(1.0 + p.y * p.y)
@@ -220,7 +223,7 @@ func _mend(dt: float) -> void:
 		var p := at + fwd.orthogonal() * o
 		if s.place.road_at(p) != 0:
 			if not s.place.mended_at(p): told.mended = told.get("mended", 0) + 1
-			s.place.mend(p, 5.5)
+			s.place.mark(p, 5.5, 0)
 			return
 
 
@@ -239,7 +242,7 @@ func _touches(more := 0.0) -> Array:
 	for h: int in s.round_[0]:
 		if Vector2(s.homes[h * 6], s.homes[h * 6 + 1]).distance_to(g.pos) > 11.5 + s.homes[h * 6 + 2] + s.homes[h * 6 + 3]: continue
 		for k in 9:
-			var w: Array = s._wall(h, g.pos + Vector2(long * (k - 4.0) / 4.0, 0).rotated(g.yaw))
+			var w: Array = s._wall(h, g.pos + Vector2(lerpf(-long, long + 3.0, k / 8.0), 0).rotated(g.yaw))
 			if w[0] < wide and (got.is_empty() or wide - w[0] > got[1]): got = [w[1], wide - w[0], h]
 	return got
 

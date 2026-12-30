@@ -25,7 +25,15 @@ void fragment() {
 		if (gone_.a > 0.003) {
 			vec2 q = vec2(p.x, p.y * SP + p.z * CP);
 			float n = dabs(q * 1.6) * 0.5 + dabs(q * 4.7) * 0.3 + dabs(q * 0.45) * 0.2;
-			gone_.a *= 1.0 - smoothstep(n - 0.06, n + 0.10, texture(done_t, uv).r * 1.2 - 0.12);
+			vec2 dn = texture(done_t, uv).rg * 1.2 - 0.12;
+			float whole = smoothstep(n - 0.06, n + 0.10, dn.r), bare = smoothstep(n - 0.06, n + 0.10, dn.g);
+			// cleared: bare earth, the road's own shadows on it, chips and roots, a tuft here and there
+			float m = dabs(q * 2.3) * 0.5 + dabs(q * 7.0) * 0.5;
+			vec3 earth = texture(map_t, uv).rgb * mix(vec3(0.40, 0.325, 0.235), vec3(0.68, 0.58, 0.45), m);
+			earth *= 1.0 - 0.45 * smoothstep(0.70, 0.86, dabs(q * vec2(5.0, 8.5) + 31.0));
+			earth = mix(earth, vec3(0.42, 0.33, 0.19) * 0.9, 0.55 * smoothstep(0.80, 0.90, dabs(q * vec2(9.0, 6.0) + 7.0)) * smoothstep(0.15, 0.35, texture(map_t, uv).g));
+			gone_.rgb = mix(gone_.rgb, earth, bare * smoothstep(0.30, 0.42, 1.0 - 0.75 * dabs(q * 1.3 + 11.0)));
+			gone_.a *= 1.0 - whole;
 			col = mix(col, gone_.rgb, gone_.a * (1.0 - smoothstep(0.15, 0.45, texture(hide_t, uv).r * hide_m)));
 		}
 	}

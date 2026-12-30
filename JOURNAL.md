@@ -5361,3 +5361,4 @@ some 65-70 hours more. The game side (loading, opening, the ground) does not cha
 - Adrian: "how realistic is it to have such thin legs?", then "shall we make tips that change with the ground?" Yes: broad pads on soft ground, claws on slopes and in woods, flat on a road, changing by themselves at each step.
 - The feet built: pads, claws, soles, each step what its ground asks for.
 - Adrian: "and yes... the machine can have the tools it needs to clear the road". So a road has two passes: cleared (a blade and a mulcher ahead, no load needed: bare earth), then mended with materials.
+- The blade built: it comes down by itself over a lost road. Empty, the machine leaves bare earth; with materials it clears ahead and mends behind in one go. To decide: how many metres of road a load is good for (now no end to it).
