@@ -134,7 +134,7 @@ if pieces:                                                                  # me
             a, b = u / m['px'] - u0, t / m['px'] - t0
             im.transform((n, n), Image.EXTENT, (a, b, a + n, b + n), Image.BICUBIC).save(out / 's' / f'{k}.webp', quality=82, method=4)
             squares[k] = m['px']
-print(len(squares), 'squares,', len(new), 'new,', sum(v < .1 for v in squares.values()), 'fine')
+print(len(squares), 'squares,', len(new), 'new,', sum(v < .2 for v in squares.values()), 'fine')
 
 # --- the roads
 KINDS = dict(primary=1, secondary=1, tertiary=1, residential=2, living_street=2, unclassified=2, track=2, service=2)

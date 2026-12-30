@@ -1619,7 +1619,7 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
 - **All of Magura** (29 Dec 2026, Adrian: "make the game load the squares while driving"; the third place on G): 6 x 7 km, too large to be held at once
   (`scripts/wide.gd`). The picture is in squares of 76.8 m: those round the screen, and those it will show in 2.6 s, are read on other threads and laid one
   a frame, those left behind let go (some 12 to 16 at a time). Each has its own ground and what hides the car (`shaders/square.gdshader`). Heights,
-  surfaces and what stops a car are in blocks along the roads. A square not yet rendered at 0.05 or 0.07 m is seen soft (0.4 or 1.5 m a dot), the car always
+  surfaces and what stops a car are in blocks along the roads. A square not yet rendered (the first 152 at 0.05 or 0.07 m, since 30 Dec at 0.1) is seen soft (0.4 or 1.5 m a dot), the car always
   over it. From above alone: no LiDAR, drone or archive there yet.
   Its data: `looks/road_plan.py` (which squares), `looks/road.py` (Blender; some days for all 1178, of use at any stop), then `tools/squares.py` ->
   `drive/data/magura_sat/`, run again whenever more are rendered: only the new ones are packed.

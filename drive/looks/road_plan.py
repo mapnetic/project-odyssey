@@ -4,13 +4,15 @@
     python road_plan.py <painted-map> <project> <out: plan.json> [the place's middle x,y: 0,0]
 
 The picture's plane (u = x, v = y sin 35 + z cos 35) in squares of SIDE m, their numbers whole from 0,0. A square is wanted when the screen, round a car on
-a road, can reach it. 0.05 m a dot where a house stands in it, 0.07 elsewhere. Grouped in windows of 3 x 2 squares (7 x 4 did not fit in 16 GB in the village), each a Blender scene; the main road's
+a road, can reach it. 0.05 m a dot where a house stands in it, 0.07 elsewhere (FINE, REST; since 30 Dec 2026 0.1 all: "go on at 10 cm"). Grouped in windows of 3 x 2 squares (7 x 4 did not fit in 16 GB in the village), each a Blender scene; the main road's
 first, from the middle of the village outwards.
 """
 import json
 import math
 import os
 import sys
+
+FINE, REST = .1, .1
 
 import numpy as np
 
@@ -64,11 +66,11 @@ hv = hy * SP + high(hx, hy) * CP
 homes = {(math.floor((a + da) / SIDE), math.floor((b + db) / SIDE)) for a, b in zip(hx, hv) for da in (-9, 9) for db in (-7, 9)}
 wins = {}
 for (i, j), rank in want.items():
-    wins.setdefault((i // NU, j // NV), []).append([i, j, .05 if (i, j) in homes else .07, rank[0], round(rank[1])])
+    wins.setdefault((i // NU, j // NV), []).append([i, j, FINE if (i, j) in homes else REST, rank[0], round(rank[1])])
 order = sorted(wins, key=lambda k: min((q[3], q[4]) for q in wins[k]))
 plan = [dict(u0=round(k[0] * NU * SIDE - (WIDE - NU * SIDE) / 2, 2), v0=round(k[1] * NV * SIDE, 2), size=WIDE, squares=sorted(wins[k], key=lambda q: (q[2], q[3], q[4]))) for k in order]
 json.dump(dict(side=SIDE, windows=plan), open(out, 'w'), indent=1)
 print('km by kind', {k: round(float(v), 1) for k, v in kinds.items()})
 for name, f in (('main', lambda q: q[3] == 0), ('all', lambda q: True)):
     s = [q for w in plan for q in w['squares'] if f(q)]
-    print(name, len(s), 'squares', sum(q[2] == .05 for q in s), 'with houses; windows', sum(any(f(q) for q in w['squares']) for w in plan))
+    print(name, len(s), 'squares', sum((q[0], q[1]) in homes for q in s), 'with houses; windows', sum(any(f(q) for q in w['squares']) for w in plan))
