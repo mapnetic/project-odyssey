@@ -6,6 +6,7 @@ extends RefCounted
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const Rolls := preload("res://scripts/rolls.gd")
 const Balls := preload("res://scripts/balls.gd")
+const Look := preload("res://scripts/skin.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -40,6 +41,8 @@ var node := Node3D.new()
 var hull := Node3D.new()
 var freight_n := [MeshInstance3D.new(), MeshInstance3D.new()]
 var leg_m := []                          # its legs' pieces: [a MultiMesh of 8, 0 the upper or 1 the lower, how far it slides in]
+var skin: Look                           # it as Blender made it
+var plain := []                          # its nodes: [node, the mesh built in code, the skin's, its material built in code, the skin's]
 var rolls: Rolls                         # its wheels
 var balls: Balls                         # its two round drones, that clear and mend the old roads
 var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
@@ -65,6 +68,7 @@ func _init(game: Node) -> void:
 		m.transform_format = MultiMesh.TRANSFORM_3D
 		m.instance_count = 8
 		leg_m.append([m, a[1], a[2]])
+	skin = Look.new(g)
 	rolls = Rolls.new(self)
 	balls = Balls.new(self)
 	for k in 2:                                              # itself, and what throws its shadow
@@ -78,6 +82,10 @@ func _init(game: Node) -> void:
 			n.multimesh = m
 			node.add_child(n)
 			all.append(n)
+		if skin.on:
+			if k == 0: plain.append([b, body, skin.mesh.hull, g.car_mat, skin.hull_mat])       # (its shadow keeps the light mesh)
+			plain.append([all[7], rolls.wheel_m.mesh, skin.mesh.wheel, null if k else g.car_mat, null if k else skin.leg_mat])
+			for i in 5: plain.append([all[2 + i], leg_m[i][0].mesh, skin.mesh["leg%d" % i], null if k else g.car_mat, null if k else skin.leg_mat])
 		for n: GeometryInstance3D in all:
 			n.material_override = shade if k else g.car_mat
 			n.layers = LAYER if k else 1
@@ -85,6 +93,7 @@ func _init(game: Node) -> void:
 	freight_n[0].scale = Vector3.ONE / K                     # (the load is as large as it is: many a truck's)
 	freight_n[1].scale = Vector3.ONE / K
 	node.add_child(hull)
+	if skin.on: wear(not OS.get_cmdline_user_args().has("--plain"))
 	g.add_child(node)
 	view.size = Vector2i(768, 768)
 	view.msaa_3d = Viewport.MSAA_4X
@@ -139,6 +148,14 @@ func show_(on: bool) -> void:
 	if on:
 		load_()
 		put()
+
+
+func wear(new: bool) -> void:                                # (U: as Blender made it, or as at first)
+	skin.on = new
+	for a: Array in plain:
+		if a[0] is MultiMeshInstance3D: a[0].multimesh.mesh = a[2 if new else 1]
+		else: a[0].mesh = a[2 if new else 1]
+		if a[3] != null: a[0].material_override = a[4 if new else 3]
 
 
 func load_() -> void:
@@ -482,6 +499,11 @@ func draw() -> void:
 	rolls.draw(b, at)
 	balls.draw()
 	g.car_mat.set_shader_parameter("stand", ground)
+	if skin.on:
+		var inv := Projection(hull.transform.affine_inverse())
+		for m: ShaderMaterial in [skin.hull_mat, skin.leg_mat]:
+			m.set_shader_parameter("stand", ground)
+			m.set_shader_parameter("to_hull", inv)
 	var sl: Vector2 = place.slope_at(g.pos)
 	shade.set_shader_parameter("to_sun", g.sun_dir)
 	shade.set_shader_parameter("on", Vector3(g.pos.x, g.pos.y, ground))

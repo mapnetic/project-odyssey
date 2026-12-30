@@ -1646,6 +1646,9 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   machine (`scripts/balls.gd`, trial `trials/balls.tscn`): they follow the roads' lines in `place.json` and clear them to bare earth; with materials on the machine the second one lays the road behind the first.
   A charge is good for some 300 m, then they come back, are lifted in, charged, and go out again while there is an old road within 120 m; X calls them back. On bare earth the machine's wheels go at three
   quarters of their speed (`mark` in `scripts/wide.gd`, a picture of 64 dots a square: red mended, green cleared; not saved yet). A lost road drives as grass. G: lost, whole; `--roads whole`.
+  Its look is made in Blender (`tools/machine.py`: the hull, the five pieces of a leg, the wheel, their paint, rust, dust, mud and dark corners baked on pictures; out: `machine/`,
+  2.5 MB, read by `scripts/skin.gd`, lit by `shaders/machine.gdshader` with the map's sun and sky); the shapes of `spider_mesh.gd`, built in code, stay as the first look (key U, `--plain`),
+  as the hull's shadow and for the load and the round drones. After a change: `python tools/machine.py machine 12` (Python with bpy, some 2 minutes).
   `--walk "x,y x,y" --at x,y --shift s,s` for pictures; `trials/spider.tscn` checks it. The truck and the old car: `--truck`, `--car`.
 - **All of Magura is rendered for it**, not only the strips along the roads: `PLAN_ALL=1 road_plan.py ...`, from the middle of the village outwards: 4020 squares.
 - `trials/plain`, `drone`, `archive` and `now` were driven in Neudorf: they need its data back (above) until the large place has what they try.

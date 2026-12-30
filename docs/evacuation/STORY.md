@@ -296,3 +296,10 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
   Nothing of this is drawn; it is there for whoever asks.
 - It is too wide for the lanes, so it does not mend them itself (Adrian): two round drones ride under it, know the plan of the roads from the archive, clear them and lay them again, and come back to it for a
   charge and for materials.
+
+## 16. How long ago: 40 years (Adrian, 30 Dec 2026)
+
+- "40 years have passed." The village stands as ruins in the green: no fence, no yard, no garden to be seen. (Section 9's "months, not years" was for the deserted village without ruins.)
+- A house: its ruin in the green; cleared, bare ground and a foundation; bare walls and rafters; finished, with its new fences and its yard, exactly as on today's map. The fence between two neighbours comes with
+  the first of the two that is finished.
+- Claude's proposal: the map the machine carries is 40 years old too, so what it shows is what will be built again.
