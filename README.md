@@ -1641,6 +1641,10 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   and tall trees stop it, hedges and fences pass under it. It comes down only where there is room and no more than 45% of slope. `trials/rolls.tscn` checks it.
 - **Its feet**: sharp points, as at first (four kinds of soles tried and taken out, 30 Dec, commit 59442ae). Why they do not sink is in the story (`docs/evacuation/STORY.md`).
   Its pointed feet go up to 0.8 m into soft ground, without a mark, and not into rock, scree or roads (`scripts/soil.gd`; `tools/firm.py <painted-map> <project> <place>` writes `firm.bin` from painted-map's rock map).
+- **The houses, built again** (30 Dec, a trial with six by the crossroads): ruins at first; **I** builds the nearest within 32 m a stage on (cleared with its foundation, walls and rafters, finished), **G** shows all as
+  today or lost. Finished, the picture is today's map, dot for dot. `drive/tools/houses.py <painted-map> <project> <renders> <place>` cuts each house's patch from four renders of the same squares by painted-map's
+  `decay-houses` branch (`DIORAMA_DECAY_FILE`): its walls, 8 m round them, its shadow, its fences; between two houses a patch of both, so that their fence stands with the first finished. `scripts/houses.gd` lays them into a
+  square's picture as it is read: nothing more is drawn. 143 KB a house for the three stages. `trials/houses.tscn` checks it. (`--houses 0..3`, `--build <s,s,...>` for pictures and films)
 - **The roads, lost** (30 Dec, a trial. Adrian: "the roads... they no longer exist, they will appear bit by bit"): the map's roads lie under grass, bushes and a few ruts until they are mended.
   Nothing is rendered: `tools/lost.py <painted-map> <project> <place>` makes from a square's own pictures what lies there instead (`s/i_j_lost.webp`, 3 MB for the 174 squares with a road): the
   meadow's colour from beside the road, the grass from a few metres off, the shadows the road has, bushes copied from elsewhere on the map. X lets two round drones fall from under the

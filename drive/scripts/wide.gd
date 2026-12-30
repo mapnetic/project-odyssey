@@ -219,12 +219,14 @@ func _lay(r: Dictionary) -> void:
 	if r.kind != _wants(k) or r.turn != houses.turned.get(k, 0):              # (changed while it was read)
 		jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
 		return
+	var was: Texture2D = laid[k].pic if laid[k] != null and laid[k].turn != r.turn else null
 	if laid[k] != null: laid[k].node.queue_free()
 	var fine: bool = r.has("gy") and r.has("pic_under")
 	if not fine: r.merge(none)
 	var m: ShaderMaterial = make.call("square")
 	m.set_shader_parameter("win", Vector4(k.x * side, k.y * side, side, side))
-	m.set_shader_parameter("map_t", ImageTexture.create_from_image(r.pic))
+	var pic := ImageTexture.create_from_image(r.pic)
+	m.set_shader_parameter("map_t", pic)
 	if fine: m.set_shader_parameter("under_t", ImageTexture.create_from_image(r.pic_under))
 	for n: Array in [["hide_t", r.hide], ["ground_y_t", r.gy], ["light_t", r.light]]:
 		m.set_shader_parameter(n[0], ImageTexture.create_from_image(n[1]) if fine else null)
@@ -237,7 +239,13 @@ func _lay(r: Dictionary) -> void:
 	q.material_override = m
 	q.position = _on(Vector2(k) * side)
 	holder.add_child(q)
-	laid[k] = {"node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine, "kind": r.kind, "turn": r.turn, "lost": r.has("pic_lost")}
+	if was:                              # (a house was built on: bit by bit)
+		m.set_shader_parameter("was_t", was)
+		m.set_shader_parameter("born", 0.0)
+		var tw := q.create_tween()
+		tw.tween_property(m, "shader_parameter/born", 1.0, 1.6)
+		tw.tween_callback(m.set_shader_parameter.bind("was_t", null))
+	laid[k] = {"pic": pic, "node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine, "kind": r.kind, "turn": r.turn, "lost": r.has("pic_lost")}
 	told.laid += 1
 	if absi(k.x - near_at.x) <= NEAR and absi(k.y - near_at.y) <= NEAR: near_old = true
 

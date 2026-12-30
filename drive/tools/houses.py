@@ -19,6 +19,7 @@ sys.path[:0] = [pm + '/engine', pm + '/map3d/diorama']
 import ortho  # noqa: E402
 
 SP, CP, SIDE, N, LOW = math.sin(math.radians(35)), math.cos(math.radians(35)), 76.8, 768, 192
+TALL = 1.0                                                # m to the south, less than this is only the tall grass
 ROUND, SOFT = 8.0, 5.0                                   # m round the walls that are the house's own, then so much more to pass into the map
 STAGES = ('ruin', 'foundation', 'shell')
 src, out = Path(src), Path(out)
@@ -38,7 +39,7 @@ pic = lambda s: big(lambda i, j: ortho.finish(np.asarray(Image.open(src / s / f'
 up = lambda a: np.repeat(np.repeat(a, 2, 0), 2, 1)
 ground = big(lambda i, j: ndi.zoom(np.frombuffer(zlib.decompress((out / 's' / f'{i}_{j}.bin').read_bytes())[:LOW * LOW * 4], '<f4').reshape(LOW, LOW).astype(np.float64), 2, order=1, grid_mode=True, mode='nearest'))
 front = lambda s: big(lambda i, j: np.load(src / s / f'{i}_{j}.npy').astype(np.float64))
-hides = lambda f: np.clip(np.round(np.where(ground - f < .35, 0, ground - f) / HIDE), 0, 255).astype(np.uint8)
+hides = lambda f: np.clip(np.round(np.where(ground - f < TALL, 0, ground - f) / HIDE), 0, 255).astype(np.uint8)
 h, w = ground.shape                                      # (0.2 m a dot)
 u = I[0] * SIDE + (np.arange(w) + .5) * .2
 v = (J[-1] + 1) * SIDE - (np.arange(h) + .5) * .2
@@ -89,8 +90,8 @@ other = np.full((len(names),) + who.shape, 1e9)
 for n, k in enumerate(near):
     if own[k] >= 0:
         other[own[k]] = np.minimum(other[own[k]], dist[n])
-order = np.argsort(other, 0)
-pair = np.where((hit < 0) & (np.take_along_axis(other, order[1:2], 0)[0] - np.take_along_axis(other, order[:1], 0)[0] < 5.0), order[1], -1)
+order = np.argsort(other, 0)                            # (what lies as near to two of them, but not at the walls of one)
+pair = np.where((hit < 0) & (least > 2.0) & (np.take_along_axis(other, order[1:2], 0)[0] - np.take_along_axis(other, order[:1], 0)[0] < 5.0), order[1], -1)
 
 fin = pic('finished')
 now = big(lambda i, j: np.asarray(Image.open(out / 's' / f'{i}_{j}.webp').convert('RGB').resize((N, N), Image.BOX))).astype(np.float32)

@@ -11,6 +11,8 @@ uniform vec3 walk = vec3(0.0);                                     // ... on the
 uniform float lost = 0.0;                                          // the roads are gone (tools/lost.py) ...
 uniform sampler2D lost_t : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D done_t : hint_default_black, filter_linear, repeat_disable;       // ... but where they are mended (scripts/wide.gd)
+uniform sampler2D was_t : source_color, filter_linear_mipmap, repeat_disable;       // the picture before a house was built on (scripts/houses.gd) ...
+uniform float born = 1.0;                                          // ... passing into this one, 0..1
 varying vec3 wp;
 
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -19,6 +21,11 @@ void fragment() {
 	vec3 p = place_of(wp);
 	vec2 uv = uv_of(p);
 	vec3 col = texture(map_t, uv).rgb;
+	if (born < 1.0) {
+		vec2 q = vec2(p.x, p.y * SP + p.z * CP);
+		float n = dabs(q * 1.3) * 0.6 + dabs(q * 4.1) * 0.4;
+		col = mix(texture(was_t, uv).rgb, col, smoothstep(n - 0.12, n + 0.12, born * 1.3 - 0.15));
+	}
 	vec4 gone_ = vec4(0.0);                                        // (what lies on the road, and how far it covers it)
 	if (lost > 0.5) {
 		gone_ = texture(lost_t, uv);

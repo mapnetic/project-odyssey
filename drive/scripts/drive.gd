@@ -33,6 +33,7 @@ const Now := preload("res://scripts/now.gd")
 var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
 var truck := false                       # the truck instead of it (--car: not), in the large place alone
 var shift_at := []
+var build_at := []
 var fold_ := ""
 var yaw_ := INF
 var spider: Spider                       # the walking machine, the game's own (30 Dec 2026)
@@ -182,6 +183,8 @@ func _ready() -> void:
 			for q: String in a[i + 1].split(" "): walk_to.append(Vector2(float(q.split(",")[0]), float(q.split(",")[1])))
 		if a[i] == "--shift":                                # (when it changes from legs to wheels and back, s)
 			for q: String in a[i + 1].split(","): shift_at.append(float(q))
+		if a[i] == "--build":                                # (when the nearest house is built one stage on, s)
+			for q: String in a[i + 1].split(","): build_at.append(float(q))
 		if a[i] == "--rolling": fold_ = a[i + 1]              # (on its wheels from the first; how its legs are folded)
 		if a[i] == "--yaw": yaw_ = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--load": freight = int(a[i + 1])
@@ -840,6 +843,9 @@ func _physics_process(dt: float) -> void:
 	if not motor.running and vel.length() < 0.15:            # (left in gear: it does not roll)
 		gas = 0.0; brk = 0.0
 	if walks:
+		if wide and not build_at.is_empty() and auto_t >= build_at[0]:
+			build_at.pop_front()
+			spider.rolls.tell(wide.houses.build(pos))
 		if auto > 0.0 and not walk_to.is_empty():
 			var way_: Vector2 = walk_to[0] - pos
 			if way_.length() < (4.0 if spider.rolls.up() else 9.0): walk_to.pop_front()

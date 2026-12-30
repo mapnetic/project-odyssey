@@ -74,12 +74,14 @@ func ruin(on: bool) -> void:             # (G, with the roads)
 	for i in all.size(): put(i, 0 if on else 3)
 
 
-## the nearest house one stage on; what to tell of it
+## the nearest house not yet finished, one stage on; what to tell of it
 func build(p: Vector2) -> String:
 	var best := -1
+	var near := false
 	for i in all.size():
-		if best < 0 or p.distance_to(all[i].at) < p.distance_to(all[best].at): best = i
-	if best < 0 or p.distance_to(all[best].at) > NEAR: return "No house to build here"
-	if all[best].stage == 3: return "This house is finished"
+		if p.distance_to(all[i].at) > NEAR: continue
+		near = true
+		if all[i].stage < 3 and (best < 0 or p.distance_to(all[i].at) < p.distance_to(all[best].at)): best = i
+	if best < 0: return "The houses here are finished" if near else "No house to build here"
 	put(best, all[best].stage + 1)
 	return "This house: " + STAGES[all[best].stage]
