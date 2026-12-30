@@ -7,6 +7,7 @@ const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const Rolls := preload("res://scripts/rolls.gd")
 const Balls := preload("res://scripts/balls.gd")
 const Look := preload("res://scripts/skin.gd")
+const Holes := preload("res://scripts/holes.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -45,6 +46,8 @@ var skin: Look                           # it as Blender made it
 var plain := []                          # its nodes: [node, the mesh built in code, the skin's, its material built in code, the skin's]
 var rolls: Rolls                         # its wheels
 var balls: Balls                         # its two round drones, that clear and mend the old roads
+var holes: Holes                         # how soft the ground is, where its feet were
+var tip_mat: ShaderMaterial              # the legs' lower pieces: cut where they go into the ground
 var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
 var shade := ShaderMaterial.new()
 var view := SubViewport.new()
@@ -71,6 +74,11 @@ func _init(game: Node) -> void:
 	skin = Look.new(g)
 	rolls = Rolls.new(self)
 	balls = Balls.new(self)
+	holes = Holes.new(g, place.d.dir)
+	if skin.on:
+		tip_mat = skin.leg_mat.duplicate()
+		tip_mat.set_shader_parameter("tips", 1.0)
+		g.mats.append(tip_mat)
 	for k in 2:                                              # itself, and what throws its shadow
 		var b := MeshInstance3D.new()
 		b.mesh = body
@@ -88,7 +96,7 @@ func _init(game: Node) -> void:
 			if k == 0: plain.append([b, body, skin.mesh.hull, g.car_mat, skin.hull_mat])       # (its shadow keeps the light mesh)
 			plain.append([all[8], rolls.arm_m.mesh, skin.mesh.arm, null if k else g.car_mat, null if k else skin.leg_mat])
 			plain.append([all[7], rolls.wheel_m.mesh, skin.mesh.wheel, null if k else g.car_mat, null if k else skin.leg_mat])
-			for i in 5: plain.append([all[2 + i], leg_m[i][0].mesh, skin.mesh["leg%d" % i], null if k else g.car_mat, null if k else skin.leg_mat])
+			for i in 5: plain.append([all[2 + i], leg_m[i][0].mesh, skin.mesh["leg%d" % i], null if k else g.car_mat, null if k else (tip_mat if leg_m[i][1] == 1 else skin.leg_mat)])
 		for n: GeometryInstance3D in all:
 			n.material_override = shade if k else g.car_mat
 			n.layers = LAYER if k else 1
@@ -125,7 +133,7 @@ func _init(game: Node) -> void:
 	for i in 8:
 		var s := 1.0 if i < 4 else -1.0
 		var h: Vector2 = Mesh_.HIPS[i % 4]
-		legs.append({"rest": Vector2(cos(TURN[i % 4]), s * sin(TURN[i % 4])) * REACH, "hip": Vector2(h.x, h.y * s) * K, "foot": Vector3.ZERO, "t": -1.0,
+		legs.append({"rest": Vector2(cos(TURN[i % 4]), s * sin(TURN[i % 4])) * REACH, "hip": Vector2(h.x, h.y * s) * K, "foot": Vector3.ZERO, "t": -1.0, "in": 0.0, "hole": -1,
 			"set": (i % 4 + (0 if i < 4 else 1)) % 2})
 
 
@@ -183,6 +191,8 @@ func put() -> void:
 		var p := _room(l, g.pos + (l.rest as Vector2).rotated(g.yaw), g.pos, g.yaw)
 		l.foot = Vector3(p.x, p.y, place.z_at(p))
 		l.t = -1.0
+		l.hole = -1
+		l["in"] = 0.0
 	rolls.reset()
 	balls.reset()
 	z = _over() if rolls.up() else place.z_at(g.pos) + rolls.HIGH
@@ -488,10 +498,13 @@ func draw() -> void:
 	var b := Basis(Vector3.UP, g.yaw) * Basis(Vector3(0, 0, 1), tip.x) * Basis(Vector3(1, 0, 0), tip.y)
 	hull.transform = Transform3D(b.scaled_local(Vector3(K, K, K)), at)
 	told.far = 0.0
+	_sink()
+	var soil := PackedFloat32Array()
 	for i in 8:
 		var l: Dictionary = legs[i]
 		var hip := at + b * Vector3(l.hip.x, 0.0, -l.hip.y)
-		var foot: Vector3 = g._w(Vector2(l.foot.x, l.foot.y), l.foot.z)
+		var foot: Vector3 = g._w(Vector2(l.foot.x, l.foot.y), l.foot.z - l["in"])
+		soil.append(place.z_at(Vector2(l.foot.x, l.foot.y)) if l["in"] > 0.02 else -1e6)
 		told.far = maxf(told.far, foot.distance_to(hip))
 		var w := foot - hip
 		var d := clampf(w.length(), (Mesh_.LOW - Mesh_.A + 0.1) * K, (Mesh_.LOW + Mesh_.A - 0.02) * K)
@@ -509,8 +522,9 @@ func draw() -> void:
 	balls.draw()
 	g.car_mat.set_shader_parameter("stand", ground)
 	if skin.on:
+		tip_mat.set_shader_parameter("soil", soil)
 		var inv := Projection(hull.transform.affine_inverse())
-		for m: ShaderMaterial in [skin.hull_mat, skin.leg_mat, skin.cover_mat]:
+		for m: ShaderMaterial in [skin.hull_mat, skin.leg_mat, tip_mat, skin.cover_mat]:
 			m.set_shader_parameter("stand", ground)
 			m.set_shader_parameter("to_hull", inv)
 	var sl: Vector2 = place.slope_at(g.pos)
@@ -523,6 +537,29 @@ func draw() -> void:
 		m.set_shader_parameter("walk", Vector3(g.pos.x, g.pos.y * 0.573576436 + ground * 0.819152044, SHADE))
 		m.set_shader_parameter("walk_t", view.get_texture())
 	g.dust.emitting = since < 0.12
+
+
+## its tips go into soft ground under its weight, and come out as it lifts them; not into rock
+var sunk_at := 0.0
+
+
+func _sink() -> void:
+	var dt := clampf(clock - sunk_at, 0.0, 0.1)
+	sunk_at = clock
+	holes.live(dt)
+	for l: Dictionary in legs:
+		var stands: bool = l.t < 0.0 and skin.on and rolls.t <= 0.0
+		if not stands:
+			l.hole = -1
+			l["in"] = move_toward(l["in"], 0.0, dt * 6.0)
+			continue
+		var deep: float = l.get("deep", 0.0)
+		if l.hole < 0:
+			deep = holes.deep_at(Vector2(l.foot.x, l.foot.y)) * (1.0 + 0.12 * g.freight)
+			l.deep = deep
+			l.hole = holes.open(l.foot) if deep > 0.05 else 1 << 20
+		l["in"] = lerpf(l["in"], deep, 1.0 - exp(-dt * 9.0))
+		if l.hole < 1 << 20: holes.press(l.hole, clampf(l["in"] / holes.DEEP, 0.0, 1.0))
 
 
 func _along(a: Vector3, b: Vector3) -> Transform3D:

@@ -8,13 +8,17 @@ uniform sampler2D look : hint_default_white, filter_linear_mipmap, repeat_disabl
 uniform float stand = 0.0;     // the ground's height under it
 uniform mat4 to_hull;          // the scene -> the hull's own axes
 uniform float under = 0.0;     // 1: what the hull and the cover shade
+uniform float tips = 0.0;      // 1: the legs' lower pieces, whose tips go into the ground:
+uniform float soil[8];         // its height at each foot
 varying vec3 wp;
+varying flat float floor_;
 varying flat vec3 ax;
 varying flat vec3 ay;
 varying flat vec3 az;
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	floor_ = tips > 0.5 ? soil[INSTANCE_ID % 8] : -1e6;
 	ax = normalize(MODEL_MATRIX[0].xyz);
 	ay = normalize(MODEL_MATRIX[1].xyz);
 	az = normalize(MODEL_MATRIX[2].xyz);
@@ -30,6 +34,7 @@ float past(vec3 a, vec3 d, vec3 mid, vec3 half_) {
 
 void fragment() {
 	vec3 p = place_of(wp);
+	if (p.z < floor_) discard;
 	vec4 t = texture(look, UV);
 	vec3 o = normalize(t.rgb * 2.0 - 1.0);
 	vec3 w = normalize(ax * o.x + ay * o.z - az * o.y);
@@ -53,6 +58,7 @@ void fragment() {
 	col += mix(vec3(0.05, 0.06, 0.035), vec3(0.32, 0.42, 0.56), smoothstep(-0.2, 0.7, r.z)) * mix(0.05 * t.a, 0.55, glass);
 	col += pow(max(dot(n, hv), 0.0), mix(12.0, 70.0, t.a)) * lit * t.a * vec3(1.0, 0.88, 0.68) * 0.22;
 	col *= mix(0.70, 1.0, smoothstep(0.0, 1.6, up));             // (the grass closes in on its feet)
+	if (tips > 0.5) col *= mix(0.55, 1.0, smoothstep(0.0, 0.7, p.z - floor_));        // (earth on it, the hole's dark)
 	ALBEDO = col;
 	ALPHA = seen(p);
 }

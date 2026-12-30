@@ -37,6 +37,8 @@ st = json.load(open(os.path.join(work, '..', '..', 'state.json')))
 os.environ.update(ortho.env_for(st, dict(
     DIORAMA_TILE='%.3f,%.3f,%.3f,35.0,0' % (u0, v0, size), DIORAMA_TILE_OVER='0', DIORAMA_ORTHO_PAD='100',
     DIORAMA_ORTHO_LAYERS='-', DIORAMA_HEIGHTS='0')))
+for k in [k for k, m in sys.modules.items() if (getattr(m, '__file__', None) or '').startswith(os.path.join(pm, 'map3d'))]:
+    del sys.modules[k]                                   # (they read the look as they are loaded: anew, now that it is set)
 if os.environ.get('DRIVE_LOOK'):                         # (painted-map's looks.py: another look than the project's)
     os.environ['DIORAMA_LOOK'] = os.environ['DRIVE_LOOK']
 t00 = time.time()

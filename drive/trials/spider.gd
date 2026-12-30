@@ -137,5 +137,18 @@ func _ready() -> void:
 	var c := Time.get_ticks_usec()
 	for i in 100: g.spider.draw()
 	print("a step of the machine: %.2f ms, at most %.1f; its drawing asked: %.2f ms" % [t / 600000.0, top / 1000.0, (Time.get_ticks_usec() - c) / 100000.0])
+	# its tips go a little into a meadow, not into rock nor a road (Adrian, 30 Dec 2026)
+	for q: Array in [["a meadow", Vector2(40, -335), true], ["rock", Vector2(181, 1531), false]]:
+		await go(q[1], q[1] + Vector2(12, 0), 1.5)
+		var least := INF
+		var deepest := 0.0
+		for l: Dictionary in g.spider.legs:
+			if l.t >= 0.0: continue                          # (in the air)
+			if g.place.surface_at(Vector2(l.foot.x, l.foot.y)) != 0:
+				say(l["in"] < 0.01, "a foot on a road does not go in: %.2f m" % l["in"])
+				continue
+			least = minf(least, l["in"])
+			deepest = maxf(deepest, l["in"])
+		say(least > 0.6 if q[2] else deepest < 0.05, "%s: its tips are %.2f..%.2f m in" % [q[0], least, deepest])
 	print("bad: ", bad)
 	get_tree().quit(bad)
