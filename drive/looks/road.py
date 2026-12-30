@@ -106,7 +106,7 @@ if __name__ == '__main__':
         if not lack:
             continue
         t = time.time()
-        tmp = os.path.join(out, 'scene_%d' % k)
+        tmp = os.path.join(out, 'scene_%d_%d' % (round(w['u0']), round(w['v0'])))      # (by its place: another plan counts the windows otherwise)
         blend = os.path.join(tmp, 'scene.blend')
         log = open(os.path.join(out, 'log_%d.txt' % k), 'a')
         if not os.path.exists(blend + '.ok'):
