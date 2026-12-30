@@ -48,20 +48,25 @@ def window(w, side, out, blend, spp):
             for o in sc.collection.all_objects:
                 if o.type in ('MESH', 'CURVE', 'CURVES', 'POINTCLOUD') and o.name.split('.')[0] not in ('ground', 'rock', 'roadbed') and 'water' not in o.name:
                     o.visible_camera = False
-        for i, j, px, *_ in w['squares']:
-            f = os.path.join(out, '%d_%d%s.png' % (i, j, '_under' if under else ''))
-            if os.path.exists(f):
-                continue
+        name = lambda i, j: os.path.join(out, '%d_%d%s.png' % (i, j, '_under' if under else ''))
+        lack = {(q[0], q[1]): q[2] for q in w['squares'] if not os.path.exists(name(q[0], q[1]))}
+        # in one piece where they fill a rectangle at one fineness (each render has its own start to pay for), else one by one
+        I, J = sorted({k[0] for k in lack}), sorted({k[1] for k in lack})
+        whole = len(lack) > 1 and len(set(lack.values())) == 1 and len(lack) == (I[-1] - I[0] + 1) * (J[-1] - J[0] + 1)
+        for some in [sorted(lack)] if whole else [[k] for k in lack]:
             t = time.time()
+            px = lack[some[0]]
+            i0, i1, j0, j1 = min(k[0] for k in some), max(k[0] for k in some), min(k[1] for k in some), max(k[1] for k in some)
             n = round(side / px / 4) * (2 if under else 4)              # (a whole number of dots a square, and a window)
             dot = side / n
             W = round(w['size'] / dot)
             H = round(W * tall)
             r.resolution_x, r.resolution_y, r.resolution_percentage = W, H, 100
-            a = round((i * side - w['u0']) / dot)
-            c = round((top - (j + 1) * side) / dot)
-            assert a >= 0 and c >= 0 and a + n <= W and c + n <= H, ('outside the window', i, j, a, c, W, H)
-            X0, X1, Y0, Y1 = max(0, a - over), min(W, a + n + over), max(0, c - over), min(H, c + n + over)
+            a = round((i0 * side - w['u0']) / dot)
+            c = round((top - (j1 + 1) * side) / dot)
+            nx, ny = n * (i1 - i0 + 1), n * (j1 - j0 + 1)
+            assert a >= 0 and c >= 0 and a + nx <= W and c + ny <= H, ('outside the window', some, a, c, W, H)
+            X0, X1, Y0, Y1 = max(0, a - over), min(W, a + nx + over), max(0, c - over), min(H, c + ny + over)
             r.border_min_x, r.border_max_x = (X0 + .3) / W, min(1.0, (X1 + .3) / W)
             r.border_min_y, r.border_max_y = (H - Y1 + .3) / H, min(1.0, (H - Y0 + .3) / H)
             r.filepath = os.path.join(out, 'tmp.png')
@@ -74,13 +79,16 @@ def window(w, side, out, blend, spp):
             assert tuple(e.size) == im.size, (tuple(e.size), im.size)
             y = np.empty(e.size[0] * e.size[1] * e.channels, np.float32)
             e.pixels.foreach_get(y)
-            y = y.reshape(e.size[1], e.size[0], e.channels)[::-1, :, 1][c - Y0:c - Y0 + n, a - X0:a - X0 + n] + w['cy']
+            y = y.reshape(e.size[1], e.size[0], e.channels)[::-1, :, 1] + w['cy']
             bpy.data.images.remove(e)
             os.remove(os.path.join(out, ex[0]))
-            np.save(f[:-4] + '.npy', (y if under else y[::2, ::2]).astype(np.float32))
-            im.crop((a - X0, c - Y0, a - X0 + n, c - Y0 + n)).save(f + '.t.png')
-            os.replace(f + '.t.png', f)
-            print('ROAD %s %d dots %.0f s' % (os.path.basename(f), n, time.time() - t), flush=True)
+            for i, j in some:
+                f, x_, y_ = name(i, j), a - X0 + (i - i0) * n, c - Y0 + (j1 - j) * n
+                q = y[y_:y_ + n, x_:x_ + n]
+                np.save(f[:-4] + '.npy', (q if under else q[::2, ::2]).astype(np.float32))
+                im.crop((x_, y_, x_ + n, y_ + n)).save(f + '.t.png')
+                os.replace(f + '.t.png', f)
+            print('ROAD %s, %d of them, %d dots %.0f s' % (os.path.basename(name(*some[0])), len(some), n, time.time() - t), flush=True)
 
 
 if __name__ == '__main__':
