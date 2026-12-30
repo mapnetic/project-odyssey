@@ -24,6 +24,7 @@ var gate := Mutex.new()
 var jobs := []                           # the reading under way, on the other threads
 var coarse := {}                         # Vector2i: the squares there are at 0.1 m a dot too (s10/: a trial, key X)
 var at_ten := false                      # (those shown instead)
+var most := 1 << 14                       # dots a side of a square, no more: from afar they are read smaller
 var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
 var flat_quad := ArrayMesh.new()
@@ -105,6 +106,11 @@ func live(at: Vector2, half: Vector2, go: Vector2, car_uv: Vector2, pos: Vector2
 	tick += 1
 	var t := Time.get_ticks_usec()
 	var see := Rect2(at - half, half * 2.0)
+	# (384 m across is 0.1 m a dot on a 4K screen, 768 a dot of 0.2; back to the finer ones a little sooner)
+	var need := 1 << 14 if half.x < 150.0 else 768 if half.x < (370.0 if most < 768 else 400.0) else 384
+	if need != most:
+		most = need
+		_again()
 	var want := see.merge(Rect2(see.position + go * AHEAD, see.size)).grow(ROUND)
 	var keep := want.grow(side * 0.35)
 	var a := Vector2i((want.position / side).floor())
@@ -119,10 +125,11 @@ func live(at: Vector2, half: Vector2, go: Vector2, car_uv: Vector2, pos: Vector2
 		if WorkerThreadPool.is_task_completed(j):
 			WorkerThreadPool.wait_for_task_completion(j)
 			jobs.erase(j)
-	gate.lock()
-	var one: Dictionary = got.pop_front() if not got.is_empty() else {}
-	gate.unlock()
-	if not one.is_empty(): _lay(one)
+	for n in 4 if most < 768 else 1:                         # (the small ones are light: four a frame)
+		gate.lock()
+		var one: Dictionary = got.pop_front() if not got.is_empty() else {}
+		gate.unlock()
+		if not one.is_empty(): _lay(one)
 	for k: Vector2i in laid.keys():
 		if laid[k] == null:
 			if see.intersects(Rect2(Vector2(k) * side, Vector2(side, side))): told.late += 1        # (seen before it is there)
@@ -146,8 +153,12 @@ func live(at: Vector2, half: Vector2, go: Vector2, car_uv: Vector2, pos: Vector2
 ## the same squares at 0.05 m a dot, or at 0.1 (Adrian, 30 Dec 2026: "make a trial at 10 cm"); each stays until the other is read
 func change() -> void:
 	at_ten = not at_ten
+	_again()
+
+
+func _again() -> void:
 	for k: Vector2i in laid:
-		if laid[k] != null and coarse.has(k): jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
+		if laid[k] != null and _wants(k) != laid[k].kind: jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
 
 
 ## before the game or the place ends: a thread still reading when all is taken down never came back, and the window stayed
@@ -157,15 +168,21 @@ func close() -> void:
 	jobs.clear()
 
 
+## which of its pictures a square should show now
+func _wants(k: Vector2i) -> Vector2i:
+	return Vector2i(int(at_ten and coarse.has(k)), most)
+
+
 func _fetch(k: Vector2i) -> void:            # (on another thread)
 	if over: return
-	var ten := at_ten and coarse.has(k)
-	var f: String = "%s/%s/%d_%d" % [d.dir, "s10" if ten else "s", k.x, k.y]
-	var r := {"k": k, "ten": ten}
+	var kind := _wants(k)
+	var f: String = "%s/%s/%d_%d" % [d.dir, "s10" if kind.x else "s", k.x, k.y]
+	var r := {"k": k, "kind": kind}
 	for n: String in ["", "_under"]:
 		if n != "" and not FileAccess.file_exists(f + n + ".webp"): continue
 		var im := _image(f + n + ".webp")
 		im.convert(Image.FORMAT_RGBA8)
+		while im.get_width() > kind.y: im.shrink_x2()
 		im.generate_mipmaps()
 		r["pic" + n] = im
 	if FileAccess.file_exists(f + ".bin"):
@@ -174,6 +191,7 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 		r.light = Image.create_from_data(low, low, false, Image.FORMAT_R8, by.slice(low * low * 4))
 		r.hide = _image(f + ".png")
 		r.hide.convert(Image.FORMAT_R8)
+		if r.hide.get_width() > kind.y: r.hide.resize(kind.y, kind.y, Image.INTERPOLATE_NEAREST)
 	gate.lock()
 	got.append(r)
 	gate.unlock()
@@ -182,7 +200,7 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 func _lay(r: Dictionary) -> void:
 	var k: Vector2i = r.k
 	if not laid.has(k): return
-	if r.ten != (at_ten and coarse.has(k)):              # (changed while it was read)
+	if r.kind != _wants(k):              # (changed while it was read)
 		jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
 		return
 	if laid[k] != null: laid[k].node.queue_free()
@@ -200,7 +218,7 @@ func _lay(r: Dictionary) -> void:
 	q.material_override = m
 	q.position = _on(Vector2(k) * side)
 	holder.add_child(q)
-	laid[k] = {"node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine}
+	laid[k] = {"node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine, "kind": r.kind}
 	told.laid += 1
 	if absi(k.x - near_at.x) <= NEAR and absi(k.y - near_at.y) <= NEAR: near_old = true
 

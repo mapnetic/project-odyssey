@@ -69,9 +69,9 @@ var road_way: RefCounted                      # the road ahead, open through the
 var turned := 0.0
 var at := Vector2.ZERO                   # the camera's middle on the picture (u, v)
 var width := 90.0                       # m across the screen
-const WIDE_NEAR := 140.0                 # m across, in the large place: the nearest (Adrian, 30 Dec 2026) ...
-const WALK_FAR := 220.0                 # (where the walking machine, 40 m across, is first seen from)
-const WIDE_FAR := 384.0                  # ... and the farthest: 0.1 m a dot of a 4K screen (he chooses the distance later)
+const WIDE_NEAR := 384.0                 # m across, in the large place: the nearest, 0.1 m a dot of a 4K screen (Adrian, 30 Dec 2026: "make the farthest
+                                         # zoom the nearest, and let one zoom out from there") ...
+const WIDE_FAR := 1200.0                 # ... and the farthest
 var nearest := 90.0                      # m across: nearer, the picture's own dots show
 var place_dir := "res://data/magura_sat"   # (--place <folder>)
 var want_width := 90.0
@@ -208,7 +208,7 @@ func _ready() -> void:
 	nearest = clampf(1200.0 * place.size / float(place.d.px[0]), 60.0, 90.0)
 	if wide:                                                 # (its squares are at 0.1 m a dot: nearer they look soft)
 		nearest = WIDE_NEAR
-		if auto <= 0.0: want_width = maxf(want_width, WALK_FAR if walks else nearest)
+		if auto <= 0.0: want_width = maxf(want_width, nearest)
 		width = want_width
 	var js := FileAccess.get_file_as_string(dir + "/oil.json")
 	if js != "":
@@ -1176,7 +1176,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   B: its bed empty, with provisions, with materials   ·   M: sound\nX, in the village: 5 or 10 cm   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   B: its bed empty, with provisions, with materials   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1255,10 +1255,6 @@ func _unhandled_input(e: InputEvent) -> void:
 					freight = (freight + 1) % Truck.LOADS.size()
 					_vehicle()
 					if walks: spider.load_()
-			KEY_X:                                                        # (the picture at 5 or at 10 cm a dot, where there are both)
-				if wide and not wide.coarse.is_empty():
-					wide.change()
-					meter.visible = true
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_F3: meter.visible = not meter.visible
 			KEY_F5: fps_test.go()

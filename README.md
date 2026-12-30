@@ -1625,7 +1625,8 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   Its data: `looks/road_plan.py` (which squares), `looks/road.py` (Blender; some days for all 1178, of use at any stop), then `tools/squares.py` ->
   `drive/data/magura_sat/`, run again whenever more are rendered: only the new ones are packed.
   A trial (30 Dec): 17 squares in the middle of the village also at 10 cm a dot (`s10/`): **X** changes between the two.
-  The nearest zoom there is 140 m across the screen, the farthest 384, dot for dot on a 4K screen (F3 tells the metres; WIDE_NEAR, WIDE_FAR): nearer, 10 cm is soft.
+  The nearest zoom there is 384 m across the screen, dot for dot on a 4K screen; the farthest 1200 m (F3 tells the metres; WIDE_NEAR, WIDE_FAR). From some 800 m on the squares are
+  read at half their size (`most` in `scripts/wide.gd`), so that five times as many take little more memory. `trials/zoom.tscn` checks it.
 - **The truck** (30 Dec; the game's vehicle for a few hours: "we stay with the truck"; now `--truck`. Adrian: "if we made the car larger... a utility truck that can carry materials and provisions?"; `scripts/truck_mesh.gd`,
   `truck()` in `hold.gd`): 6.9 x 2.3 m, 4x4, electric, no driver, an open bed. **B**: its bed empty, with provisions, with
   building materials: the heavier, the slower and the longer to stop. `--car` (the old off-road car, asleep), `--load 0..2` for the trials; `trials/truck.tscn` checks the keys.
