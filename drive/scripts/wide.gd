@@ -22,6 +22,8 @@ var laid := {}                           # Vector2i: {node, mat, hide, gy, light
 var got := []
 var gate := Mutex.new()
 var jobs := []                           # the reading under way, on the other threads
+var coarse := {}                         # Vector2i: the squares there are at 0.1 m a dot too (s10/: a trial, key X)
+var at_ten := false                      # (those shown instead)
 var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
 var flat_quad := ArrayMesh.new()
@@ -47,6 +49,9 @@ func open(dir: String) -> bool:
 	for k: String in d.squares:
 		var a := k.split("_")
 		known[Vector2i(int(a[0]), int(a[1]))] = d.squares[k]
+	for f: String in DirAccess.get_files_at(dir + "/s10") if DirAccess.dir_exists_absolute(dir + "/s10") else PackedStringArray():
+		var a := f.get_basename().split("_")
+		if f.ends_with(".bin"): coarse[Vector2i(int(a[0]), int(a[1]))] = true
 	for b: Array in d.blocks: solid_ground[Vector2i(int(b[0]), int(b[1]))] = true
 	land = FileAccess.get_file_as_bytes(dir + "/land.bin").decompress(int(d.land[3] * d.land[4]) * 4, FileAccess.COMPRESSION_DEFLATE).to_float32_array()
 	height = land                                        # (drive.gd: is there a place at all?)
@@ -138,6 +143,13 @@ func live(at: Vector2, half: Vector2, go: Vector2, car_uv: Vector2, pos: Vector2
 	told.ms = maxf(told.ms, (Time.get_ticks_usec() - t) / 1000.0)
 
 
+## the same squares at 0.05 m a dot, or at 0.1 (Adrian, 30 Dec 2026: "make a trial at 10 cm"); each stays until the other is read
+func change() -> void:
+	at_ten = not at_ten
+	for k: Vector2i in laid:
+		if laid[k] != null and coarse.has(k): jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
+
+
 ## before the game or the place ends: a thread still reading when all is taken down never came back, and the window stayed
 func close() -> void:
 	over = true
@@ -147,8 +159,9 @@ func close() -> void:
 
 func _fetch(k: Vector2i) -> void:            # (on another thread)
 	if over: return
-	var f: String = "%s/s/%d_%d" % [d.dir, k.x, k.y]
-	var r := {"k": k}
+	var ten := at_ten and coarse.has(k)
+	var f: String = "%s/%s/%d_%d" % [d.dir, "s10" if ten else "s", k.x, k.y]
+	var r := {"k": k, "ten": ten}
 	for n: String in ["", "_under"]:
 		if n != "" and not FileAccess.file_exists(f + n + ".webp"): continue
 		var im := _image(f + n + ".webp")
@@ -169,6 +182,10 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 func _lay(r: Dictionary) -> void:
 	var k: Vector2i = r.k
 	if not laid.has(k): return
+	if r.ten != (at_ten and coarse.has(k)):              # (changed while it was read)
+		jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
+		return
+	if laid[k] != null: laid[k].node.queue_free()
 	var fine: bool = r.has("gy") and r.has("pic_under")
 	if not fine: r.merge(none)
 	var m: ShaderMaterial = make.call("square")

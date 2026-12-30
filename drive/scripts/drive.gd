@@ -460,7 +460,7 @@ func _pace(dt: float) -> void:
 	var fps: float = pace.n / pace.t
 	var card := RenderingServer.get_video_adapter_name()
 	var seat := lidar and lidar.visible
-	meter.tell(fps, pace.worst * 1000.0, "%s, detail %d of 3 (F4): %d px\n%.1f ms on the card\n%s" % ["from the seat" if seat else "from above", 3 - less,
+	meter.tell(fps, pace.worst * 1000.0, "%s, detail %d of 3 (F4): %d px\n%.1f ms on the card\n%s" % ["from the seat" if seat else "10 cm a dot" if wide and wide.at_ten else "from above", 3 - less,
 		lidar.view.size.x if seat else roundi(get_window().size.x * get_viewport().scaling_3d_scale),
 		_cost(lidar.view if seat else get_viewport()), card])
 	pace.t = 0.0; pace.n = 0; pace.worst = 0.0
@@ -1057,7 +1057,7 @@ func _hud() -> void:
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura, all of Magura   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura, all of Magura   ·   X, there: 5 or 10 cm   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1131,6 +1131,10 @@ func _unhandled_input(e: InputEvent) -> void:
 					else: sun_i = sun_was
 					_suns()
 			KEY_G: _other_place()
+			KEY_X:                                                        # (the picture at 5 or at 10 cm a dot, where there are both)
+				if wide and not wide.coarse.is_empty():
+					wide.change()
+					meter.visible = true
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_F3: meter.visible = not meter.visible
 			KEY_F5: fps_test.go()
