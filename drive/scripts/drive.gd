@@ -56,6 +56,8 @@ var road_way: RefCounted                      # the road ahead, open through the
 var turned := 0.0
 var at := Vector2.ZERO                   # the camera's middle on the picture (u, v)
 var width := 90.0                       # m across the screen
+const WIDE_NEAR := 140.0                 # m across, in the large place: the nearest (Adrian, 30 Dec 2026) ...
+const WIDE_FAR := 180.0                  # ... and the farthest
 var nearest := 90.0                      # m across: nearer, the picture's own dots show
 const PLACES := ["res://data/neudorf", "res://data/magura", "res://data/magura_sat"]
 var place_dir: String = PLACES[0]   # (--place <folder>)
@@ -175,6 +177,10 @@ func _ready() -> void:
 		axles = Vector2(Jeep.F, Jeep.B)
 		rough.frequency = 0.45
 	nearest = clampf(1200.0 * place.size / float(place.d.px[0]), 60.0, 90.0)
+	if wide:                                                 # (its squares are at 0.1 m a dot: nearer they look soft)
+		nearest = WIDE_NEAR
+		want_width = maxf(want_width, nearest)
+		width = want_width
 	var js := FileAccess.get_file_as_string(dir + "/oil.json")
 	if js != "":
 		oil = JSON.parse_string(js)
@@ -1059,7 +1065,7 @@ func _hud() -> void:
 	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura, all of Magura   ·   X, there: 5 or 10 cm   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   G: Neudorf, Magura, all of Magura   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   X, all of Magura: 5 or 10 cm   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1153,7 +1159,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_RIGHT and lidar: lidar.ahead()
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: want_width = maxf(nearest, want_width / 1.12)
-		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: want_width = minf(minf(place.size, 140.0) if wide else place.size, want_width * 1.12)
+		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: want_width = minf(WIDE_FAR if wide else place.size, want_width * 1.12)
 
 
 # --- what can be done here (crew.gd), told

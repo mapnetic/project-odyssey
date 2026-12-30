@@ -1624,6 +1624,7 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   Its data: `looks/road_plan.py` (which squares), `looks/road.py` (Blender; some days for all 1178, of use at any stop), then `tools/squares.py` ->
   `drive/data/magura_sat/`, run again whenever more are rendered: only the new ones are packed.
   A trial (30 Dec): 17 squares in the middle of the village also at 10 cm a dot (`s10/`): **X** changes between the two.
+  The nearest zoom there is 140 m across the screen, the farthest 180 (WIDE_NEAR, WIDE_FAR): nearer, 10 cm is soft.
 - The check: `godot --headless --path drive --fixed-fps 60 -- --auto 100 -` drives itself round the loop and prints
   its top speed, bumps, time off the road and stuck; with a folder for `-` and a screen, a picture a second (`--echo`,
   `--seat`, `--look <degrees>`: from the seat, the head so; `--ram`: into whatever stands ahead). The car's troubles, one by one:

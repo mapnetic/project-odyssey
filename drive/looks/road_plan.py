@@ -19,7 +19,7 @@ import numpy as np
 SP, CP = math.sin(math.radians(35)), math.cos(math.radians(35))
 SIDE, NU, NV = 76.8, 3, 2
 WIDE = 268.8                                              # a window's own width: only sin 35 of it is seen up the picture, and two rows need 153.6 m
-SEE = 52.0, 31.0                                          # m of picture round the car: across, up and down
+SEE = 80.0, 45.0                                          # m of picture round the car: across, up and down
 pm, project, out = sys.argv[1:4]
 mid = [float(v) for v in (sys.argv[4] if len(sys.argv) > 4 else '0,0').split(',')]
 sys.path[:0] = [os.path.join(pm, 'engine')]
