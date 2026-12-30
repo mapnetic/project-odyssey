@@ -5,16 +5,24 @@ extends RefCounted
 
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const K := 3.0                           # (spider.gd's)
-const R := 1.8                           # m, a wheel
+const R := 2.2                           # m, a wheel
 const AXLES := [1.95, 0.0, -1.95]        # x K
 const OUT := Vector2(1.18, -0.95)        # where a wheel is, down: to the side, up (x K); drawn in, inside the hull:
 const IN := Vector2(0.90, -0.25)
-const HIGH := 4.65                       # m, the hull's middle over the ground, on wheels
+const HIGH := 5.05                       # m, the hull's middle over the ground, on wheels
 const HALF := Vector2(9.6, 4.0)          # the room it takes, round at its ends: it slides off what it touches with a corner
 const FAST := [25.0, 22.0, 18.0]         # m/s, by the load; on grass three quarters of it
 const TAKES := 4.2                       # s, from legs to wheels
 const LOWERS := 1.7                      # s of them the hull comes down; the legs fold after it
-const SPLAY := [0.23, 0.165, 0.105, 0.045]      # rad: how the folded legs lie beside each other, the first the farthest out
+# the folded legs of its left side, from the front one back: where the knee lies, where the toe (x forward, y left, z up; x K)
+const FOLDS := {
+	"back": [[Vector3(-2.7, 2.1, 1.7), Vector3(3.5, 2.3, 0.4)], [Vector3(-3.7, 2.0, 1.7), Vector3(2.5, 2.2, 0.4)], [Vector3(-4.8, 1.75, 1.7), Vector3(1.4, 1.95, 0.4)], [Vector3(-5.8, 1.35, 1.7), Vector3(0.4, 1.55, 0.4)]],
+	# a cage: two of them back, two ahead, crossed along its sides; what is below the knee comes back over the load
+	"cage": [[Vector3(-2.95, 1.42, 1.10), Vector3(3.40, 1.18, 1.05)], [Vector3(-3.95, 1.50, 1.35), Vector3(2.40, 0.80, 1.45)], [Vector3(3.95, 1.55, 1.10), Vector3(-2.35, 0.50, 1.40)], [Vector3(2.95, 1.62, 1.40), Vector3(-3.40, 0.18, 1.50)]],
+	# a roof: ribs leaning back to a ridge, the rest along the ridge down to the cab
+	"roof": [[Vector3(-1.90, 0.95, 2.70), Vector3(4.00, 1.05, 0.55)], [Vector3(-2.90, 0.70, 2.85), Vector3(3.10, 0.78, 0.95)], [Vector3(-3.90, 0.45, 2.95), Vector3(2.20, 0.45, 1.20)], [Vector3(-4.70, 0.18, 3.05), Vector3(1.40, 0.15, 1.40)]],
+	# a scorpion: the front ones low along its sides, the back ones up and over the load
+	"tail": [[Vector3(-2.95, 1.50, 0.75), Vector3(3.40, 1.42, 0.45)], [Vector3(-3.95, 1.60, 1.15), Vector3(2.40, 1.62, 0.75)], [Vector3(-2.90, 0.85, 3.80), Vector3(3.10, 0.95, 2.10)], [Vector3(-4.30, 0.35, 3.60), Vector3(1.90, 0.30, 2.60)]]}
 const STEEPEST := 0.45                   # (it changes on no steeper ground)
 
 var s: RefCounted                        # spider.gd
@@ -28,6 +36,7 @@ var said := ""                           # why not
 var said_t := 0.0
 var wheel_m := MultiMesh.new()
 var arm_m := MultiMesh.new()
+var folds := "roof"
 var told := {"hits": 0, "in": 0.0, "off": 0.0}      # (for the trial)
 
 
@@ -254,9 +263,12 @@ func fold(i: int) -> float:
 ## a leg's two pieces, folded so far: the way of its upper one, of its lower one
 func pose(i: int, k: float, b: Basis, d0: Vector3, l0: Vector3) -> Array:
 	var y := 1.0 if i < 4 else -1.0
-	var q: float = SPLAY[i % 4]
-	var d1 := b * Vector3(-cos(0.38) * cos(q), sin(0.38), -y * cos(0.38) * sin(q))
-	var l1 := b * Vector3(cos(0.21) * cos(0.03), -sin(0.21), -y * sin(0.03))
+	var h: Vector2 = Mesh_.HIPS[i % 4]
+	var kn: Vector3 = FOLDS[folds][i % 4][0]
+	var d := (kn - Vector3(h.x, h.y, 0)).normalized()
+	var l: Vector3 = ((FOLDS[folds][i % 4][1] as Vector3) - Vector3(h.x, h.y, 0) - d * Mesh_.A).normalized()
+	var d1 := b * Vector3(d.x, d.z, -y * d.y)
+	var l1 := b * Vector3(l.x, l.z, -y * l.y)
 	var over := Vector3.UP * sin(PI * k) * 0.55              # (they go up and over, not through what stands beside)
 	return [(d0.slerp(d1, k) + over).normalized(), (l0.slerp(l1, k) + over * 0.6).normalized()]
 

@@ -33,6 +33,8 @@ const Now := preload("res://scripts/now.gd")
 var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
 var truck := false                       # the truck instead of it (--car: not), in the large place alone
 var shift_at := []
+var fold_ := ""
+var yaw_ := INF
 var spider: Spider                       # the walking machine, the game's own (30 Dec 2026)
 var walks := false                       # (it goes: always, in the large place; --truck, --car: not)
 var walk_to := []                        # (--walk <x,y x,y ...>: where it goes by itself)
@@ -178,6 +180,8 @@ func _ready() -> void:
 			for q: String in a[i + 1].split(" "): walk_to.append(Vector2(float(q.split(",")[0]), float(q.split(",")[1])))
 		if a[i] == "--shift":                                # (when it changes from legs to wheels and back, s)
 			for q: String in a[i + 1].split(","): shift_at.append(float(q))
+		if a[i] == "--rolling": fold_ = a[i + 1]              # (on its wheels from the first; how its legs are folded)
+		if a[i] == "--yaw": yaw_ = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--load": freight = int(a[i + 1])
 		if a[i] == "--from": auto_i = int(a[i + 1])
 		if a[i] == "--at": auto_at = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
@@ -337,6 +341,10 @@ func _ready() -> void:
 		if not walk_to.is_empty(): yaw = (walk_to[0] - pos).angle()
 	crew.open_place(self, dir, _mat("car", to_sun), _mat("car", to_sun))
 	if walks: _walks(true)
+	if walks and fold_ != "":
+		spider.rolls.folds = fold_
+		spider.rolls.want = true
+		spider.rolls.t = spider.rolls.TAKES
 	add_child(crew)
 	if whole or auto_seat or auto_echo:
 		lidar = Lidar.new()
@@ -1337,6 +1345,7 @@ func _auto(dt: float) -> Vector3:
 	if walks and not walk_to.is_empty(): return Vector3.ZERO   # (its own way: _physics_process)
 	if auto_at != Vector2.INF:
 		pos = auto_at
+		if yaw_ != INF: yaw = yaw_
 		return Vector3.ZERO
 	if auto_ram:
 		for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
