@@ -481,9 +481,9 @@ func brushed() -> bool:
 	return oil_on and oil.get("paint", true)
 
 
-## all the screen's pixels; fewer if it is slow
+## all the window's pixels: 1920 x 1080 as it opens (Adrian: at 4K "the laptop's video card gets very hot"), the whole screen's, 4K, by F11; fewer by F4
 func _pixels() -> void:
-	get_viewport().scaling_3d_scale = clampf([3840.0, 2560.0, 1920.0][less] / maxf(get_window().size.x, 1.0), 0.25, 1.0)
+	get_viewport().scaling_3d_scale = clampf(([3840.0, 2560.0, 1920.0] if get_window().size.x > 1920 else [1920.0, 1600.0, 1280.0])[less] / maxf(get_window().size.x, 1.0), 0.25, 1.0)
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if get_window().size.x > 2500 else Viewport.MSAA_2X   # (such small pixels need none)
 	if lidar and lidar.less != less: lidar.ease_off(less)
 
@@ -1187,11 +1187,11 @@ func _hud() -> void:
 	dress.call(help_l, 15)
 	help_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help_l.position = Vector2(346, 777)
-	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+	help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   E: the key, held to start   ·   F, stopped: get out, on foot: doors\nthe wheel: nearer, farther   ·   R: back on the road   ·   J: what is left to do   ·   V: from the seat, from above\nfrom the seat: the mouse looks round, C: ahead   ·   L: its looks\nT, held: time runs   ·   M: sound   ·   F3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   F11: the whole screen, 4K   ·   H: hide this   ·   Esc: quit"
 	if not whole:
 		help_l.position.x = 24
-		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nI: build the nearest house of the trial, stage by stage   ·   X: its two round drones out to clear the old roads (with materials: to mend them), back   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   F11: the whole screen, 4K   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nI: build the nearest house of the trial, stage by stage   ·   X: its two round drones out to clear the old roads (with materials: to mend them), back   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   F11: the whole screen, 4K   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1286,6 +1286,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				less = (less + 1) % 3
 				_pixels()
 				meter.visible = true
+			KEY_F11:                                                      # (the whole screen in all its pixels; the window of 1080p again)
+				get_window().mode = Window.MODE_WINDOWED if get_window().mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 			KEY_H: help_l.visible = not help_l.visible; small.visible = help_l.visible and whole
 	elif e is InputEventMouseMotion:
 		if crew.me.seat < 0:
