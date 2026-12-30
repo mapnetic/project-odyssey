@@ -111,8 +111,8 @@ func _ready() -> void:
 		if m.mesh == null: continue
 		var box: AABB = m.transform * m.mesh.get_aabb()
 		hull = maxf(hull, maxf(-box.position.z, box.end.z) * w.K)
-	var wheels: float = w.OUT.x * w.K + 0.40
-	say(low > 1.0 and out < 2.05 and hull < 2.05 and wheels < 2.05, "its legs folded: %.1f m over the ground; as wide as a lane (4.1 m): legs %.2f m, hull %.2f, wheels %.2f" % [low, out * 2, hull * 2, wheels * 2])
+	var wheels: float = w.OUT.x * w.K + 0.65
+	say(low > 1.0 and out < 5.0 and hull < 5.0 and wheels < 5.0, "its legs folded: %.1f m over the ground; its width: legs %.2f m, hull %.2f, wheels %.2f" % [low, out * 2, hull * 2, wheels * 2])
 	at = g.pos
 	key(KEY_W, true); await wait(5.0); key(KEY_W, false)
 	say(s.speed > 11.0, "over the meadow: %d km/h after 5 s, %d m" % [s.speed * 3.6, at.distance_to(g.pos)])

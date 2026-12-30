@@ -5,12 +5,12 @@ extends RefCounted
 
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const K := 3.0                           # (spider.gd's)
-const R := 1.5                           # m, a wheel
-const AXLES := [2.15, -0.75, -1.95]       # x K
-const OUT := Vector2(0.50, -0.75)        # where a wheel is, down: to the side, up (x K); drawn in, inside the hull:
-const IN := Vector2(0.35, -0.25)
-const HIGH := 3.75                       # m, the hull's middle over the ground, on wheels
-const HALF := Vector2(10.6, 2.1)          # the room it takes, round at its ends: it slides off what it touches with a corner
+const R := 2.2                           # m, a wheel
+const AXLES := [1.95, 0.0, -1.95]       # x K
+const OUT := Vector2(1.18, -0.95)        # where a wheel is, down: to the side, up (x K); drawn in, inside the hull:
+const IN := Vector2(0.90, -0.25)
+const HIGH := 5.05                       # m, the hull's middle over the ground, on wheels
+const HALF := Vector2(9.6, 4.0)          # the room it takes, round at its ends: it slides off what it touches with a corner
 const FAST := [25.0, 22.0, 18.0]         # m/s, by the load; on grass three quarters of it
 const TAKES := 4.2                       # s, from legs to wheels
 const LOWERS := 1.7                      # s of them the hull comes down; the legs fold after it
@@ -189,8 +189,8 @@ func _drive(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	gone = lerpf(gone, (next - v) / dt, 1.0 - exp(-dt * 8.0))
 	s.speed = next
 	v = next
-	# the first axle steers, the last one against it: it turns in 11 m; no harder than its load bears
-	var most_k := minf(tan(0.52) / (AXLES[0] * K), (3.6 if soft else 4.6) / maxf(v * v, 1.0))
+	# the first axle steers, the last one against it: it turns in 13 m; no harder than its load bears
+	var most_k := minf(tan(0.42) / (AXLES[0] * K), (3.6 if soft else 4.6) / maxf(v * v, 1.0))
 	var ask_k := turn * most_k
 	steer = move_toward(steer, atan(ask_k * AXLES[0] * K), dt * lerpf(0.9, 0.25, clampf(absf(v) / 20.0, 0.0, 1.0)))
 	var bend := tan(steer) / (AXLES[0] * K)
@@ -288,8 +288,8 @@ func draw(b: Basis, at: Vector3) -> void:
 			hub.y += clampf(d, -1.0, 1.3) * smoothstep(LOWERS - 0.7, LOWERS, t)
 		var turn_ := steer * (1.0 if i < 2 else 0.0 if i < 4 else -1.0)
 		var f := R / Mesh_.T_R
-		wheel_m.set_instance_transform(i, Transform3D((b * Basis(Vector3.UP, turn_) * Basis(Vector3(0, 0, 1), -turned)).scaled_local(Vector3(f, f, 0.40 / Mesh_.T_WIDE)), hub))
-		var from := at + b * (Vector3(x, -0.30, -y * 0.20) * K)
+		wheel_m.set_instance_transform(i, Transform3D((b * Basis(Vector3.UP, turn_) * Basis(Vector3(0, 0, 1), -turned)).scaled_local(Vector3(f, f, 0.65 / Mesh_.T_WIDE)), hub))
+		var from := at + b * (Vector3(x, -0.35, -y * 0.55) * K)
 		var w := hub - from
 		var ax := w.normalized()
 		var sd := (b * Vector3(1, 0, 0)).cross(ax).normalized()
