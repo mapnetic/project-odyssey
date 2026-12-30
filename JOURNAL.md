@@ -5301,3 +5301,15 @@ quad", and "I'd like to somehow spawn it at different points of the map". Done:
 - The first squares of all Magura at 0.05 m in the game: the picture, the houses that open round the car and its shadow are right, and the road runs on without a step into the soft squares. Found: the windows of the render were too low for two
   rows of squares (their height is only sin 35 of their width), so the upper row came out cut; they are 268.8 m wide now, and a square that does not fit stops the render instead. Under the houses the ground is filled with what lies round it: no
   light comes there, and it was a black stain once the house opened.
+
+**30 December, the first fine squares on the laptop.** The render ran through the night: 106 fine squares
+of 1178, the middle of the village, a part of the road to the west and the one through the woods to the south.
+On the laptop (Intel UHD 620, 3840 px, the highest detail) the large place holds 60 FPS, 11.1 ms on the card,
+the slowest frame 18-22 ms.
+
+Adrian, after driving it: "I like it a lot how it looks, picturesque like this... I still have work to do on the
+render, to make it even nicer... but for now I say it's not bad."
+
+Claude's view: the speed is settled, the squares cost the card nothing extra. What is open is the order: a
+square rendered now has to be rendered again once the render in painted-map changes, and all of Magura is
+some 65-70 hours more. The game side (loading, opening, the ground) does not change with the look.
