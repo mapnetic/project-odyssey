@@ -8,6 +8,9 @@ uniform sampler2D under_t : source_color, filter_linear_mipmap, repeat_disable;
 uniform float fine = 1.0;                                          // 0: the picture alone is there
 uniform sampler2D walk_t : filter_linear, repeat_disable;                 // the walking machine's shadow (scripts/spider.gd) ...
 uniform vec3 walk = vec3(0.0);                                     // ... on the picture: its middle, how wide; 0: none
+uniform float lost = 0.0;                                          // the roads are gone (tools/lost.py) ...
+uniform sampler2D lost_t : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D done_t : hint_default_black, filter_linear, repeat_disable;       // ... but where they are mended (scripts/wide.gd)
 varying vec3 wp;
 
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -16,6 +19,16 @@ void fragment() {
 	vec3 p = place_of(wp);
 	vec2 uv = uv_of(p);
 	vec3 col = texture(map_t, uv).rgb;
+	vec4 gone_ = vec4(0.0);                                        // (what lies on the road, and how far it covers it)
+	if (lost > 0.5) {
+		gone_ = texture(lost_t, uv);
+		if (gone_.a > 0.003) {
+			vec2 q = vec2(p.x, p.y * SP + p.z * CP);
+			float n = dabs(q * 1.6) * 0.5 + dabs(q * 4.7) * 0.3 + dabs(q * 0.45) * 0.2;
+			gone_.a *= 1.0 - smoothstep(n - 0.06, n + 0.10, texture(done_t, uv).r * 1.2 - 0.12);
+			col = mix(col, gone_.rgb, gone_.a * (1.0 - smoothstep(0.15, 0.45, texture(hide_t, uv).r * hide_m)));
+		}
+	}
 	vec2 far = vec2(p.x - car.x, p.y * SP + p.z * CP - (car.y * SP + car.z * CP));
 	vec2 on_way = way_at(p);
 	if (on_way.x > 0.001 || dot(far, far) < (walk.z > 0.0 ? walk.z * walk.z * 0.5 : 200.0) || open_at(p) > 0.001) {
@@ -24,7 +37,7 @@ void fragment() {
 		vec3 g = vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP);
 		float k = max(open_at(p) * smoothstep(-1.0, 0.5, who.y - (gy - h)), on_way.x * smoothstep(-1.0, 0.5, on_way.y - (gy - h)));
 		k *= 0.9 * step(0.3, h);
-		if (k > 0.001) col = mix(col, textureLod(under_t, uv, 0.0).rgb, k);
+		if (k > 0.001) col = mix(col, mix(textureLod(under_t, uv, 0.0).rgb, gone_.rgb, gone_.a), k);
 		vec2 r = g.xy - car.xy;
 		if (walk.z > 0.0) {
 			vec2 q = (vec2(p.x, p.y * SP + p.z * CP) - walk.xy) / walk.z;

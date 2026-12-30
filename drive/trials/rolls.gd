@@ -115,7 +115,7 @@ func _ready() -> void:
 	say(low > 1.0 and out < 5.0 and hull < 5.0 and wheels < 5.0, "its legs folded: %.1f m over the ground; its width: legs %.2f m, hull %.2f, wheels %.2f" % [low, out * 2, hull * 2, wheels * 2])
 	at = g.pos
 	key(KEY_W, true); await wait(5.0); key(KEY_W, false)
-	say(s.speed > 11.0, "over the meadow: %d km/h after 5 s, %d m" % [s.speed * 3.6, at.distance_to(g.pos)])
+	say(s.speed > 9.5, "over the meadow: %d km/h after 5 s, %d m" % [s.speed * 3.6, at.distance_to(g.pos)])
 	key(KEY_S, true); await wait(1.6); key(KEY_S, false)
 	say(s.speed < 3.0, "it brakes: %.1f m/s after 1.6 s" % s.speed)
 	await wait(1.5)
@@ -134,6 +134,22 @@ func _ready() -> void:
 	w.told.off = 0.0
 	var r := await way(pts, 90.0)
 	print(r, w.told)
+	var there := func() -> int:                              # (of the way's points, those with a road to drive on)
+		var n_ := 0
+		for i in 40: n_ += int(g.place.surface_at(pts[i]) != 0)
+		return n_
+	g.place.done.clear()
+	say(there.call() == 0, "the old road is gone: %d of 40 points" % there.call())
+	var slow: float = r.top
+	g.freight = 2
+	await put(pts[0], pts[2])
+	r = await way(pts.slice(0, 40), 60.0)
+	var got: int = there.call()
+	say(got > 30, "with materials along it: there again, %d of 40 points" % got)
+	g.freight = 0
+	await put(pts[0], pts[2])
+	r = await way(pts.slice(0, 40), 60.0)
+	say(r.top > slow + 1.5, "and faster on it: %d km/h at most, %d on the grass (these keys hold it at 50)" % [r.top * 3.6, slow * 3.6])
 	say(r.left < 60 and r.bad == 0 and r.top > 12.0, "along the road through the village by the keys: %d points of 140 left, %d km/h at most, %d hits, the ground under a wheel %.1f m off at most" % [r.left, r.top * 3.6, w.told.hits - was, w.told.off])
 	# into a house, into a wood
 	for case: String in ["house", "wood"]:

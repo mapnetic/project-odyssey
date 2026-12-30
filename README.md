@@ -1637,8 +1637,12 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   goes over a roof, not through it. A roof met with its belly stops it and is counted ("Houses damaged"), with rubble. Houses and trees come from `stand.bin`
   (`tools/squares.py`); its shadow is a small picture of its own (`shaders/walk_shade.gdshader`), on the ground only, not on roofs. `K` in `spider.gd` is its size.
   Q: on wheels, on legs (a trial; `scripts/rolls.gd`): standing still, the hull comes down on six wheels in 1.7 s, its legs lift off one by one, slide into themselves
-  as a crane's do (33 m to 18) and lie along its sides, 4.2 s in all (`folds`: low; fins, steeper, is the other; `--rolling <fold> --yaw <deg>` for a picture); Q again: up. On wheels 90 km/h empty, 79 with provisions, 65 with materials, on grass three quarters of it, and a third of the battery's use; houses
+  as a crane's do (33 m to 18) and lie along its sides, 4.2 s in all (`folds`: low; fins, steeper, is the other; `--rolling <fold> --yaw <deg>` for a picture); Q again: up. On wheels 90 km/h empty, 79 with provisions, 65 with materials, on grass half of it (slower than on its legs), and a third of the battery's use; houses
   and tall trees stop it, hedges and fences pass under it. It comes down only where there is room and no more than 45% of slope. `trials/rolls.tscn` checks it.
+- **The roads, lost** (30 Dec, a trial. Adrian: "the roads... they no longer exist, they will appear bit by bit"): the map's roads lie under grass, bushes and a few ruts until they are mended.
+  Nothing is rendered: `tools/lost.py <painted-map> <project> <place>` makes from a square's own pictures what lies there instead (`s/i_j_lost.webp`, 3 MB for the 174 squares with a road): the
+  meadow's colour from beside the road, the grass from a few metres off, the shadows the road has, bushes copied from elsewhere on the map. On wheels, with materials on it, along an old road:
+  it is there again behind the machine (`mend` in `scripts/wide.gd`, a picture of 64 dots a square; not saved yet). A lost road drives as grass. G: lost, whole; `--roads whole`.
   `--walk "x,y x,y" --at x,y --shift s,s` for pictures; `trials/spider.tscn` checks it. The truck and the old car: `--truck`, `--car`.
 - **All of Magura is rendered for it**, not only the strips along the roads: `PLAN_ALL=1 road_plan.py ...`, from the middle of the village outwards: 4020 squares.
 - `trials/plain`, `drone`, `archive` and `now` were driven in Neudorf: they need its data back (above) until the large place has what they try.

@@ -75,6 +75,7 @@ const WIDE_FAR := 1200.0                 # ... and the farthest
 var nearest := 90.0                      # m across: nearer, the picture's own dots show
 var place_dir := "res://data/magura_sat"   # (--place <folder>)
 var want_width := 90.0
+var roads_lost := true                   # in the large place: under the grass until mended (key G; --roads whole)
 var driven := 0.0
 
 var motor := Motor.new()
@@ -183,6 +184,7 @@ func _ready() -> void:
 		if a[i] == "--rolling": fold_ = a[i + 1]              # (on its wheels from the first; how its legs are folded)
 		if a[i] == "--yaw": yaw_ = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--load": freight = int(a[i + 1])
+		if a[i] == "--roads": roads_lost = a[i + 1] != "whole"
 		if a[i] == "--from": auto_i = int(a[i + 1])
 		if a[i] == "--at": auto_at = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
 	if carried.has("dir"): dir = carried.dir
@@ -221,6 +223,7 @@ func _ready() -> void:
 	sun_dir = to_sun
 	var back: ShaderMaterial
 	if wide:
+		wide.lost = roads_lost
 		wide.show_in(self, func(n: String) -> ShaderMaterial:
 			var sm := _mat(n, to_sun)
 			mats.erase(sm)
@@ -1176,7 +1179,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   B: its bed empty, with provisions, with materials   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   B: its bed empty, with provisions, with materials   ·   G: the roads lost, whole\non wheels, with materials, along an old road: it is mended   ·   M: sound\nF3: FPS   ·   F4: detail   ·   F5: where the time goes   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1250,6 +1253,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					else: sun_i = sun_was
 					_suns()
 			KEY_Q: if walks: spider.rolls.change()
+			KEY_G: if wide: wide.lose(not wide.lost)                      # (the roads as they were, as they are)
 			KEY_B:                                                        # (what is on it)
 				if truck:
 					freight = (freight + 1) % Truck.LOADS.size()

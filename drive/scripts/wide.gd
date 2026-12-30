@@ -24,6 +24,9 @@ var gate := Mutex.new()
 var jobs := []                           # the reading under way, on the other threads
 var coarse := {}                         # Vector2i: the squares there are at 0.1 m a dot too (s10/: a trial, key X)
 var at_ten := false                      # (those shown instead)
+var lost := false                        # the roads are gone under the grass (tools/lost.py: s/i_j_lost.webp), but where they are mended:
+var done := {}                           # Vector2i: a square's [picture of it, 1: mended, its texture]
+const DONE := 64                         # dots a side of it
 var most := 1 << 14                       # dots a side of a square, no more: from afar they are read smaller
 var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
@@ -178,7 +181,7 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 	var kind := _wants(k)
 	var f: String = "%s/%s/%d_%d" % [d.dir, "s10" if kind.x else "s", k.x, k.y]
 	var r := {"k": k, "kind": kind}
-	for n: String in ["", "_under"]:
+	for n: String in ["", "_under", "_lost"]:
 		if n != "" and not FileAccess.file_exists(f + n + ".webp"): continue
 		var im := _image(f + n + ".webp")
 		im.convert(Image.FORMAT_RGBA8)
@@ -213,12 +216,15 @@ func _lay(r: Dictionary) -> void:
 	for n: Array in [["hide_t", r.hide], ["ground_y_t", r.gy], ["light_t", r.light]]:
 		m.set_shader_parameter(n[0], ImageTexture.create_from_image(n[1]) if fine else null)
 	m.set_shader_parameter("fine", 1.0 if fine else 0.0)
+	if fine and r.has("pic_lost"): m.set_shader_parameter("lost_t", ImageTexture.create_from_image(r.pic_lost))
+	if done.has(k): m.set_shader_parameter("done_t", done[k][1])
+	m.set_shader_parameter("lost", 1.0 if lost and fine and r.has("pic_lost") else 0.0)
 	var q := MeshInstance3D.new()
 	q.mesh = flat_quad
 	q.material_override = m
 	q.position = _on(Vector2(k) * side)
 	holder.add_child(q)
-	laid[k] = {"node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine, "kind": r.kind}
+	laid[k] = {"node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine, "kind": r.kind, "lost": r.has("pic_lost")}
 	told.laid += 1
 	if absi(k.x - near_at.x) <= NEAR and absi(k.y - near_at.y) <= NEAR: near_old = true
 
@@ -273,6 +279,51 @@ func z_at(p: Vector2) -> float:
 
 
 func surface_at(p: Vector2) -> int:
+	var s := road_at(p)
+	return s if s == 0 or not lost or mended_at(p) else 0
+
+
+## the roads gone or there, as they are in the picture
+func lose(on: bool) -> void:
+	lost = on
+	for k: Vector2i in laid:
+		if laid[k] != null: laid[k].mat.set_shader_parameter("lost", 1.0 if on and laid[k].lost else 0.0)
+
+
+func mended_at(p: Vector2) -> bool:
+	var q := Vector2(p.x, p.y * SP + z_at(p) * CP) / side
+	var k := Vector2i(q.floor())
+	if not done.has(k): return false
+	return done[k][0].get_pixel(clampi(int((q.x - k.x) * DONE), 0, DONE - 1), clampi(int((1.0 - q.y + k.y) * DONE), 0, DONE - 1)).r > 0.5
+
+
+## the road mended round a point of the ground, r m far
+func mend(p: Vector2, r: float) -> void:
+	var at := Vector2(p.x, p.y * SP + z_at(p) * CP)
+	var cell := side / DONE
+	var far := Vector2(r, r * SP) + Vector2(cell, cell) * 2.0
+	var a := Vector2i(((at - far) / side).floor())
+	var b := Vector2i(((at + far) / side).floor())
+	for j in range(a.y, b.y + 1):
+		for i in range(a.x, b.x + 1):
+			var k := Vector2i(i, j)
+			if not known.has(k): continue
+			var new := not done.has(k)
+			if new:
+				var im := Image.create_empty(DONE, DONE, false, Image.FORMAT_R8)
+				done[k] = [im, ImageTexture.create_from_image(im)]
+			var c := Vector2(at.x / cell - i * DONE, (j + 1) * DONE - at.y / cell)
+			var f := far / cell
+			for y in range(maxi(0, int(c.y - f.y)), mini(DONE, int(c.y + f.y) + 1)):
+				for x in range(maxi(0, int(c.x - f.x)), mini(DONE, int(c.x + f.x) + 1)):
+					var e := ((Vector2(x, y) + Vector2(0.5, 0.5) - c) * cell / Vector2(1.0, SP)).length()
+					var v := clampf(0.5 + (r - e) / 4.0, 0.0, 1.0)            # (soft over 4 m: the grass goes bit by bit)
+					if v > done[k][0].get_pixel(x, y).r: done[k][0].set_pixel(x, y, Color(v, 0, 0))
+			done[k][1].update(done[k][0])
+			if new and laid.get(k) != null: laid[k].mat.set_shader_parameter("done_t", done[k][1])
+
+
+func road_at(p: Vector2) -> int:
 	var k := Vector2i((p / side).floor())
 	if not solid_ground.has(k): return 0
 	var q := (p / side - Vector2(k)) * fc
