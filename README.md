@@ -1507,7 +1507,7 @@ a road mostly the back ones (with the front ones pulling as hard it went straigh
 ground by itself and the body after them on its springs (`_ride()`; the grass' tufts are a noise of a few cm). `-- --saloon`: the old car, which
 also comes with all that sleeps (`--all`, `--free`, `--seat`): the cabin and the troubles are its own.
 
-**Its window** (30 Dec) opens at exactly 1920 x 1080, so that the laptop stays cooler. **F11**: the whole screen, still drawn at 1920 x 1080 (all of the frame, the letters too, stretched once at the end); again: the whole screen's own dots, 4K; again: the window. F4 lowers the detail of each by a sixth, by a third. `trials/window.tscn` checks it, where there is a screen. The machine's shadow is drawn anew only when it moved, every second frame at most.
+**Its window** (30 Dec) is the whole screen, without a border, drawn at 1920 x 1080, so that the laptop stays cooler (all of the frame, the letters too, stretched once at the end). **F3**: 4K, the screen's own dots; again: 1080p. The frame meter is now on **F6**. F4 lowers the detail of each by a sixth, by a third. `trials/window.tscn` checks it, where there is a screen. The machine's shadow is drawn anew only when it moved, every second frame at most.
 
 **How fast it runs** (28 Dec; on Adrian's laptop, Intel UHD 620 and a 4K screen: 58 FPS at full detail, 8.5 ms on the card; it was 45, and no more with fewer dots; at night 50 to 52, 45 before the headlights were worked out only where they reach): **F5** measures by itself where
 a frame's time goes on that machine, some 25 s, parts switched off one at a time, then shows the list (`scripts/fps_test.gd`). Done meanwhile: the picture at
@@ -1627,7 +1627,7 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   Its data: `looks/road_plan.py` (which squares), `looks/road.py` (Blender; some days for all 1178, of use at any stop), then `tools/squares.py` ->
   `drive/data/magura_sat/`, run again whenever more are rendered: only the new ones are packed.
   A trial (30 Dec): 17 squares in the middle of the village also at 10 cm a dot (`s10/`): **X** changes between the two.
-  The nearest zoom there is 384 m across the screen, dot for dot on a 4K screen; the farthest 1200 m (F3 tells the metres; WIDE_NEAR, WIDE_FAR). From some 800 m on the squares are
+  The nearest zoom there is 384 m across the screen, dot for dot on a 4K screen; the farthest 1200 m (F6 tells the metres; WIDE_NEAR, WIDE_FAR). From some 800 m on the squares are
   read at half their size (`most` in `scripts/wide.gd`), so that five times as many take little more memory. `trials/zoom.tscn` checks it.
 - **The truck** (30 Dec; the game's vehicle for a few hours: "we stay with the truck"; now `--truck`. Adrian: "if we made the car larger... a utility truck that can carry materials and provisions?"; `scripts/truck_mesh.gd`,
   `truck()` in `hold.gd`): 6.9 x 2.3 m, 4x4, electric, no driver, an open bed. **B**: its bed empty, with provisions, with

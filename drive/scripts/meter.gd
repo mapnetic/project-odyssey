@@ -1,6 +1,6 @@
 extends Control
 ## The frame meter (Adrian, 27 Dec 2026: "can we put an fps meter, to check?"): frames a second, large; the last frames as bars, a
-## long one stands out; below, the detail and the card. F3 shows and hides it.
+## long one stands out; below, the detail and the card. F6 shows and hides it.
 
 const W := 300.0
 const H := 126.0
