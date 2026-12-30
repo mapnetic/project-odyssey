@@ -1261,7 +1261,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				if truck:
 					freight = (freight + 1) % Truck.LOADS.size()
 					_vehicle()
-					if walks: spider.load_()
+					if walks:
+						spider.load_()
+						spider.rolls.tell("Under its cover: " + ["nothing", "provisions", "materials"][freight])
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_F3: meter.visible = not meter.visible
 			KEY_F5: fps_test.go()

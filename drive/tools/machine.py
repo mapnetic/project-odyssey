@@ -1,7 +1,7 @@
 """The walking machine's hull and legs, modelled and baked in Blender (Adrian, 30 Dec 2026: "can we render it with blender, to give it a look that
 belongs in the landscape?"): python tools/machine.py <out folder> [samples] [what]   (Python with bpy, numpy, scipy, pillow; a few minutes on 4 cores)
-The shapes keep scripts/spider_mesh.gd's sizes and its axes (x forward, y left, z up; the hull and the legs a third of their size, the load and the round drones
-in metres). Third argument: only these (hull,leg,ball,goods,build). Out, for each: .json (what is where), .bin (triangles in Godot's axes: every x y z, then every u v, little floats), .webp (the paint, its
+The shapes keep scripts/spider_mesh.gd's sizes and its axes (x forward, y left, z up; the hull and the legs a third of their size, the round drones
+in metres). Third argument: only these (hull,cover,leg,ball). Out, for each: .json (what is where), .bin (triangles in Godot's axes: every x y z, then every u v, little floats), .webp (the paint, its
 wear, the dark of its corners), _n.webp (which way the surface looks, in the piece's own axes; alpha: how much it shines, 1 is glass)."""
 import json
 import math
@@ -18,7 +18,7 @@ from scipy import ndimage
 
 out = Path(sys.argv[1])
 samples = int(sys.argv[2]) if len(sys.argv) > 2 else 24
-only = sys.argv[3].split(',') if len(sys.argv) > 3 else ['hull', 'leg', 'ball', 'goods', 'build']
+only = sys.argv[3].split(',') if len(sys.argv) > 3 else ['hull', 'cover', 'leg', 'ball']
 out.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -33,13 +33,8 @@ MATS = {
     'cream': ((.44, .385, .275), .30, .9, .5), 'wood': ((.235, .140, .070), .05, .25, .5), 'amber': ((.75, .27, .02), .5, .3, .2),
     'glass': ((.020, .030, .036), 1.0, 0, .25), 'red': ((.35, .02, .012), .5, .1, .2), 'rubber': ((.022, .021, .020), .08, .1, .7),
     'stripe': ((.50, .30, .03), .3, 1.0, .5), 'lamp': ((.80, .76, .62), .9, 0, .1),
-    'crate': ((.30, .185, .092), .06, 0, .3), 'crate2': ((.20, .118, .056), .06, 0, .3), 'plank': ((.42, .270, .130), .06, 0, .2), 'card': ((.33, .215, .115), .06, 0, .2),
-    'tape': ((.42, .32, .19), .3, 0, .1), 'sack': ((.47, .405, .285), .05, 0, .2), 'sack2': ((.30, .235, .145), .05, 0, .2), 'cement': ((.31, .315, .305), .08, 0, .3),
-    'blue': ((.028, .105, .215), .5, 0, .25), 'plastic': ((.52, .535, .50), .4, 0, .25), 'tarp': ((.062, .082, .042), .2, 0, .4), 'rope': ((.33, .27, .16), .05, 0, .1),
-    'brick': ((.30, .092, .045), .06, 0, .25), 'brick2': ((.36, .135, .066), .06, 0, .25), 'clay': ((.34, .125, .058), .15, 0, .25), 'sheet': ((.20, .045, .030), .45, .3, .2),
-    'rust': ((.13, .055, .026), .2, 0, .1), 'gravel': ((.25, .235, .21), .05, 0, .1)}
-LOADED = set(list(MATS)[list(MATS).index('crate'):])
-EACH = {'crate', 'crate2', 'plank', 'card', 'sack', 'sack2', 'cement', 'brick', 'brick2', 'clay', 'blue'}      # (no two pieces quite alike)
+    'canvas': ((.250, .212, .135), .06, 0, .45), 'canvas2': ((.150, .126, .080), .06, 0, .3), 'rope': ((.33, .27, .16), .05, 0, .1)}
+CLOTH = {'canvas', 'canvas2', 'rope'}
 NAMES = list(MATS)
 
 
@@ -116,11 +111,9 @@ def material(name):
     c = mix(step(big, .35, .70), tuple(v * .80 for v in col), tuple(min(1, v * 1.16) for v in col))
     if name in ('paint', 'paint2', 'cream', 'stripe'):
         c = mix(math_('MULTIPLY', step(up.outputs[2], .2, 1.0), .24), c, tuple(.6 * v + .4 * w for v, w in zip(col, (.36, .24, .15))))
-    if name in EACH:
-        one = geo.outputs['Random Per Island']
-        c = mix(one, mix(.22, c, (.05, .035, .025)), mix(.12, c, (.75, .62, .44)))
-    if name in ('crate', 'crate2', 'plank'):
-        c = mix(step(noise(5.0, 6.0, (.5, 7, 7)), .30, .70), mix(.38, c, (.05, .032, .02)), c)
+    if name == 'canvas':                                               # faded, streaked by the rain
+        c = mix(math_('MULTIPLY', step(noise(6.0, 5.0, (1.6, .5, .5)), .48, .72), .55), c, (.13, .115, .075))
+        c = mix(math_('MULTIPLY', step(up.outputs[2], .3, 1.0), .28), c, (.36, .325, .24))
     if name == 'wood':
         c = mix(step(noise(4.0, 6.0, (.25, 9, 9)), .32, .68), tuple(v * .45 for v in col), tuple(min(1, v * 1.25) for v in col))
     if name == 'stripe':
@@ -137,11 +130,11 @@ def material(name):
     # dust on what looks up, dirt in the corners, mud up from the toe
     dust = math_('MULTIPLY', math_('MULTIPLY', step(up.outputs[2], .3, 1.0), step(math_('ADD', big, math_('MULTIPLY', fine, .5)), .55, 1.0)), dusty, True)
     c = mix(dust, c, (.30, .255, .165))
-    c = mix(math_('MULTIPLY', step(math_('SUBTRACT', 1.0, open_), .25, .85), .55 if name != 'glass' and name not in LOADED else 0.0), c, (.055, .045, .030))
+    c = mix(math_('MULTIPLY', step(math_('SUBTRACT', 1.0, open_), .25, .85), .55 if name != 'glass' and name not in CLOTH else 0.0), c, (.055, .045, .030))
     toe = N('Attribute', attribute_name='toe').outputs['Fac']
     mud = step(math_('ADD', toe, math_('MULTIPLY', math_('SUBTRACT', fine, .5), .9)), .35, .75)
     c = mix(math_('MULTIPLY', mud, .85), c, mix(step(big, .4, .6), (.105, .078, .045), (.165, .130, .078)))
-    dark = math_('ADD', math_('MULTIPLY', math_('POWER', open_, 1.35), .86), .14) if name not in LOADED else math_('ADD', math_('MULTIPLY', open_, .68), .32)
+    dark = math_('ADD', math_('MULTIPLY', math_('POWER', open_, 1.35), .86), .14) if name not in CLOTH else math_('ADD', math_('MULTIPLY', open_, .68), .32)
     fin = N('VectorMath', operation='SCALE')
     link(c, fin.inputs[0])
     link(dark, fin.inputs['Scale'])
@@ -426,6 +419,61 @@ def wheel():
     return s.done('wheel')
 
 
+def cover():
+    """the bed's cover (Adrian: "covered, in a half circle, as a greenhouse is... it looks more like a spider too"): canvas over hoops, always on, round and closed behind:
+    the load is never seen"""
+    s = Shape()
+    X0, X1, FOOT, W = .93, -3.52, .75, 1.150
+    END = X1 + 1.05                                                      # (from here it comes down round)
+    HOOPS = [X0 - .03 - i * (X0 - .03 - END) / 5 for i in range(6)]
+    N, M = 28, 50
+
+    def at(x, a, off=0.0):
+        """a point of the canvas: a from 0 (left edge) to pi"""
+        t = (X0 - x) / (X0 - X1)
+        full = .84 + .20 * math.sin(math.pi * min(1, t * .90 + .10) ** .85) - .05 * t
+        if x < END:
+            full *= math.sqrt(max(0.0, 1 - ((END - x) / (END - X1)) ** 2.3))
+        sag = .030 * math.sin(math.pi * min(1, max(0, (HOOPS[0] - x) / (HOOPS[0] - HOOPS[1])) % 1)) * (x > END) * math.sin(a)
+        r = 1 - sag + off
+        return (x, math.cos(a) * W * r, FOOT + math.sin(a) * W * full * r)
+    b = bmesh.new()
+    xs = [X0 + (END - X0) * i / (M - 15) for i in range(M - 14)] + [END - (END - X1) * math.sin(math.pi / 2 * i / 14) for i in range(1, 15)]
+    g = [[b.verts.new(p) for p in [(x, W, FOOT - .20)] + [at(x, math.pi * j / N) for j in range(N + 1)] + [(x, -W, FOOT - .20)]] for x in xs]
+    for u, v in zip(g, g[1:]):
+        for j in range(N + 2):
+            b.faces.new((u[j], u[j + 1], v[j + 1], v[j])).smooth = True
+    u = g[-1]                                                           # down over the tailgate
+    b.faces.new(u + [b.verts.new((X1, 0, FOOT - .20))])
+    s.add(b, 'canvas')
+    b = bmesh.new()                                                     # its front wall
+    lo = [at(X0 - .02, math.pi * j / N, -.02) for j in range(N + 1)]
+    v = [b.verts.new(p) for p in lo] + [b.verts.new((p[0] - .02, p[1], p[2])) for p in lo]
+    b.faces.new(v[:N + 1])
+    b.faces.new(v[N + 1:])
+    for j in range(N):
+        b.faces.new((v[j], v[j + 1], v[N + 2 + j], v[N + 1 + j]))
+    s.add(b, 'canvas')
+    for k, x in enumerate(HOOPS):                                       # its hoops, seen as ridges, with a band sewn over them
+        for j in range(20):
+            s.rod(at(x, math.pi * j / 20, -.010), at(x, math.pi * (j + 1) / 20, -.010), .026, 'canvas2', 6)
+        for y in (1, -1):
+            s.rod((x, 1.158 * y, FOOT + .02), (x, 1.158 * y, FOOT - .22), .016, 'steel', 5)
+    for y in (1, -1):                                                   # its hem, tied to the boards
+        s.rod((X0, 1.156 * y, FOOT - .19), (X1, 1.156 * y, FOOT - .19), .018, 'canvas2', 6)
+        for i in range(22):
+            x = X0 - .10 - i * .20
+            s.rod((x, 1.160 * y, FOOT - .18), (x - .05, 1.160 * y, FOOT - .32), .007, 'rope', 4)
+    for a in (.30, .80, 1.30, math.pi - 1.30, math.pi - .80, math.pi - .30):           # seams down its round end, a hem behind
+        q = [at(END - (END - X1) * math.sin(math.pi / 2 * i / 9), a, .003) for i in range(10)]
+        for u, v in zip(q, q[1:]):
+            s.rod(u, v, .013, 'canvas2', 5)
+    s.rod((X1 - .006, -W, FOOT - .19), (X1 - .006, W, FOOT - .19), .018, 'canvas2', 6)
+    for i in range(11):
+        s.rod((X1 - .012, (i - 5) * .2, FOOT - .18), (X1 - .012, (i - 5) * .2 + .04, FOOT - .32), .007, 'rope', 4)
+    return s.done('cover')
+
+
 def arm():
     """what a wheel hangs on: 0 to 1 along x"""
     s = Shape()
@@ -496,192 +544,6 @@ def ball():
     return [shell, s.done('belt')]
 
 
-# --- what it carries: the whole bed's load, in metres (the bed is 12.9 x 6.5, its floor at 1.14)
-
-Z = (FLOOR - .92) * 3
-
-
-class Load(Shape):
-    def done(self, name):
-        """without what nobody sees: the faces against one another, under it all"""
-        self.bm.faces.ensure_lookup_table()
-        self.bm.normal_update()
-        t = BVHTree.FromBMesh(self.bm)
-        gone = []
-        for f in self.bm.faces:
-            m = f.calc_center_median()
-            at = [m] + [m.lerp(v.co, .85) for v in f.verts]
-            if all(t.ray_cast(p + f.normal * .0005, f.normal, .04)[0] is not None for p in at) or f.normal.z < -.9 and m.z < Z + .3:
-                gone.append(f)
-        bmesh.ops.delete(self.bm, geom=gone, context='FACES')
-        return super().done(name)
-
-    def box(self, x, y, z, w, d, h, mat, cut=.0, turn=0.0, seg=1):
-        """a box by its middle, its foot"""
-        c, n = math.cos(turn), math.sin(turn)
-        p = [(x + a * w / 2 * c - b * d / 2 * n, y + a * w / 2 * n + b * d / 2 * c, z + k * h) for k in (0, 1) for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
-        b = bmesh.new()
-        v = [b.verts.new(q) for q in p]
-        for f in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
-            b.faces.new([v[i] for i in f])
-        self.add(b, mat, cut, seg)
-
-    def pallet(self, x, y, w=1.25, d=1.7):
-        for i in (-1, 0, 1):
-            self.box(x, y + i * (d / 2 - .07), Z, w, .12, .10, 'crate')
-        for i in range(5):
-            self.box(x + (i - 2) * (w - .16) / 4, y, Z + .10, .16, d, .03, 'crate')
-        return Z + .13
-
-    def crate(self, x, y, z, w, d, h, turn=0.0):
-        self.box(x, y, z + .02, w - .06, d - .06, h - .04, 'crate2', 0, turn)
-        c, n = math.cos(turn), math.sin(turn)
-        k = max(2, round(h / .26))
-        for i in range(k):                                              # its boards, its posts, its lid
-            self.box(x, y, z + .02 + i * h / k, w, d, h / k - .035, 'crate', 0, turn)
-        for a in (-1, 1):
-            for b in (-1, 1):
-                u, v = a * (w / 2 - .05), b * (d / 2 - .05)
-                self.box(x + u * c - v * n, y + u * n + v * c, z, .13, .13, h + .01, 'crate2', 0, turn)
-        for i in (-1, 1):
-            u = i * w * .28
-            self.box(x + u * c, y + u * n, z + h - .02, .10, d + .02, .045, 'crate2', 0, turn)
-
-    def drum(self, x, y, z, mat, r=.29, h=.88):
-        self.rod((x, y, z), (x, y, z + h), r, mat, 14, cut=.02)
-        for k in (.33, .66):
-            self.rod((x, y, z + h * k - .02), (x, y, z + h * k + .02), r + .018, mat, 14)
-        self.rod((x + r * .5, y, z + h - .005), (x + r * .5, y, z + h + .025), .05, 'dark', 8)
-
-    def sacks(self, x, y, z, mat, layers, w=1.15, d=1.55):
-        for k in range(layers):
-            for i in range(2):
-                for j in range(3):
-                    self.box(x + (i - .5) * w / 2 + R_.uniform(-.03, .03), y + (j - 1) * d / 3 + R_.uniform(-.03, .03), z + k * .165, w / 2 - .01, d / 3 - .01, .18, mat, .06, R_.uniform(-.07, .07), 2)
-
-    def strap(self, x, y, z, w, d, h):
-        """a strap round a pallet's load"""
-        for i in (-1, 1):
-            self.box(x + i * w * .25, y, z, .05, d + .03, h + .015, 'dark')
-
-
-import random                                    # noqa: E402  (the same load each time)
-R_ = random.Random(7)
-
-
-def goods():
-    """provisions: crates, sacks of flour and seed, drums, water, parcels, bundles under a sheet"""
-    s = Load()
-    kinds = ['crates', 'sacks', 'drums', 'small', 'tank', 'crates', 'parcels', 'sheet', 'sacks', 'small', 'crates', 'parcels']
-    cells = [(i, j) for i in range(8) for j in range(3)]
-    order = (kinds * 2)[:24]
-    R_.shuffle(order)
-    for (i, j), k in zip(cells, order):
-        x, y = -9.35 + i * 1.60, (j - 1) * 2.08
-        z = s.pallet(x, y)
-        if k == 'crates':
-            s.crate(x, y - .43, z, 1.2, .82, .85)
-            s.crate(x, y + .43, z, 1.2, .82, .85)
-            if R_.random() < .6:
-                s.crate(x + .05, y + R_.uniform(-.35, .35), z + .87, 1.0, .8, .55, R_.uniform(-.12, .12))
-        elif k == 'small':
-            for a in (-1, 1):
-                for b in (-1, 0, 1):
-                    h = R_.choice((.45, .60, .60, .80))
-                    s.crate(x + a * .31, y + b * .56, z, .58, .52, h, R_.uniform(-.05, .05))
-        elif k == 'sacks':
-            s.sacks(x, y, z, R_.choice(('sack', 'sack', 'sack2')), R_.choice((4, 5, 6)))
-        elif k == 'drums':
-            for a in (-1, 1):
-                for b in (-1, 0, 1):
-                    s.drum(x + a * .31, y + b * .57, z, 'blue' if R_.random() < .75 else 'cream', .27)
-        elif k == 'tank':                                               # drinking water in its cage
-            s.box(x, y, z, 1.10, 1.45, 1.10, 'plastic', .08, 0, 2)
-            s.rod((x, y, z + 1.09), (x, y, z + 1.17), .13, 'blue', 12)
-            for h in (.05, .40, .75, 1.08):
-                for a in (-1, 1):
-                    s.rod((x - .59, y + a * .76, z + h), (x + .59, y + a * .76, z + h), .018, 'steel', 5)
-                    s.rod((x + a * .59, y - .76, z + h), (x + a * .59, y + .76, z + h), .018, 'steel', 5)
-            for a in (-1, 1):
-                for b in range(5):
-                    s.rod((x + a * .59, y + (b - 2) * .38, z), (x + a * .59, y + (b - 2) * .38, z + 1.09), .016, 'steel', 5)
-                for b in range(4):
-                    s.rod((x + (b - 1.5) * .39, y + a * .76, z), (x + (b - 1.5) * .39, y + a * .76, z + 1.09), .016, 'steel', 5)
-        elif k == 'parcels':
-            for a in (-1, 1):
-                for b in (-1, 0, 1):
-                    top = z
-                    for c in range(R_.choice((1, 2, 2, 3))):
-                        w, d, h = R_.uniform(.42, .56), R_.uniform(.40, .52), R_.uniform(.28, .42)
-                        t = R_.uniform(-.10, .10)
-                        s.box(x + a * .30, y + b * .55, top, w, d, h, 'card', .012, t)
-                        s.box(x + a * .30, y + b * .55, top + .004, w + .006, .06, h, 'tape', 0, t)
-                        top += h
-        else:                                                           # something under a sheet, tied down
-            s.hexa([(x + a * w, y + b * d, h) for h, w, d in ((z, .64, .86), (z + .95, .46, .64)) for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))], 'tarp', .14)
-            for a in (-.25, .25):
-                s.hexa([(x + a + c * .02, y + b * d, h) for h, d in ((z, .88), (z + .965, .60)) for c, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))], 'rope', 0)
-    return s.done('goods')
-
-
-def build():
-    """what houses and roads are made of: planks, beams, bricks, tiles, cement, pipes, sheets, bars, a mixer"""
-    s = Load()
-
-    def planks(x, y, long, n, m, w, h):
-        for u in (-.32, .32):
-            s.box(x + u * long, y, Z, .10, n * w, .10, 'crate2')
-        for k in range(m):
-            for i in range(n):
-                s.box(x + R_.uniform(-.05, .05), y + (i - (n - 1) / 2) * w, Z + .10 + k * h, long + R_.uniform(-.10, .05), w - .012, h - .010, 'plank')
-        for u in (-.30, .30):
-            s.box(x + u * long, y, Z + .09, .05, n * w + .02, m * h + .02, 'dark')
-
-    def bricks(x, y, mat, rows=10):
-        z = s.pallet(x, y)
-        for k in range(rows):
-            for i in range(4):
-                for j in range(4):
-                    s.box(x + (i - 1.5) * .29, y + (j - 1.5) * .38, z + k * .13, .283, .373, .125, mat)
-        s.strap(x, y, z, 1.16, 1.52, rows * .13)
-    planks(-8.0, -2.10, 4.1, 9, 14, .20, .09)
-    planks(-8.0, .05, 4.1, 6, 7, .30, .17)
-    planks(-3.6, -2.10, 4.1, 9, 11, .20, .09)
-    for i, (y, mat) in enumerate(((2.12, 'brick'), (2.12, 'brick'), (2.12, 'brick2'), (2.12, 'brick'), (2.12, 'brick2'))):
-        bricks(-9.45 + i * 1.55, y, mat, 11 - i % 3)
-    for i in range(3):
-        z = s.pallet(-4.95 + i * 1.45, .02)
-        s.sacks(-4.95 + i * 1.45, .02, z, 'cement', (7, 6, 8)[i])
-    for k, n in enumerate((6, 5, 4)):                                   # pipes
-        for i in range(n):
-            y, z = -2.10 + (i - (n - 1) / 2) * .30, Z + .15 + k * .26
-            s.rod((-1.25, y, z), (2.45, y, z), .145, 'clay', 12)
-            for x in (-1.26, 2.46):
-                s.rod((x - .006, y, z), (x + .006, y, z), .105, 'dark', 12)
-    for i in range(7):                                                  # sheets for a roof, corrugated
-        for j in range(12):
-            y = 1.32 + j * .135
-            s.rod((-1.45, y, Z + .13 + i * .045), (1.0 - .04 * i, y, Z + .13 + i * .045), .05, 'sheet', 4)
-    for x in (-1.2, .7):
-        s.box(x, 2.08, Z, .10, 1.7, .10, 'crate2')
-    for i in range(16):                                                 # bars
-        s.rod((-.75, -.55 + (i % 8) * .055, Z + .06 + (i // 8) * .055), (2.5, -.55 + (i % 8) * .055, Z + .06 + (i // 8) * .055), .024, 'rust', 5)
-    z = Z                                                               # gravel in a big bag, a mixer
-    s.box(1.75, 2.1, z, 1.15, 1.25, 1.05, 'plastic', .10, 0, 2)
-    s.box(1.75, 2.1, z + 1.0, .95, 1.05, .09, 'gravel', .04)
-    for a in (-1, 1):
-        for b in (-1, 1):
-            s.hose([(1.75 + a * .5, 2.1 + b * .55, z + .95), (1.75 + a * .5, 2.1 + b * .55, z + 1.25), (1.75 + a * .3, 2.1 + b * .4, z + 1.30), (1.75 + a * .3, 2.1 + b * .4, z + 1.02)], .025, 'blue', 5)
-    s.rod((1.55, .55, z + .62), (1.95, .85, z + 1.15), .42, 'paint', 18, .24, cut=.02)
-    s.rod((1.40, .44, z + .42), (1.56, .56, z + .63), .26, 'paint2', 18, .43)
-    s.rod((1.94, .84, z + 1.14), (1.955, .855, z + 1.16), .21, 'dark', 18)
-    for a, b in ((1.25, .2), (1.25, 1.0), (2.15, .3), (2.15, 1.1)):
-        s.rod((a, b, z), (1.65, .62, z + .60), .035, 'steel', 6)
-    for y in (.15, 1.05):
-        s.rod((1.25, y - .04, z + .16), (1.25, y + .04, z + .16), .16, 'rubber', 12)
-    return s.done('build')
-
-
 def bake(obs, size, name):
     """All these objects on one picture, twice as large as it will be"""
     big = size * 2
@@ -738,7 +600,7 @@ def put(ob, at, buf):
     return {'name': ob.name, 'from': at, 'n': len(a)}
 
 
-GROUPS = {'hull': (lambda: [hull()], 1024), 'leg': (lambda: legs() + [wheel(), arm()], 512), 'ball': (ball, 512), 'goods': (lambda: [goods()], 1024), 'build': (lambda: [build()], 1024)}
+GROUPS = {'hull': (lambda: [hull()], 1024), 'leg': (lambda: legs() + [wheel(), arm()], 512), 'cover': (lambda: [cover()], 512), 'ball': (ball, 512)}
 for g in only:
     obs = GROUPS[g][0]()
     for ob in obs:

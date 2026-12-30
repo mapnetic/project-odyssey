@@ -2,14 +2,14 @@ extends RefCounted
 ## The walking machine as Blender made it (Adrian, 30 Dec 2026: "can we render it with blender, to give it a look that belongs in the landscape?"):
 ## machine/, made by tools/machine.py: the hull and the five pieces of a leg, their pictures. U: these, or the first ones, built in code.
 
-const WHAT := ["hull", "leg", "ball", "goods", "build"]
+const WHAT := ["hull", "cover", "leg", "ball"]
 
 var g: Node
-var mesh := {}                           # "hull", "leg0".."leg4", "wheel", "arm", "ball", "belt", "goods", "build"
+var mesh := {}                           # "hull", "leg0".."leg4", "wheel", "arm", "ball", "belt"
 var pics := {}                           # of each of WHAT: [the paint, which way it looks]
 var hull_mat: ShaderMaterial
 var leg_mat: ShaderMaterial
-var loads := {}                          # what it carries (1, 2): its material
+var cover_mat: ShaderMaterial
 var on := false
 
 
@@ -39,7 +39,7 @@ func _init(game: Node) -> void:
 	hull_mat = dress(g._mat("machine", g.sun_dir), "hull")
 	leg_mat = dress(g._mat("machine", g.sun_dir), "leg")
 	leg_mat.set_shader_parameter("under", 1.0)
-	loads = {1: dress(g._mat("machine", g.sun_dir), "goods"), 2: dress(g._mat("machine", g.sun_dir), "build")}
+	cover_mat = dress(g._mat("machine", g.sun_dir), "cover")
 	on = true
 
 

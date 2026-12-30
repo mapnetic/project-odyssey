@@ -1646,10 +1646,10 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   machine (`scripts/balls.gd`, trial `trials/balls.tscn`): they follow the roads' lines in `place.json` and clear them to bare earth; with materials on the machine the second one lays the road behind the first.
   A charge is good for some 300 m, then they come back, are lifted in, charged, and go out again while there is an old road within 120 m; X calls them back. On bare earth the machine's wheels go at three
   quarters of their speed (`mark` in `scripts/wide.gd`, a picture of 64 dots a square: red mended, green cleared; not saved yet). A lost road drives as grass. G: lost, whole; `--roads whole`.
-  Its look is made in Blender (`tools/machine.py`: the hull, the legs' pieces, the wheels, its two loads, the round drones; their paint, rust, dust, mud and dark corners baked on
-  pictures; out: `machine/`, 7 MB, read by `scripts/skin.gd`, lit by `shaders/machine.gdshader` with the map's sun and sky); the shapes of `spider_mesh.gd`, built in code, stay as the
-  first look (key U, `--plain`) and as the shadow of the hull and the load. After a change: `python tools/machine.py machine 10 goods` (Python with bpy, numpy, scipy, pillow; which of
-  hull, leg, ball, goods, build; under a minute each).
+  Its look is made in Blender (`tools/machine.py`: the hull, the bed's round cover, the legs' pieces, the wheels, the round drones; their paint, rust, dust, mud and dark corners baked on
+  pictures; out: `machine/`, 4 MB, read by `scripts/skin.gd`, lit by `shaders/machine.gdshader` with the map's sun and sky); the shapes of `spider_mesh.gd`, built in code, stay as the
+  first look (key U, `--plain`) and as the hull's shadow. What it carries (B) is under the cover: told in words, not drawn. After a change: `python tools/machine.py machine 10 cover` (Python with bpy, numpy, scipy, pillow; which of
+  hull, cover, leg, ball; under a minute each).
   `--walk "x,y x,y" --at x,y --shift s,s` for pictures; `trials/spider.tscn` checks it. The truck and the old car: `--truck`, `--car`.
 - **All of Magura is rendered for it**, not only the strips along the roads: `PLAN_ALL=1 road_plan.py ...`, from the middle of the village outwards: 4020 squares.
 - `trials/plain`, `drone`, `archive` and `now` were driven in Neudorf: they need its data back (above) until the large place has what they try.

@@ -77,6 +77,8 @@ func _init(game: Node) -> void:
 		hull.add_child(b)
 		hull.add_child(freight_n[k])
 		var all: Array = [b, freight_n[k]]
+		var cover := MeshInstance3D.new()                    # (the bed's cover: only as Blender made it)
+		hull.add_child(cover)
 		for m: MultiMesh in leg_m.map(func(a: Array) -> MultiMesh: return a[0]) + [rolls.wheel_m, rolls.arm_m]:
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = m
@@ -91,6 +93,11 @@ func _init(game: Node) -> void:
 			n.material_override = shade if k else g.car_mat
 			n.layers = LAYER if k else 1
 			n.extra_cull_margin = 60.0
+		if skin.on:
+			cover.material_override = shade if k else skin.cover_mat
+			cover.layers = LAYER if k else 1
+			cover.extra_cull_margin = 60.0
+			plain.append([cover, null, skin.mesh.cover, null, null])
 	freight_n[0].scale = Vector3.ONE / K                     # (the load is as large as it is: many a truck's)
 	freight_n[1].scale = Vector3.ONE / K
 	node.add_child(hull)
@@ -162,11 +169,7 @@ func wear(new: bool) -> void:                                # (U: as Blender ma
 
 func load_() -> void:
 	for n: MeshInstance3D in freight_n:
-		n.mesh = Mesh_.new().cargo(g.freight, K) if g.freight > 0 else null
-	if skin.on and g.freight > 0:                            # (its shadow keeps the light mesh)
-		freight_n[0].mesh = skin.mesh["goods" if g.freight == 1 else "build"]
-		freight_n[0].material_override = skin.loads[g.freight]
-	else: freight_n[0].material_override = g.car_mat
+		n.mesh = Mesh_.new().cargo(g.freight, K) if g.freight > 0 and not skin.on else null          # (else under its cover: never seen)
 
 
 ## all its feet at once, where it stands
@@ -507,7 +510,7 @@ func draw() -> void:
 	g.car_mat.set_shader_parameter("stand", ground)
 	if skin.on:
 		var inv := Projection(hull.transform.affine_inverse())
-		for m: ShaderMaterial in [skin.hull_mat, skin.leg_mat] + skin.loads.values():
+		for m: ShaderMaterial in [skin.hull_mat, skin.leg_mat, skin.cover_mat]:
 			m.set_shader_parameter("stand", ground)
 			m.set_shader_parameter("to_hull", inv)
 	var sl: Vector2 = place.slope_at(g.pos)

@@ -7,7 +7,7 @@ uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D look : hint_default_white, filter_linear_mipmap, repeat_disable;       // rgb: the normal in the piece's axes (x, y left, z up); a: its shine
 uniform float stand = 0.0;     // the ground's height under it
 uniform mat4 to_hull;          // the scene -> the hull's own axes
-uniform float under = 0.0;     // 1: what the hull shades
+uniform float under = 0.0;     // 1: what the hull and the cover shade
 varying vec3 wp;
 varying flat vec3 ax;
 varying flat vec3 ay;
@@ -43,6 +43,7 @@ void fragment() {
 		vec3 a = (to_hull * vec4(wp, 1.0)).xyz;
 		vec3 d = normalize((to_hull * vec4(to_sun.x, to_sun.z, -to_sun.y, 0.0)).xyz);
 		lit *= min(past(a, d, vec3(-0.2, 0.0, 0.0), vec3(2.6, 0.45, 1.05)), past(a, d, vec3(2.85, 0.1, 0.0), vec3(0.6, 0.5, 0.72)));
+		lit *= past(a, d, vec3(-1.3, 1.2, 0.0), vec3(2.2, 0.55, 0.9));
 	}
 	float s = max(dot(n, to_sun), 0.0);
 	vec3 sky = mix(vec3(0.26, 0.26, 0.15), vec3(0.40, 0.48, 0.60), smoothstep(-0.7, 0.8, n.z));
