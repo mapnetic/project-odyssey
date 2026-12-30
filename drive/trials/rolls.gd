@@ -146,7 +146,7 @@ func _ready() -> void:
 	r = await way(pts.slice(0, 40), 60.0)
 	var bare := 0
 	for i in 40: bare += int(g.place.state_at(pts[i]) == 2)
-	say(bare > 30 and s.blade.cleared > 0 and r.top < 9.5, "its blade along it: bare earth, %d of 40 points, %d km/h at most" % [bare, r.top * 3.6])
+	say(bare > 30 and s.mill.cleared > 0 and r.top < 9.5, "cleared along it: bare earth, %d of 40 points, %d km/h at most" % [bare, r.top * 3.6])
 	var slow: float = r.top
 	g.freight = 2
 	await put(pts[0], pts[2])

@@ -844,7 +844,7 @@ func _physics_process(dt: float) -> void:
 			var off := wrapf(way_.angle() - yaw, -PI, PI)
 			gas = 1.0 if absf(off) < 0.6 else 0.25; brk = 0.0; turn = clampf(off * 3.0, -1.0, 1.0)
 			if spider.rolls.down(): gas = clampf((14.0 - vel.length()) * 0.6, 0.0, 1.0)
-		motor.thirst = (1.8 if spider.blade.on else 1.0) if spider.rolls.down() else 3.0       # (legs ask for three times as much)
+		motor.thirst = (1.8 if spider.mill.on else 1.0) if spider.rolls.down() else 3.0       # (legs ask for three times as much)
 		motor.step(dt, vel.length(), gas, vel.length() * dt)
 		spider.step(dt, gas, brk, turn, hand)
 		spin = spider.spin

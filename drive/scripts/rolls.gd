@@ -115,7 +115,7 @@ func _reach() -> void:
 
 func go(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	var was := t
-	s.blade.live(dt, down())
+	s.mill.live(dt, down())
 	t = move_toward(t, TAKES if want else 0.0, dt)
 	if down(): _drive(dt, gas, brk, turn, stay)
 	else:
@@ -177,7 +177,7 @@ func _drive(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	var road: int = s.place.state_at(g.pos)
 	var soft := road < 3                                     # (the grass, what is left of a road under it, bare earth)
 	var most: float = FAST[g.freight] * [0.5, 0.5, 0.75, 1.0][road]
-	if s.blade.on: most = minf(most, s.blade.FAST)
+	if s.mill.on: most = minf(most, s.mill.FAST)
 	var heavy: float = 1.0 + 0.25 * g.freight
 	var acc := 0.0
 	if ask or stay: acc = -signf(v) * 8.0
@@ -242,7 +242,7 @@ func _touches(more := 0.0) -> Array:
 	for h: int in s.round_[0]:
 		if Vector2(s.homes[h * 6], s.homes[h * 6 + 1]).distance_to(g.pos) > 11.5 + s.homes[h * 6 + 2] + s.homes[h * 6 + 3]: continue
 		for k in 9:
-			var w: Array = s._wall(h, g.pos + Vector2(lerpf(-long, long + 3.0, k / 8.0), 0).rotated(g.yaw))
+			var w: Array = s._wall(h, g.pos + Vector2(long * (k - 4.0) / 4.0, 0).rotated(g.yaw))
 			if w[0] < wide and (got.is_empty() or wide - w[0] > got[1]): got = [w[1], wide - w[0], h]
 	return got
 

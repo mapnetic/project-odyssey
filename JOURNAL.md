@@ -5362,3 +5362,4 @@ some 65-70 hours more. The game side (loading, opening, the ground) does not cha
 - The feet built: pads, claws, soles, each step what its ground asks for.
 - Adrian: "and yes... the machine can have the tools it needs to clear the road". So a road has two passes: cleared (a blade and a mulcher ahead, no load needed: bare earth), then mended with materials.
 - The blade built: it comes down by itself over a lost road. Empty, the machine leaves bare earth; with materials it clears ahead and mends behind in one go. To decide: how many metres of road a load is good for (now no end to it).
+- Adrian, of the blade: "I say the clearing tools should be under the machine, hidden, not seen, we don't have to render them... what do you say?" Claude: yes, as a road planer's drum, between the wheels; the silhouette stays clean. Done: the blade is gone, the road clears under the machine, with dust and chips.
