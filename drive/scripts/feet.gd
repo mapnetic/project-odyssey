@@ -1,6 +1,6 @@
 extends RefCounted
 ## The walking machine's feet (Adrian, 30 Dec 2026: "shall we make tips that change with the ground?", then of the first ones, four steel petals: "I don't
-## like those soles... I would like some more inspired by real nature"). Three to choose from (U, or --feet insect|hoof|bird): each a few toes, each toe a chain
+## like those soles... I would like some more inspired by real nature"). Four to choose from (U, or --feet spike|insect|hoof|bird): each a few toes, each toe a chain
 ## of pieces that bend. They change with the ground by themselves: spread flat on the meadow, bent to grip on a slope and among trees, gathered on a road,
 ## hanging closed in the air. A foot points outward from the machine and stays as it was set down. Metres here, not spider_mesh.gd's thirds.
 
@@ -10,8 +10,13 @@ const STEEP := 0.30                      # from this slope on, claws
 const WOOD := 5.0                        # m: a tree so near, claws
 
 ## toes: [turned from the foot's front, to the side (m), size]; long: its pieces' lengths; under: the last one's sole below its hinge
+## (the spike's first number: how much of its point is out of the ground)
 ## then how it stands on the meadow, gripping, on a road, in the air: [how far spread, each piece's way down (radians)]
 const FORMS := {
+	"spike": {                           # a sharp point that goes into the ground, and four fins that open on it and stop it (Adrian: "I liked it when it had
+										 # the sharp tip... if it sinks, some horizontal ones come out of it that stop the sinking, and that's it")
+		"toes": [[0.785, 0.14, 1.0], [2.356, 0.14, 1.0], [-2.356, 0.14, 1.0], [-0.785, 0.14, 1.0]], "long": [0.0], "under": 0.0, "hinge": 1.42,
+		"high": [1.47, 1.45, 1.85, 1.45], "poses": [[0.0, 0.0], [0.0, 0.0], [0.5, 0.46], [1.0, -1.44]]},
 	"hoof": {                            # the chamois': two hooves that part, a hard rim, two dewclaws behind
 		"toes": [[0.20, 0.42, 1.0], [-0.20, -0.42, 1.0]], "long": [0.85, 1.30], "under": 0.62,
 		"poses": [[1.0, 0.95, 0.0], [2.3, 0.75, 0.50], [0.35, 1.05, 0.0], [0.1, 1.20, 1.05]]},
@@ -24,7 +29,7 @@ const FORMS := {
 
 var s: RefCounted                        # spider.gd
 var form: Dictionary
-var called := "insect"
+var called := "spike"
 var all_m := {}                          # of each form: one MultiMesh for each piece of a toe
 var piece_m: Array = []                  # the chosen one's
 var ends := {}                           # a foot's last pieces, as last drawn (for the trial)
@@ -64,6 +69,9 @@ func wear(name: String) -> void:
 	piece_m = all_m[name]
 	for m: MultiMesh in every(): m.visible_instance_count = -1 if piece_m.has(m) else 0
 	high.clear()
+	if form.has("high"):
+		high.assign(form.high)
+		return
 	for p: Array in form.poses:
 		var h: float = form.under * cos(p[-1])
 		for k in form.long.size(): h += form.long[k] * sin(p[k + 1])
@@ -115,6 +123,20 @@ func draw(i: int, at: Vector3, leg: Vector3, foot: Array, fold: float) -> void:
 	fwd = fwd.normalized()
 	var side := up.cross(fwd)
 	var many: int = form.toes.size()
+	if form.has("hinge"):                                    # (the point goes on where the leg does; its fins lie on the ground)
+		var over := leg.cross(fwd).normalized()
+		piece_m[0].set_instance_transform(i, Transform3D(Basis(-leg, over.cross(-leg), over).orthonormalized(), at))
+		var out_: float = lerpf(maxf(foot[0][1], 0.02), 1.0, fold)
+		piece_m[1].set_instance_transform(i, Transform3D(Basis(-leg, over.cross(-leg), over).orthonormalized().scaled_local(Vector3(out_, 1, 1)), at - leg * 1.5))
+		var hub: Vector3 = at - leg * form.hinge
+		var way: float = lerpf(foot[0][2], -1.42, fold)
+		for n in many:
+			var o := fwd.rotated(up, form.toes[n][0])
+			var x := o * cos(way) - up * sin(way)
+			var there := Transform3D(Basis(x, up * cos(way) + o * sin(way), x.cross(up * cos(way) + o * sin(way))), hub + o * form.toes[n][1])
+			piece_m[2].set_instance_transform(i * many + n, there)
+			ends[n] = there
+		return
 	for n in many:
 		var toe: Array = form.toes[n]
 		var size: float = toe[2]

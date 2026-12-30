@@ -1639,8 +1639,8 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   Q: on wheels, on legs (a trial; `scripts/rolls.gd`): standing still, the hull comes down on six wheels in 1.7 s, its legs lift off one by one, slide into themselves
   as a crane's do (33 m to 18) and lie along its sides, 4.2 s in all (`folds`: low; fins, steeper, is the other; `--rolling <fold> --yaw <deg>` for a picture); Q again: up. On wheels 90 km/h empty, 79 with provisions, 65 with materials, on grass half of it (slower than on its legs), and a third of the battery's use; houses
   and tall trees stop it, hedges and fences pass under it. It comes down only where there is room and no more than 45% of slope. `trials/rolls.tscn` checks it.
-- **Its feet** (30 Dec. Adrian: "shall we make tips that change with the ground?", then of the first, steel petals: "I would like some more inspired by real nature"; `scripts/feet.gd`): three kinds, U changes
-  them (or `--feet`): a beetle's (small joints, two hooks, a pad), a chamois' (two hooves that part), a heron's (long toes with knuckles and claws). By themselves they spread on the meadow, grip on a slope over
+- **Its feet** (30 Dec. Adrian: "shall we make tips that change with the ground?", then of the first, steel petals: "I would like some more inspired by real nature"; `scripts/feet.gd`): a sharp point
+  that goes into the ground, with four fins, folded in the air, that open flat on it and stop it; on a road it stands on them. Three more, tried, U changes them (or `--feet`): a beetle's (small joints, two hooks, a pad), a chamois' (two hooves that part), a heron's (long toes with knuckles and claws). By themselves they spread on the meadow, grip on a slope over
   30% and by trees, gather on a road, hang closed in the air.
 - **The roads, lost** (30 Dec, a trial. Adrian: "the roads... they no longer exist, they will appear bit by bit"): the map's roads lie under grass, bushes and a few ruts until they are mended.
   Nothing is rendered: `tools/lost.py <painted-map> <project> <place>` makes from a square's own pictures what lies there instead (`s/i_j_lost.webp`, 3 MB for the 174 squares with a road): the

@@ -106,8 +106,8 @@ func leg() -> Array:
 				beam(3.45, 3.65, 0.075, 0.11, 0.075, 0.11, AMBER)
 			4:
 				beam(3.5, 5.3, 0.052, 0.08, 0.048, 0.072, STEEL.darkened(0.25))
-				beam(5.25, 6.10, 0.065, 0.085, 0.09, 0.10, DARK)
-				beam(6.10, LOW + 0.03, 0.10, 0.11, 0.07, 0.08, STEEL.darkened(0.35))      # the ankle (its foot: feet.gd)
+				beam(5.25, 5.50, 0.062, 0.085, 0.065, 0.088, DARK)
+				beam(5.45, LOW + 0.03, 0.058, 0.080, 0.060, 0.062, DARK.lightened(0.05))      # the ankle (its foot: feet.gd)
 		got.append([st.commit(), int(k > 1), [0.0, IN_UP, 0.0, 1.65, IN_LOW][k]])
 	return got
 
@@ -137,6 +137,18 @@ func _piece(make: Callable) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	make.call()
 	return st.commit()
+
+
+## a sharp point, down from the ankle along x, and one of the fins on it that keep it from sinking
+func spike() -> Array:
+	return [
+		_piece(func() -> void:
+			loft([[-0.30, 0.20, -0.20, 0.20], [0.10, 0.20, -0.20, 0.20], [1.30, 0.13, -0.13, 0.13]], DARK.lightened(0.05), 0.0, 1.0)
+			loft([[1.26, 0.18, -0.18, 0.18], [1.50, 0.18, -0.18, 0.18]], STEEL.darkened(0.35), 0.0, 1.0)),      # (the fins' collar)
+		_piece(func() -> void:
+			loft([[0.0, 0.13, -0.13, 0.13], [0.85, 0.01, -0.01, 0.01]], STEEL.darkened(0.15), 0.0, 1.0)),
+		_piece(func() -> void:
+			loft([[0.0, 0.16, -0.05, 0.10], [0.25, 0.17, -0.05, 0.08], [0.95, 0.03, -0.05, -0.01]], STEEL.darkened(0.38), 0.0, 0.6))]
 
 
 ## the chamois': the pastern with its dewclaw, half a hoof

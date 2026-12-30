@@ -170,7 +170,7 @@ func _ready() -> void:
 			var least := INF
 			for v: Vector3 in s.feet.piece_m[-1].mesh.get_faces(): least = minf(least, (at_ * v).y)
 			low = maxf(low, absf(least))
-	s.feet.wear("insect")
-	say(low < 0.15, "all three kinds of feet stand on the ground: %.2f m off at most" % low)
+	s.feet.wear("spike")
+	say(low < 0.15, "all kinds of feet stand on the ground: %.2f m off at most" % low)
 	print("bad: ", bad)
 	get_tree().quit(bad)
