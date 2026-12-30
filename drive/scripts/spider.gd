@@ -7,7 +7,7 @@ const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const Rolls := preload("res://scripts/rolls.gd")
 const Balls := preload("res://scripts/balls.gd")
 const Look := preload("res://scripts/skin.gd")
-const Holes := preload("res://scripts/holes.gd")
+const Soil := preload("res://scripts/soil.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -46,7 +46,7 @@ var skin: Look                           # it as Blender made it
 var plain := []                          # its nodes: [node, the mesh built in code, the skin's, its material built in code, the skin's]
 var rolls: Rolls                         # its wheels
 var balls: Balls                         # its two round drones, that clear and mend the old roads
-var holes: Holes                         # how soft the ground is, where its feet were
+var ground_: Soil                        # how soft the ground is
 var tip_mat: ShaderMaterial              # the legs' lower pieces: cut where they go into the ground
 var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
 var shade := ShaderMaterial.new()
@@ -74,7 +74,7 @@ func _init(game: Node) -> void:
 	skin = Look.new(g)
 	rolls = Rolls.new(self)
 	balls = Balls.new(self)
-	holes = Holes.new(g, place.d.dir)
+	ground_ = Soil.new(place, place.d.dir)
 	if skin.on:
 		tip_mat = skin.leg_mat.duplicate()
 		tip_mat.set_shader_parameter("tips", 1.0)
@@ -133,7 +133,7 @@ func _init(game: Node) -> void:
 	for i in 8:
 		var s := 1.0 if i < 4 else -1.0
 		var h: Vector2 = Mesh_.HIPS[i % 4]
-		legs.append({"rest": Vector2(cos(TURN[i % 4]), s * sin(TURN[i % 4])) * REACH, "hip": Vector2(h.x, h.y * s) * K, "foot": Vector3.ZERO, "t": -1.0, "in": 0.0, "hole": -1,
+		legs.append({"rest": Vector2(cos(TURN[i % 4]), s * sin(TURN[i % 4])) * REACH, "hip": Vector2(h.x, h.y * s) * K, "foot": Vector3.ZERO, "t": -1.0, "in": 0.0, "deep": -1.0,
 			"set": (i % 4 + (0 if i < 4 else 1)) % 2})
 
 
@@ -191,7 +191,7 @@ func put() -> void:
 		var p := _room(l, g.pos + (l.rest as Vector2).rotated(g.yaw), g.pos, g.yaw)
 		l.foot = Vector3(p.x, p.y, place.z_at(p))
 		l.t = -1.0
-		l.hole = -1
+		l.deep = -1.0
 		l["in"] = 0.0
 	rolls.reset()
 	balls.reset()
@@ -546,20 +546,13 @@ var sunk_at := 0.0
 func _sink() -> void:
 	var dt := clampf(clock - sunk_at, 0.0, 0.1)
 	sunk_at = clock
-	holes.live(dt)
 	for l: Dictionary in legs:
-		var stands: bool = l.t < 0.0 and skin.on and rolls.t <= 0.0
-		if not stands:
-			l.hole = -1
+		if l.t >= 0.0 or not skin.on or rolls.t > 0.0:
+			l.deep = -1.0
 			l["in"] = move_toward(l["in"], 0.0, dt * 6.0)
 			continue
-		var deep: float = l.get("deep", 0.0)
-		if l.hole < 0:
-			deep = holes.deep_at(Vector2(l.foot.x, l.foot.y)) * (1.0 + 0.12 * g.freight)
-			l.deep = deep
-			l.hole = holes.open(l.foot) if deep > 0.05 else 1 << 20
-		l["in"] = lerpf(l["in"], deep, 1.0 - exp(-dt * 9.0))
-		if l.hole < 1 << 20: holes.press(l.hole, clampf(l["in"] / holes.DEEP, 0.0, 1.0))
+		if l.deep < 0.0: l.deep = ground_.deep_at(Vector2(l.foot.x, l.foot.y)) * (1.0 + 0.12 * g.freight)
+		l["in"] = lerpf(l["in"], l.deep, 1.0 - exp(-dt * 9.0))
 
 
 func _along(a: Vector3, b: Vector3) -> Transform3D:

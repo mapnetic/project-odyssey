@@ -58,7 +58,11 @@ void fragment() {
 	col += mix(vec3(0.05, 0.06, 0.035), vec3(0.32, 0.42, 0.56), smoothstep(-0.2, 0.7, r.z)) * mix(0.05 * t.a, 0.55, glass);
 	col += pow(max(dot(n, hv), 0.0), mix(12.0, 70.0, t.a)) * lit * t.a * vec3(1.0, 0.88, 0.68) * 0.22;
 	col *= mix(0.70, 1.0, smoothstep(0.0, 1.6, up));             // (the grass closes in on its feet)
-	if (tips > 0.5) col *= mix(0.55, 1.0, smoothstep(0.0, 0.7, p.z - floor_));        // (earth on it, the hole's dark)
+	if (tips > 0.5) col *= mix(0.72, 1.0, smoothstep(0.0, 0.8, p.z - floor_));        // (the grass's shade on it)
 	ALBEDO = col;
 	ALPHA = seen(p);
+	if (floor_ > -1e5) {           // (in the ground: it is lost softly among the grass, a little more behind some blades than others)
+		float blades = dabs(vec2(p.x * 22.0, p.z * 3.0)) * 0.6 + dabs(vec2(p.x * 9.0, 5.0)) * 0.4;
+		ALPHA *= smoothstep(0.0, 1.0, (p.z - floor_) / 0.42 + 0.35 - 0.7 * blades);
+	}
 }
