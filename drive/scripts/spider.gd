@@ -5,6 +5,7 @@ extends RefCounted
 
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const Rolls := preload("res://scripts/rolls.gd")
+const Feet := preload("res://scripts/feet.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -40,6 +41,7 @@ var hull := Node3D.new()
 var freight_n := [MeshInstance3D.new(), MeshInstance3D.new()]
 var leg_m := []                          # its legs' pieces: [a MultiMesh of 8, 0 the upper or 1 the lower, how far it slides in]
 var rolls: Rolls                         # its wheels
+var feet: Feet                           # what its legs stand on
 var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
 var shade := ShaderMaterial.new()
 var view := SubViewport.new()
@@ -64,13 +66,14 @@ func _init(game: Node) -> void:
 		m.instance_count = 8
 		leg_m.append([m, a[1], a[2]])
 	rolls = Rolls.new(self)
+	feet = Feet.new(self)
 	for k in 2:                                              # itself, and what throws its shadow
 		var b := MeshInstance3D.new()
 		b.mesh = body
 		hull.add_child(b)
 		hull.add_child(freight_n[k])
 		var all: Array = [b, freight_n[k]]
-		for m: MultiMesh in leg_m.map(func(a: Array) -> MultiMesh: return a[0]) + [rolls.wheel_m, rolls.arm_m]:
+		for m: MultiMesh in leg_m.map(func(a: Array) -> MultiMesh: return a[0]) + [rolls.wheel_m, rolls.arm_m, feet.toe_m, feet.sole_m]:
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = m
 			node.add_child(n)
@@ -153,6 +156,7 @@ func put() -> void:
 	for l: Dictionary in legs:
 		var p := _room(l, g.pos + (l.rest as Vector2).rotated(g.yaw), g.pos, g.yaw)
 		l.foot = Vector3(p.x, p.y, place.z_at(p))
+		feet.to(l, p, true)
 		l.t = -1.0
 	rolls.reset()
 	z = _over() if rolls.up() else place.z_at(g.pos) + rolls.HIGH
@@ -396,6 +400,7 @@ func _legs(dt: float) -> void:
 		var p := _room(l, mid + (l.rest as Vector2).rotated(yaw), mid, yaw)
 		l.from = l.foot
 		l.to = Vector3(p.x, p.y, place.z_at(p))
+		feet.to(l, p)
 		l.late = 0.06 * (i % 4) * clampf(long / 0.62, 0.0, 1.0)
 		l.long = long
 		l.up = clampf(2.6 + 0.12 * (l.to as Vector3).distance_to(l.from), 2.6, 4.5)                    # (over any fence)
@@ -462,8 +467,10 @@ func draw() -> void:
 		var l: Dictionary = legs[i]
 		var hip := at + b * Vector3(l.hip.x, 0.0, -l.hip.y)
 		var foot: Vector3 = g._w(Vector2(l.foot.x, l.foot.y), l.foot.z)
+		var stand := feet.now(l)
+		told.far = maxf(told.far, foot.distance_to(hip))
+		foot.y += stand[0].y                                 # (the ankle)
 		var w := foot - hip
-		told.far = maxf(told.far, w.length())
 		var d := clampf(w.length(), (Mesh_.LOW - Mesh_.A + 0.1) * K, (Mesh_.LOW + Mesh_.A - 0.02) * K)
 		var knee := _knee(hip, foot, Vector3.UP)
 		var toe := hip + w.normalized() * d
@@ -473,6 +480,7 @@ func draw() -> void:
 			knee = hip + way[0] * (Mesh_.A - Mesh_.IN_UP * k) * K
 			toe = knee + way[1] * (Mesh_.LOW - Mesh_.IN_LOW * k) * K
 		drawn[i] = [hip, knee, toe]
+		feet.draw(i, toe, (knee - toe).normalized(), stand, k)
 		var on := [_along(hip, knee), _along(knee, toe)]
 		for a: Array in leg_m: a[0].set_instance_transform(i, on[a[1]].translated_local(Vector3(-a[2] * k, 0, 0)))
 	rolls.draw(b, at)

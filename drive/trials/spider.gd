@@ -137,5 +137,25 @@ func _ready() -> void:
 	var c := Time.get_ticks_usec()
 	for i in 100: g.spider.draw()
 	print("a step of the machine: %.2f ms, at most %.1f; its drawing asked: %.2f ms" % [t / 600000.0, top / 1000.0, (Time.get_ticks_usec() - c) / 100000.0])
+	# its feet: what each ground asks for, and are they on it
+	var F := preload("res://scripts/feet.gd")
+	var got := [0, 0, 0]
+	var wrong := 0
+	var bank := Vector2.INF
+	g.place.lose(false)                                      # (else there is no road to stand on)
+	for y in range(-860, 260, 70):
+		for x in range(-560, 860, 70):
+			g.pos = Vector2(x, y); g.yaw = 0.0
+			s.round_at = Vector2.INF
+			s._look()
+			s.put()
+			for l: Dictionary in s.legs:
+				var p := Vector2(l.foot.x, l.foot.y)
+				got[l.grip] += 1
+				if (g.place.surface_at(p) != 0) != (l.grip == F.SOLE): wrong += 1
+				if l.grip == F.PAD and g.place.slope_at(p).length() > F.STEEP: wrong += 1
+			if bank == Vector2.INF and s.round_[1].size() == 0 and g.place.slope_at(g.pos).length() > 0.36 and g.place.laid.size() >= 0 and g.place.known.has(Vector2i((Vector2(x, y * g.place.SP + g.place.z_at(g.pos) * g.place.CP) / g.place.side).floor())): bank = g.pos
+	print("a steep meadow: ", bank)
+	say(got.min() > 0 and wrong == 0, "its feet: %d broad, %d claws, %d soles, %d wrong" % [got[0], got[1], got[2], wrong])
 	print("bad: ", bad)
 	get_tree().quit(bad)

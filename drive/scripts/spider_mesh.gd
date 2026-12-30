@@ -106,10 +106,35 @@ func leg() -> Array:
 				beam(3.45, 3.65, 0.075, 0.11, 0.075, 0.11, AMBER)
 			4:
 				beam(3.5, 5.3, 0.052, 0.08, 0.048, 0.072, STEEL.darkened(0.25))
-				beam(5.25, 5.80, 0.07, 0.09, 0.11, 0.12, DARK)
-				beam(5.80, LOW + 0.05, 0.11, 0.12, 0.03, 0.035, DARK.lightened(0.05))
+				beam(5.25, 6.10, 0.065, 0.085, 0.09, 0.10, DARK)
+				beam(6.10, LOW + 0.03, 0.10, 0.11, 0.07, 0.08, STEEL.darkened(0.35))      # the ankle (its foot: feet.gd)
 		got.append([st.commit(), int(k > 1), [0.0, IN_UP, 0.0, 1.65, IN_LOW][k]])
 	return got
+
+
+## a toe of a foot, along x from its hinge, in metres (feet.gd)
+func toe() -> ArrayMesh:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	beam(-0.12, 0.26, 0.17, 0.17, 0.20, 0.17, STEEL.darkened(0.45))
+	beam(0.20, 1.50, 0.28, 0.13, 0.62, 0.09, PAINT.darkened(0.15), 0.05)
+	beam(0.24, 1.55, 0.31, 0.06, 0.66, 0.06, DARK, -0.08)                    # rubber under it
+	beam(1.46, 1.58, 0.64, 0.12, 0.56, 0.10, AMBER.darkened(0.15), 0.03)
+	beam(1.55, 2.10, 0.48, 0.10, 0.07, 0.03, STEEL.darkened(0.40), -0.03)     # its claw
+	return st.commit()
+
+
+## the round rubber sole for a road, under the ankle at 0
+func sole() -> ArrayMesh:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring: Array in [[0.95, 1.10, -0.50, -0.24, DARK], [0.62, 0.40, -0.24, 0.0, STEEL.darkened(0.4)]]:
+		for i in 12:
+			var p := func(k: float, r: float, z: float) -> Vector3: return Vector3(cos(TAU * k / 12) * r, sin(TAU * k / 12) * r, z)
+			mid = Vector3(0, 0, (ring[2] + ring[3]) / 2.0)
+			quad(p.call(i, ring[0], ring[2]), p.call(i + 1, ring[0], ring[2]), p.call(i + 1, ring[1], ring[3]), p.call(i, ring[1], ring[3]), ring[4])
+			quad(Vector3(0, 0, ring[3]), p.call(i, ring[1], ring[3]), p.call(i + 0.5, ring[1], ring[3]), p.call(i + 1, ring[1], ring[3]), ring[4])
+	return st.commit()
 
 
 ## what a wheel hangs on: 0 to 1 along x (rolls.gd stretches it)

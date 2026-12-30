@@ -5359,3 +5359,5 @@ some 65-70 hours more. The game side (loading, opening, the ground) does not cha
 - The roads' trial built: gone under the grass, made from the render itself, and mended by driving along them on wheels with materials. Half the speed on grass, so that legs are the way where there is no road, wheels where there is one.
 - Adrian, of the spider's shadow cut off at its picture's edge: "it's OK, not urgent, don't do it now, it isn't the final render anyway". Of the folded truck: "I like how it looks now".
 - Adrian: "how realistic is it to have such thin legs?", then "shall we make tips that change with the ground?" Yes: broad pads on soft ground, claws on slopes and in woods, flat on a road, changing by themselves at each step.
+- The feet built: pads, claws, soles, each step what its ground asks for.
+- Adrian: "and yes... the machine can have the tools it needs to clear the road". So a road has two passes: cleared (a blade and a mulcher ahead, no load needed: bare earth), then mended with materials.
