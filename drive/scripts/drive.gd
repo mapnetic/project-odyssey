@@ -494,7 +494,7 @@ func _pixels() -> void:
 	pixels_for = w.size
 	var small_: bool = w.size.x > 1920 and not sharp
 	var mode := Window.CONTENT_SCALE_MODE_VIEWPORT if small_ else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	var base := Vector2i(1920, 1080) if small_ else Vector2i(1600, 900)
+	var base := Vector2i(1920, roundi(1920.0 * w.size.y / w.size.x)) if small_ else Vector2i(1600, 900)
 	if w.content_scale_size != base: w.content_scale_size = base
 	if w.content_scale_mode != mode: w.content_scale_mode = mode
 	var across := 1920.0 if small_ else float(w.size.x)
