@@ -113,6 +113,7 @@ var way := PackedVector2Array()
 
 var auto := 0.0
 var auto_dir := ""
+var auto_ten := -1.0
 var auto_echo := false                   # (--echo: the LiDAR in its other look)
 var auto_seat := false                   # (--seat: from the seat at first; --look <degrees>: the head turned so far to the left)
 var auto_look := 0.0
@@ -146,6 +147,7 @@ func _ready() -> void:
 		if a[i] == "--auto": auto = float(a[i + 1]); auto_dir = a[i + 2]
 		if a[i] == "--width": want_width = float(a[i + 1]); width = want_width
 		if a[i] == "--echo": auto_echo = true
+		if a[i] == "--ten": auto_ten = float(a[i + 1])       # (the squares at 10 cm from this second on)
 		if a[i] == "--seat": auto_seat = true
 		if a[i] == "--look": auto_look = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--hour": auto_hour = float(a[i + 1])
@@ -1281,6 +1283,9 @@ func _auto_pictures(dt: float) -> void:
 		_shot = 0.0
 		get_viewport().get_texture().get_image().save_jpg("%s/%03d.jpg" % [auto_dir, _shots], 0.9)
 		_shots += 1
+	if wide and auto_ten >= 0.0 and auto_t >= auto_ten:
+		auto_ten += 2.0                                      # (and back, two seconds later)
+		wide.change()
 	if auto_t >= auto:
 		auto_log["m"] = roundi(driven)
 		if wide: auto_log["squares"] = wide.told
