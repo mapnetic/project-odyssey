@@ -315,3 +315,16 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
   - on a weak signal letters are missing; nearer, or with an antenna mended, the message is whole;
   - the player need not know Morse; at most a few hidden messages without subtitles;
   - one human voice in the whole game, near its end, when the network is whole again.
+
+## 18. The woods over the ruins, and their timber (Adrian and Claude, 30 Dec 2026; nothing made yet)
+
+- Adrian: "the ruins should be more eaten by vegetation... maybe forests grow over the houses?" and: "it would add one more step to the game, clearing the trees." In section 16's 40 years a meadow does become young woods.
+- So a house has five steps: young woods over it; cleared, its ruin comes to light; pulled down, its foundation; walls and rafters; finished, as on today's map.
+- Only over the houses and their yards. Woods to fell anywhere on the map would need a second render of the whole zone.
+- How much is seen of a ruin in its woods (Claude's proposal): about half of most; some barely, a chimney or a corner; a few swallowed whole, found by the scanner or the old map.
+- Adrian: "what do we do with all the timber? what do the round drones do with it?" Claude's proposal, which Adrian had noted:
+  - the drones take the trunks under the machine's cover (never seen, a number on the screen), shred the branches where they fell, grind the stumps into the ground;
+  - the timber goes into the house's own rafters, a yard's about enough for a house; what is left goes to houses without trees or to people as firewood for the winter;
+  - the machine carries one load at a time: with timber on it there is no room for cement or provisions;
+  - green timber dries on the way, under the cover; a sawmill in the village later, if at all. One kind of timber at first.
+- The grass: painted-map's new tall one everywhere (Adrian: "it stays so in all renders"). Claude's proposal: short in the yards of finished houses, so that one sees where people have come back.
