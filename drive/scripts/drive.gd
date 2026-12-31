@@ -1056,6 +1056,7 @@ func _process(dt: float) -> void:
 	if wide:                                                 # (its squares' own, and what is drawn on them: their small window)
 		for m in mats: m.set_shader_parameter("win", wide.win)
 		on_all = mats.duplicate()
+		for m: ShaderMaterial in wide.below: on_all.append(m)
 		for s_: Variant in wide.laid.values():
 			if s_ != null:
 				on_all.append(s_.mat)

@@ -34,11 +34,29 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var seen := 0
 	var all := 0
-	for m: ShaderMaterial in g.square_mats() + [g.spider.skin.hull_mat, g.spider.tip_mat, g.car_mat]:
+	for m: ShaderMaterial in g.square_mats() + g.wide.below + [g.spider.skin.hull_mat, g.spider.tip_mat, g.car_mat]:
 		all += 1
 		var at: Variant = m.get_shader_parameter("sky_at")
 		seen += int(at is Vector4 and at.w == 1.0 and m.get_shader_parameter("sky_t") == c.pic)
 	say(seen == all and all > 8, "on %d of %d squares and pieces of the machine" % [seen, all])
+	# a square just laid knows from its first frame what the others are told (Adrian: "squares flicker when I zoom")
+	g.want_width = 1200.0
+	var blind := 0
+	var new_ := 0
+	var old := {}
+	for i in 1600:
+		if i == 800: g.want_width = 384.0                     # (and in again)
+		await get_tree().process_frame
+		for k: Vector2i in g.wide.laid:
+			var q: Variant = g.wide.laid[k]
+			if q == null or old.get(k) == q.mat: continue
+			old[k] = q.mat
+			new_ += 1
+			var at: Variant = q.mat.get_shader_parameter("sky_at")
+			var walk: Variant = q.mat.get_shader_parameter("walk")
+			blind += int(not (at is Vector4 and at.w == 1.0) or not (walk is Vector3 and walk.z > 0.0))
+	say(blind == 0 and new_ > 30, "of %d squares laid while zooming out and in %d do not know of the clouds and the machine" % [new_, blind])
+	say(g.wide.mid != null and g.wide.below.size() == 2, "the whole place lies under them")
 	c.on = false
 	for i in 3: await get_tree().process_frame
 	say((g.square_mats()[0].get_shader_parameter("sky_at") as Vector4).w == 0.0, "K: without them")

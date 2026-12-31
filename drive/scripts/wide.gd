@@ -3,6 +3,7 @@ extends "res://scripts/place.gd"
 ## picture round the screen, and those the car is coming to, are read on other threads and laid one a frame; those left behind are let go. The ground
 ## the same, in its own blocks. Where no square is rendered yet the whole is seen, from far, soft.
 
+const ALL := ["sky_at", "car", "who", "xray", "open_k", "walk", "walk_t", "way_t", "way_box", "way_y"]      # what every square is told each frame
 const AHEAD := 2.6                       # s: what will be on the screen then is asked for now
 const ROUND := 26.0                      # m more on each side
 const BLOCKS := 160                      # of ground, kept
@@ -32,10 +33,12 @@ const DONE := 64                         # dots a side of it
 var most := 1 << 14                       # dots a side of a square, no more: from afar they are read smaller
 var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
+var below := []                          # the materials of what lies under the squares: the place at 0.4 m a dot (tools/mid.py), and all the land
 var fell: Fell                           # their woods, cut
 var houses: Houses                       # those that are built again
 var flat_quad := ArrayMesh.new()
 var make: Callable                       # drive.gd's _mat, for a square's shader
+var mid: MeshInstance3D
 var near_at := Vector2i(1 << 20, 0)
 var near_old := true
 var win := Vector4(0, 0, 1, 1)           # what tex.hide, .ground_y, .light cover now
@@ -92,12 +95,48 @@ func show_in(game: Node3D, mat: Callable) -> void:
 	q.size = Vector2(d.far[2], d.far[3])
 	var m: ShaderMaterial = make.call("far")
 	m.set_shader_parameter("map_t", ImageTexture.create_from_image(im))
+	m.render_priority = 2                                    # (drawn after the squares: only where there is none)
+	below.append(m)
 	q.material = m
 	var n := MeshInstance3D.new()
 	n.mesh = q
 	n.rotation.x = deg_to_rad(-35)
 	n.position = _on(Vector2(u0 + d.far[2] / 2.0, v0 + d.far[3] / 2.0)) + Vector3(0, -SP, -CP) * 5.0
 	holder.add_child(n)
+	_mid()
+
+
+## the whole place at 0.4 m a dot, always there under its squares: what is seen while they are read (Adrian: "squares flicker when I zoom in and out")
+func _mid() -> void:
+	if not FileAccess.file_exists(d.dir + "/mid.webp"): return
+	var t: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(d.dir + "/mid.json"))
+	var n := int(t.across)
+	var one := 1.0 / n
+	var in_: float = 0.5 / (n * float(t.dots))               # (half a dot in: its neighbours in the picture are not its neighbours here)
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	for i in t.squares.size():
+		var at := _on(Vector2(t.squares[i][0], t.squares[i][1]) * side)
+		var c := Vector2(i % n, i / n) * one
+		for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			v.append(at + Vector3(q.x, q.y * CP, -q.y * SP) * side)
+			uv.append(c + Vector2(lerpf(in_, one - in_, q.x), lerpf(one - in_, in_, q.y)))
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_TEX_UV] = uv
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var m: ShaderMaterial = make.call("far")
+	m.set_shader_parameter("map_t", ImageTexture.create_from_image(_image(d.dir + "/mid.webp")))
+	m.render_priority = 1
+	below.append(m)
+	var q := MeshInstance3D.new()
+	q.mesh = mesh
+	q.material_override = m
+	q.position = Vector3(0, -SP, -CP) * 2.5
+	holder.add_child(q)
+	mid = q
 
 
 func org() -> Vector3:
@@ -225,6 +264,10 @@ func _lay(r: Dictionary) -> void:
 	var fine: bool = r.has("gy") and r.has("pic_under")
 	if not fine: r.merge(none)
 	var m: ShaderMaterial = make.call("square")
+	for s_: Variant in laid.values():                        # (what all of them are told each frame it knows from the first: else the clouds and the machine's shadow blinked)
+		if s_ == null: continue
+		for p: String in ALL: m.set_shader_parameter(p, s_.mat.get_shader_parameter(p))
+		break
 	m.set_shader_parameter("win", Vector4(k.x * side, k.y * side, side, side))
 	var pic := ImageTexture.create_from_image(r.pic)
 	m.set_shader_parameter("map_t", pic)
