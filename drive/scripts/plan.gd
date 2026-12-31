@@ -256,12 +256,21 @@ func anew() -> void:
 	forget()
 
 
-## where a game begins: on the old road from Zarnesti, where the zone does (place.json: "gate"), towards the village
-func gate() -> void:
-	if not place.d.has("gate"): return
-	var i := int(place.d.gate)
-	g.pos = place.loop[i]
-	g.yaw = (place.loop[i - 6] - place.loop[i]).angle()
+## where a game begins: at the forest's edge, by the first parcels (Adrian: "why am I so far from the parcels, it takes me 100 years to test"); far: on the
+## old road from Zarnesti, where the zone does (place.json: "gate"), towards the village
+func gate(far := false) -> void:
+	if far and place.d.has("gate"):
+		var i := int(place.d.gate)
+		g.yaw = (place.loop[i - 6] - place.loop[i]).angle()
+		_set_down(place.loop[i])
+		return
+	var i: int = place.wood.edge(place.loop, int(place.d.start))
+	g.yaw = (place.loop[(i + 2) % place.loop.size()] - place.loop[i]).angle()
+	_set_down(place.loop[i])
+
+
+func _set_down(p: Vector2) -> void:
+	g.pos = p
 	g.vel = Vector2.ZERO
 	s.balls.reset()
 	s.balls.middle = Vector2.INF

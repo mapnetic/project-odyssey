@@ -92,12 +92,16 @@ func _ready() -> void:
 	say(p.load_(KEPT), "read again")
 	say(w.up == up and h.stage == 4 and p.census() == [c[0], c[1], 1] and p.scout.been.size() == been and g.pos == at and p.first == pick and p.felled() >= 3 and g.wide.done.size() > 0, "all of it as it was: %s" % [p.census()])
 	p.gate()
+	var near := INF
+	for q: Vector2i in w.parcels: near = minf(near, ((Vector2(q) + Vector2(0.5, 0.5)) * w.PARCEL).distance_to(g.pos))
+	say(near < p.REACH, "a game begins by the parcels: the nearest %.0f m away" % near)
+	p.gate(true)
 	for i in 600:
 		await get_tree().process_frame
 		if g.wide.known_at(g.pos): break
 		OS.delay_msec(15)
 	var from: float = g.pos.distance_to(Vector2(150, -290))
-	say(from > 950.0 and from < 1050.0 and g.wide.known_at(g.pos) and g.wide.road_at(g.pos) == 1, "a game begins on the road at the zone's edge: %.0f m from its middle" % from)
+	say(from > 950.0 and from < 1050.0 and g.wide.known_at(g.pos) and g.wide.road_at(g.pos) == 1, "the far start: on the road at the zone's edge: %.0f m from its middle" % from)
 	await press(KEY_Z)
 	for i in 300: await get_tree().physics_frame
 	g.spider.balls.at.clear()                                # (the round drones reckon their roads anew)

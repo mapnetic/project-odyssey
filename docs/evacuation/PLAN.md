@@ -25,7 +25,7 @@ The old squares stay in the game until new ones replace them.
 
 | | What | Now |
 |---|---|---|
-| 1 | The game begins **on the old road from Zarnesti, at the zone's edge**, 1 km from the village. No bunker for now (Adrian: "don't make the bunker, it is fine without it for now") | works |
+| 1 | The journey begins on the old road from Zarnesti, 1 km from the village, no bunker for now; **while things are tried the game begins by the first parcels** (Adrian: "it takes me 100 years to test") | works; the far start with `--gate` |
 | 2 | The **forest** over the whole zone, natural clearings only; the machine wades through it slowly | in the game round six houses; to be spread |
 | 3 | The round drones **open the old road** | works; roads have to join up from the bunker on |
 | 4 | The **fast scout drone** (Z) flies along the old roads, first where it has not been; 1500 m on a charge | works |

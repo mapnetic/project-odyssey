@@ -755,7 +755,9 @@ func _vehicle() -> void:
 func _kept() -> void:
 	if auto > 0.0 or not OS.get_cmdline_user_args().is_empty() or get_tree().current_scene != self: return
 	plan.keeps = true
-	if plan.load_(plan.FILE): spider.rolls.tell("As it was left. A new game: Tab, then N")
+	if plan.load_(plan.FILE):
+		spider.rolls.tell("As it was left. A new game: Tab, then N")
+		if plan.felled() == 0 and wide.houses.timber <= 0.0: plan.gate()       # (nothing begun: by the parcels)
 	else: plan.gate()
 
 
@@ -901,7 +903,7 @@ func _physics_process(dt: float) -> void:
 	if walks:
 		if from_gate and plan:
 			from_gate = false
-			plan.gate()
+			plan.gate(true)
 		if not press_at.is_empty() and auto_t >= press_at[0][0]:
 			var key := InputEventKey.new()
 			key.physical_keycode = press_at.pop_front()[1]
