@@ -6,6 +6,7 @@ extends RefCounted
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const Rolls := preload("res://scripts/rolls.gd")
 const Balls := preload("res://scripts/balls.gd")
+const Sprint := preload("res://scripts/sprint.gd")
 const Birds := preload("res://scripts/birds.gd")
 const Look := preload("res://scripts/skin.gd")
 const Soil := preload("res://scripts/soil.gd")
@@ -47,6 +48,7 @@ var skin: Look                           # it as Blender made it
 var plain := []                          # its nodes: [node, the mesh built in code, the skin's, its material built in code, the skin's]
 var rolls: Rolls                         # its wheels
 var balls: Balls                         # its two round drones, that clear and mend the old roads
+var run: Sprint                          # on four, each of two legs
 var birds: Birds                         # those that fly up from the trees
 var ground_: Soil                        # how soft the ground is
 var tip_mat: ShaderMaterial              # the legs' lower pieces: cut where they go into the ground
@@ -86,6 +88,7 @@ func _init(game: Node) -> void:
 	rolls = Rolls.new(self)
 	balls = Balls.new(self)
 	birds = Birds.new(self)
+	run = Sprint.new(self)
 	ground_ = Soil.new(place, place.d.dir)
 	if skin.on:
 		tip_mat = skin.leg_mat.duplicate()
@@ -247,6 +250,7 @@ func put() -> void:
 		l["in"] = 0.0
 	rolls.reset()
 	balls.reset()
+	run.reset()
 	z = _over() if rolls.up() else place.z_at(g.pos) + rolls.HIGH
 
 
@@ -415,13 +419,14 @@ func _rubble(p: Vector2, n: Vector2) -> void:                # what falls off a 
 func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	_look()
 	rolls.live(dt)
+	run.live(dt, g.sprints, gas)
 	if rolls.want or rolls.t > 0.0:
 		rolls.go(dt, gas, brk, turn, stay)
 		return
 	if rolls.ask: stay = true
 	var fwd := Vector2.from_angle(g.yaw)
 	var up: float = (place.slope_at(g.pos) as Vector2).dot(fwd) * (1.0 if gas >= brk else -1.0)
-	var most: float = FAST[g.freight] * clampf(1.0 - maxf(up, 0.0) * 0.8 - maxf(-up, 0.0) * 0.4, 0.2, 1.0)
+	var most: float = (run.FAST if run.on else FAST)[g.freight] * clampf(1.0 - maxf(up, 0.0) * 0.8 - maxf(-up, 0.0) * 0.4, 0.2, 1.0)
 	var want := 0.0 if stay else gas * most - brk * most * 0.55
 	var long := 0.0                                          # (a leg stretched to its end holds it back)
 	for l: Dictionary in legs:
@@ -433,14 +438,15 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	for l: Dictionary in legs:
 		if l.slide >= 0.0 or l.tries > 0 and l.t >= 0.0: want *= 0.35; break
 	want *= 1.0 - 0.9 * smoothstep(1.0, 5.0, _need() - z)      # (it lifts itself first, then goes on over)
-	speed = move_toward(speed, want, dt * (3.8 if absf(want) > absf(speed) else 5.0 + 25.0 * smoothstep(29.0, 31.5, long)))
-	spin = move_toward(spin, turn * lerpf(0.50, 0.28, absf(speed) / FAST[0]), dt * 1.0)
+	speed = move_toward(speed, want, dt * ((6.0 if run.want else 3.8) if absf(want) > absf(speed) else 5.0 + 25.0 * smoothstep(29.0, 31.5, long)))
+	spin = move_toward(spin, turn * lerpf(0.50, 0.28, minf(absf(speed) / FAST[0], 1.35)), dt * 1.0)
 	g.yaw = wrapf(g.yaw + spin * dt, -PI, PI)
 	fwd = Vector2.from_angle(g.yaw)
 	g.vel = fwd * speed
 	g.pos += g.vel * dt
 	_out()
-	_legs(dt)
+	if run.on: run.legs(dt)
+	else: _legs(dt)
 	# the hull over its feet, on springs
 	var to := _over()
 	vz += ((to - z) * 14.0 - vz * 6.5) * dt
@@ -483,13 +489,15 @@ func _legs(dt: float) -> void:
 				since = 0.0
 				g.dust.position = g._w(Vector2(l.to.x, l.to.y), l.to.z + 0.2)
 		else: busy = true
+	if run.begins(): return
 	if busy or rolls.ask and speed == 0.0: return
 	var v := absf(speed)
 	var long := lerpf(1.05, 0.46, clampf(v / FAST[0], 0.0, 1.0))
 	var ahead: float = long + 0.10 + (long + 0.10) * 0.5       # (it stands as long as the others step: its rest passes over it half way)
 	var worst := [0.0, 0.0]
-	for l: Dictionary in legs:
-		var rest: Vector2 = g.pos + (l.rest as Vector2).rotated(g.yaw)
+	for i in 8:
+		var l: Dictionary = legs[i]
+		var rest: Vector2 = g.pos + run.rest(i).rotated(g.yaw)
 		l.off = rest.distance_to(Vector2(l.foot.x, l.foot.y))
 		if l.get("len", 0.0) > 29.4: l.off = maxf(l.off, 18.0)
 		worst[l.set] = maxf(worst[l.set], l.off)
@@ -508,7 +516,7 @@ func _legs(dt: float) -> void:
 	for i in 8:
 		var l: Dictionary = legs[i]
 		if l.set != turn_of: continue
-		var p := _room(l, mid + (l.rest as Vector2).rotated(yaw), mid, yaw)
+		var p := _room(l, mid + run.rest(i).rotated(yaw), mid, yaw)
 		l.from = l.foot
 		l.to = Vector3(p.x, p.y, place.z_at(p))
 		bad += ground_.loose_at(p) / 4.0
@@ -627,7 +635,7 @@ func _weigh(dt: float) -> void:
 		var w := 0.0 if l.t >= 0.0 or l.slide >= 0.0 else 1.0
 		c += (Vector2(l.foot.x, l.foot.y) - g.pos) * w
 		n += w
-	var to: Vector2 = (c / maxf(n, 1.0) * 0.16 - g.vel * 0.05).limit_length(0.7) if n > 0.0 else Vector2.ZERO
+	var to: Vector2 = (c / maxf(n, 1.0) * 0.16 - g.vel * 0.05).limit_length(0.7) if n > 0.0 and not run.on else Vector2.ZERO
 	sway_v += ((to - sway) * 22.0 - sway_v * 7.5) * dt
 	sway += sway_v * dt
 
@@ -635,7 +643,7 @@ func _weigh(dt: float) -> void:
 func _over() -> float:                                       # where the hull hangs: over its feet, and never close to the ground
 	var s := 0.0
 	for l: Dictionary in legs: s += place.z_at(Vector2(l.foot.x, l.foot.y))
-	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH - 1.8 * loose, _need()) - 0.5 * (g.freight / 2.0)
+	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH - 1.8 * loose + run.RISE * run.hard, _need()) - 0.5 * (g.freight / 2.0)
 
 
 ## how high the hull must hang for what is under it and just ahead: the ground, the roofs, the thick of the trees' crowns (their tips it brushes)
@@ -681,8 +689,8 @@ func draw() -> void:
 	var ground: float = place.z_at(g.pos)
 	var legs_on := 1.0 if rolls.t <= 0.0 else 0.0
 	var breath: float = (1.0 - clampf(absf(speed), 0.0, 1.0)) * legs_on      # (still, it breathes: some centimetres)
-	var at: Vector3 = g._w(g.pos + sway * legs_on, z + sin(clock * 1.5) * 0.07 * breath)
-	var b := Basis(Vector3.UP, g.yaw) * Basis(Vector3(0, 0, 1), tip.x) * Basis(Vector3(1, 0, 0), tip.y)
+	var at: Vector3 = g._w(g.pos + sway * legs_on, z + sin(clock * 1.5) * 0.07 * breath + run.bob())
+	var b := Basis(Vector3.UP, g.yaw) * Basis(Vector3(0, 0, 1), tip.x + run.nod()) * Basis(Vector3(1, 0, 0), tip.y)
 	hull.transform = Transform3D(b.scaled_local(Vector3(K, K, K)), at)
 	told.far = 0.0
 	_sink()
@@ -695,7 +703,7 @@ func draw() -> void:
 		told.far = maxf(told.far, foot.distance_to(hip))
 		var w := foot - hip
 		var d := clampf(w.length(), (Mesh_.LOW - Mesh_.A + 0.1) * K, (Mesh_.LOW + Mesh_.A - 0.02) * K)
-		var knee := _knee(hip, foot, Vector3.UP)
+		var knee := _knee(hip, foot, run.knee(i, b))
 		var toe := hip + w.normalized() * d
 		var k: float = rolls.fold(i) if rolls.t > 0.0 else 0.0
 		if k > 0.0:                                          # (folding, or folded)

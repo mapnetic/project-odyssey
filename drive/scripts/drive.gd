@@ -41,6 +41,8 @@ var spider: Spider                       # the walking machine, the game's own (
 var walks := false                       # (it goes: always, in the large place; --truck, --car: not)
 var walk_to := []                        # (--walk <x,y x,y ...>: where it goes by itself)
 var rubble_mat: ShaderMaterial
+var sprints := false                     # (Shift, held; --sprint)
+var auto_sprint := Vector2(-1, -1)       # (--sprint <from>,<to>: when, s)
 var clouds: Clouds                       # their shadows over the large place
 var sun_dir := Vector3.UP
 var freight := 1                         # what is on its bed (B; Truck.LOADS)
@@ -193,6 +195,7 @@ func _ready() -> void:
 		if a[i] == "--build":                                # (when the nearest house is built one stage on, s)
 			for q: String in a[i + 1].split(","): build_at.append(float(q))
 		if a[i] == "--rolling": fold_ = a[i + 1]              # (on its wheels from the first; how its legs are folded)
+		if a[i] == "--sprint": auto_sprint = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
 		if a[i] == "--yaw": yaw_ = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--load": freight = int(a[i + 1])
 		if a[i] == "--roads": roads_lost = a[i + 1] != "whole"
@@ -848,6 +851,7 @@ func _physics_process(dt: float) -> void:
 	if Input.is_physical_key_pressed(KEY_A): turn = 1.0
 	if Input.is_physical_key_pressed(KEY_D): turn = -1.0
 	var hand := Input.is_physical_key_pressed(KEY_SPACE)
+	sprints = Input.is_physical_key_pressed(KEY_SHIFT)
 	if Input.get_connected_joypads().size():
 		gas = maxf(gas, Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT))
 		brk = maxf(brk, Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT))
@@ -859,6 +863,7 @@ func _physics_process(dt: float) -> void:
 		motor.running = true
 		var c := _auto(dt)
 		gas = c.x; brk = c.y; turn = c.z; hand = false
+		sprints = auto_t >= auto_sprint.x and auto_t < auto_sprint.y
 
 	var fwd := Vector2.from_angle(yaw)
 	var left := fwd.orthogonal() * -1.0
@@ -886,7 +891,7 @@ func _physics_process(dt: float) -> void:
 			var off := wrapf(way_.angle() - yaw, -PI, PI)
 			gas = 1.0 if absf(off) < 0.6 else 0.25; brk = 0.0; turn = clampf(off * 3.0, -1.0, 1.0)
 			if spider.rolls.down(): gas = clampf((14.0 - vel.length()) * 0.6, 0.0, 1.0)
-		motor.thirst = 1.0 if spider.rolls.down() else 3.0       # (legs ask for three times as much)
+		motor.thirst = 1.0 if spider.rolls.down() else 8.0 if spider.run.on else 3.0       # (legs ask for three times as much)
 		motor.step(dt, vel.length(), gas, vel.length() * dt)
 		spider.step(dt, gas, brk, turn, hand)
 		spider.balls.step(dt)
@@ -1232,7 +1237,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nI: the house near it: cleared, then built   ·   X: its two round drones out to clear the old roads (with materials: to mend them), back   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nI: the house near it: cleared, then built   ·   X: its two round drones out to clear the old roads (with materials: to mend them), back   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5

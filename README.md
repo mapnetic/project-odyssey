@@ -1554,7 +1554,7 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   too many frames on Adrian's laptop.
 - With `--all`: **E**, held: the key (once more, standing: off); **F**, standing: get out; on foot **W A S D**
   walk where one looks (Shift: run), **F** gets in, goes through a door, **1-5** do what is listed.
-- W A S D or the arrows (or a gamepad): drive; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:
+- W A S D or the arrows (or a gamepad): drive; Shift, held: sprint; Space: handbrake; the wheel: nearer, farther; R: back on the road; H:
   hide the help and the small map; Esc: quit.
 - The picture stays a picture. The car is a small 3D model in front of it, drawn by the same parallel view; the
   shaders (`drive/shaders/`) hide it behind trees, houses and fences (`hide.png`), open those round it so it is never
@@ -1649,6 +1649,8 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
 - **Birds** (31 Dec, a trial): walking among trees, now and then (14 to 34 s apart at the least, a grove once in 150 s) seven to fourteen pigeons or crows burst out of a crown, beat off to the side and come down in other
   trees 60 to 130 m on, their shadows on the ground under them; also when the round drones begin on a wood over a ruin. Two to four times their real size, by how high the view is, else they are not seen. `scripts/birds.gd`, `shaders/bird.gdshader`
   (the wings beat there): two draw calls while they fly, none otherwise; tried by `trials/birds.tscn`.
+- **Sprint** (`scripts/sprint.gd`, trial `trials/sprint.tscn`, `--sprint <from>,<to>` with `--walk`): Shift, held, on open ground. The eight feet draw together in four pairs and it gallops, to 97 km/h (83 with provisions; with
+  materials it trots, 65), for nearly three times the battery its walk takes. Among houses, in a wood, on steep ground or rock it goes on eight and says why.
 - **Under the squares** lies the whole place at 0.4 m a dot (`mid.webp`, 3.4 MB, made by `drive/tools/mid.py <place>`; run it again when squares are rendered anew): what is seen while they are read, so that zooming shows
   no blurred squares; and a square just laid knows from its first frame what the others are told (`ALL` in `scripts/wide.gd`).
 - **Shadows of clouds** (31 Dec, a trial): soft patches over some 30 % of the land, going with the wind at 7.5 m/s; what the sun lit grows darker and cooler, what lay in the shade hardly, the machine's own shadow
