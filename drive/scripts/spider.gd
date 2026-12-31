@@ -56,7 +56,13 @@ var shade_wait := 0
 var no_shade := false                    # (F5 measures without it)
 var eye := Camera3D.new()
 var tell := Label.new()
-var told := {"steps": 0, "slip": 0.0, "far": 0.0, "in_house": 0, "hits": 0, "nowhere": 0}      # (for the trial)
+var stones := CPUParticles3D.new()       # what a foot that slips sends down the slope
+var rng := RandomNumberGenerator.new()
+var loose := 0.0                         # how bad the ground under its feet is, 0..1 (soil.gd)
+var sway := Vector2.ZERO                 # m: its weight, moved over the feet that stand; its speed
+var sway_v := Vector2.ZERO
+var idle := 6.0                          # s until it shifts a foot, standing still
+var told := {"slips": 0, "tries": 0, "probes": 0, "steps": 0, "slip": 0.0, "far": 0.0, "in_house": 0, "hits": 0, "nowhere": 0}      # (for the trial)
 
 
 func _init(game: Node) -> void:
@@ -112,6 +118,7 @@ func _init(game: Node) -> void:
 	freight_n[0].scale = Vector3.ONE / K                     # (the load is as large as it is: many a truck's)
 	freight_n[1].scale = Vector3.ONE / K
 	node.add_child(hull)
+	_stones()
 	if skin.on: wear(not OS.get_cmdline_user_args().has("--plain"))
 	g.add_child(node)
 	view.size = Vector2i(768, 768)
@@ -136,8 +143,41 @@ func _init(game: Node) -> void:
 	for i in 8:
 		var s := 1.0 if i < 4 else -1.0
 		var h: Vector2 = Mesh_.HIPS[i % 4]
-		legs.append({"rest": Vector2(cos(TURN[i % 4]), s * sin(TURN[i % 4])) * REACH, "hip": Vector2(h.x, h.y * s) * K, "foot": Vector3.ZERO, "t": -1.0, "in": 0.0, "deep": -1.0,
+		legs.append({"rest": Vector2(cos(TURN[i % 4]), s * sin(TURN[i % 4])) * REACH, "hip": Vector2(h.x, h.y * s) * K, "foot": Vector3.ZERO, "t": -1.0, "in": 0.0, "deep": -1.0, "slide": -1.0, "tries": 0, "probe": false, "len": 0.0,
 			"set": (i % 4 + (0 if i < 4 else 1)) % 2})
+
+
+func _stones() -> void:
+	rng.seed = 7
+	var ball := SphereMesh.new()                             # (few-sided: a stone)
+	ball.radial_segments = 5
+	ball.rings = 2
+	ball.radius = 0.5
+	ball.height = 0.75
+	stones.mesh = ball
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/stone.gdshader")
+	m.set_shader_parameter("to_sun", g.sun_dir)
+	stones.material_override = m
+	stones.amount = 22
+	stones.lifetime = 1.7
+	stones.one_shot = true
+	stones.explosiveness = 0.6
+	stones.local_coords = false
+	stones.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	stones.emission_sphere_radius = 0.7
+	stones.spread = 28.0
+	stones.initial_velocity_min = 1.5
+	stones.initial_velocity_max = 6.5
+	stones.angle_max = 360.0
+	stones.scale_amount_min = 0.12
+	stones.scale_amount_max = 0.65
+	var c := Curve.new()                                     # (they do not vanish: they grow small at the end)
+	c.add_point(Vector2(0, 1)); c.add_point(Vector2(0.8, 1)); c.add_point(Vector2(1, 0))
+	stones.scale_amount_curve = c
+	stones.emitting = false
+	stones.extra_cull_margin = 60.0
+	node.add_child(stones)
 
 
 func _stand(file: String) -> void:
@@ -190,11 +230,16 @@ func put() -> void:
 	spin = 0.0
 	tip = Vector2.ZERO
 	tip_v = Vector2.ZERO
+	sway = Vector2.ZERO
+	sway_v = Vector2.ZERO
+	loose = 0.0
 	vz = 0.0
 	for l: Dictionary in legs:
 		var p := _room(l, g.pos + (l.rest as Vector2).rotated(g.yaw), g.pos, g.yaw)
 		l.foot = Vector3(p.x, p.y, place.z_at(p))
 		l.t = -1.0
+		l.slide = -1.0
+		l.tries = 0
 		l.deep = -1.0
 		l["in"] = 0.0
 	rolls.reset()
@@ -381,6 +426,9 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 		l.len = Vector3(l.foot.x - hip.x, l.foot.y - hip.y, l.foot.z - z).length()
 		if l.t < 0.0: long = maxf(long, l.len)
 	want *= 1.0 - 0.95 * smoothstep(29.0, 31.5, long)
+	want *= 1.0 - 0.35 * loose                               # (carefully, where its feet do not hold; it waits for one that slipped)
+	for l: Dictionary in legs:
+		if l.slide >= 0.0 or l.tries > 0 and l.t >= 0.0: want *= 0.35; break
 	want *= 1.0 - 0.9 * smoothstep(1.0, 5.0, _need() - z)      # (it lifts itself first, then goes on over)
 	speed = move_toward(speed, want, dt * (3.8 if absf(want) > absf(speed) else 5.0 + 25.0 * smoothstep(29.0, 31.5, long)))
 	spin = move_toward(spin, turn * lerpf(0.50, 0.28, absf(speed) / FAST[0]), dt * 1.0)
@@ -394,6 +442,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	var to := _over()
 	vz += ((to - z) * 14.0 - vz * 6.5) * dt
 	z += vz * dt
+	_weigh(dt)
 	var lean := _lean()
 	tip_v += ((lean - tip) * 15.0 - tip_v * 5.2) * dt
 	tip += tip_v * dt
@@ -404,17 +453,29 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 func _legs(dt: float) -> void:
 	var busy := false
 	for l: Dictionary in legs:
+		if l.slide >= 0.0:
+			_slide(l, dt)
+			busy = true
+			continue
 		if l.t < 0.0: continue
 		l.t += dt
 		var k := clampf((l.t - l.late) / l.long, 0.0, 1.0)
 		var e := smoothstep(0.0, 1.0, k) if l.up < 7.0 else smoothstep(0.24, 0.78, k)                # (up first, over the roof, then down)
 		var p := (l.from as Vector3).lerp(l.to, e)
-		p.z += sin(PI * pow(k, 0.85)) * l.up if l.up < 7.0 else smoothstep(0.0, 0.32, k) * (1.0 - smoothstep(0.72, 1.0, k)) * l.up
+		if l.probe:                                          # (it touches the ground beside, lifts a little, then stands)
+			var h := clampf(k / 0.62, 0.0, 1.0)
+			var w := clampf((k - 0.62) / 0.38, 0.0, 1.0)
+			p = (l.from as Vector3).lerp(l.touch, smoothstep(0.0, 1.0, h)).lerp(l.to, smoothstep(0.15, 0.85, w))
+			p.z += sin(PI * pow(h, 0.85)) * l.up + sin(PI * w) * 0.9
+		else: p.z += sin(PI * pow(k, 0.85)) * l.up if l.up < 7.0 else smoothstep(0.0, 0.32, k) * (1.0 - smoothstep(0.72, 1.0, k)) * l.up
 		l.foot = p
 		if k >= 1.0:
 			l.foot = l.to
 			l.t = -1.0
 			told.steps += 1
+			l.probe = false
+			if _slips(l): busy = true
+			else: l.tries = 0
 			if since > 0.12 and absf(speed) > 1.5 and place.surface_at(Vector2(l.to.x, l.to.y)) != 1:
 				since = 0.0
 				g.dust.position = g._w(Vector2(l.to.x, l.to.y), l.to.z + 0.2)
@@ -429,9 +490,16 @@ func _legs(dt: float) -> void:
 		l.off = rest.distance_to(Vector2(l.foot.x, l.foot.y))
 		if l.get("len", 0.0) > 29.4: l.off = maxf(l.off, 18.0)
 		worst[l.set] = maxf(worst[l.set], l.off)
-	if worst[turn_of] < 1.5 and worst[1 - turn_of] < 1.5: return
+	if worst[turn_of] < 1.5 and worst[1 - turn_of] < 1.5:
+		if v < 0.3 and absf(spin) < 0.05: _shift()
+		return
 	if worst[turn_of] < 1.5 or worst[1 - turn_of] > worst[turn_of] + 7.5: turn_of = 1 - turn_of
-	if v < 0.3 and absf(spin) < 0.05 and maxf(worst[0], worst[1]) < 2.7: return
+	if v < 0.3 and absf(spin) < 0.05 and maxf(worst[0], worst[1]) < 2.7:
+		_shift()
+		return
+	idle = 6.0
+	var wait := lerpf(0.13, 0.065, clampf(v / FAST[0], 0.0, 1.0))      # (slowly, one foot after the other; fast, nearly together)
+	var bad := 0.0
 	var yaw: float = g.yaw + spin * ahead
 	var mid: Vector2 = g.pos + g.vel * ahead
 	for i in 8:
@@ -440,22 +508,131 @@ func _legs(dt: float) -> void:
 		var p := _room(l, mid + (l.rest as Vector2).rotated(yaw), mid, yaw)
 		l.from = l.foot
 		l.to = Vector3(p.x, p.y, place.z_at(p))
-		l.late = 0.06 * (i % 4) * clampf(long / 0.62, 0.0, 1.0)
-		l.long = long
+		bad += ground_.loose_at(p) / 4.0
+		l.late = wait * (3 - i % 4) * clampf(long / 0.62, 0.0, 1.0) + rng.randf() * wait * 0.8      # (the hind one first)
+		l.long = long * rng.randf_range(0.92, 1.08)
+		l.tries = 0
 		l.up = clampf(2.6 + 0.12 * (l.to as Vector3).distance_to(l.from), 2.6, 4.5)                    # (over any fence)
 		for h: int in round_[0]:
 			for t: float in [0.15, 0.3, 0.5, 0.7, 0.85]:
 				var q := (l.from as Vector3).lerp(l.to, t)
 				if (_wall(h, Vector2(q.x, q.y))[0] as float) < 1.0: l.up = maxf(l.up, maxf(_top(h) + 1.5 - q.z, 7.0))
 		if l.up > 7.0: l.long = long * 1.35
+		elif rng.randf() < ground_.loose_at(p) * 0.6: _probe(l)
 		l.t = 0.0
+	loose = lerpf(loose, bad, 0.6)
 	turn_of = 1 - turn_of
+
+
+## it feels for a hold beside where it will stand
+func _probe(l: Dictionary) -> void:
+	var p := Vector2(l.to.x, l.to.y) + Vector2.from_angle(rng.randf() * TAU) * 1.3
+	l.touch = Vector3(p.x, p.y, place.z_at(p))
+	l.probe = true
+	l.long *= 1.45
+	told.probes += 1
+
+
+## does the foot just set down slip? On steep rock, now and then; tried again, it holds better
+func _slips(l: Dictionary) -> bool:
+	if l.up >= 7.0 or l.tries >= 2 or rolls.ask: return false
+	var p := Vector2(l.to.x, l.to.y)
+	if rng.randf() > ground_.loose_at(p) * (0.42 if l.tries == 0 else 0.35): return false
+	var down := -(place.slope_at(p) as Vector2)
+	var way := down.normalized().rotated(rng.randf_range(-0.3, 0.3)) * rng.randf_range(1.0, 2.0)
+	var e := p + way
+	_look()
+	for h: int in round_[0]:
+		if (_wall(h, e)[0] as float) < 1.1: return false
+	var hip: Vector2 = g.pos + (l.hip as Vector2).rotated(g.yaw)
+	if Vector3(e.x - hip.x, e.y - hip.y, place.z_at(e) - z).length() > LONG + 1.0: return false
+	l.from = l.foot
+	l.to = Vector3(e.x, e.y, place.z_at(e))
+	l.slide = 0.0
+	told.slips += 1
+	var fall := Vector3(down.x, down.y, -down.length_squared()).normalized()      # (down along the ground)
+	var f: Vector3 = g._w(Vector2(fall.x, fall.y), fall.z)
+	f -= g._w(Vector2.ZERO, 0.0)
+	stones.position = g._w(p, l.from.z + 0.35)
+	stones.direction = (f + Vector3(0, 0.35, 0)).normalized()
+	stones.gravity = f * 5.0
+	stones.restart()
+	since = 0.0
+	g.dust.position = g._w(p, l.from.z + 0.2)
+	return true
+
+
+func _slide(l: Dictionary, dt: float) -> void:
+	l.slide += dt
+	var k := clampf(l.slide / 0.42, 0.0, 1.0)
+	var p := (l.from as Vector3).lerp(l.to, k * k * (2.0 - k))
+	p.z = place.z_at(Vector2(p.x, p.y))
+	l.foot = p
+	if l.slide < 0.55: return                                # (a moment, then it looks for another place)
+	l.slide = -1.0
+	l.tries += 1
+	told.tries += 1
+	l.from = l.foot
+	l.to = _hold(l)
+	l.late = 0.0
+	l.long = 0.62
+	l.up = 1.9
+	l.t = 0.0
+
+
+## a better place near where it slipped from: the one that holds best and can be reached
+func _hold(l: Dictionary) -> Vector3:
+	var hip: Vector2 = g.pos + (l.hip as Vector2).rotated(g.yaw)
+	var c := Vector2(l.from.x, l.from.y)
+	var ts := PackedVector2Array()
+	for i: int in round_[1]:
+		var t := Vector2(trees[i * 3], trees[i * 3 + 1])
+		if t.distance_squared_to(c) < 64.0: ts.append(t)
+	var best := c
+	var cost := INF
+	var turn := rng.randf() * TAU
+	for i in 14:
+		var p := c + Vector2.from_angle(turn + i * 2.4) * (1.6 + 0.2 * i)
+		if Vector3(p.x - hip.x, p.y - hip.y, place.z_at(p) - z).length() > LONG or not _fits(p, hip, z, round_[0], ts): continue
+		var v: float = ground_.loose_at(p) + 0.05 * p.distance_to(c)
+		if v < cost: cost = v; best = p
+	return Vector3(best.x, best.y, place.z_at(best))
+
+
+## standing still, it now and then sets one foot a little differently
+func _shift() -> void:
+	idle -= 1.0 / Engine.physics_ticks_per_second
+	if idle > 0.0: return
+	idle = rng.randf_range(5.0, 11.0)
+	var l: Dictionary = legs[rng.randi() % 8]
+	var p := _room(l, g.pos + (l.rest as Vector2).rotated(g.yaw) + Vector2.from_angle(rng.randf() * TAU) * 1.1, g.pos, g.yaw)
+	l.from = l.foot
+	l.to = Vector3(p.x, p.y, place.z_at(p))
+	for h: int in round_[0]:
+		if (_wall(h, Vector2(l.from.x, l.from.y).lerp(p, 0.5))[0] as float) < 1.0: return
+	l.late = 0.25                                            # (its weight goes off it first)
+	l.long = 1.1
+	l.up = 1.5
+	l.t = 0.0
+
+
+## its weight goes over the feet that stand, a moment before the others lift, and away from one that slips
+func _weigh(dt: float) -> void:
+	var c := Vector2.ZERO
+	var n := 0.0
+	for l: Dictionary in legs:
+		var w := 0.0 if l.t >= 0.0 or l.slide >= 0.0 else 1.0
+		c += (Vector2(l.foot.x, l.foot.y) - g.pos) * w
+		n += w
+	var to: Vector2 = (c / maxf(n, 1.0) * 0.16 - g.vel * 0.05).limit_length(0.7) if n > 0.0 else Vector2.ZERO
+	sway_v += ((to - sway) * 22.0 - sway_v * 7.5) * dt
+	sway += sway_v * dt
 
 
 func _over() -> float:                                       # where the hull hangs: over its feet, and never close to the ground
 	var s := 0.0
 	for l: Dictionary in legs: s += place.z_at(Vector2(l.foot.x, l.foot.y))
-	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH, _need()) - 0.5 * (g.freight / 2.0)
+	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH - 1.8 * loose, _need()) - 0.5 * (g.freight / 2.0)
 
 
 ## how high the hull must hang for what is under it and just ahead: the ground, the roofs, the thick of the trees' crowns (their tips it brushes)
@@ -490,7 +667,8 @@ func _lean() -> Vector2:
 		var h: float = place.z_at(Vector2(l.foot.x, l.foot.y)) - z
 		a += Vector2(o.dot(fwd), o.dot(left)) * h
 		n += Vector2(o.dot(fwd) * o.dot(fwd), o.dot(left) * o.dot(left))
-		if l.t >= 0.0: a -= Vector2(o.dot(fwd), o.dot(left)) * 0.30      # (it sinks a little to where no leg stands)
+		if l.slide >= 0.0: a -= Vector2(o.dot(fwd), o.dot(left)) * 3.2          # (and more to one that slips)
+		elif l.t >= 0.0: a -= Vector2(o.dot(fwd), o.dot(left)) * 0.30      # (it sinks a little to where no leg stands)
 	return (a / n * 0.85).clampf(-0.55, 0.55)
 
 
@@ -498,7 +676,9 @@ func _lean() -> Vector2:
 
 func draw() -> void:
 	var ground: float = place.z_at(g.pos)
-	var at: Vector3 = g._w(g.pos, z)
+	var legs_on := 1.0 if rolls.t <= 0.0 else 0.0
+	var breath: float = (1.0 - clampf(absf(speed), 0.0, 1.0)) * legs_on      # (still, it breathes: some centimetres)
+	var at: Vector3 = g._w(g.pos + sway * legs_on, z + sin(clock * 1.5) * 0.07 * breath)
 	var b := Basis(Vector3.UP, g.yaw) * Basis(Vector3(0, 0, 1), tip.x) * Basis(Vector3(1, 0, 0), tip.y)
 	hull.transform = Transform3D(b.scaled_local(Vector3(K, K, K)), at)
 	told.far = 0.0
