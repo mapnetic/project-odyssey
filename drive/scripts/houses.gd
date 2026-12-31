@@ -99,5 +99,6 @@ func build(p: Vector2) -> String:
 	if not wide.fell.now.is_empty(): return "The drones are still at a house"
 	if best < 0: return "The houses here are finished" if near else "No house to build here"
 	if all[best].stage == 0: return spider.balls.cut(best)
+	if spider.g.freight != 2: return "It needs materials: B, until the machine carries them"
 	put(best, all[best].stage + 1)
 	return "This house: " + STAGES[all[best].stage]

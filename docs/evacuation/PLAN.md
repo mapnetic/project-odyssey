@@ -25,16 +25,16 @@ The old squares stay in the game until new ones replace them.
 
 | | What | Now |
 |---|---|---|
-| 1 | The game begins at the **bunker**; one comes back to it for materials (and, when the battery is made real, to charge) | to make |
+| 1 | The game begins **on the old road from Zarnesti, at the zone's edge**, 1 km from the village. No bunker for now (Adrian: "don't make the bunker, it is fine without it for now") | works |
 | 2 | The **forest** over the whole zone, natural clearings only; the machine wades through it slowly | in the game round six houses; to be spread |
 | 3 | The round drones **open the old road** | works; roads have to join up from the bunker on |
-| 4 | The **fast scout drone** flies along the road ahead and shows what is there | to make |
-| 5 | The **census**: each house by the road scanned, how ruined it is; a map of what is known | to make |
-| 6 | The corporation's **clearing plan**, parcel by parcel; the drones carry it out | felling works; the plan is to make |
-| 7 | The operator chooses **which house is first**; materials brought, the ruin taken down, built in stages | stages work on six houses; materials to be tied to it |
+| 4 | The **fast scout drone** (Z) flies along the old roads, first where it has not been; 1500 m on a charge | works |
+| 5 | The **census**: each house within 55 m of its way, how ruined it is; a map of what is known (Tab) | works; only the six houses have building stages |
+| 6 | The corporation's **clearing plan** (P), parcels of 48 m numbered in their order; the round drones carry it out near the machine | works, on the 32 parcels of today's forest |
+| 7 | The operator chooses **which house is first** (a click on the map): the plan is reckoned again from it; built in stages, only with materials on board | works on six houses; materials are put on board with B, brought from nowhere yet |
 | 8 | **Roads laid** with materials; on them the machine goes on its wheels | works |
-| 9 | **Life comes back**: smoke, lit windows, birds | birds are there; the rest to make |
-| 10 | What was done is **kept** when the game is closed; a new game | to make |
+| 9 | **Life comes back**: smoke, lit windows, birds | smoke from finished houses, birds; lit windows wait for a night |
+| 10 | What was done is **kept** when the game is closed (`user://magura.save`, every 15 s); a new game: Tab, then N twice | works |
 
 Each is shown to Adrian when it works, before the next.
 

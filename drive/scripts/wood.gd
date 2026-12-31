@@ -14,6 +14,7 @@ const CELL := 6.0
 const TREE := 3.4                        # m: lower ones are bushes, no hindrance
 const SLOW := 0.24                       # how fast the machine goes in it, of its pace
 const LANE := 5.5                        # m on each side of a road the drones clear
+const PARCEL := 48.0                     # m a side of a parcel of the clearing plan (plan.gd)
 const YARD := 25.0                       # m round a house
 
 var wide: RefCounted                     # wide.gd
@@ -23,6 +24,7 @@ var count := 0
 var t := PackedFloat32Array()
 var up := PackedByteArray()              # 1: it stands
 var squares := {}                        # Vector2i: {of: its trees, turn, pic, hide, shade; bare, stands: without trees}
+var parcels := {}                        # Vector2i: how many trees of it still stand
 var grid := {}                           # Vector2i, cells of CELL m: the trees in it
 var sheet: Image
 var sp := []
@@ -58,12 +60,17 @@ func _init(w: RefCounted, d: String) -> void:
 		var c := Vector2i((Vector2(t[i * ROW + 1], t[i * ROW + 2]) / CELL).floor())
 		if not grid.has(c): grid[c] = PackedInt32Array()
 		grid[c].append(i)
+		var q := _parcel(i)
+		parcels[q] = parcels.get(q, 0) + 1
 		for k: Vector2i in _touched(i): squares[k].of.append(i)
 		need[int(t[i * ROW]) * 32 + _size(t[i * ROW + 5])] = 1
 	on = true
 	if OS.get_cmdline_user_args().has("--bare"): return
 	var keys := need.keys()                                  # (their pictures at once, on all the threads, while the rest of the game loads)
 	warm = WorkerThreadPool.add_group_task(func(n: int) -> void: _form(keys[n] / 32, keys[n] % 32), keys.size(), -1, true)
+
+
+func _parcel(i: int) -> Vector2i: return Vector2i((Vector2(t[i * ROW + 1], t[i * ROW + 2]) / PARCEL).floor())
 
 
 func _touched(i: int) -> Array:              # the squares its picture lies on
@@ -251,10 +258,32 @@ func stand(yes: bool) -> void:
 	for s: Dictionary in squares.values(): s.one.lock()
 	on = yes
 	up.fill(1)
+	_count()
 	waits.clear()
 	for s: Dictionary in squares.values():
 		s.turn = -1
 		s.one.unlock()
+
+
+## what the drones could not reach in a parcel (a tree against a wall)
+func clear_(k: Vector2i) -> void:
+	for i in count: if up[i] and _parcel(i) == k and not waits.has(i): waits.append(i)
+
+
+func restore(was: PackedByteArray) -> void:                  # (plan.gd: a game kept)
+	if was.size() != count: return
+	close()
+	falling.clear()
+	stand(true)
+	for s: Dictionary in squares.values(): s.one.lock()
+	up = was
+	_count()
+	for s: Dictionary in squares.values(): s.one.unlock()
+
+
+func _count() -> void:
+	for k: Vector2i in parcels: parcels[k] = 0
+	if on: for i in count: if up[i]: parcels[_parcel(i)] += 1
 
 
 func live(dt: float) -> void:                # (each frame)
@@ -284,6 +313,7 @@ func live(dt: float) -> void:                # (each frame)
 	waits = waits.slice(falling.size())
 	var pieces := {}
 	for i: int in falling:
+		if up[i]: parcels[_parcel(i)] -= 1
 		up[i] = 0
 		for k: Vector2i in _touched(i): pieces[k] = (pieces[k] as Rect2).merge(_box(i)) if pieces.has(k) else _box(i)
 	var width := {}

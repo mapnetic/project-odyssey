@@ -270,6 +270,22 @@ func cut(i: int) -> String:
 	return "The drones clear the woods from this house"
 
 
+## a parcel of the clearing plan: the two go over it in strips, half of them each
+func parcel(k: Vector2i) -> void:
+	var size: float = s.place.wood.PARCEL
+	var strips := 6
+	for b in balls:
+		b.ring = PackedVector2Array()
+		for n in 3:
+			var x: float = (k.x + (n + 3 * b.n + 0.5) / strips) * size
+			for m in 5: b.ring.append(Vector2(x, (k.y + 0.08 + 0.21 * (m if n % 2 == 0 else 4 - m)) * size))
+		if b.ring[0].distance_to(g.pos) > b.ring[-1].distance_to(g.pos): b.ring.reverse()
+		b.on = false
+		b.late = 0.0
+		b.wait = 0.5 * b.n
+	job = {"parcel": k, "all": balls[0].ring.size() + balls[1].ring.size(), "done": 0}
+
+
 func leave() -> void:                                        # (the house is not to be cleared any more)
 	job = {}
 	for b in balls:
@@ -439,22 +455,32 @@ func _step(b: Dictionary, dt: float) -> void:
 
 
 func _cut(b: Dictionary, dt: float) -> void:
+	if b.ring.is_empty():
+		_home(b)
+		return
 	b.late += dt
 	var fell: RefCounted = s.place.fell
-	if b.on and not job.is_empty():
+	if b.on and job.has("parcel"):
+		b.since += dt
+		if b.since > 0.25:
+			b.since = 0.0
+			s.place.wood.open(b.pos)
+			if randf() < 0.1: s.birds.scare(b.pos, 7.0)
+	elif b.on and not job.is_empty():
 		if fell.now.is_empty() and s.place.houses.all[job.house].stage == 0:
 			fell.begin(job.house, job.from)
 			s.birds.scare(b.pos, 7.0)
 		fell.at(b.n, b.pos)
 		s.place.wood.sweep(s.place.houses.all[job.house].at, b.pos)
-	if b.pos.distance_to(b.ring[0]) > 1.2 and b.late < (12.0 if not b.on else 3.0): return      # (what it cannot reach it leaves)
+	if b.pos.distance_to(b.ring[0]) > 1.2 and b.late < ((30.0 if job.has("parcel") else 12.0) if not b.on else 4.0): return      # (what it cannot reach it leaves)
 	b.ring.remove_at(0)
 	b.on = true
 	b.late = 0.0
 	if not job.is_empty():
 		job.done += 1
 		if job.done >= job.all:
-			s.place.houses.cleared(job.house)
+			if job.has("parcel"): s.place.wood.clear_(job.parcel)
+			else: s.place.houses.cleared(job.house)
 			job = {}
 	if b.ring.is_empty():
 		b.on = false

@@ -48,6 +48,7 @@ func _ready() -> void:
 	g.spider.round_at = Vector2.INF
 	g.spider.put()
 	for i in 30: await get_tree().process_frame
+	g.freight = 2                                            # (they are built of what it carries)
 	say(h.all.size() == 6 and h.all.all(func(a: Dictionary) -> bool: return a.stage == 0), "%d houses, all under the woods at first" % h.all.size())
 	var ruins := await shown(k)
 	var low: float = g.spider.homes[int(h.all[1].homes[0]) * 6 + 5]

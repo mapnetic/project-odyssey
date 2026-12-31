@@ -243,8 +243,13 @@ func put() -> void:
 	sway_v = Vector2.ZERO
 	loose = 0.0
 	vz = 0.0
+	z = 0.0
+	need_at = -1.0
+	_look()
+	_need()
+	tuck = 0.5 if over_wood else 1.0
 	for l: Dictionary in legs:
-		var p := _room(l, g.pos + (l.rest as Vector2).rotated(g.yaw), g.pos, g.yaw)
+		var p := _room(l, g.pos + (l.rest as Vector2 * tuck).rotated(g.yaw), g.pos, g.yaw)
 		l.foot = Vector3(p.x, p.y, place.z_at(p))
 		l.t = -1.0
 		l.slide = -1.0
@@ -453,8 +458,10 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	if run.on: run.legs(dt)
 	else: _legs(dt)
 	# the hull over its feet, on springs
+	tuck = move_toward(tuck, lerpf(1.0, 0.5, smoothstep(14.5, 20.0, z - place.z_at(g.pos))) if over_wood else 1.0, dt * 0.5)
 	var to := _over()
 	vz += ((to - z) * 14.0 - vz * 6.5) * dt
+	if vz > 0.0: vz *= 1.0 - smoothstep(31.0, 32.5, long)      # (it rises no higher than the feet on the ground let it)
 	z += vz * dt
 	_weigh(dt)
 	var lean := _lean()
@@ -510,7 +517,7 @@ func _legs(dt: float) -> void:
 	var worst := [0.0, 0.0]
 	for i in 8:
 		var l: Dictionary = legs[i]
-		var rest: Vector2 = g.pos + run.rest(i).rotated(g.yaw)
+		var rest: Vector2 = g.pos + (run.rest(i) * tuck).rotated(g.yaw)
 		l.off = rest.distance_to(Vector2(l.foot.x, l.foot.y))
 		if l.get("len", 0.0) > 29.4: l.off = maxf(l.off, 18.0)
 		worst[l.set] = maxf(worst[l.set], l.off)
@@ -529,7 +536,7 @@ func _legs(dt: float) -> void:
 	for i in 8:
 		var l: Dictionary = legs[i]
 		if l.set != turn_of: continue
-		var p := _room(l, mid + run.rest(i).rotated(yaw), mid, yaw)
+		var p := _room(l, mid + (run.rest(i) * tuck).rotated(yaw), mid, yaw)
 		l.from = l.foot
 		l.to = Vector3(p.x, p.y, place.z_at(p))
 		bad += ground_.loose_at(p) / 4.0
@@ -676,10 +683,14 @@ func _need() -> float:
 		if trees[i * 3 + 2] < 13.0: continue
 		var t := Vector2(trees[i * 3], trees[i * 3 + 1])
 		if minf(t.distance_squared_to(at), t.distance_squared_to(g.pos)) < 64.0: top = maxf(top, place.z_at(t) + trees[i * 3 + 2] * 0.75)
+	var none_ := need
 	need = minf(maxf(need, top + UNDER), maxf(ground + HIGHEST, need))
+	over_wood = need > none_ + 0.5
 	return need
 
 
+var over_wood := false                   # (tall trees are what lifts it)
+var tuck := 1.0                          # over them it draws its feet in: so high up, wide apart they would hold it back
 var need := 0.0
 var need_at := -1.0
 

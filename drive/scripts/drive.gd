@@ -7,6 +7,7 @@ extends Node3D
 
 const Place := preload("res://scripts/place.gd")
 const Wide := preload("res://scripts/wide.gd")
+const Plan := preload("res://scripts/plan.gd")
 const Clouds := preload("res://scripts/clouds.gd")
 const CarMesh := preload("res://scripts/car_mesh.gd")
 const Jeep := preload("res://scripts/jeep_mesh.gd")
@@ -34,6 +35,8 @@ const Now := preload("res://scripts/now.gd")
 var jeep := true                         # the courier's off-road car; false (--saloon, and with all that sleeps): the old saloon
 var truck := false                       # the truck instead of it (--car: not), in the large place alone
 var shift_at := []
+var press_at := []
+var from_gate := false
 var build_at := []
 var fold_ := ""
 var yaw_ := INF
@@ -83,6 +86,7 @@ var want_width := 90.0
 var roads_lost := true                   # in the large place: under the grass until mended (key G; --roads whole)
 var houses_at := -1
 var driven := 0.0
+var plan: Plan = null                    # the census, the clearing plan, the scout, the map of them (the large place)
 
 var motor := Motor.new()
 var hold := Hold.new()
@@ -192,6 +196,9 @@ func _ready() -> void:
 			for q: String in a[i + 1].split(" "): walk_to.append(Vector2(float(q.split(",")[0]), float(q.split(",")[1])))
 		if a[i] == "--shift":                                # (when it changes from legs to wheels and back, s)
 			for q: String in a[i + 1].split(","): shift_at.append(float(q))
+		if a[i] == "--gate": from_gate = true
+		if a[i] == "--keys":                                 # (for a film: keys pressed, "1:Z 12:P": s, key)
+			for q: String in a[i + 1].split(" "): press_at.append([float(q.split(":")[0]), OS.find_keycode_from_string(q.split(":")[1])])
 		if a[i] == "--build":                                # (when the nearest house is built one stage on, s)
 			for q: String in a[i + 1].split(","): build_at.append(float(q))
 		if a[i] == "--rolling": fold_ = a[i + 1]              # (on its wheels from the first; how its legs are folded)
@@ -744,11 +751,22 @@ func _vehicle() -> void:
 	for m in mats: _shape(m)
 
 
+## the game goes on where it was left (played, not a trial nor a film)
+func _kept() -> void:
+	if auto > 0.0 or not OS.get_cmdline_user_args().is_empty() or get_tree().current_scene != self: return
+	plan.keeps = true
+	if plan.load_(plan.FILE): spider.rolls.tell("As it was left. A new game: Tab, then N")
+	else: plan.gate()
+
+
 func _walks(on: bool) -> void:
 	walks = on
 	if spider == null:
 		spider = Spider.new(self)
-		if wide: wide.houses.meet(spider)
+		if wide:
+			wide.houses.meet(spider)
+			plan = Plan.new(self)
+			_kept.call_deferred()
 	vel = Vector2.ZERO
 	spin = 0.0
 	body.visible = not on
@@ -881,6 +899,14 @@ func _physics_process(dt: float) -> void:
 	if not motor.running and vel.length() < 0.15:            # (left in gear: it does not roll)
 		gas = 0.0; brk = 0.0
 	if walks:
+		if from_gate and plan:
+			from_gate = false
+			plan.gate()
+		if not press_at.is_empty() and auto_t >= press_at[0][0]:
+			var key := InputEventKey.new()
+			key.physical_keycode = press_at.pop_front()[1]
+			key.pressed = true
+			_unhandled_input(key)
 		if wide and not build_at.is_empty() and auto_t >= build_at[0]:
 			build_at.pop_front()
 			spider.rolls.tell(wide.houses.build(pos))
@@ -898,6 +924,7 @@ func _physics_process(dt: float) -> void:
 		spider.step(dt, gas, brk, turn, hand)
 		spider.balls.step(dt)
 		spider.birds.step(dt)
+		if plan: plan.step(dt)
 		spin = spider.spin
 		braking = 0.0
 		auto_log.top = maxf(auto_log.top, vel.length() * 3.6)
@@ -1104,6 +1131,7 @@ func _process(dt: float) -> void:
 	if not walks: dust.position = _w(pos - fwd * 1.5, z + 0.25)
 	dust.speed_scale = 1.0
 	if walks: spider.draw()
+	if plan: plan.draw()
 
 	var closer := (0.34 if me.home >= 0 else 0.7) if on_foot else 0.8 if drone and drone.out() else 1.0
 	width = lerpf(width, want_width * closer * (1.0 + 0.18 * clampf(sp / 25.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0))
@@ -1240,7 +1268,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nI: the house near it: cleared, then built   ·   X: its two round drones out to clear the old roads (with materials: to mend them), back   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built (with materials)   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1284,6 +1312,8 @@ func _hud() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and plan and plan.key(e.physical_keycode): return
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and plan and plan.click(e.position): return
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE: get_tree().quit()
@@ -1321,6 +1351,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					wide.lose(not wide.lost)
 					wide.wood.stand(wide.lost)
 					wide.houses.ruin(wide.lost)
+					if plan: plan.forget()
 					wide.again()
 			KEY_I: if wide and walks: spider.rolls.tell(wide.houses.build(pos))       # (the nearest house, one stage on)
 			KEY_B:                                                        # (what is on it)
@@ -1492,4 +1523,5 @@ func _auto_pictures(dt: float) -> void:
 
 
 func _exit_tree() -> void:
+	if plan and plan.keeps: plan.save(plan.FILE)
 	if wide: wide.close()
