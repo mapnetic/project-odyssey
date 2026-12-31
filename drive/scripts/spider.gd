@@ -6,6 +6,7 @@ extends RefCounted
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const Rolls := preload("res://scripts/rolls.gd")
 const Balls := preload("res://scripts/balls.gd")
+const Birds := preload("res://scripts/birds.gd")
 const Look := preload("res://scripts/skin.gd")
 const Soil := preload("res://scripts/soil.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
@@ -46,6 +47,7 @@ var skin: Look                           # it as Blender made it
 var plain := []                          # its nodes: [node, the mesh built in code, the skin's, its material built in code, the skin's]
 var rolls: Rolls                         # its wheels
 var balls: Balls                         # its two round drones, that clear and mend the old roads
+var birds: Birds                         # those that fly up from the trees
 var ground_: Soil                        # how soft the ground is
 var tip_mat: ShaderMaterial              # the legs' lower pieces: cut where they go into the ground
 var drawn := [0, 0, 0, 0, 0, 0, 0, 0]    # each leg as last drawn: its hip, knee, toe
@@ -83,6 +85,7 @@ func _init(game: Node) -> void:
 	skin = Look.new(g)
 	rolls = Rolls.new(self)
 	balls = Balls.new(self)
+	birds = Birds.new(self)
 	ground_ = Soil.new(place, place.d.dir)
 	if skin.on:
 		tip_mat = skin.leg_mat.duplicate()
@@ -157,7 +160,7 @@ func _stones() -> void:
 	stones.mesh = ball
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/stone.gdshader")
-	m.set_shader_parameter("to_sun", g.sun_dir)
+	m.set_shader_parameter("to_sun", Vector3(g.sun_dir.x, g.sun_dir.z, -g.sun_dir.y))      # (the scene's axes)
 	stones.material_override = m
 	stones.amount = 22
 	stones.lifetime = 1.7
@@ -704,6 +707,7 @@ func draw() -> void:
 		for a: Array in leg_m: a[0].set_instance_transform(i, on[a[1]].translated_local(Vector3(-a[2] * k, 0, 0)))
 	rolls.draw(b, at)
 	balls.draw()
+	birds.draw()
 	g.car_mat.set_shader_parameter("stand", ground)
 	if skin.on:
 		tip_mat.set_shader_parameter("soil", soil)

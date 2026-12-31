@@ -886,6 +886,7 @@ func _physics_process(dt: float) -> void:
 		motor.step(dt, vel.length(), gas, vel.length() * dt)
 		spider.step(dt, gas, brk, turn, hand)
 		spider.balls.step(dt)
+		spider.birds.step(dt)
 		spin = spider.spin
 		braking = 0.0
 		auto_log.top = maxf(auto_log.top, vel.length() * 3.6)

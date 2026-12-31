@@ -441,7 +441,9 @@ func _cut(b: Dictionary, dt: float) -> void:
 	b.late += dt
 	var fell: RefCounted = s.place.fell
 	if b.on and not job.is_empty():
-		if fell.now.is_empty() and s.place.houses.all[job.house].stage == 0: fell.begin(job.house, job.from)
+		if fell.now.is_empty() and s.place.houses.all[job.house].stage == 0:
+			fell.begin(job.house, job.from)
+			s.birds.scare(b.pos, 7.0)
 		fell.at(b.n, b.pos)
 	if b.pos.distance_to(b.ring[0]) > 1.2 and b.late < (12.0 if not b.on else 3.0): return      # (what it cannot reach it leaves)
 	b.ring.remove_at(0)
