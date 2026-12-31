@@ -48,6 +48,7 @@ func why() -> String:
 		var n := 0
 		for i: int in s.round_[1]:
 			if s.trees[i * 3 + 2] > 7.0 and absf(s.trees[i * 3] - p.x) < 11.0 and absf(s.trees[i * 3 + 1] - p.y) < 11.0: n += 1
+		if s.place.wood: n += s.place.wood.at(p, 9.0).size()
 		if n > 3: return "No room to run: trees"
 	return ""
 

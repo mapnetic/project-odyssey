@@ -15,6 +15,8 @@ uniform sampler2D was_t : source_color, filter_linear_mipmap, repeat_disable;   
 uniform float born = 1.0;                                          // ... passing into this one, 0..1
 uniform vec3 cut_at = vec3(0.0);                                   // the woods over a house being cleared (scripts/fell.gd): its middle on the picture; z 1: now
 uniform vec4 cut = vec4(0.0);                                      // each drone's way round it: where it began, how far it is
+uniform float wooded = 0.0;                                        // the forest stands in it (scripts/wood.gd) ...
+uniform sampler2D wood_shade_t : hint_default_black, filter_linear, repeat_disable;      // ... its shade on the ground
 varying vec3 wp;
 
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -50,6 +52,7 @@ void fragment() {
 			earth *= 1.0 - 0.45 * smoothstep(0.70, 0.86, dabs(q * vec2(5.0, 8.5) + 31.0));
 			earth = mix(earth, vec3(0.42, 0.33, 0.19) * 0.9, 0.55 * smoothstep(0.80, 0.90, dabs(q * vec2(9.0, 6.0) + 7.0)) * smoothstep(0.15, 0.35, texture(map_t, uv).g));
 			gone_.rgb = mix(gone_.rgb, earth, bare * smoothstep(0.30, 0.42, 1.0 - 0.75 * dabs(q * 1.3 + 11.0)));
+			if (wooded > 0.5) gone_.rgb *= mix(vec3(1.0), vec3(0.40, 0.42, 0.47), texture(wood_shade_t, uv).r);
 			gone_.a *= 1.0 - whole;
 			col = mix(col, gone_.rgb, gone_.a * (1.0 - smoothstep(0.15, 0.45, texture(hide_t, uv).r * hide_m)));
 		}
@@ -71,7 +74,8 @@ void fragment() {
 				q = vec2(q.x, -q.y) + 0.5;
 				vec2 e = vec2(0.0035 * walk.z, 0.0) / walk.z;
 				float sh = (textureLod(walk_t, q + e.xy, 0.0).a + textureLod(walk_t, q - e.xy, 0.0).a + textureLod(walk_t, q + e.yx, 0.0).a + textureLod(walk_t, q - e.yx, 0.0).a) * 0.25;
-				float ground = max(1.0 - smoothstep(0.1, 0.5, h), k), lit = fine > 0.5 ? textureLod(light_t, uv, 0.0).r : 1.0;
+				float ground = max(max(1.0 - smoothstep(0.1, 0.5, h), k), 0.8 * wooded), lit = fine > 0.5 ? textureLod(light_t, uv, 0.0).r : 1.0;       // (on the crowns too)
+				if (wooded > 0.5) lit = mix(lit, 1.0, 0.7);
 				col *= mix(vec3(1.0), vec3(0.24, 0.27, 0.36), sh * lit * ground * (1.0 - 0.8 * cloud));
 				col *= 1.0 - 0.22 * (1.0 - smoothstep(1.0, 13.0, length(r))) * ground;
 			}

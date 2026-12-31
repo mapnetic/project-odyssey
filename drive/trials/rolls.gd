@@ -62,6 +62,7 @@ func _ready() -> void:
 	add_child(g)
 	for i in 20: await get_tree().process_frame
 	s = g.spider
+	g.place.wood.stand(false)                                # (wheels on open ground; the forest: trials/wood.gd)
 	var w = s.rolls
 	var field := Vector2.INF                                 # room and a gentle slope for 90 m eastward; how much of the map would do for coming down
 	var ok_ := 0

@@ -240,6 +240,8 @@ func _ready() -> void:
 	var back: ShaderMaterial
 	if wide:
 		wide.lost = roads_lost
+		if not roads_lost or OS.get_cmdline_user_args().has("--bare"): wide.wood.stand(false)
+		if auto_i == int(place.d.start): auto_i = wide.wood.edge(place.loop, auto_i)
 		for i in wide.houses.all.size(): wide.houses.put(i, houses_at if houses_at >= 0 else 0 if roads_lost else wide.houses.DONE)
 		wide.show_in(self, func(n: String) -> ShaderMaterial:
 			var sm := _mat(n, to_sun)
@@ -1127,6 +1129,7 @@ func _process(dt: float) -> void:
 		wide.holder.position = Vector3(0, -Place.SP, -Place.CP) * (deep + 500.0)
 		wide.live(at, Vector2(width, tall) / 2.0, _uv(pos + vel) - _uv(pos), _uv(pos), pos)
 		wide.fell.live(get_process_delta_time())
+		wide.wood.live(get_process_delta_time())
 		for m in mats: m.set_shader_parameter("win", wide.win)      # (it may have moved just now: a frame with the old one was dark)
 	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) + Vector3(0, -Place.SP, -Place.CP) * (deep - 500.0)
 
@@ -1316,7 +1319,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_G:                                                        # (the roads and the houses of the trial as they were, as they are)
 				if wide:
 					wide.lose(not wide.lost)
+					wide.wood.stand(wide.lost)
 					wide.houses.ruin(wide.lost)
+					wide.again()
 			KEY_I: if wide and walks: spider.rolls.tell(wide.houses.build(pos))       # (the nearest house, one stage on)
 			KEY_B:                                                        # (what is on it)
 				if truck:

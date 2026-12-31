@@ -7,6 +7,7 @@ const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const Rolls := preload("res://scripts/rolls.gd")
 const Balls := preload("res://scripts/balls.gd")
 const Sprint := preload("res://scripts/sprint.gd")
+const Wood_ := preload("res://scripts/wood.gd")
 const Birds := preload("res://scripts/birds.gd")
 const Look := preload("res://scripts/skin.gd")
 const Soil := preload("res://scripts/soil.gd")
@@ -49,6 +50,8 @@ var plain := []                          # its nodes: [node, the mesh built in c
 var rolls: Rolls                         # its wheels
 var balls: Balls                         # its two round drones, that clear and mend the old roads
 var run: Sprint                          # on four, each of two legs
+var deep := 0.0                          # how deep in the forest it stands, 0..1
+var warned := false
 var birds: Birds                         # those that fly up from the trees
 var ground_: Soil                        # how soft the ground is
 var tip_mat: ShaderMaterial              # the legs' lower pieces: cut where they go into the ground
@@ -420,6 +423,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	_look()
 	rolls.live(dt)
 	run.live(dt, g.sprints, gas)
+	_forest(dt)
 	if rolls.want or rolls.t > 0.0:
 		rolls.go(dt, gas, brk, turn, stay)
 		return
@@ -435,6 +439,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 		if l.t < 0.0: long = maxf(long, l.len)
 	want *= 1.0 - 0.95 * smoothstep(29.0, 31.5, long)
 	want *= 1.0 - 0.35 * loose                               # (carefully, where its feet do not hold; it waits for one that slipped)
+	want *= 1.0 - (1.0 - Wood_.SLOW) * deep                  # (through the forest: over the crowns, leg by leg)
 	for l: Dictionary in legs:
 		if l.slide >= 0.0 or l.tries > 0 and l.t >= 0.0: want *= 0.35; break
 	want *= 1.0 - 0.9 * smoothstep(1.0, 5.0, _need() - z)      # (it lifts itself first, then goes on over)
@@ -457,6 +462,14 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	tip += tip_v * dt
 	since += dt
 	clock += dt
+
+
+## in the forest it can hardly work (Adrian: "it can struggle over the trees"; its battery stays infinite for now)
+func _forest(dt: float) -> void:
+	if not place.wood: return
+	deep = move_toward(deep, place.wood.depth(g.pos), dt * 1.5)
+	if deep > 0.5 and not warned: rolls.tell("The forest: slow going. X: the drones clear the old road")
+	warned = deep > 0.5 or warned and deep > 0.05
 
 
 func _legs(dt: float) -> void:
@@ -524,6 +537,9 @@ func _legs(dt: float) -> void:
 		l.long = long * rng.randf_range(0.92, 1.08)
 		l.tries = 0
 		l.up = clampf(2.6 + 0.12 * (l.to as Vector3).distance_to(l.from), 2.6, 4.5)                    # (over any fence)
+		if deep > 0.3:                                       # (over the trees)
+			l.up = 6.6
+			l.long *= 1.25
 		for h: int in round_[0]:
 			for t: float in [0.15, 0.3, 0.5, 0.7, 0.85]:
 				var q := (l.from as Vector3).lerp(l.to, t)

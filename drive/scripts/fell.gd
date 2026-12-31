@@ -7,7 +7,7 @@ const FALL := 1.5                        # s
 const LIES := 9.0                        # s, a log, before it is taken
 const CELL := Vector2(30.0, 18.0)        # m, of a tree 10 m high
 const FOOT := Vector2(18.0, 6.0)
-const MOST := 160
+const MOST := 320
 
 var wide: RefCounted                     # wide.gd
 var trees := {}                          # {house's name: [[kind, x, y, z, height]...]}
@@ -103,6 +103,15 @@ func _fell(t: Array) -> void:
 	if down.size() >= MOST: return
 	var z: float = wide.z_at(t[3])
 	down.append({"kind": int(t[2][0]), "uv": _uv(t[3], z), "high": float(t[2][4]), "side": int(t[3].x < now.at.x), "t": -randf() * 0.25})
+	down.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.uv.y > b.uv.y)
+	told.fell += 1
+	told.most = maxi(told.most, down.size())
+
+
+## one of the forest's (wood.gd)
+func one(kind: int, p: Vector2, high: float) -> void:
+	if down.size() >= MOST: return
+	down.append({"kind": kind, "uv": _uv(p, wide.z_at(p)), "high": high, "side": randi() % 2, "t": -randf() * 0.35})
 	down.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.uv.y > b.uv.y)
 	told.fell += 1
 	told.most = maxi(told.most, down.size())

@@ -214,7 +214,7 @@ func _first(b: Dictionary) -> int:
 	var near := []
 	for n in at.size():
 		var d := at[n].distance_to(b.pos)
-		if d < NEAR: near.append([d, n])
+		if d < NEAR: near.append([d + (0.0 if s.place.wood.at(at[n], 6.0).size() > 2 else 1000.0), n])      # (the forest's first)
 	near.sort()
 	for a: Array in near: if _wants(b, a[1]): return a[1]
 	return -1
@@ -422,6 +422,7 @@ func _step(b: Dictionary, dt: float) -> void:
 		if b.since > 0.12:
 			b.since = 0.0
 			s.place.mark(b.pos, 5.0, 0 if _lays(b) else 1)
+			s.place.wood.open(b.pos)
 	if b.way.is_empty():
 		if b.pos.distance_to(g.pos) < 1.5 and absf(s.speed) < 3.0: b.now = LIFT
 	elif b.pos.distance_to(to) < 0.4:
@@ -445,6 +446,7 @@ func _cut(b: Dictionary, dt: float) -> void:
 			fell.begin(job.house, job.from)
 			s.birds.scare(b.pos, 7.0)
 		fell.at(b.n, b.pos)
+		s.place.wood.sweep(s.place.houses.all[job.house].at, b.pos)
 	if b.pos.distance_to(b.ring[0]) > 1.2 and b.late < (12.0 if not b.on else 3.0): return      # (what it cannot reach it leaves)
 	b.ring.remove_at(0)
 	b.on = true

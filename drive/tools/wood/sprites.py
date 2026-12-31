@@ -6,8 +6,8 @@ import numpy as np
 pm, out, az, alt = sys.argv[1], Path(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4])
 sys.path[:0] = [pm + '/engine', pm + '/map3d/diorama', pm + '/map3d']
 import assets, look
-KINDS = dict(birch=('birch', (150, 172, 72), (1.05, 1.05, 1.0), .17), spruce=('spruce', None, (1, 1, 1), .17), aspen=('broadleaf', (96, 134, 62), (1.02, 1.12, 1), .19), hazel=('shrub', (120, 140, 60), (1.3, 1.35, 1.1), .42))
-src = open(look.__file__).read()
+KINDS = dict(birch=('birch', (150, 172, 72), (1.05, 1.05, 1.0), .17), spruce=('spruce', None, (1, 1, 1), .17), aspen=('broadleaf', (96, 134, 62), (1.02, 1.12, 1), .19), hazel=('shrub', (120, 140, 60), (1.3, 1.35, 1.1), .42),
+             lime=('broadleaf', (116, 154, 60), (1, 1, 1), .40), beech=('broadleaf', (116, 158, 52), (1, 1, 1), .46))
 lin = lambda c: np.where(np.asarray(c) / 255 <= .04045, np.asarray(c) / 255 / 12.92, ((np.asarray(c) / 255 + .055) / 1.055) ** 2.4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene

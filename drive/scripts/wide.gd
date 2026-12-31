@@ -8,6 +8,7 @@ const AHEAD := 2.6                       # s: what will be on the screen then is
 const ROUND := 26.0                      # m more on each side
 const BLOCKS := 160                      # of ground, kept
 const Houses := preload("res://scripts/houses.gd")
+const Wood := preload("res://scripts/wood.gd")
 const Fell := preload("res://scripts/fell.gd")
 const NEAR := 2                          # squares a side of the small window the car's own shaders read
 
@@ -35,6 +36,7 @@ var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
 var below := []                          # the materials of what lies under the squares: the place at 0.4 m a dot (tools/mid.py), and all the land
 var fell: Fell                           # their woods, cut
+var wood: Wood                           # the forest over it
 var houses: Houses                       # those that are built again
 var flat_quad := ArrayMesh.new()
 var make: Callable                       # drive.gd's _mat, for a square's shader
@@ -70,6 +72,7 @@ func open(dir: String) -> bool:
 	for p in d.loop: loop.append(Vector2(p[0], p[1]))
 	houses = Houses.new(self, dir)
 	fell = Fell.new(self, dir)
+	wood = Wood.new(self, dir)
 	none.hide = Image.create_empty(768, 768, false, Image.FORMAT_R8)
 	none.gy = Image.create_empty(low, low, false, Image.FORMAT_RF)
 	none.light = Image.create_empty(low, low, false, Image.FORMAT_R8)
@@ -128,7 +131,18 @@ func _mid() -> void:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	var m: ShaderMaterial = make.call("far")
-	m.set_shader_parameter("map_t", ImageTexture.create_from_image(_image(d.dir + "/mid.webp")))
+	var im := _image(d.dir + "/mid.webp")
+	if wood.on:                                              # (the forest in it, whole)
+		im.convert(Image.FORMAT_RGB8)
+		var dots := int(t.dots)
+		for i in t.squares.size():
+			var f := "%s/w/mid_%d_%d.webp" % [d.dir, int(t.squares[i][0]), int(t.squares[i][1])]
+			if not FileAccess.file_exists(f): continue
+			var one_ := _image(f)
+			one_.convert(Image.FORMAT_RGB8)
+			if one_.get_width() != dots: one_.resize(dots, dots)
+			im.blit_rect(one_, Rect2i(0, 0, dots, dots), Vector2i(i % n, i / n) * dots)
+	m.set_shader_parameter("map_t", ImageTexture.create_from_image(im))
 	m.render_priority = 1
 	below.append(m)
 	var q := MeshInstance3D.new()
@@ -207,7 +221,7 @@ func again() -> void: _again()
 
 func _again() -> void:
 	for k: Vector2i in laid:
-		if laid[k] != null and (_wants(k) != laid[k].kind or laid[k].turn != houses.turned.get(k, 0)): jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
+		if laid[k] != null and (_wants(k) != laid[k].kind or laid[k].turn != houses.turned.get(k, 0) or wood.squares.has(k) and laid[k].wooded != wood.on): jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
 
 
 ## before the game or the place ends: a thread still reading when all is taken down never came back, and the window stayed
@@ -215,6 +229,7 @@ func close() -> void:
 	over = true
 	for j: int in jobs: WorkerThreadPool.wait_for_task_completion(j)
 	jobs.clear()
+	wood.close()
 
 
 ## which of its pictures a square should show now
@@ -227,7 +242,8 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 	var kind := _wants(k)
 	var f: String = "%s/%s/%d_%d" % [d.dir, "s10" if kind.x else "s", k.x, k.y]
 	var r := {"k": k, "kind": kind, "turn": houses.turned.get(k, 0)}
-	var near: bool = houses.patches.has(k)
+	var woods: bool = wood.on and wood.squares.has(k)
+	var near: bool = houses.patches.has(k) or woods
 	for n: String in ["", "_under", "_lost"]:
 		if n != "" and not FileAccess.file_exists(f + n + ".webp"): continue
 		var im := _image(f + n + ".webp")
@@ -237,6 +253,14 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 				r.hide = _image(f + ".png")
 				r.hide.convert(Image.FORMAT_R8)
 			houses.lay(k, im, r.get("hide"))
+			if woods:
+				var gy_ := FileAccess.get_file_as_bytes(f + ".bin").decompress(low * low * 5, FileAccess.COMPRESSION_DEFLATE).slice(0, low * low * 4)
+				var got_ := wood.lay(k, r.turn, im, r.hide, Image.create_from_data(low, low, false, Image.FORMAT_RF, gy_))
+				if not got_.is_empty():
+					im = got_[0]
+					r.hide = got_[1]
+					r.shade = got_[2]
+					r.ver = got_[3]
 		while im.get_width() > kind.y: im.shrink_x2()
 		im.generate_mipmaps()
 		r["pic" + n] = im
@@ -256,7 +280,7 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 func _lay(r: Dictionary) -> void:
 	var k: Vector2i = r.k
 	if not laid.has(k): return
-	if r.kind != _wants(k) or r.turn != houses.turned.get(k, 0):              # (changed while it was read)
+	if r.kind != _wants(k) or r.turn != houses.turned.get(k, 0) or wood.squares.has(k) and (r.has("shade") != wood.on or r.get("ver", 0) != wood.squares[k].get("ver", 0) and wood.on):              # (changed while it was read)
 		jobs.append(WorkerThreadPool.add_task(_fetch.bind(k)))
 		return
 	var was: Texture2D = laid[k].pic if laid[k] != null and laid[k].turn != r.turn else null
@@ -275,6 +299,8 @@ func _lay(r: Dictionary) -> void:
 	for n: Array in [["hide_t", r.hide], ["ground_y_t", r.gy], ["light_t", r.light]]:
 		m.set_shader_parameter(n[0], ImageTexture.create_from_image(n[1]) if fine else null)
 	m.set_shader_parameter("fine", 1.0 if fine else 0.0)
+	m.set_shader_parameter("wooded", 1.0 if r.has("shade") else 0.0)
+	if r.has("shade"): m.set_shader_parameter("wood_shade_t", ImageTexture.create_from_image(r.shade))
 	if fine and r.has("pic_lost"): m.set_shader_parameter("lost_t", ImageTexture.create_from_image(r.pic_lost))
 	if done.has(k): m.set_shader_parameter("done_t", done[k][1])
 	m.set_shader_parameter("lost", 1.0 if lost and fine and r.has("pic_lost") else 0.0)
@@ -290,7 +316,7 @@ func _lay(r: Dictionary) -> void:
 		var tw := q.create_tween()
 		tw.tween_property(m, "shader_parameter/born", 1.0, 1.6)
 		tw.tween_callback(m.set_shader_parameter.bind("was_t", null))
-	laid[k] = {"pic": pic, "node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine, "kind": r.kind, "turn": r.turn, "lost": r.has("pic_lost")}
+	laid[k] = {"pic": pic, "node": q, "mat": m, "hide": r.hide, "gy": r.gy, "light": r.light, "fine": fine, "kind": r.kind, "turn": r.turn, "lost": r.has("pic_lost"), "wooded": r.has("shade")}
 	told.laid += 1
 	if absi(k.x - near_at.x) <= NEAR and absi(k.y - near_at.y) <= NEAR: near_old = true
 

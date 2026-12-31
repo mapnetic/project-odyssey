@@ -220,6 +220,11 @@ func _touches(more := 0.0) -> Array:
 		q.x -= clampf(q.x, -long, long)
 		var d := wide + 0.3 - q.length()
 		if d > 0.0 and (got.is_empty() or d > got[1]): got = [(-q.normalized()).rotated(g.yaw) if q != Vector2.ZERO else Vector2.RIGHT, d, -1]
+	for i: int in (s.place.wood.at(g.pos, long + wide + 1.0) if s.place.wood else PackedInt32Array()):
+		var q := (Vector2(s.place.wood.t[i * 7 + 1], s.place.wood.t[i * 7 + 2]) - (g.pos as Vector2)).rotated(-g.yaw)
+		q.x -= clampf(q.x, -long, long)
+		var d := wide + 0.2 - q.length()
+		if d > 0.0 and (got.is_empty() or d > got[1]): got = [(-q.normalized()).rotated(g.yaw) if q != Vector2.ZERO else Vector2.RIGHT, d, -1]
 	for h: int in s.round_[0]:
 		if Vector2(s.homes[h * 6], s.homes[h * 6 + 1]).distance_to(g.pos) > 11.5 + s.homes[h * 6 + 2] + s.homes[h * 6 + 3]: continue
 		for k in 9:

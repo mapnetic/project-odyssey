@@ -131,12 +131,12 @@ func _ready() -> void:
 	had = s.told.duplicate()
 	r = await go(MEADOW, MEADOW + Vector2(70, 0), 12.0)
 	say(s.told.slips == had.slips and s.told.probes == had.probes, "on the meadow none slips")
-	for i in 360: await get_tree().physics_frame
+	for i in 960: await get_tree().physics_frame              # (its last steps after the walk: up to all eight feet)
 	had = s.told.duplicate()
 	for i in 1500:
 		await get_tree().physics_frame
 		if OS.has_environment("SEE") and i % 60 == 0: print(i, " ", s.told.steps, " ", s.legs.map(func(l): return snappedf(l.get("off", 0.0), 0.1)), " ", s.speed)
-	say(s.told.steps - had.steps in [1, 2, 3, 4, 5], "standing still %d s it shifts a foot %d times" % [1500 / Engine.physics_ticks_per_second, s.told.steps - had.steps])
+	say(s.told.steps - had.steps in [1, 2, 3], "standing still %d s it shifts a foot %d times" % [1500 / Engine.physics_ticks_per_second, s.told.steps - had.steps])
 	g._walks(false)
 	say(not g.walks and g.body.visible and not s.node.visible, "the truck can still be had")
 	g._walks(true)

@@ -40,6 +40,10 @@ func _ready() -> void:
 		seen += int(at is Vector4 and at.w == 1.0 and m.get_shader_parameter("sky_t") == c.pic)
 	say(seen == all and all > 8, "on %d of %d squares and pieces of the machine" % [seen, all])
 	# a square just laid knows from its first frame what the others are told (Adrian: "squares flicker when I zoom")
+	for i in 3000:                                           # (what is read at the start first)
+		if not g.wide.laid.values().has(null) and g.wide.jobs.is_empty(): break
+		await get_tree().process_frame
+		OS.delay_msec(4)
 	g.want_width = 1200.0
 	var blind := 0
 	var new_ := 0
