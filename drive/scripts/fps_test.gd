@@ -4,8 +4,8 @@ extends Label
 ## we should look elsewhere".)
 
 const PARTS := [["all as it is", ""], ["the light not repainted", "light"], ["no dials, no letters", "hud"], ["no picture, no car", "picture"],
-	["no shadow of the machine", "shade"], ["no machine", "shade machine"], ["the other way: 1080p for 4K, or 4K for 1080p", "small"],
-	["fewer dots (detail 1)", "dots"], ["none of these", "light hud picture shade machine dots"], ["all as it is, again", ""]]
+	["no shadow of the machine", "shade"], ["no machine", "shade machine"], ["no clouds", "clouds"], ["the other way: 1080p for 4K, or 4K for 1080p", "small"],
+	["fewer dots (detail 1)", "dots"], ["none of these", "light hud picture shade machine dots clouds"], ["all as it is, again", ""]]
 
 var g: Node
 var at := -1
@@ -47,6 +47,7 @@ func _part(i: int) -> void:
 	if g.spider:
 		g.spider.no_shade = "shade" in off
 		g.spider.node.visible = not "machine" in off
+	if g.clouds: g.clouds.strong = 0.0 if "clouds" in off else 1.0
 	g.less = 2 if "dots" in off else was.less
 	g.sharp = was.sharp != ("small" in off)
 	g._pixels()

@@ -90,10 +90,8 @@ func show_in(game: Node3D, mat: Callable) -> void:
 	im.generate_mipmaps()
 	var q := QuadMesh.new()
 	q.size = Vector2(d.far[2], d.far[3])
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_texture = ImageTexture.create_from_image(im)
-	m.texture_repeat = false
+	var m: ShaderMaterial = make.call("far")
+	m.set_shader_parameter("map_t", ImageTexture.create_from_image(im))
 	q.material = m
 	var n := MeshInstance3D.new()
 	n.mesh = q

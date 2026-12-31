@@ -54,6 +54,7 @@ void fragment() {
 			col = mix(col, gone_.rgb, gone_.a * (1.0 - smoothstep(0.15, 0.45, texture(hide_t, uv).r * hide_m)));
 		}
 	}
+	float cloud = cloud_at(vec2(p.x, p.y * SP + p.z * CP));
 	vec2 far = vec2(p.x - car.x, p.y * SP + p.z * CP - (car.y * SP + car.z * CP));
 	vec2 on_way = way_at(p);
 	if (on_way.x > 0.001 || dot(far, far) < (walk.z > 0.0 ? walk.z * walk.z * 0.5 : 200.0) || open_at(p) > 0.001) {
@@ -71,7 +72,7 @@ void fragment() {
 				vec2 e = vec2(0.0035 * walk.z, 0.0) / walk.z;
 				float sh = (textureLod(walk_t, q + e.xy, 0.0).a + textureLod(walk_t, q - e.xy, 0.0).a + textureLod(walk_t, q + e.yx, 0.0).a + textureLod(walk_t, q - e.yx, 0.0).a) * 0.25;
 				float ground = max(1.0 - smoothstep(0.1, 0.5, h), k), lit = fine > 0.5 ? textureLod(light_t, uv, 0.0).r : 1.0;
-				col *= mix(vec3(1.0), vec3(0.24, 0.27, 0.36), sh * lit * ground);
+				col *= mix(vec3(1.0), vec3(0.24, 0.27, 0.36), sh * lit * ground * (1.0 - 0.8 * cloud));
 				col *= 1.0 - 0.22 * (1.0 - smoothstep(1.0, 13.0, length(r))) * ground;
 			}
 		} else if (dot(r, r) < 100.0) {
@@ -85,5 +86,5 @@ void fragment() {
 			col *= 1.0 - 0.62 * ao * ground * (1.0 - 0.5 * sh * lit);
 		}
 	}
-	ALBEDO = col;
+	ALBEDO = cloud > 0.0 ? clouded(col, cloud) : col;
 }

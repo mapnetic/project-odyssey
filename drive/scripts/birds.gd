@@ -114,7 +114,7 @@ func scare(p: Vector2, high: float) -> void:
 	told.at.append(p.round())
 	for i in n:
 		if all.size() >= MOST: break
-		var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf() * 2.6
+		var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf() * 4.0
 		var up: float = place.z_at(p) + high * rng.randf_range(0.65, 0.95)
 		var end := Vector3.ZERO
 		if to != null: end = to + Vector3(rng.randfn(0, 1.5), rng.randfn(0, 1.5), rng.randf_range(-1.0, 0.0))
@@ -172,6 +172,7 @@ func _fly(b: Dictionary, dt: float) -> void:
 
 func draw() -> void:
 	var n := 0
+	var seen: float = lerpf(1.0, 1.8, smoothstep(90.0, 384.0, g.width))      # (from the game's own height they would be specks)
 	for b: Dictionary in all:
 		if b.wait > 0.0: continue
 		var v: Vector3 = b.v
@@ -179,7 +180,7 @@ func draw() -> void:
 		var z := x.cross(Vector3.UP).normalized()
 		var bas := Basis(x, z.cross(x), z) * Basis(Vector3(1, 0, 0), b.bank)
 		var on: float = smoothstep(0.0, 0.25, b.t) * smoothstep(0.0, 2.5, (b.to as Vector3).distance_to(b.p))      # (out of the leaves, into the leaves)
-		var k: float = b.size * maxf(on, 0.02)
+		var k: float = b.size * seen * maxf(on, 0.02)
 		var c := Color(sin(b.beat) * 0.95 * b.amp + 0.14, sin(b.beat - 0.75) * 1.15 * b.amp + 0.05, b.kind, on)
 		var p: Vector3 = b.p
 		body.multimesh.set_instance_transform(n, Transform3D(bas.scaled_local(Vector3(k, k, k)), g._w(Vector2(p.x, p.y), p.z)))

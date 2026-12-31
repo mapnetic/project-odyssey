@@ -34,6 +34,16 @@ float dabs(vec2 q) {         // a soft noise, 0..1
 	return mix(mix(dab(i), dab(i + vec2(1.0, 0.0)), f.x), mix(dab(i + vec2(0.0, 1.0)), dab(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// the shadows of clouds (scripts/clouds.gd), at a point of the picture (u, v)
+uniform sampler2D sky_t : hint_default_black, filter_linear, repeat_enable;
+uniform vec4 sky_at = vec4(0.0);         // how far they have come, a tile's share a metre; how strong
+float cloud_at(vec2 q) { return sky_at.w > 0.0 ? textureLod(sky_t, vec2(q.x, q.y / SP) * sky_at.z - sky_at.xy, 0.0).r * sky_at.w : 0.0; }
+// under a cloud: what the sun lit grows darker and cooler, what lay in the shade hardly
+vec3 clouded(vec3 c, float k) {
+	float lit = smoothstep(0.012, 0.13, dot(c, vec3(0.3, 0.6, 0.1)));
+	return c * mix(vec3(1.0), mix(vec3(0.90, 0.92, 0.96), vec3(0.58, 0.62, 0.70), lit), k);
+}
+
 vec3 place_of(vec3 w) { return vec3(w.x, -w.z, w.y) + org; }
 vec2 uv_of(vec3 p) { return vec2((p.x - win.x) / win.z, 1.0 - (p.y * SP + p.z * CP - win.y) / win.w); }
 float shade_at(vec2 q) {

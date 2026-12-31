@@ -7,6 +7,7 @@ extends Node3D
 
 const Place := preload("res://scripts/place.gd")
 const Wide := preload("res://scripts/wide.gd")
+const Clouds := preload("res://scripts/clouds.gd")
 const CarMesh := preload("res://scripts/car_mesh.gd")
 const Jeep := preload("res://scripts/jeep_mesh.gd")
 const Truck := preload("res://scripts/truck_mesh.gd")
@@ -40,6 +41,7 @@ var spider: Spider                       # the walking machine, the game's own (
 var walks := false                       # (it goes: always, in the large place; --truck, --car: not)
 var walk_to := []                        # (--walk <x,y x,y ...>: where it goes by itself)
 var rubble_mat: ShaderMaterial
+var clouds: Clouds                       # their shadows over the large place
 var sun_dir := Vector3.UP
 var freight := 1                         # what is on its bed (B; Truck.LOADS)
 var track := Jeep.TRACK
@@ -231,6 +233,7 @@ func _ready() -> void:
 	var sun := Vector2(deg_to_rad(place.d.sun[0]), deg_to_rad(place.d.sun[1]))
 	var to_sun := Vector3(sin(sun.x) * cos(sun.y), cos(sun.x) * cos(sun.y), sin(sun.y))
 	sun_dir = to_sun
+	if wide: clouds = Clouds.new()
 	var back: ShaderMaterial
 	if wide:
 		wide.lost = roads_lost
@@ -686,6 +689,7 @@ func _mat(name_: String, to_sun: Vector3) -> ShaderMaterial:
 	m.set_shader_parameter("hide_m", place.hide_step * 255.0)
 	m.set_shader_parameter("ground_y_t", place.tex.ground_y)
 	m.set_shader_parameter("light_t", place.tex.light)
+	if clouds: m.set_shader_parameter("sky_t", clouds.pic)
 	mats.append(m)
 	if jeep: _shape(m)
 	return m
@@ -1048,6 +1052,7 @@ func _process(dt: float) -> void:
 	road_way.live(pos, vel.normalized() if vel.length() > 1.0 else fwd, vel.length(), not on_foot and not walks and not (drone and drone.out()), dt)
 	if way_mat: road_way.give(way_mat)
 	var on_all := mats
+	if clouds: clouds.live(dt)
 	if wide:                                                 # (its squares' own, and what is drawn on them: their small window)
 		for m in mats: m.set_shader_parameter("win", wide.win)
 		on_all = mats.duplicate()
@@ -1055,7 +1060,9 @@ func _process(dt: float) -> void:
 			if s_ != null:
 				on_all.append(s_.mat)
 				road_way.give(s_.mat)
+	var sky := clouds.told() if clouds else Vector4.ZERO
 	for m in on_all:
+		m.set_shader_parameter("sky_at", sky)
 		m.set_shader_parameter("car", Vector4(pos.x, pos.y, z, yaw))
 		m.set_shader_parameter("xray", xray)
 		if drone and drone.out(): m.set_shader_parameter("who", Vector4(drone.p.x, drone.p.y, place.z_at(drone.p), 0))
@@ -1224,7 +1231,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nI: the house near it: cleared, then built   ·   X: its two round drones out to clear the old roads (with materials: to mend them), back   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nI: the house near it: cleared, then built   ·   X: its two round drones out to clear the old roads (with materials: to mend them), back   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1313,6 +1320,7 @@ func _unhandled_input(e: InputEvent) -> void:
 						spider.load_()
 						spider.rolls.tell("Under its cover: " + ["nothing", "provisions", "materials"][freight])
 			KEY_P: if archive: archive.show_it(not archive.on)
+			KEY_K: if clouds: clouds.on = not clouds.on                   # (their shadows: with, without)
 			KEY_F6: meter.visible = not meter.visible
 			KEY_F5: fps_test.go()
 			KEY_F4:                                                       # (the detail, by hand alone)

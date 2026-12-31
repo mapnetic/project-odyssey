@@ -44,6 +44,7 @@ void fragment() {
 	float up = p.z - stand;
 	vec3 foot = vec3(p.xy, stand);
 	float lit = mix(smoothstep(0.1, 0.8, texture(light_t, uv_of(foot)).r), 1.0, smoothstep(5.0, 12.0, up));      // (it stands higher than what shades the ground)
+	lit *= 1.0 - 0.85 * cloud_at(vec2(p.x, p.y * SP + stand * CP));
 	if (under > 0.5) {
 		vec3 a = (to_hull * vec4(wp, 1.0)).xyz;
 		vec3 d = normalize((to_hull * vec4(to_sun.x, to_sun.z, -to_sun.y, 0.0)).xyz);
