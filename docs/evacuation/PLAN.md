@@ -7,12 +7,16 @@ about till now." The order and the numbers are Claude's; the mechanics are those
 
 One version of painted-map (`decay-houses`) for everything, so that the grass, the trees and the houses agree everywhere.
 
+**A demo: Magura alone, within 1 km of the village's middle** (Adrian: "do only Magura, it is enough for a demo", "yes, we stay at 1 km").
+
 | What | Pieces | Time on the cloud's 4 cores |
 |---|---|---|
-| The map's data prepared again (it was not kept) | the whole 3.9 x 4.5 km | 12 min the last time |
-| The map as it is at the end, every house finished | 4020 squares | about 103 h (measured before: 551 s for six squares) |
-| The houses' other four stages, the village's middle (1 km2) | about 100 squares x 4 | about 10 h |
-| The same four stages for all houses | not counted yet | days; only after the middle has been played |
+| The map's data prepared again (it was not kept) | the whole | done, 17 min |
+| The map as it is at the end, every house finished | 612 squares, 102 windows | about 21 h (measured: some 12.5 min a window; the whole map would take some 152 h) |
+| The houses' other four stages, the middle 1 km2 | about 100 squares x 4 | about 14 h |
+
+Beyond it the map stays as it is now; the demo's edge is a forest one cannot enter (Claude's proposal).
+painted-map's style is `homes` ("Photo, clean houses", its studio's default): without it the houses come out with drawn walls and roofs.
 
 The middle of the village first, then outwards; each batch packed, tried and pushed, so the game grows while it renders and a stop loses little.
 The old squares stay in the game until new ones replace them.
