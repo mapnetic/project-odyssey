@@ -316,7 +316,7 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
   - the player need not know Morse; at most a few hidden messages without subtitles;
   - one human voice in the whole game, near its end, when the network is whole again.
 
-## 18. The woods over the ruins, and their timber (Adrian and Claude, 30 Dec 2026; nothing made yet)
+## 18. The woods over the ruins, and their timber (Adrian and Claude, 30 Dec 2026; tried on six houses, 31 Dec: key I)
 
 - Adrian: "the ruins should be more eaten by vegetation... maybe forests grow over the houses?" and: "it would add one more step to the game, clearing the trees." In section 16's 40 years a meadow does become young woods.
 - So a house has five steps: young woods over it; cleared, its ruin comes to light; pulled down, its foundation; walls and rafters; finished, as on today's map.
@@ -328,3 +328,13 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
   - the machine carries one load at a time: with timber on it there is no room for cement or provisions;
   - green timber dries on the way, under the cover; a sawmill in the village later, if at all. One kind of timber at first.
 - The grass: painted-map's new tall one everywhere (Adrian: "it stays so in all renders"). Claude's proposal: short in the yards of finished houses, so that one sees where people have come back.
+
+## 19. So that the world does not look like a photograph (Adrian, 31 Dec 2026; nothing made yet)
+
+- Adrian: "what ideas do you have so that the world doesn't look so much like a photograph? I was thinking, rarely a bird flies up if you pass through trees... or something with the wind... that something moves... but we must mind the FPS."
+- Claude's proposals, by what they give for what they cost: a few birds bursting out where the machine passes through trees; shadows of clouds gliding over the map; a slow wave through the tall grass and the crowns, made of the picture itself (to be measured on Adrian's laptop); seldom smoke from the chimneys of houses built again, leaves in the wind, a dog in a yard: the village comes alive as it is mended.
+
+## 20. Kinds of players (Adrian and Claude, 31 Dec 2026)
+
+- Adrian: "some look for action, others for the story, others for what lies beneath, they look for everything." Claude's view: the game is for those who finish things and those who explore, the story holding them together; for action, tension without fights: a storm coming, the battery low, a weak bridge, a slope too steep for the load.
+- Claude's proposal, not decided: each house built again tells something small about who lived there (a letter, a photograph, a radio).

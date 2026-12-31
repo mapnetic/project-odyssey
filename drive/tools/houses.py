@@ -1,8 +1,8 @@
 """The houses of a large place at each stage of their building, as patches over its picture (Adrian: "every house is unique, I like that about them... at the end
 the map must look exactly as it does now"): python tools/houses.py <painted-map> <project> <renders> <place folder>
-<renders>: houses.json {name: [x, y, how ruined]} (their anchors in painted-map's scene.npz), a folder a stage (ruin, foundation, shell, finished) with looks/road.py's squares,
+<renders>: houses.json {name: [x, y, how ruined]} (their anchors in painted-map's scene.npz), a folder a stage (wild: the woods over the ruin, ruin, foundation, shell, finished) with looks/road.py's squares,
 0.1 m a dot, all of the houses at that stage together. A house's patch: what lies near it and what changed because of it (its shadow, its fences, its yard); finished it has
-none, the map itself is seen. Between two of them a patch of both: its fence stands as soon as the first of the two is finished.
+none, the map itself is seen: the finished squares become the map's (their yards are mown now), passing into the old ones round them. Between two of them a patch of both: its fence stands as soon as the first of the two is finished.
 <place>/h/: houses.json, <owner>_<stage>_<i>_<j>.webp (alpha: how far it covers), .png (what stands there, as s/i_j.png, its alpha: where)"""
 import json
 import math
@@ -21,7 +21,7 @@ import ortho  # noqa: E402
 SP, CP, SIDE, N, LOW = math.sin(math.radians(35)), math.cos(math.radians(35)), 76.8, 768, 192
 TALL = 1.0                                                # m to the south, less than this is only the tall grass
 ROUND, SOFT = 8.0, 5.0                                   # m round the walls that are the house's own, then so much more to pass into the map
-STAGES = ('ruin', 'foundation', 'shell')
+STAGES = ('wild', 'ruin', 'foundation', 'shell')
 src, out = Path(src), Path(out)
 place = json.loads((out / 'place.json').read_text())
 HIDE = place['hide_step']
@@ -39,7 +39,15 @@ pic = lambda s: big(lambda i, j: ortho.finish(np.asarray(Image.open(src / s / f'
 up = lambda a: np.repeat(np.repeat(a, 2, 0), 2, 1)
 ground = big(lambda i, j: ndi.zoom(np.frombuffer(zlib.decompress((out / 's' / f'{i}_{j}.bin').read_bytes())[:LOW * LOW * 4], '<f4').reshape(LOW, LOW).astype(np.float64), 2, order=1, grid_mode=True, mode='nearest'))
 front = lambda s: big(lambda i, j: np.load(src / s / f'{i}_{j}.npy').astype(np.float64))
-hides = lambda f: np.clip(np.round(np.where(ground - f < TALL, 0, ground - f) / HIDE), 0, 255).astype(np.uint8)
+
+
+def hides(f):
+    d = np.where(ground - f < TALL, 0, ground - f)
+    lab, n = ndi.label(d > 0, np.ones((3, 3)))            # (a tuft that stands out by itself hides nothing)
+    size = np.bincount(lab.ravel())
+    return np.clip(np.round(np.where(size[lab] < 25, 0, d) / HIDE), 0, 255).astype(np.uint8)
+
+
 h, w = ground.shape                                      # (0.2 m a dot)
 u = I[0] * SIDE + (np.arange(w) + .5) * .2
 v = (J[-1] + 1) * SIDE - (np.arange(h) + .5) * .2
@@ -94,14 +102,28 @@ order = np.argsort(other, 0)                            # (what lies as near to 
 pair = np.where((hit < 0) & (least > 2.0) & (np.take_along_axis(other, order[1:2], 0)[0] - np.take_along_axis(other, order[:1], 0)[0] < 5.0), order[1], -1)
 
 fin = pic('finished')
-now = big(lambda i, j: np.asarray(Image.open(out / 's' / f'{i}_{j}.webp').convert('RGB').resize((N, N), Image.BOX))).astype(np.float32)
 pics = {s: pic(s) for s in STAGES}
+WOOD = .0125                                             # m3 of timber a m2 of young wood forty years old (125 m3 a hectare)
+Fw = front('wild')
+grown = ndi.binary_opening(np.abs(Fw - front('ruin')) > .8)        # where the woods are seen: they are the house's they stand nearest to
+dw = np.stack([wall(k, U, Fw) for k in near])
+dw[own[near] < 0] = 1e9
+tree = near[dw.argmin(0)]
+other = np.where(grown & (least > 2.0), 1e9, other)
+for n, k in enumerate(near):
+    if own[k] >= 0:
+        other[own[k]] = np.where(grown & (least > 2.0), np.minimum(other[own[k]], dw[n]), other[own[k]])
+order = np.argsort(other, 0)
+pair = np.where(grown & (least > 2.0), np.where(np.take_along_axis(other, order[1:2], 0)[0] - np.take_along_axis(other, order[:1], 0)[0] < 5.0, order[1], -1), pair)
+mine = np.where(grown & (least > 2.0), own[tree], mine)
+now = big(lambda i, j: np.asarray(Image.open(out / 's' / f'{i}_{j}.webp').convert('RGB').resize((N, N), Image.BOX))).astype(np.float32)
 smooth = lambda a, e, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (e - a), 0, 1))
 changed = np.zeros(who.shape, bool)
 for s in STAGES:
     d = np.abs(ndi.uniform_filter(pics[s], (3, 3, 0)) - ndi.uniform_filter(fin, (3, 3, 0))).max(2)
     changed |= d.reshape(h, 2, w, 2).max((1, 3)) > 20
-changed = ndi.binary_opening(changed, iterations=1) & (np.min(other, 0) < 45) & (mine >= 0)
+changed = ndi.binary_opening(changed, iterations=1) & (np.min(other, 0) < 45)
+mine = np.where(changed & (mine < 0), order[0], mine)     # (what changes is one of the trial's doing, whoever's ground it is)
 cover = np.maximum(1 - smooth(ROUND, ROUND + SOFT, least), ndi.gaussian_filter(ndi.binary_dilation(changed, iterations=6).astype(np.float64), 4))
 cover *= mine >= 0
 # the owners: each house, each two of them
@@ -119,7 +141,7 @@ for a in range(len(names)):
 share = {o: ndi.gaussian_filter(m.astype(np.float64), 2.0) for o, m in owners.items()}
 left = np.ones(who.shape)
 (out / 'h').mkdir(exist_ok=True)
-js, size = dict(houses=[dict(name=n, at=H[n][:2], homes=[int(k) for k in np.nonzero(own == i)[0]]) for i, n in enumerate(names)], patches=[]), 0
+js, size = dict(houses=[dict(name=n, at=H[n][:2], wood=round(float((grown & (order[0] == i)).sum() * .04 / SP * WOOD), 1), homes=[int(k) for k in np.nonzero(own == i)[0]]) for i, n in enumerate(names)], patches=[]), 0
 all_hides = {s: hides(front(s)) for s in STAGES}
 for o, m in share.items():
     a = np.where(m > .004, cover * m, 0)
@@ -142,5 +164,16 @@ for o, m in share.items():
             Image.fromarray(np.dstack([hd, (q[t:e:2, l:g:2] > .4) * 255]).astype(np.uint8), 'LA').save(f.with_suffix('.png'), optimize=True)
             size += f.with_suffix('.webp').stat().st_size + f.with_suffix('.png').stat().st_size
             js['patches'].append(dict(of=list(o), stage=STAGES.index(s), square=[i, j], at=[int(l), int(t)], file=f.name))
+# --- the map's own squares there: the finished ones; at the edge of them all they pass into those round them, as they were rendered before
+FADE = 60                                                 # dots
+edge = np.minimum.outer(np.minimum(np.arange(h * 2), np.arange(h * 2)[::-1]), np.full(w * 2, 1 << 20))
+edge = np.minimum(edge, np.minimum(np.arange(w * 2), np.arange(w * 2)[::-1])[None])
+k = smooth(0, FADE, edge.astype(np.float64))[..., None]
+base = fin * k + now * (1 - k)
+hd = np.repeat(np.repeat(hides(F), 2, 0), 2, 1)
+for i, j in ks:
+    x0, y0 = (i - I[0]) * N, (J[-1] - j) * N
+    Image.fromarray(base[y0:y0 + N, x0:x0 + N].round().clip(0, 255).astype(np.uint8)).save(out / 's' / f'{i}_{j}.webp', quality=88, method=6)
+    Image.fromarray(hd[y0:y0 + N, x0:x0 + N]).save(out / 's' / f'{i}_{j}.png', optimize=True)
 (out / 'h' / 'houses.json').write_text(json.dumps(js))
 print(len(names), 'houses,', len(owners), 'owners,', len(js['patches']), 'patches, %.0f KB a house' % (size / 1024 / len(names)))

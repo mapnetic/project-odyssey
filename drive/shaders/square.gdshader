@@ -13,6 +13,8 @@ uniform sampler2D lost_t : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D done_t : hint_default_black, filter_linear, repeat_disable;       // ... but where they are mended (scripts/wide.gd)
 uniform sampler2D was_t : source_color, filter_linear_mipmap, repeat_disable;       // the picture before a house was built on (scripts/houses.gd) ...
 uniform float born = 1.0;                                          // ... passing into this one, 0..1
+uniform vec3 cut_at = vec3(0.0);                                   // the woods over a house being cleared (scripts/fell.gd): its middle on the picture; z 1: now
+uniform vec4 cut = vec4(0.0);                                      // each drone's way round it: where it began, how far it is
 varying vec3 wp;
 
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -25,6 +27,14 @@ void fragment() {
 		vec2 q = vec2(p.x, p.y * SP + p.z * CP);
 		float n = dabs(q * 1.3) * 0.6 + dabs(q * 4.1) * 0.4;
 		col = mix(texture(was_t, uv).rgb, col, smoothstep(n - 0.12, n + 0.12, born * 1.3 - 0.15));
+	}
+	if (cut_at.z > 0.5) {
+		vec2 q = vec2(p.x, p.y * SP + p.z * CP);
+		vec2 o = (q - cut_at.xy) / vec2(1.0, SP);
+		float n = (dabs(q * 1.1) * 0.6 + dabs(q * 3.7) * 0.4 - 0.5) * 0.35, a = atan(o.y, o.x);
+		vec2 on = mod(vec2(a) - cut.xz + 0.35 + n * 1.6, 6.2832);                // (it begins a little before it, unevenly)
+		vec2 k = smoothstep(vec2(-0.07), vec2(0.07), cut.yw - on + 0.35 + n * 0.6) * smoothstep(0.0, 0.12, on) * smoothstep(0.0, 0.5, cut.yw);
+		col = mix(texture(was_t, uv).rgb, col, max(k.x, k.y));
 	}
 	vec4 gone_ = vec4(0.0);                                        // (what lies on the road, and how far it covers it)
 	if (lost > 0.5) {

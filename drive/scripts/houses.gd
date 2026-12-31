@@ -1,24 +1,27 @@
 extends RefCounted
 ## The houses that are built again (Adrian: "the ruined house is demolished, then built from nothing... when they are done the map must look exactly as it does
-## now"): tools/houses.py's patches, laid into a square's picture as it is read. Nothing more is drawn for it. key I: the nearest one's next stage.
+## now"; and before that: "should they not be more eaten by the vegetation, woods grown over the houses?"): tools/houses.py's patches, laid into a square's picture as it is read. Nothing more is drawn for it. key I: the nearest one's next stage;
+## the woods over a ruin are cleared by the two round drones (balls.gd), and leave timber.
 
-const STAGES := ["a ruin", "cleared, its foundation laid", "its walls and roof up", "finished"]
-const HIGH := [0.7, 0.12, 1.0, 1.0]      # how high it stands then, of its whole height (for the walking machine)
+const STAGES := ["under the woods", "a ruin", "cleared, its foundation laid", "its walls and roof up", "finished"]
+const HIGH := [1.3, 0.7, 0.12, 1.0, 1.0]      # how high it stands then, of its whole height (for the walking machine)
 const NEAR := 32.0                       # m from the machine to a house it can build
 
 var wide: RefCounted                     # wide.gd
-var all := []                            # [{name, at, homes, stage}]
+var all := []                            # [{name, at, homes, stage, wood}]
 var patches := {}                        # Vector2i: a square's [{of, stage, at, file}]
 var turned := {}                         # Vector2i: how often its picture has changed
 var whole := {}                          # a house of spider.gd: its whole height
+var timber := 0.0                        # m3, of all that was cleared
 var spider: RefCounted
+const DONE := 4
 
 
 func _init(w: RefCounted, dir: String) -> void:
 	wide = w
 	var js: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + "/h/houses.json")) if FileAccess.file_exists(dir + "/h/houses.json") else null
 	if js == null: return
-	for h: Dictionary in js.houses: all.append({"name": h.name, "at": Vector2(h.at[0], h.at[1]), "homes": h.homes, "stage": 3})
+	for h: Dictionary in js.houses: all.append({"name": h.name, "at": Vector2(h.at[0], h.at[1]), "homes": h.homes, "stage": DONE, "wood": float(h.get("wood", 0.0))})
 	for p: Dictionary in js.patches:
 		var k := Vector2i(int(p.square[0]), int(p.square[1]))
 		if not patches.has(k): patches[k] = []
@@ -71,7 +74,18 @@ func _height(i: int) -> void:
 
 
 func ruin(on: bool) -> void:             # (G, with the roads)
-	for i in all.size(): put(i, 0 if on else 3)
+	timber = 0.0
+	wide.fell.done()
+	if spider: spider.balls.leave()
+	for i in all.size(): put(i, 0 if on else DONE)
+
+
+func cleared(i: int) -> void:            # (balls.gd: the woods over it are gone)
+	wide.fell.done()
+	if all[i].stage == 0: put(i, 1)      # (without its pictures: at once)
+	if all[i].stage != 1: return
+	timber += all[i].wood
+	spider.rolls.tell("The woods are gone from it: %d m3 of timber, %d in all" % [roundi(all[i].wood), roundi(timber)])
 
 
 ## the nearest house not yet finished, one stage on; what to tell of it
@@ -81,7 +95,9 @@ func build(p: Vector2) -> String:
 	for i in all.size():
 		if p.distance_to(all[i].at) > NEAR: continue
 		near = true
-		if all[i].stage < 3 and (best < 0 or p.distance_to(all[i].at) < p.distance_to(all[best].at)): best = i
+		if all[i].stage < DONE and (best < 0 or p.distance_to(all[i].at) < p.distance_to(all[best].at)): best = i
+	if not wide.fell.now.is_empty(): return "The drones are still at a house"
 	if best < 0: return "The houses here are finished" if near else "No house to build here"
+	if all[best].stage == 0: return spider.balls.cut(best)
 	put(best, all[best].stage + 1)
 	return "This house: " + STAGES[all[best].stage]

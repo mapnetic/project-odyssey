@@ -51,7 +51,7 @@ func _ready() -> void:
 	await wheel(MOUSE_BUTTON_WHEEL_DOWN, 5)
 	n = await settled(768 if g.want_width < 740.0 else 384)
 	var shown := 0
-	for c in g.wide.holder.get_children(): shown += int(c.is_inside_tree() and not c.is_queued_for_deletion())
+	for c in g.wide.holder.get_children(): shown += int(c != g.wide.fell.show_ and c.is_inside_tree() and not c.is_queued_for_deletion())
 	say(n >= 0 and shown == g.wide.laid.size() + 1, "to and fro: %d pictures for %d squares" % [shown - 1, g.wide.laid.size()])
 	print("bad: ", bad)
 	get_tree().quit(bad)

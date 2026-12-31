@@ -48,7 +48,7 @@ func _ready() -> void:
 	g.spider.round_at = Vector2.INF
 	g.spider.put()
 	for i in 30: await get_tree().process_frame
-	say(h.all.size() == 6 and h.all.all(func(a: Dictionary) -> bool: return a.stage == 0), "%d houses, all ruins at first" % h.all.size())
+	say(h.all.size() == 6 and h.all.all(func(a: Dictionary) -> bool: return a.stage == 0), "%d houses, all under the woods at first" % h.all.size())
 	var ruins := await shown(k)
 	var low: float = g.spider.homes[int(h.all[1].homes[0]) * 6 + 5]
 	await press(KEY_G)
@@ -57,18 +57,32 @@ func _ready() -> void:
 	map.convert(Image.FORMAT_RGBA8)
 	while map.get_width() > today.get_width(): map.shrink_x2()
 	say(differ(today, map) == 0, "finished, the picture is today's map: %d dots differ" % differ(today, map))
-	say(differ(ruins, today) > 100, "as ruins it is not: %d dots differ" % differ(ruins, today))
-	say(low < g.spider.homes[int(h.all[1].homes[0]) * 6 + 5] - 0.5, "a ruin is lower than its house")
+	say(differ(ruins, today) > 100, "under the woods it is not: %d dots differ" % differ(ruins, today))
+	var ruin_: float = low * h.HIGH[1] / h.HIGH[0]
+	low = g.spider.homes[int(h.all[1].homes[0]) * 6 + 5]
+	say(ruin_ < low - 0.5, "a ruin is lower than its house: %.1f, %.1f" % [ruin_, low])
 	await press(KEY_G)
 	await shown(k)
 	var was := ruins
-	for n in 6:                                              # (the two in reach: three stages each)
+	for n in 8:                                              # (the two in reach: four stages each)
+		var wild: bool = h.all.filter(func(a: Dictionary) -> bool: return a.stage == 0 and a.at.distance_to(g.pos) < h.NEAR).size() == 2 - n / 4 and n % 4 == 0
 		await press(KEY_I)
+		if wild:                                             # (the drones go round it first)
+			var b: RefCounted = g.spider.balls
+			var s := 0
+			while not b.job.is_empty() and s < 90 * 60:
+				await get_tree().physics_frame
+				s += 1
+			say(b.job.is_empty() and s < 60 * 60, "its woods are cleared by the drones in %d s, %d m3 of timber" % [s / 60, roundi(h.timber)])
+			while not b.balls.all(func(a: Dictionary) -> bool: return a.now == b.IN) and s < 120 * 60:
+				await get_tree().physics_frame
+				s += 1
+			say(b.balls.all(func(a: Dictionary) -> bool: return a.now == b.IN), "and are back in after %d s" % [s / 60])
 		var t := Time.get_ticks_msec()
-		var q := await shown(Vector2i(2 if n < 3 else 1, 8))
-		if n >= 3: say(differ(was, q) > 20, "a stage is seen: %d dots differ, %d ms" % [differ(was, q), Time.get_ticks_msec() - t])
-		if n >= 3: was = q
-	say(h.all.filter(func(a: Dictionary) -> bool: return a.stage == 3).size() == 2, "I six times: two houses finished, the others ruins")
+		var q := await shown(Vector2i(2 if n < 4 else 1, 8))
+		if n >= 4: say(differ(was, q) > 20, "a stage is seen: %d dots differ, %d ms" % [differ(was, q), Time.get_ticks_msec() - t])
+		if n >= 4: was = q
+	say(h.all.filter(func(a: Dictionary) -> bool: return a.stage == h.DONE).size() == 2, "I eight times: two houses finished, the others ruins")
 	await press(KEY_I)
 	say(h.all.filter(func(a: Dictionary) -> bool: return a.stage > 0).size() == 2, "no more to build in reach")
 	print("bad: ", bad)

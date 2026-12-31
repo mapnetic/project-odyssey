@@ -7,6 +7,7 @@ const AHEAD := 2.6                       # s: what will be on the screen then is
 const ROUND := 26.0                      # m more on each side
 const BLOCKS := 160                      # of ground, kept
 const Houses := preload("res://scripts/houses.gd")
+const Fell := preload("res://scripts/fell.gd")
 const NEAR := 2                          # squares a side of the small window the car's own shaders read
 
 var side := 76.8
@@ -31,6 +32,7 @@ const DONE := 64                         # dots a side of it
 var most := 1 << 14                       # dots a side of a square, no more: from afar they are read smaller
 var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
+var fell: Fell                           # their woods, cut
 var houses: Houses                       # those that are built again
 var flat_quad := ArrayMesh.new()
 var make: Callable                       # drive.gd's _mat, for a square's shader
@@ -64,6 +66,7 @@ func open(dir: String) -> bool:
 	zmin = z_at(middle)
 	for p in d.loop: loop.append(Vector2(p[0], p[1]))
 	houses = Houses.new(self, dir)
+	fell = Fell.new(self, dir)
 	none.hide = Image.create_empty(768, 768, false, Image.FORMAT_R8)
 	none.gy = Image.create_empty(low, low, false, Image.FORMAT_RF)
 	none.light = Image.create_empty(low, low, false, Image.FORMAT_R8)
@@ -239,7 +242,8 @@ func _lay(r: Dictionary) -> void:
 	q.material_override = m
 	q.position = _on(Vector2(k) * side)
 	holder.add_child(q)
-	if was:                              # (a house was built on: bit by bit)
+	if fell.dress(k, m): pass
+	elif was:                              # (a house was built on: bit by bit)
 		m.set_shader_parameter("was_t", was)
 		m.set_shader_parameter("born", 0.0)
 		var tw := q.create_tween()

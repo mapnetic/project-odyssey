@@ -26,6 +26,7 @@ SHADE = np.array([.30, .34, .44])            # the shade against the sun, as pai
 out = Path(out)
 d = json.loads((out / 'place.json').read_text())
 SIDE, HIDE = d['side'], d['hide_step']
+LOW_ = [p for p in json.loads((out / 'h' / 'houses.json').read_text())['patches'] if p['stage'] == 2] if (out / 'h' / 'houses.json').exists() else []
 PX = SIDE / N
 W = N + 2 * M
 g = lambda a, s: ndi.gaussian_filter(a, (s, s) + (0,) * (a.ndim - 2), mode='nearest')
@@ -42,6 +43,14 @@ def read(k):
     gy = ndi.zoom(np.frombuffer(b[:LOW * LOW * 4], '<f4').reshape(LOW, LOW), N / LOW, order=1, grid_mode=True, mode='nearest')
     li = ndi.zoom(np.frombuffer(b[LOW * LOW * 4:], 'u1').reshape(LOW, LOW).astype(np.float32) / 255, N / LOW, order=1, grid_mode=True, mode='nearest')
     h = np.asarray(Image.open(f.with_suffix('.png')).convert('L').resize((N, N), Image.NEAREST), np.float32) * HIDE
+    for p in LOW_:                                       # (where a house is built again its foundation alone stands: what it hid is seen)
+        if tuple(p['square']) == tuple(k):
+            a = np.asarray(Image.open(out / 'h' / (p['file'] + '.webp')).convert('RGBA'), np.float32) / 255
+            b = np.asarray(Image.open(out / 'h' / (p['file'] + '.png')).convert('LA'), np.float32).repeat(2, 0).repeat(2, 1)
+            x, y = p['at']
+            q = np.s_[y:y + a.shape[0], x:x + a.shape[1]]
+            im[0][q] += (a[..., :3] - im[0][q]) * a[..., 3:]
+            h[q] = np.where(b[..., 1] > 127, b[..., 0] * HIDE, h[q])
     return im[0], im[1], gy, li, h
 
 

@@ -194,7 +194,7 @@ func _ready() -> void:
 		if a[i] == "--yaw": yaw_ = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--load": freight = int(a[i + 1])
 		if a[i] == "--roads": roads_lost = a[i + 1] != "whole"
-		if a[i] == "--houses": houses_at = int(a[i + 1])     # (all of the trial's at this stage: 0 ruins .. 3 finished)
+		if a[i] == "--houses": houses_at = int(a[i + 1])     # (all of the trial's at this stage: 0 under the woods, 1 ruins .. 4 finished)
 		if a[i] == "--from": auto_i = int(a[i + 1])
 		if a[i] == "--at": auto_at = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
 	if carried.has("dir"): dir = carried.dir
@@ -234,7 +234,7 @@ func _ready() -> void:
 	var back: ShaderMaterial
 	if wide:
 		wide.lost = roads_lost
-		for i in wide.houses.all.size(): wide.houses.put(i, houses_at if houses_at >= 0 else 0 if roads_lost else 3)
+		for i in wide.houses.all.size(): wide.houses.put(i, houses_at if houses_at >= 0 else 0 if roads_lost else wide.houses.DONE)
 		wide.show_in(self, func(n: String) -> ShaderMaterial:
 			var sm := _mat(n, to_sun)
 			mats.erase(sm)
@@ -1112,6 +1112,7 @@ func _process(dt: float) -> void:
 		deep = body.position.dot(Vector3(0, -Place.SP, -Place.CP))
 		wide.holder.position = Vector3(0, -Place.SP, -Place.CP) * (deep + 500.0)
 		wide.live(at, Vector2(width, tall) / 2.0, _uv(pos + vel) - _uv(pos), _uv(pos), pos)
+		wide.fell.live(get_process_delta_time())
 		for m in mats: m.set_shader_parameter("win", wide.win)      # (it may have moved just now: a frame with the old one was dark)
 	cam.position = _plane(at, Vector3(0, Place.CP, -Place.SP)) + Vector3(0, -Place.SP, -Place.CP) * (deep - 500.0)
 
@@ -1222,7 +1223,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nI: build the nearest house of the trial, stage by stage   ·   X: its two round drones out to clear the old roads (with materials: to mend them), back   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nI: the house near it: cleared, then built   ·   X: its two round drones out to clear the old roads (with materials: to mend them), back   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
