@@ -131,6 +131,12 @@ func depth(p: Vector2) -> float:
 	return maxf(floor_ + lerpf(a, b, f - i) - place.z_at(p), 0.0)
 
 
+## how high the water stands there when it is highest (m over the sea), if it ever comes near; else far down
+func most(p: Vector2) -> float:
+	var q := _cell(p)
+	return -1e5 if q.x < 0 else floor_ + levels.get_pixelv(q).a
+
+
 ## the deepest within 16 m of f: what one has to wade there
 func across(f: Vector2) -> float:
 	var most := 0.0

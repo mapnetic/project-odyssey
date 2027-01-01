@@ -69,6 +69,8 @@ var eye := Camera3D.new()
 var tell := Label.new()
 var stones := CPUParticles3D.new()       # what a foot that slips sends down the slope
 var rng := RandomNumberGenerator.new()
+var heavy := 0.3                         # its load, 0 empty .. 1 all it can bear (14 t)
+var mired := 0.0                         # how deep its feet stand in the ground, 0 on a road .. 1 in the mud, loaded
 var loose := 0.0                         # how bad the ground under its feet is, 0..1 (soil.gd)
 var sway := Vector2.ZERO                 # m: its weight, moved over the feet that stand; its speed
 var sway_v := Vector2.ZERO
@@ -430,6 +432,7 @@ func _rubble(p: Vector2, n: Vector2) -> void:                # what falls off a 
 
 func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	_look()
+	_bear(dt)
 	rolls.live(dt)
 	run.live(dt, g.sprints, gas)
 	_forest(dt)
@@ -440,7 +443,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	if rolls.ask: stay = true
 	var fwd := Vector2.from_angle(g.yaw)
 	var up: float = (place.slope_at(g.pos) as Vector2).dot(fwd) * (1.0 if gas >= brk else -1.0)
-	var most: float = (run.FAST if run.on else FAST)[g.freight] * clampf(1.0 - maxf(up, 0.0) * 0.8 - maxf(-up, 0.0) * 0.4, 0.2, 1.0)
+	var most: float = by_load(run.FAST if run.on else FAST) * clampf(1.0 - maxf(up, 0.0) * lerpf(0.6, 1.5, heavy) - maxf(-up, 0.0) * 0.4, 0.15, 1.0)
 	var want := 0.0 if stay else gas * most - brk * most * 0.55
 	var long := 0.0                                          # (a leg stretched to its end holds it back)
 	for l: Dictionary in legs:
@@ -448,14 +451,15 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 		l.len = Vector3(l.foot.x - hip.x, l.foot.y - hip.y, l.foot.z - z).length()
 		if l.t < 0.0: long = maxf(long, l.len)
 	want *= 1.0 - 0.95 * smoothstep(29.0, 31.5, long)
+	want *= 1.0 - 0.6 * mired                                # (each foot has to be drawn out)
 	want *= 1.0 - 0.35 * loose                               # (carefully, where its feet do not hold; it waits for one that slipped)
 	if place.water: want *= place.water.pace(wet)
 	want *= 1.0 - (1.0 - Wood_.SLOW) * deep                  # (through the forest: over the crowns, leg by leg)
 	for l: Dictionary in legs:
 		if l.slide >= 0.0 or l.tries > 0 and l.t >= 0.0: want *= 0.35; break
 	want *= 1.0 - 0.9 * smoothstep(1.0, 5.0, _need() - z)      # (it lifts itself first, then goes on over)
-	speed = move_toward(speed, want, dt * ((6.0 if run.want else 3.8) if absf(want) > absf(speed) else 5.0 + 25.0 * smoothstep(29.0, 31.5, long)))
-	spin = move_toward(spin, turn * lerpf(0.50, 0.28, minf(absf(speed) / FAST[0], 1.35)), dt * 1.0)
+	speed = move_toward(speed, want, dt * (6.0 * lerpf(1.1, 0.85, heavy) if run.want else 3.8 * lerpf(1.12, 0.45, heavy) if absf(want) > absf(speed) else 5.0 * lerpf(1.1, 0.5, heavy) + 25.0 * smoothstep(29.0, 31.5, long)))
+	spin = move_toward(spin, turn * lerpf(0.50, 0.28, minf(absf(speed) / FAST[0], 1.35)), dt * lerpf(1.15, 0.45, heavy))
 	g.yaw = wrapf(g.yaw + spin * dt, -PI, PI)
 	fwd = Vector2.from_angle(g.yaw)
 	g.vel = fwd * speed
@@ -490,7 +494,7 @@ func _wade(dt: float) -> void:
 	var w: RefCounted = place.water
 	if not w: return
 	wet = move_toward(wet, w.depth(g.pos), dt * 2.0)
-	if wet > w.FORD: g.pos += (w.run(g.pos) as Vector2).limit_length(4.0) * 0.30 * smoothstep(w.FORD, w.DEEP, wet) * dt
+	if wet > w.FORD: g.pos += (w.run(g.pos) as Vector2).limit_length(4.0) * lerpf(0.36, 0.14, heavy) * smoothstep(w.FORD, w.DEEP, wet) * dt      # (the heavier, the better it stands)
 	if wet > w.FORD and not wet_told: rolls.tell("The river: %.1f m deep here, it pushes" % wet)
 	wet_told = wet > w.FORD or wet_told and wet > 0.2
 
@@ -573,6 +577,9 @@ func _legs(dt: float) -> void:
 		l.long = long * rng.randf_range(0.92, 1.08)
 		l.tries = 0
 		l.up = clampf(2.6 + 0.12 * (l.to as Vector3).distance_to(l.from), 2.6, 4.5)                    # (over any fence)
+		if l["in"] > 0.5:                                    # (out of the ground first: the deeper, the slower)
+			l.long *= 1.0 + 0.28 * l["in"]
+			l.up = clampf(l.up + 0.5 * l["in"], 2.6, 6.5)
 		if deep > 0.3:                                       # (over the trees)
 			l.up = 6.6
 			l.long *= 1.25
@@ -600,9 +607,9 @@ func _probe(l: Dictionary) -> void:
 func _slips(l: Dictionary) -> bool:
 	if l.up >= 7.0 or l.tries >= 2 or rolls.ask: return false
 	var p := Vector2(l.to.x, l.to.y)
-	if rng.randf() > ground_.loose_at(p) * (0.42 if l.tries == 0 else 0.35): return false
+	if rng.randf() > ground_.loose_at(p) * (0.42 if l.tries == 0 else 0.35) * lerpf(0.8, 1.7, heavy): return false
 	var down := -(place.slope_at(p) as Vector2)
-	var way := down.normalized().rotated(rng.randf_range(-0.3, 0.3)) * rng.randf_range(1.0, 2.0)
+	var way := down.normalized().rotated(rng.randf_range(-0.3, 0.3)) * rng.randf_range(1.0, 2.0) * lerpf(0.85, 1.6, heavy)
 	var e := p + way
 	_look()
 	for h: int in round_[0]:
@@ -613,6 +620,7 @@ func _slips(l: Dictionary) -> bool:
 	l.to = Vector3(e.x, e.y, place.z_at(e))
 	l.slide = 0.0
 	told.slips += 1
+	tip_v += Vector2(way.dot(Vector2.from_angle(g.yaw)), way.dot(Vector2.from_angle(g.yaw + PI / 2))) * -0.09 * heavy      # (the load goes with it)
 	var fall := Vector3(down.x, down.y, -down.length_squared()).normalized()      # (down along the ground)
 	var f: Vector3 = g._w(Vector2(fall.x, fall.y), fall.z)
 	f -= g._w(Vector2.ZERO, 0.0)
@@ -688,14 +696,52 @@ func _weigh(dt: float) -> void:
 		c += (Vector2(l.foot.x, l.foot.y) - g.pos) * w
 		n += w
 	var to: Vector2 = (c / maxf(n, 1.0) * 0.16 - g.vel * 0.05).limit_length(0.7) if n > 0.0 and not run.on else Vector2.ZERO
-	sway_v += ((to - sway) * 22.0 - sway_v * 7.5) * dt
+	to *= lerpf(0.8, 1.5, heavy)
+	sway_v += ((to - sway) * lerpf(25.0, 11.0, heavy) - sway_v * lerpf(8.0, 4.6, heavy)) * dt
 	sway += sway_v * dt
+
+
+## what the load makes of it, before each step
+func _bear(dt: float) -> void:
+	heavy = move_toward(heavy, clampf(g.tons / 14.0, 0.0, 1.0), dt * 0.7)
+	ground_.load_ = heavy
+	mired = lerpf(mired, smoothstep(0.9, 5.0, _in()), 1.0 - exp(-dt * 2.0)) if rolls.t <= 0.0 else lerpf(mired, ground_.mud_at(g.pos) * lerpf(0.4, 1.0, heavy), 1.0 - exp(-dt * 2.0))
+
+
+## a list by the load (empty, 4 t, 8 t), at the load there is; on beyond the last
+func by_load(a: Array) -> float:
+	var t := heavy * 14.0 / 4.0
+	if t <= 1.0: return lerpf(a[0], a[1], t)
+	if t <= 2.0: return lerpf(a[1], a[2], t - 1.0)
+	return lerpf(a[2], a[2] * 0.68, (t - 2.0) / 1.5)
+
+
+## how deep its feet stand in the ground, m: those that stand
+func _in() -> float:
+	var s := 0.0
+	var n := 0
+	for l: Dictionary in legs:
+		if l.t >= 0.0: continue
+		s += l["in"]
+		n += 1
+	return s / maxi(n, 1)
+
+
+## a line for the screen: the load, and how the ground bears it
+func footing() -> String:
+	var t := "Load: %d t" % roundi(g.tons)
+	if rolls.t > 0.0: return t + ("   ·   Mud" if mired > 0.3 else "")
+	var w := "holds"
+	if loose > 0.25: w = "slippery"
+	elif mired > 0.5: w = "mud, it sinks"
+	elif mired > 0.12: w = "soft"
+	return t + "   ·   Ground: " + w + ("   ·   Feet %.1f m in" % _in() if _in() > 0.3 else "")
 
 
 func _over() -> float:                                       # where the hull hangs: over its feet, and never close to the ground
 	var s := 0.0
 	for l: Dictionary in legs: s += place.z_at(Vector2(l.foot.x, l.foot.y))
-	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH - 1.8 * loose + run.RISE * run.hard, _need()) - 0.5 * (g.freight / 2.0)
+	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH - 1.8 * loose + run.RISE * run.hard - 1.7 * heavy - 0.55 * _in(), _need())
 
 
 ## how high the hull must hang for what is under it and just ahead: the ground, the roofs, the thick of the trees' crowns (their tips it brushes)
@@ -775,7 +821,10 @@ func draw() -> void:
 	g.car_mat.set_shader_parameter("stand", ground)
 	if skin.on:
 		tip_mat.set_shader_parameter("soil", soil)
+		tip_mat.set_shader_parameter("coat", coat)
+		tip_mat.set_shader_parameter("toe", drawn.map(func(d: Array) -> Vector3: return d[2]))
 		var inv := Projection(hull.transform.affine_inverse())
+		for m: ShaderMaterial in [skin.hull_mat, skin.cover_mat]: m.set_shader_parameter("keep", 1.0 - rolls.t)
 		for m: ShaderMaterial in [skin.hull_mat, skin.leg_mat, tip_mat, skin.cover_mat]:
 			m.set_shader_parameter("stand", ground)
 			m.set_shader_parameter("to_hull", inv)
@@ -803,16 +852,22 @@ func draw() -> void:
 var sunk_at := 0.0
 
 
+var coat := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])      # m: how far up from its tip each leg is muddy
 func _sink() -> void:
 	var dt := clampf(clock - sunk_at, 0.0, 0.1)
 	sunk_at = clock
+	for i in 8:                                              # (the ground stays on it; it dries and falls off, in water it is washed)
+		var f := Vector2(legs[i].foot.x, legs[i].foot.y)
+		var washed: bool = place.water != null and place.water.depth(f) > 0.3
+		coat[i] = maxf(move_toward(coat[i], 0.0, dt * (1.5 if washed else 0.05)), 0.0 if washed else (legs[i]["in"] + 0.15) * smoothstep(0.3, 1.4, legs[i]["in"]))
 	for l: Dictionary in legs:
 		if l.t >= 0.0 or not skin.on or rolls.t > 0.0:
 			l.deep = -1.0
 			l["in"] = move_toward(l["in"], 0.0, dt * 6.0)
 			continue
-		if l.deep < 0.0: l.deep = ground_.deep_at(Vector2(l.foot.x, l.foot.y)) * (1.0 + 0.12 * g.freight)
-		l["in"] = lerpf(l["in"], l.deep, 1.0 - exp(-dt * 9.0))
+		if l.deep < 0.0: l.deep = ground_.deep_at(Vector2(l.foot.x, l.foot.y))
+		else: l.deep = minf(l.deep + dt * 0.10 * heavy * ground_.mud_at(Vector2(l.foot.x, l.foot.y)), 5.5)      # (in mud, standing still, it goes on sinking)
+		l["in"] = lerpf(l["in"], l.deep, 1.0 - exp(-dt * lerpf(9.0, 4.0, heavy)))
 
 
 func _along(a: Vector3, b: Vector3) -> Transform3D:

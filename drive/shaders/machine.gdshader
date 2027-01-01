@@ -10,7 +10,10 @@ uniform mat4 to_hull;          // the scene -> the hull's own axes
 uniform float under = 0.0;     // 1: what the hull and the cover shade
 uniform float tips = 0.0;      // 1: the legs' lower pieces, whose tips go into the ground:
 uniform float soil[8];         // its height at each foot
+uniform float coat[8];         // how far up from its tip each is muddy, m
+uniform vec3 toe[8];           // and where that tip is (scene)
 varying vec3 wp;
+varying flat vec4 mired;
 varying flat float floor_;
 varying flat vec3 ax;
 varying flat vec3 ay;
@@ -19,6 +22,7 @@ varying flat vec3 az;
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	floor_ = tips > 0.5 ? soil[INSTANCE_ID % 8] : -1e6;
+	mired = tips > 0.5 ? vec4(toe[INSTANCE_ID % 8], coat[INSTANCE_ID % 8]) : vec4(0.0);
 	ax = normalize(MODEL_MATRIX[0].xyz);
 	ay = normalize(MODEL_MATRIX[1].xyz);
 	az = normalize(MODEL_MATRIX[2].xyz);
@@ -41,6 +45,12 @@ void fragment() {
 	vec3 n = vec3(w.x, -w.z, w.y);
 	vec3 base = texture(skin, UV).rgb;
 	base = mix(vec3(dot(base, vec3(0.3, 0.6, 0.1))), base, 0.80) * 0.94;       // (nothing else on the map is as bright)
+	if (mired.w > 0.05) {          // (the mud it stood in, still on it, its edge uneven)
+		float far = distance(wp, mired.xyz), rough = dabs(vec2(p.x * 3.0 + far, p.z * 1.3));
+		float on = 1.0 - smoothstep(-0.25, 0.1, far - mired.w * (0.78 + 0.3 * rough));
+		base = mix(base, vec3(0.120, 0.082, 0.050) * (0.75 + 0.5 * rough), on * 0.94);
+		t.a *= 1.0 - 0.8 * on;
+	}
 	float up = p.z - stand;
 	vec3 foot = vec3(p.xy, stand);
 	float lit = mix(smoothstep(0.1, 0.8, texture(light_t, uv_of(foot)).r), 1.0, smoothstep(5.0, 12.0, up));      // (it stands higher than what shades the ground)

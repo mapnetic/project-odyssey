@@ -174,8 +174,8 @@ func _drive(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	var p := _plane()
 	var road: int = s.place.state_at(g.pos)
 	var soft := road < 3                                     # (the grass, what is left of a road under it, bare earth)
-	var most: float = FAST[g.freight] * [0.5, 0.5, 0.75, 1.0][road]
-	var heavy: float = 1.0 + 0.25 * g.freight
+	var most: float = s.by_load(FAST) * ([0.5, 0.5, 0.75, 1.0][road] as float) * (1.0 - 0.35 * s.mired)
+	var heavy: float = 1.0 + 0.9 * s.heavy
 	var acc := 0.0
 	if ask or stay: acc = -signf(v) * 8.0
 	elif brk > 0.05 and v > 0.4: acc = -9.0 * brk

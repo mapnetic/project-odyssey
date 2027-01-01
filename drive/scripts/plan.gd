@@ -205,7 +205,7 @@ func save(file: String) -> bool:
 	for k: Vector2i in place.done: roads[k] = place.done[k][0].get_data()
 	f.store_var({"v": 1, "trees": place.wood.count, "up": place.wood.up.compress(FileAccess.COMPRESSION_DEFLATE), "roads": roads, "stages": place.houses.all.map(func(h: Dictionary) -> int: return h.stage),
 		"names": place.houses.all.map(func(h: Dictionary) -> String: return h.name), "timber": place.houses.timber, "known": known.keys(), "been": scout.been.keys(), "first": first, "on": on,
-		"pos": g.pos, "yaw": g.yaw, "freight": g.freight, "homes": s.homes.size()})
+		"pos": g.pos, "yaw": g.yaw, "freight": g.freight, "tons": g.tons, "homes": s.homes.size()})
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(file + ".new"), ProjectSettings.globalize_path(file)) == OK
 
@@ -235,6 +235,7 @@ func load_(file: String) -> bool:
 	g.yaw = d.yaw
 	g.vel = Vector2.ZERO
 	g.freight = d.freight
+	g.tons = d.get("tons", g.tons)
 	s.load_()
 	s.balls.reset()
 	s.balls.middle = Vector2.INF

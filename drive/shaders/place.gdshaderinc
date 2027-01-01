@@ -106,11 +106,12 @@ float gone(vec2 q) {
 	r = vec2(r.x * home.z + r.y * home.w, -r.x * home.w + r.y * home.z);
 	return home_h.w * (1.0 - smoothstep(-0.2, 0.2, abs(r.x) - home_h.x)) * (1.0 - smoothstep(-0.2, 0.2, r.y - home_h.y)) * smoothstep(-0.2, 0.2, r.y + home_h.y + home_h.z);
 }
+uniform float keep = 0.0;      // 1: nothing hides it (the walking machine's hull: the woods under it stay whole)
 // what is left of a point at p behind the trees, houses and fences seen in front of it
 float seen(vec3 p) {
 	vec2 uv = uv_of(p);
 	float h = texture(hide_t, uv).r * hide_m;
 	float before = smoothstep(0.1, 0.5, p.y - 0.25 - (texture(ground_y_t, uv).r - h)) * step(0.3, h);
 	before *= 1.0 - gone(vec2(p.x, texture(ground_y_t, uv).r - h));
-	return mix(1.0, open_at(p) * 0.85, before);
+	return mix(1.0, max(open_at(p) * 0.85, keep), before);
 }

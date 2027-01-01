@@ -380,3 +380,10 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 ## 26. A drowned valley (Adrian asked, Claude's answer, 1 Jan 2027; not decided)
 
 - Adrian: "what if we make the map with Piatra Craiului and flood the area more? would the game be nicer?" Claude: in places, not all of it; water over everything would hide the roads, the villages and the woods, each its own. One valley stopped up by a landslide or by driftwood (the Dambovicioara gorge?): a lake with roofs and treetops standing out; opened, the water falls and the village comes up, in mud, and what runs down may spoil a ford below.
+
+## 27. Containers, and gliding when empty (Adrian, 1 Jan 2027; not made yet)
+
+- Adrian: "the materials in containers... we leave one at a time and it empties bit by bit... and when it is without any container, perhaps it flies?", and before: "only without cargo... to have wings like the flying squirrels, to let itself down from the hill and land?"
+- Claude's proposal: four containers of 3.5 t, together the 14 t it can bear. One is set down where it is needed and stays on the map, emptied as the round drones build from it; with each the machine grows lighter, sinks less, goes faster.
+- Gliding: a skin stretched between its legs, folded under its belly. Could it be? Its feet span some 38 m, so about 1,000 m2; if it weighed 25 t empty (a guess), 25 kg a square metre, as a light glider: it would hold at some 70 km/h. Hard: legs that keep the skin taut, and landing at that speed. Loaded it would have to fly faster still: so, only empty. Down from a ridge into the valley, never up.
+- What it gives the game: loaded one goes down on foot and with care, empty one glides home.

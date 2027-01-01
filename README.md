@@ -1647,6 +1647,9 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   54 km/h empty, 47 with provisions, 36 with materials. No road is needed: two sets of four legs step in turn, each foot finds its own place, never on a house or a trunk, and a leg
   goes over a roof, not through it. A roof met with its belly stops it and is counted ("Houses damaged"), with rubble. Houses and trees come from `stand.bin`
   (`tools/squares.py`); its shadow is a small picture of its own (`shaders/walk_shade.gdshader`), on the ground only, not on roofs. `K` in `spider.gd` is its size.
+  **Its load** (1 Jan 2027: "you take more, but you slip and sink more easily"; B: 0, 4, 8, 14 t; `--tons`): the heavier, the deeper its feet go in (a meadow 0.4 to
+  2.6 m; the mud a river leaves, `mud_at` in `soil.gd`, up to 5.5, and on as it stands), the lower it hangs, the slower it starts, turns, climbs and draws its feet out, the sooner and
+  farther it slips; the river pushes it less. Mud stays on its legs, dries, is washed off. The line at the top left tells it. `trials/load.tscn`.
   Q: on wheels, on legs (a trial; `scripts/rolls.gd`): standing still, the hull comes down on six wheels in 1.7 s, its legs lift off one by one, slide into themselves
   as a crane's do (33 m to 18) and lie along its sides, 4.2 s in all (`folds`: low; fins, steeper, is the other; `--rolling <fold> --yaw <deg>` for a picture); Q again: up. On wheels 90 km/h empty, 79 with provisions, 65 with materials, on grass half of it (slower than on its legs), and a third of the battery's use; houses
   and tall trees stop it, hedges and fences pass under it. It comes down only where there is room and no more than 45% of slope. `trials/rolls.tscn` checks it.

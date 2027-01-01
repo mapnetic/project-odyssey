@@ -38,6 +38,8 @@ func reset() -> void:
 ## what keeps it from running here and just ahead ("" nothing)
 func why() -> String:
 	if not s.rolls.up() or s.rolls.ask: return "On its legs alone it runs"
+	if g.tons > 9.0: return "Too heavy to run"
+	if s.mired > 0.35: return "The ground is too soft to run"
 	var v: Vector2 = Vector2.from_angle(g.yaw) * maxf(s.speed, 8.0)
 	for t: float in [0.0, 0.7, 1.5]:
 		var p: Vector2 = g.pos + v * t

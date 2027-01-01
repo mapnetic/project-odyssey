@@ -12,6 +12,8 @@ const FLOOR := 1.30                      # the bed's, over the ground
 const WOOD := Color(0.36, 0.25, 0.14, 1)
 const AMBER := Color(0.90, 0.42, 0.05, 1)
 const LOADS := ["empty", "provisions", "materials"]
+const TONS := [0.0, 4.0, 8.0]            # of each; materials up to:
+const MOST := 14.0
 
 
 func body() -> ArrayMesh:

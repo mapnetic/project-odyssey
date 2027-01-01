@@ -2,11 +2,13 @@ extends RefCounted
 ## How soft the ground is under the walking machine's pointed feet (Adrian: "the tips should go slightly into soft ground; on rock they should not",
 ## then: "don't make a black hole, make no hole"): from tools/firm.py. The leg is only cut where the grass begins (machine.gdshader).
 
-const DEEP := 0.8                        # m: how far a tip goes into a meadow
+const DEEP := 0.8                        # m: how far a tip goes into a meadow, lightly loaded
+const MIRE := 1.7                        # m: into the mud a flood leaves
 
 var firm := PackedByteArray()
 var box := [0.0, 0.0, 2.0, 0, 0]         # west, north, m a cell, cells across and down
 var place: RefCounted
+var load_ := 0.3                         # how heavy the machine is, 0 empty .. 1 (spider.gd: heavy)
 
 
 func _init(p: RefCounted, dir: String) -> void:
@@ -21,7 +23,13 @@ func _init(p: RefCounted, dir: String) -> void:
 ## how far a tip goes in at p (m): none on rock, scree or a road
 func deep_at(p: Vector2) -> float:
 	if place.surface_at(p) != 0: return 0.0
-	return DEEP * (1.0 - smoothstep(0.15, 0.45, rock_at(p)))
+	return lerpf(DEEP, MIRE, mud_at(p)) * lerpf(0.55, 3.2, pow(load_, 1.4)) * (1.0 - smoothstep(0.15, 0.45, rock_at(p)))
+
+
+## how much of it is mud, 0..1: what a river covers when it is high, and a little over that; the lower the wetter
+func mud_at(p: Vector2) -> float:
+	if not place.get("water"): return 0.0
+	return smoothstep(-0.5, 0.8, place.water.most(p) - place.z_at(p))
 
 
 ## how much of the ground at p is rock, 0..1
@@ -35,6 +43,7 @@ func rock_at(p: Vector2) -> float:
 func loose_at(p: Vector2) -> float:
 	if place.surface_at(p) != 0: return 0.0
 	var up: float = (place.slope_at(p) as Vector2).length()
+	up *= lerpf(0.9, 1.45, load_)                            # (the heavier, the gentler the slope it slips on)
 	if up < 0.3: return 0.0
 	var rock := smoothstep(0.15, 0.6, rock_at(p))
-	return maxf(rock * smoothstep(0.3, 1.1, up), 0.5 * smoothstep(0.75, 1.3, up))
+	return maxf(rock * smoothstep(0.3, 1.1, up), lerpf(0.5, 0.8, mud_at(p)) * smoothstep(0.75, 1.3, up))

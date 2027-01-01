@@ -49,7 +49,11 @@ var auto_sprint := Vector2(-1, -1)       # (--sprint <from>,<to>: when, s)
 var clock_w := 0.0                       # s, for the water's waves
 var clouds: Clouds                       # their shadows over the large place
 var sun_dir := Vector3.UP
-var freight := 1                         # what is on its bed (B; Truck.LOADS)
+var freight := 1:                        # what is on its bed (B; Truck.LOADS)
+	set(v):
+		freight = v
+		tons = Truck.TONS[v]
+var tons := 4.0                          # how much of it
 var track := Jeep.TRACK
 var half := Vector2(2.18, 0.80)          # the car's, in plan
 var wheel_r := CarMesh.WHEEL_R
@@ -167,6 +171,7 @@ var auto_ram := false                    # (--ram: the gas down and no steering,
 var auto_in := 0.0                       # the deepest a corner of it got into something
 var auto_i := 0
 var auto_t := 0.0
+var load_l: Label                        # what it carries, how its feet hold (spider.gd)
 var gates_l: Label                       # a dam's gates, its ford (water.gd)
 var flow_ := 0.0
 var rise_ := false
@@ -210,6 +215,7 @@ func _ready() -> void:
 		if a[i] == "--sprint": auto_sprint = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
 		if a[i] == "--yaw": yaw_ = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--load": freight = int(a[i + 1])
+		if a[i] == "--tons": tons = float(a[i + 1])
 		if a[i] == "--roads": roads_lost = a[i + 1] != "whole"
 		if a[i] == "--flow": flow_ = float(a[i + 1])         # (the river at this flow, 0..3; "0>3": rising)
 		if a[i] == "--rise": rise_ = true; rise_at = float(a[i + 1]) if i + 1 < a.size() and a[i + 1].is_valid_float() else 0.0
@@ -1091,6 +1097,7 @@ func _process(dt: float) -> void:
 	for c: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1), Vector2(0, 0)]:
 		if walks: hid += 0.2 if place.hidden(pos + (fwd * c.x + side * c.y) * 5.0, spider.z - place.z_at(pos)) else 0.0
 		elif place.hidden(pos + fwd * c.x * half.x * 0.8 + side * c.y * half.y * 0.7, 0.7): hid += 0.2
+	if walks and spider.rolls.t < 0.5: hid = 0.0             # (Adrian: "don't make the forest under the spider transparent any more"; on its wheels it still opens)
 	if drone:
 		drone.live(dt)
 		if drone.out(): hid = 1.0 if place.hidden(drone.p, 0.3) and drone.top_at(drone.p) < 1.2 else 0.0
@@ -1113,6 +1120,8 @@ func _process(dt: float) -> void:
 				road_way.give(s_.mat)
 	var sky := clouds.told() if clouds else Vector4.ZERO
 	var stream: RefCounted = wide.water if wide else null
+	load_l.visible = wide != null and walks
+	if load_l.visible: load_l.text = spider.footing()
 	if stream:
 		stream.live(dt)
 		if walks and stream.gates != Vector2.INF:
@@ -1296,6 +1305,9 @@ func _hud() -> void:
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
 		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built (with materials)   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: the map at 20 cm, at 10   ·   O: the river rises, falls   ·   F8: to the river, back   ·   F9: to the dam, to the village   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
+	load_l = Label.new()
+	dress.call(load_l, 18)
+	load_l.position = Vector2(24, 18)
 	gates_l = Label.new()
 	dress.call(gates_l, 18)
 	gates_l.position = Vector2(24, 44)
@@ -1385,11 +1397,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_I: if wide and walks: spider.rolls.tell(wide.houses.build(pos))       # (the nearest house, one stage on)
 			KEY_B:                                                        # (what is on it)
 				if truck:
-					freight = (freight + 1) % Truck.LOADS.size()
+					if walks and freight == 2 and tons < Truck.MOST: tons = Truck.MOST
+					else: freight = (freight + 1) % Truck.LOADS.size()
 					_vehicle()
 					if walks:
 						spider.load_()
-						spider.rolls.tell("Under its cover: " + ["nothing", "provisions", "materials"][freight])
+						spider.rolls.tell("Under its cover: " + (["nothing", "provisions", "materials"][freight] as String) + (", %d t" % tons if freight else ""))
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_K: if clouds: clouds.on = not clouds.on                   # (their shadows: with, without)
 			KEY_O: if wide and wide.water and walks: spider.rolls.tell(wide.water.change())      # (the river: up, down)
