@@ -51,6 +51,7 @@ func up() -> bool: return not want and t <= 0.0
 
 
 func change() -> void:                                       # (Q)
+	if s.glide.now != 0: return
 	if ask:
 		ask = false
 		return

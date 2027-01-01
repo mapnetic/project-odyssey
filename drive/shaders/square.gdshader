@@ -7,6 +7,7 @@ uniform sampler2D map_t : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D under_t : source_color, filter_linear_mipmap, repeat_disable;
 uniform float fine = 1.0;                                          // 0: the picture alone is there
 uniform sampler2D walk_t : filter_linear, repeat_disable;                 // the walking machine's shadow (scripts/spider.gd) ...
+uniform float aloft = 0.0;                                         // (1: it is high in the air)
 uniform vec3 walk = vec3(0.0);                                     // ... on the picture: its middle, how wide; 0: none
 uniform float lost = 0.0;                                          // the roads are gone (tools/lost.py) ...
 uniform sampler2D lost_t : source_color, filter_linear_mipmap, repeat_disable;
@@ -92,7 +93,7 @@ void fragment() {
 	}
 	vec2 far = vec2(p.x - car.x, p.y * SP + p.z * CP - (car.y * SP + car.z * CP));
 	vec2 on_way = way_at(p);
-	if (on_way.x > 0.001 || dot(far, far) < (walk.z > 0.0 ? walk.z * walk.z * 0.5 : 200.0) || open_at(p) > 0.001) {
+	if (on_way.x > 0.001 || dot(far, far) < (walk.z > 0.0 ? walk.z * walk.z * 0.5 : 200.0) || (walk.z > 0.0 && max(abs(p.x - walk.x), abs(p.y * SP + p.z * CP - walk.y)) < walk.z * 0.5) || open_at(p) > 0.001) {
 		float h = fine * textureLod(hide_t, uv, 0.0).r * hide_m, gy = textureLod(ground_y_t, uv, 0.0).r;
 		if (fine < 0.5) gy = (p.y * SP + p.z * CP - car.z * CP) / SP;                       // (as if level)
 		vec3 g = vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP);
@@ -111,9 +112,9 @@ void fragment() {
 				vec2 e = vec2(0.0035 * walk.z, 0.0) / walk.z;
 				float sh = (textureLod(walk_t, q + e.xy, 0.0).a + textureLod(walk_t, q - e.xy, 0.0).a + textureLod(walk_t, q + e.yx, 0.0).a + textureLod(walk_t, q - e.yx, 0.0).a) * 0.25;
 				float ground = max(max(1.0 - smoothstep(0.1, 0.5, h), k), 0.8 * wooded), lit = fine > 0.5 ? textureLod(light_t, uv, 0.0).r : 1.0;       // (on the crowns too)
-				if (wooded > 0.5) lit = mix(lit, 1.0, 0.7);
+				lit = mix(lit, 1.0, max(0.7 * step(0.5, wooded), 0.6 * aloft));
 				col *= mix(vec3(1.0), vec3(0.24, 0.27, 0.36), sh * lit * ground * (1.0 - 0.8 * cloud));
-				col *= 1.0 - 0.22 * (1.0 - smoothstep(1.0, 13.0, length(r))) * ground;
+				col *= 1.0 - 0.22 * (1.0 - aloft) * (1.0 - smoothstep(1.0, 13.0, length(r))) * ground;
 			}
 		} else if (dot(r, r) < 100.0) {
 			float c = cos(car.w), s = sin(car.w);

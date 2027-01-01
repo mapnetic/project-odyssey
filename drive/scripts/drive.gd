@@ -1172,7 +1172,7 @@ func _process(dt: float) -> void:
 	if plan: plan.draw()
 
 	var closer := (0.34 if me.home >= 0 else 0.7) if on_foot else 0.8 if drone and drone.out() else 1.0
-	width = lerpf(width, want_width * closer * (1.0 + 0.18 * clampf(sp / 25.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0))
+	width = lerpf(width, want_width * closer * (1.0 + 0.18 * clampf(sp / 25.0, 0.0, 1.0) + (0.25 * spider.glide.open if walks else 0.0)), 1.0 - exp(-dt * 3.0))
 	width = minf(width, place.size)
 	var view := get_viewport().get_visible_rect().size
 	var tall := width * view.y / view.x
@@ -1180,6 +1180,7 @@ func _process(dt: float) -> void:
 	if on_foot:
 		var on := me.pos if me.home < 0 else me.pos.lerp(crew.houses[me.home].mid, 0.8)      # (in a house: all of it)
 		to = Vector2(on.x, on.y * Place.SP + me.z * Place.CP)
+	if walks and spider.glide.on(): to.y += maxf(spider.glide.height(), 0.0) * Place.CP * 0.72      # (it rises on the picture; the ground under it is seen too)
 	if drone and drone.out(): to = drone.eye()
 	at = at.lerp(to, 1.0 - exp(-dt * 2.6))
 	var vh: float = place.d.far[3] if wide else place.size * Place.SP
@@ -1306,7 +1307,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: a container set down   ·   V: a full one taken up again   ·   Y: four full ones   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built out of a container near it   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: the map at 20 cm, at 10   ·   O: the river rises, falls   ·   F8: to the river, back   ·   F9: to the dam, to the village   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   F: empty, it glides down a hill   ·   U: its new look, the first   ·   B: a container set down   ·   V: a full one taken up again   ·   Y: four full ones   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built out of a container near it   ·   K: clouds   ·   F10: empty, to a hilltop, to glide   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: the map at 20 cm, at 10   ·   O: the river rises, falls   ·   F8: to the river, back   ·   F9: to the dam, to the village   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	load_l = Label.new()
 	dress.call(load_l, 18)
@@ -1370,6 +1371,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_E: if whole and motor.running and vel.length() < 1.0 and crew.me.seat == 0: motor.stop()
 			KEY_F:
 				if drone: drone.use()
+				elif walks: spider.glide.change()                         # (down from the hill through the air)
 				elif not wide: crew.use(crew.me)
 			KEY_SPACE: if drone and drone.out() and not drone.eyed: drone.drop()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _choose(e.physical_keycode - KEY_1)
@@ -1416,6 +1418,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				if wide:
 					carried = {"dir": "res://data/" + ("magura_sat" if place_dir.contains("pecineagu") else "pecineagu")}
 					get_tree().reload_current_scene()
+			KEY_F10: if walks: spider.to_hill()                           # (empty, to try the gliding)
 			KEY_F8: if walks: spider.to_water()                           # (to it, and back)
 			KEY_F6: meter.visible = not meter.visible
 			KEY_F7:                                                       # (the map at 0.2 m a dot, at 0.1)

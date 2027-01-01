@@ -388,3 +388,4 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - Adrian, later: "for good, of a single use... and they disappear after they are emptied". So they are.
 - Gliding: a skin stretched between its legs, folded under its belly. Could it be? Its feet span some 38 m, so about 1,000 m2; if it weighed 25 t empty (a guess), 25 kg a square metre, as a light glider: it would hold at some 70 km/h. Hard: legs that keep the skin taut, and landing at that speed. Loaded it would have to fly faster still: so, only empty. Down from a ridge into the valley, never up.
 - What it gives the game: loaded one goes down on foot and with care, empty one glides home.
+- Made the same day (Adrian: "Make the gliding"): `F`, empty, on a slope. In the trials from a ridge some 1,250 m in a minute, 200 m lower. Over the village the houses are seen from the air, which may serve the census later.

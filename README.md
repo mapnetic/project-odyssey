@@ -1655,6 +1655,10 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   (one that is begun stays, and emptied it folds up and is gone); `Y`: four full
   ones, for trying things. `I` by a ruin with a container within 70 m: the round drones carry from it until the house stands, a container a house (`NEEDS` in
   `houses.gd`); roads take from the nearest within 120 m or from those on board. Kept with the game, marked on the map. `trials/crates.tscn`; `--felled` for films.
+  **Gliding** (1 Jan 2027: "only without cargo... to have wings like the flying squirrels"; `scripts/glide.gd`, `shaders/sail.gdshader`). `F`: with no container on
+  board, on its legs, out of the woods and with a drop ahead, it crouches, leaps, spreads its legs, and a skin opens between them. `W` faster and steeper (to some 100 km/h),
+  `S` slower, `A` `D` round, `F` again folds it. It cruises at 72 km/h, loses about a metre for six forwards, never climbs; near the ground it slows, lets its feet down each
+  to its own place and walks on. At the map's edge it turns back by itself. Its shadow lies where the sun lays it. `F10`: to a hilltop, empty, for trying it. `trials/glide.tscn`.
   Q: on wheels, on legs (a trial; `scripts/rolls.gd`): standing still, the hull comes down on six wheels in 1.7 s, its legs lift off one by one, slide into themselves
   as a crane's do (33 m to 18) and lie along its sides, 4.2 s in all (`folds`: low; fins, steeper, is the other; `--rolling <fold> --yaw <deg>` for a picture); Q again: up. On wheels 90 km/h empty, 79 with provisions, 65 with materials, on grass half of it (slower than on its legs), and a third of the battery's use; houses
   and tall trees stop it, hedges and fences pass under it. It comes down only where there is room and no more than 45% of slope. `trials/rolls.tscn` checks it.

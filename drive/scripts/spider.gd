@@ -12,6 +12,7 @@ const Birds := preload("res://scripts/birds.gd")
 const Look := preload("res://scripts/skin.gd")
 const Soil := preload("res://scripts/soil.gd")
 const Crates := preload("res://scripts/crates.gd")
+const Glide := preload("res://scripts/glide.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -49,6 +50,7 @@ var leg_m := []                          # its legs' pieces: [a MultiMesh of 8, 
 var skin: Look                           # it as Blender made it
 var plain := []                          # its nodes: [node, the mesh built in code, the skin's, its material built in code, the skin's]
 var rolls: Rolls                         # its wheels
+var glide: Glide                         # down from a hill, its legs spread, a skin between them
 var crates: Crates                       # the containers it carries
 var balls: Balls                         # its two round drones, that clear and mend the old roads
 var run: Sprint                          # on four, each of two legs
@@ -102,6 +104,7 @@ func _init(game: Node) -> void:
 	run = Sprint.new(self)
 	ground_ = Soil.new(place, place.d.dir)
 	crates = Crates.new(self)
+	glide = Glide.new(self)
 	if skin.on:
 		tip_mat = skin.leg_mat.duplicate()
 		tip_mat.set_shader_parameter("tips", 1.0)
@@ -260,6 +263,7 @@ func put() -> void:
 		l.deep = -1.0
 		l["in"] = 0.0
 	rolls.reset()
+	if glide: glide.reset()
 	balls.reset()
 	run.reset()
 	z = _over() if rolls.up() else place.z_at(g.pos) + rolls.HIGH
@@ -434,7 +438,11 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	crates.step(dt)
 	if crates.busy(): stay = true
 	rolls.live(dt)
-	run.live(dt, g.sprints, gas)
+	glide.live(dt)
+	if glide.on():
+		glide.go(dt, gas, brk, turn)
+		return
+	run.live(dt, g.sprints and glide.now == 0, gas)
 	_forest(dt)
 	_wade(dt)
 	if rolls.want or rolls.t > 0.0:
@@ -510,6 +518,23 @@ func to_water() -> void:
 	g.vel = Vector2.ZERO
 	g.at = Vector2(p.x, p.y * 0.573576436 + place.z_at(p) * 0.819152044)
 	put()
+
+
+## to a hilltop, empty: to try the gliding at once (a trial's key)
+func to_hill() -> void:
+	if balls.job.has("build") or crates.busy(): return
+	if not g.place_dir.contains("magura"):
+		rolls.tell("That hilltop is at the village: F9 first")
+		return
+	crates.fill(0)
+	var p := Vector2(680, 280)
+	g.pos = p
+	g.yaw = deg_to_rad(-135.0)
+	g.vel = Vector2.ZERO
+	g.at = Vector2(p.x, p.y * 0.573576436 + place.z_at(p) * 0.819152044)
+	round_at = Vector2.INF
+	put()
+	rolls.tell("F: down through the air")
 
 
 func _legs(dt: float) -> void:
@@ -729,6 +754,7 @@ func _in() -> float:
 
 ## a line for the screen: the load, and how the ground bears it
 func footing() -> String:
+	if glide.on(): return "Gliding   ·   %d km/h   ·   %d m up" % [roundi(glide.v * 3.6), maxi(roundi(glide.height()), 0)]
 	var t := crates.line()
 	if rolls.t > 0.0: return t + ("   ·   Mud" if mired > 0.3 else "")
 	var w := "holds"
@@ -741,7 +767,7 @@ func footing() -> String:
 func _over() -> float:                                       # where the hull hangs: over its feet, and never close to the ground
 	var s := 0.0
 	for l: Dictionary in legs: s += place.z_at(Vector2(l.foot.x, l.foot.y))
-	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH - 1.8 * loose + run.RISE * run.hard - 1.7 * heavy - 0.55 * _in(), _need())
+	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH - 1.8 * loose + run.RISE * run.hard - 1.7 * heavy - 0.55 * _in(), _need()) - glide.dip
 
 
 ## how high the hull must hang for what is under it and just ahead: the ground, the roofs, the thick of the trees' crowns (their tips it brushes)
@@ -818,6 +844,7 @@ func draw() -> void:
 	rolls.draw(b, at)
 	balls.draw()
 	crates.draw()
+	glide.draw()
 	birds.draw()
 	g.car_mat.set_shader_parameter("stand", ground)
 	if skin.on:
@@ -829,9 +856,27 @@ func draw() -> void:
 		for m: ShaderMaterial in [skin.hull_mat, skin.leg_mat, tip_mat, skin.cover_mat]:
 			m.set_shader_parameter("stand", ground)
 			m.set_shader_parameter("to_hull", inv)
-	var sl: Vector2 = place.slope_at(g.pos)
+	# (in the air: its shadow lies far off, where the sun lays it)
+	var high: float = maxf(glide.height(), 0.0) if glide.on() else 0.0
+	var under: Vector2 = g.pos
+	var sl: Vector2 = place.slope_at(under)
+	if high > 0.0:
+		var ray: Vector2 = -Vector2(g.sun_dir.x, g.sun_dir.y) / maxf(g.sun_dir.z, 0.1)      # (m along the ground for each down)
+		var first := 0.0
+		var last := 8.0
+		while last < 600.0 and z - last > place.z_at(g.pos + ray * last):
+			first = last
+			last += 12.0
+		for i in 7:
+			var mid := (first + last) / 2.0
+			if z - mid > place.z_at(g.pos + ray * mid): first = mid
+			else: last = mid
+		under = g.pos + ray * lerpf(0.0, last, smoothstep(0.0, 6.0, high))
+		var wide: Vector2 = Vector2(place.z_at(under + Vector2(18, 0)) - place.z_at(under - Vector2(18, 0)), place.z_at(under + Vector2(0, 18)) - place.z_at(under - Vector2(0, 18))) / 36.0
+		sl = sl.lerp(wide, smoothstep(0.0, 6.0, high))
+	var low: float = place.z_at(under)
 	shade.set_shader_parameter("to_sun", g.sun_dir)
-	shade.set_shader_parameter("on", Vector3(g.pos.x, g.pos.y, ground))
+	shade.set_shader_parameter("on", Vector3(under.x, under.y, low))
 	shade.set_shader_parameter("slope", sl)
 	# (its shadow is drawn anew only when it has moved, every second frame at most: the picture goes with it between)
 	shade_wait -= 1
@@ -841,10 +886,11 @@ func draw() -> void:
 		shade_was = stands
 		shade_wait = 2
 		var ahead := Vector3(0, -0.573576436, -0.819152044)
-		eye.position = g._w(g.pos, ground) - ahead * 300.0
+		eye.position = g._w(under, low) - ahead * 300.0
 		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for m: ShaderMaterial in g.square_mats():
-		m.set_shader_parameter("walk", Vector3(g.pos.x, g.pos.y * 0.573576436 + ground * 0.819152044, 0.001 if no_shade else SHADE))
+		m.set_shader_parameter("walk", Vector3(under.x, under.y * 0.573576436 + low * 0.819152044, 0.001 if no_shade else SHADE))
+		m.set_shader_parameter("aloft", smoothstep(2.0, 25.0, high))
 		m.set_shader_parameter("walk_t", view.get_texture())
 	g.dust.emitting = since < 0.12
 

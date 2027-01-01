@@ -97,7 +97,7 @@ func _weigh() -> void:
 # --- set down, taken up
 
 func down() -> void:                                         # (B)
-	if not moves.is_empty(): return
+	if not moves.is_empty() or s.glide.now != 0: return
 	var on := aboard()
 	if on.is_empty():
 		s.rolls.tell("No container on board" + ("" if standing().is_empty() else ". V: take one up again"))
@@ -111,7 +111,7 @@ func down() -> void:                                         # (B)
 
 
 func up() -> void:                                           # (V)
-	if not moves.is_empty(): return
+	if not moves.is_empty() or s.glide.now != 0: return
 	var on := aboard()
 	var best := {}
 	var begun := false
