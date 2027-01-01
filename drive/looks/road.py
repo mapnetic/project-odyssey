@@ -131,7 +131,7 @@ if __name__ == '__main__':
                 env['DIORAMA_DECAY_FILE'] = os.path.abspath(tmp) + '.json'
                 json.dump(d, open(env['DIORAMA_DECAY_FILE'], 'w'))
             subprocess.run([sys.executable, '-u', os.path.join(HERE, '..', 'tools', 'render.py'), pm, os.path.join(pm, 'projects', project, 'maptiles', 'chunks', '0_0'),
-                            tmp, str(w['u0']), str(w['v0']), str(w['size']), str(round(w['size'] / .05)), spp], env=env, stdout=log, stderr=log)
+                            tmp, str(w['u0']), str(w['v0']), str(w['size']), str(round(w['size'] / (min(q[2] for q in w['squares']) / 2))), spp], env=env, stdout=log, stderr=log)
             if not os.path.exists(blend):
                 print('WINDOW %d: no scene, see log_%d.txt' % (k, k), flush=True)
                 continue
