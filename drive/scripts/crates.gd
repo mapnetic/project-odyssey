@@ -35,22 +35,7 @@ func _init(spider: RefCounted) -> void:
 	s = spider
 	g = s.g
 	g.add_child(root)
-	for k in MOST:
-		var b := {"has": FULL, "slot": k, "fold": 0.0, "pos": Vector2.ZERO, "yaw": 0.0, "look": k, "on": [], "mats": []}
-		var mesh: Mesh = s.skin.mesh.get("box%d" % k) if s.skin.on else null
-		for i in 2:                                          # on board: itself, what throws its shadow
-			var n := MeshInstance3D.new()
-			n.mesh = mesh
-			n.material_override = s.shade if i else s.skin.cover_mat
-			n.layers = s.LAYER if i else 1
-			n.extra_cull_margin = 60.0
-			s.hull.add_child(n)
-			b.on.append(n)
-		if s.skin.on:                                        # on the ground, and on its way there
-			b.mats = [s.skin.dress(s.balls._own("machine"), "cover"), s.balls._own("mark")]
-			b.node = _put(mesh, b.mats[0])
-			b.shadow = _put(ArrayMesh.new(), b.mats[1])
-		all.append(b)
+	for k in MOST: _new(k)
 	var wire := BoxMesh.new()
 	wire.size = Vector3(0.10, 0.10, 1.0)
 	var dark := StandardMaterial3D.new()
@@ -62,6 +47,25 @@ func _init(spider: RefCounted) -> void:
 		fill(ceili(t / (FULL + BARE)))
 		g.tons = t
 	else: fill(MOST)
+
+
+func _new(k: int) -> Dictionary:
+	var b := {"has": FULL, "slot": k, "fold": 0.0, "pos": Vector2.ZERO, "yaw": 0.0, "look": k, "on": [], "mats": []}
+	var mesh: Mesh = s.skin.mesh.get("box%d" % (k % MOST)) if s.skin.on else null
+	for i in 2:                                          # on board: itself, what throws its shadow
+		var n := MeshInstance3D.new()
+		n.mesh = mesh
+		n.material_override = s.shade if i else s.skin.cover_mat
+		n.layers = s.LAYER if i else 1
+		n.extra_cull_margin = 60.0
+		s.hull.add_child(n)
+		b.on.append(n)
+	if s.skin.on:                                        # on the ground, and on its way there
+		b.mats = [s.skin.dress(s.balls._own("machine"), "cover"), s.balls._own("mark")]
+		b.node = _put(mesh, b.mats[0])
+		b.shadow = _put(ArrayMesh.new(), b.mats[1])
+	all.append(b)
+	return b
 
 
 func _put(mesh: Mesh, mat: Material) -> MeshInstance3D:
@@ -77,12 +81,32 @@ func _put(mesh: Mesh, mat: Material) -> MeshInstance3D:
 ## so many on board, full, the others nowhere (the beginning of a game; a trial)
 func fill(n: int) -> void:
 	moves = {}
-	for k in MOST:
+	for k in all.size():
 		all[k].has = FULL
 		all[k].fold = 0.0
 		all[k].slot = k if k < n else -2
 	_weigh()
 	_show()
+
+
+## one more, found full on the way (finds.gd); none but the first four (a new game)
+func add(p: Vector2, yaw: float) -> Dictionary:
+	var b := _new(all.size())
+	b.slot = -1
+	b.pos = p
+	b.yaw = yaw
+	_shadow(b)
+	_show()
+	return b
+
+
+func only() -> void:
+	while all.size() > MOST:
+		var b: Dictionary = all.pop_back()
+		for n: Node in b.on: n.queue_free()
+		if b.has("node"):
+			b.node.queue_free()
+			b.shadow.queue_free()
 
 
 func aboard() -> Array: return all.filter(func(b: Dictionary) -> bool: return b.slot >= 0)
@@ -122,6 +146,9 @@ func up() -> void:                                           # (V)
 		return
 	if s.balls.job.has("build") and is_same(s.balls.job.box, best):
 		s.rolls.tell("The drones are building out of it")
+		return
+	if on.size() >= MOST:
+		s.rolls.tell("It carries four already: set one down first (B)")
 		return
 	var free := 0
 	while on.any(func(b: Dictionary) -> bool: return b.slot == free): free += 1
@@ -280,9 +307,11 @@ func kept() -> Array: return all.map(func(b: Dictionary) -> Array: return [b.has
 
 
 func again(a: Variant) -> void:
+	only()
 	fill(MOST)
-	if not a is Array or a.size() != MOST: return
-	for k in MOST:
+	if not a is Array or a.size() < MOST: return
+	for k in a.size():
+		if k >= all.size(): _new(k)
 		all[k].has = a[k][0]
 		all[k].slot = a[k][1] if a[k][0] > 0.0 else -2
 		all[k].pos = a[k][2]

@@ -3,9 +3,10 @@ extends RefCounted
 ## all is reckoned by the corporation, to the millimetre, what is felled and what not. The operator does not decide; perhaps which house is built first").
 ## Tab: the map: the archive's roads, those the scout has seen, the houses found, the forest in parcels, numbered in the order they are felled. A click on a
 ## house: this one first. P: the round drones carry the plan out, parcel by parcel, those the machine stands near enough to. Smoke rises from the houses
-## built. And all of it is kept when the game is closed (user://magura.save).
+## built. And all of it is kept when the game is closed (user://magura.save, one file for each place).
 
 const Scout := preload("res://scripts/scout.gd")
+const Finds := preload("res://scripts/finds.gd")
 const REACH := 130.0                     # m from the machine to a parcel its drones can go to
 const SHED := 12.0                       # m2, a quarter of its ground: smaller ones are sheds
 const FILE := "user://magura.save"
@@ -16,6 +17,8 @@ var g: Node
 var s: RefCounted                        # spider.gd
 var place: RefCounted                    # wide.gd
 var scout: RefCounted
+var finds: Finds                         # what lies about, to be found
+var file := FILE                         # where this place is kept
 var known := {}                          # a house of spider.gd -> when it was found (s)
 var of := {}                             # a house of spider.gd -> its number among houses.all
 var first := -1                          # the house (of houses.all) the operator has chosen
@@ -59,6 +62,8 @@ func _init(game: Node) -> void:
 	line.add_theme_constant_override("outline_size", 6)
 	layer.add_child(line)
 	total = place.wood.parcels.size()
+	if not g.place_dir.contains("magura"): file = "user://%s.save" % g.place_dir.get_file()
+	finds = Finds.new(self, layer)
 
 
 # --- the census
@@ -145,6 +150,7 @@ func _next() -> void:
 func step(dt: float) -> void:
 	clock += dt
 	scout.step(dt)
+	finds.step(dt)
 	since += dt
 	if since < 0.5: return
 	since = 0.0
@@ -152,7 +158,7 @@ func step(dt: float) -> void:
 	_smoke()
 	if keeps and clock - kept > 15.0:
 		kept = clock
-		save(FILE)
+		save(file)
 
 
 # --- life comes back
@@ -205,7 +211,7 @@ func save(file: String) -> bool:
 	for k: Vector2i in place.done: roads[k] = place.done[k][0].get_data()
 	f.store_var({"v": 1, "trees": place.wood.count, "up": place.wood.up.compress(FileAccess.COMPRESSION_DEFLATE), "roads": roads, "stages": place.houses.all.map(func(h: Dictionary) -> int: return h.stage),
 		"names": place.houses.all.map(func(h: Dictionary) -> String: return h.name), "timber": place.houses.timber, "known": known.keys(), "been": scout.been.keys(), "first": first, "on": on,
-		"pos": g.pos, "yaw": g.yaw, "freight": g.freight, "boxes": s.crates.kept(), "got": place.houses.all.map(func(h: Dictionary) -> float: return h.got), "homes": s.homes.size()})
+		"pos": g.pos, "yaw": g.yaw, "freight": g.freight, "boxes": s.crates.kept(), "got": place.houses.all.map(func(h: Dictionary) -> float: return h.got), "homes": s.homes.size(), "finds": finds.kept()})
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(file + ".new"), ProjectSettings.globalize_path(file)) == OK
 
@@ -216,7 +222,7 @@ func load_(file: String) -> bool:
 	var f := FileAccess.open(file, FileAccess.READ)
 	var d: Variant = f.get_var()
 	if not d is Dictionary or d.get("v") != 1 or d.trees != place.wood.count or d.homes != s.homes.size() or d.names != place.houses.all.map(func(h: Dictionary) -> String: return h.name): return false
-	place.wood.restore(d.up.decompress(place.wood.count, FileAccess.COMPRESSION_DEFLATE))
+	if place.wood.count: place.wood.restore(d.up.decompress(place.wood.count, FileAccess.COMPRESSION_DEFLATE))
 	place.done.clear()
 	for k: Vector2i in d.roads:
 		var im := Image.create_from_data(place.DONE, place.DONE, false, Image.FORMAT_RG8, d.roads[k])
@@ -237,6 +243,7 @@ func load_(file: String) -> bool:
 	g.vel = Vector2.ZERO
 	g.freight = d.freight
 	s.crates.again(d.get("boxes"))
+	finds.again(d.get("finds"))
 	s.load_()
 	s.balls.reset()
 	s.balls.middle = Vector2.INF
@@ -254,7 +261,9 @@ func anew() -> void:
 	place.lose(true)
 	place.wood.stand(true)
 	place.houses.ruin(true)
+	s.crates.only()
 	s.crates.fill(s.crates.MOST)
+	finds.forget()
 	place.again()
 	forget()
 
@@ -298,8 +307,12 @@ func forget() -> void:
 func key(k: int) -> bool:                                    # (drive.gd: is it one of these?)
 	match k:
 		KEY_Z: scout.change()
+		KEY_L: finds.listen()
+		KEY_E: return finds.take()
 		KEY_P: change()
-		KEY_TAB: map.visible = not map.visible
+		KEY_TAB:
+			map.visible = not map.visible
+			finds.card.visible = false
 		KEY_N:
 			if not map.visible: return false
 			if clock - asked < 4.0:
@@ -316,6 +329,7 @@ func key(k: int) -> bool:                                    # (drive.gd: is it 
 
 func draw() -> void:
 	scout.draw()
+	finds.draw()
 	var c := census()
 	var say := PackedStringArray()
 	if scout.now != Scout.IN: say.append("Scout: %d m left" % maxf(scout.left, 0.0) if scout.now == Scout.OUT else "Scout: on its way back")
@@ -323,7 +337,7 @@ func draw() -> void:
 	if total > 0: say.append("Forest: %d of %d parcels felled%s" % [felled(), total, "" if on else ", the plan waits (P)"])
 	if place.houses.timber > 0.0: say.append("Timber: %d m³" % roundi(place.houses.timber))
 	line.visible = not map.visible
-	line.text = "   ·   ".join(say)
+	line.text = "   ·   ".join(say) + "\n" + finds.line()
 	marks.queue_redraw()
 	if map.visible: map.queue_redraw()
 
@@ -365,6 +379,7 @@ func _marks() -> void:
 		if mine: _text(marks, pt.call(Vector2(s.homes[h * 6], s.homes[h * 6 + 1]), place.z_at(Vector2(s.homes[h * 6], s.homes[h * 6 + 1])) + 14.0), "first", 15, Color(col, a), true)
 	for b: Dictionary in s.crates.standing():                # (what is left in a container)
 		if b.has > 0.0: _text(marks, pt.call(b.pos, place.z_at(b.pos) + 5.5), "%.1f t" % b.has, 15, AMBER, true)
+	finds.marks(marks, pt)
 
 
 func _text(on_: Control, p: Vector2, t: String, size: int, col: Color, mid := false) -> void:
@@ -380,8 +395,10 @@ func _frame() -> Array:                                      # the map on the sc
 	var r := Rect2((all.x - w - 330.0) / 2.0, 60.0, w, h)
 	var me: Vector2 = g._uv(g.pos)
 	var there: Vector2 = g._uv(Vector2(place.wood.round_.x, place.wood.round_.y)) if place.wood.count else me
-	var c := (me + there) / 2.0
-	var across := maxf(760.0, maxf(absf(me.x - there.x) + 420.0, (absf(me.y - there.y) + 300.0) * w / h))      # (the machine and the forest, both)
+	var hold := Rect2(me, Vector2.ZERO).expand(there).grow_individual(210, 150, 210, 150)      # (the machine and the forest, both, and what was heard or found)
+	for q: Vector2 in finds.spread(): hold = hold.merge(Rect2(q, Vector2.ZERO).grow(90))
+	var c := hold.get_center()
+	var across := maxf(760.0, maxf(hold.size.x, hold.size.y * w / h))
 	return [r, c - Vector2(across, across * h / w) / 2.0, w / across]
 
 
@@ -440,16 +457,21 @@ func _map() -> void:
 	for b: Dictionary in s.crates.standing(): map.draw_rect(Rect2(_on_map(f, b.pos) - Vector2(5, 4), Vector2(10, 8)), AMBER)
 	for b: Dictionary in s.balls.balls: if b.now != s.balls.IN: map.draw_circle(_on_map(f, b.pos), 4.0, Color(1.0, 0.62, 0.10))
 	if scout.now != Scout.IN: map.draw_circle(_on_map(f, scout.pos), 5.0, Color(1, 1, 1))
+	finds.on_map(map, f)
 	# beside it
 	var x := r.end.x + 28.0
 	var y := r.position.y + 22.0
 	var c := census()
-	_text(map, Vector2(x, y), "MAGURA", 26, PALE)
+	_text(map, Vector2(x, y), "MAGURA" if place.houses.all.size() else "THE DAM", 26, PALE)
 	y += 34
 	for t: Array in [["Census", "%d houses found" % c[0]], ["", "%d with building plans, %d finished" % [c[1], c[2]]], ["Forest", "%d of %d parcels felled" % [felled(), total]], ["Timber", "%d m³" % roundi(place.houses.timber)],
 			["Plan", "being carried out" if on else "waits"], ["First", place.houses.STAGES[place.houses.all[first].stage] if first >= 0 else "click a house"]]:
 		_text(map, Vector2(x, y), t[0], 16, AMBER)
 		_text(map, Vector2(x + 72, y), t[1], 16, PALE)
+		y += 25
+	if finds.all.size():
+		_text(map, Vector2(x, y), "Found", 16, AMBER)
+		_text(map, Vector2(x + 72, y), "%d of %d; click one to read it" % [finds.all.size() - finds.left().size(), finds.all.size()], 16, PALE)
 		y += 25
 	y += 16
 	for i in 5:
@@ -459,7 +481,7 @@ func _map() -> void:
 	map.draw_rect(Rect2(x, y - 11, 13, 13), Color(0.62, 0.68, 0.70))
 	_text(map, Vector2(x + 24, y), "no building plans yet", 15, PALE)
 	y += 40
-	for t: String in ["Z   the scout, along the roads", "P   the clearing plan, on and off", "click   this house first", "N   a new game", "Tab   close"]:
+	for t: String in ["Z   the scout, along the roads", "L   listen for what calls", "P   the clearing plan, on and off", "click   this house first", "N   a new game", "Tab   close"]:
 		_text(map, Vector2(x, y), t, 15, Color(PALE, 0.75))
 		y += 22
 
@@ -467,6 +489,7 @@ func _map() -> void:
 func click(p: Vector2) -> bool:
 	if not map.visible: return false
 	var f := _frame()
+	if finds.click(f, p): return true
 	var best := -1
 	var least := 26.0
 	for i in place.houses.all.size():

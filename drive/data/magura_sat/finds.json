@@ -1,0 +1,6 @@
+[
+{"id": "hill-mast", "kind": "mast", "at": [700, 250], "yaw": 200, "call": "--", "title": "The relay mast", "text": "From here one sees the whole village, and one could hear it.\n\nRaised again: every signal round the village has its place on the map now."},
+{"id": "hill-bag", "kind": "post", "at": [-130, -620], "yaw": 15, "call": ".--.", "title": "The postman's box", "text": "Letters that were never handed over. One is from the dam:\n\n\"I hear the road is closed. I keep the light on all night. When you see the bulbs burn, I am still here.\"\n\nThere are eleven from him, all the same."},
+{"id": "hill-car", "kind": "car", "at": [65, -880], "yaw": 75, "call": ".-", "title": "A car that almost got home", "text": "Suitcases on the roof. On the back seat a child's drawing: a house, a tree, smoke from the chimney.\n\nOn its back, in a grown-up's hand: \"Our house, so you can find it.\""},
+{"id": "hill-box", "kind": "box", "at": [-386, -1019], "yaw": 55, "call": "-...", "title": "A lost container", "text": "Number 22 of 40. Somebody began to open it, and then closed it again with care.\n\nStill full: 3 t of materials. V takes it up, if there is room on the back."}
+]

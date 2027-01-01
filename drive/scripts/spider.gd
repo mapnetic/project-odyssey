@@ -436,7 +436,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	_look()
 	_bear(dt)
 	crates.step(dt)
-	if crates.busy(): stay = true
+	if crates.busy() or g.plan and g.plan.finds.busy(): stay = true
 	rolls.live(dt)
 	glide.live(dt)
 	if glide.on():

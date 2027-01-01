@@ -372,10 +372,13 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - How it is rendered: a strip 1 km wide, 20 cm a dot (Adrian, of the sharpness: "I wouldn't say it is game breaking"); the empty land once, the trees, the houses (ruined, finished) and the water's movement laid over it. Measured: a window of 460 x 307 m in 12.5 min, against some 54 at 10 cm.
 - **The demo begins at the dam** (Adrian: "demo from the dam"). Checked on OpenStreetMap: the dam stands at 45.565 N, 25.094 E, an earth slope some 250 m long facing south-east, so the picture from the south shows it; a road goes down the valley beside the Dambovita, 12.6 km to the first houses, then on to Satic with its own small lake and dam. A bend with hairpins some 1 km below the dam.
 
-## 25. Things to find on the way (Adrian, 1 Jan 2027; not made yet)
+## 25. Things to find on the way (Adrian, 1 Jan 2027; the first ten made)
 
 - Adrian: "it is nice to walk with the spider... but it would be nice to find things on the road to collect... to give more engagement".
 - Claude's proposal, not decided: few things, each with a use: materials from left machines and huts; parts that better the machine (tips that hold on rock); logs and recordings that tell what happened here. The best of them where it is risky: across the river, to be reached only with the gates shut. To be made after the dam's gates work.
+- Adrian: "The parts that change the machine will be at the bunker. Do the things to find, for now." So no parts lie about.
+- Made: they are sought by ear, by radio bearings from two places, not shown by an arrow. Each has a letter in Morse (section 17's idea, without its sound).
+- The words, Claude's draft, Adrian to judge. At the dam: the keeper who stayed, kept the gates shut for those who came late, and the light on; the foresters who went over the ridge with the seed; their truck with the beams for one house, never signed for. At the village: his eleven letters, never handed over; the car that almost got home, with a child's drawing of the house. So the two places tell one story, and the beams and the drawing ask for a house to be built.
 
 ## 26. A drowned valley (Adrian asked, Claude's answer, 1 Jan 2027; not decided)
 

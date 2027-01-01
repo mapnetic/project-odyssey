@@ -1655,6 +1655,11 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   (one that is begun stays, and emptied it folds up and is gone); `Y`: four full
   ones, for trying things. `I` by a ruin with a container within 70 m: the round drones carry from it until the house stands, a container a house (`NEEDS` in
   `houses.gd`); roads take from the nearest within 120 m or from those on board. Kept with the game, marked on the map. `trials/crates.tscn`; `--felled` for films.
+  **Things to find** (1 Jan 2027: "it would be nice to find things on the road to collect"; `scripts/finds.gd`; what lies where, and its words: `data/<place>/finds.json`, six at
+  the dam, four round the village). Each calls by its own letter in Morse. `L`: the machine stands still 2.2 s and learns from which side each call comes (3 to 11 degrees to
+  each side, the nearer the surer; 900 m at most, a mast 1,600); listened to from a second place, the lines cross on the map (`Tab`). Within 45 m `E` opens it: a lost container is one more to
+  build out of (`V` takes it up), the truck gives timber, a relay mast raised again shows every other thing on the map, the rest tell what happened. The scout sees them too. A click on one
+  found, on the map: its words again. Kept with the game, which has now a file for each place. `trials/finds.tscn`, also with `-- --place res://data/pecineagu`.
   **Gliding** (1 Jan 2027: "only without cargo... to have wings like the flying squirrels"; `scripts/glide.gd`, `shaders/sail.gdshader`). `F`: with no container on
   board, on its legs, out of the woods and with a drop ahead, it crouches, leaps, spreads its legs, and a skin opens between them. `W` faster and steeper (to some 100 km/h),
   `S` slower, `A` `D` round, `F` again folds it. It cruises at 72 km/h, loses about a metre for six forwards, never climbs; near the ground it slows, lets its feet down each
