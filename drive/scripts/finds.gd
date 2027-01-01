@@ -44,6 +44,10 @@ func _init(p: RefCounted, layer: CanvasLayer) -> void:
 			"got": false, "seen": false, "up": 0.0}
 		_make(f)
 		all.append(f)
+	dress(card, words, layer, 480)
+
+
+func dress(card: PanelContainer, words: RichTextLabel, layer: CanvasLayer, wide: float) -> void:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.05, 0.06, 0.06, 0.92)
 	box.border_color = Color(AMBER, 0.7)
@@ -55,11 +59,11 @@ func _init(p: RefCounted, layer: CanvasLayer) -> void:
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	card.offset_right = -40
-	card.offset_left = -520
+	card.offset_left = -40 - wide
 	words.bbcode_enabled = true
 	words.fit_content = true
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	words.custom_minimum_size = Vector2(436, 0)
+	words.custom_minimum_size = Vector2(wide - 44, 0)
 	words.add_theme_font_size_override("normal_font_size", 19)
 	words.add_theme_font_size_override("bold_font_size", 24)
 	card.add_child(words)
@@ -67,6 +71,7 @@ func _init(p: RefCounted, layer: CanvasLayer) -> void:
 	layer.add_child(card)
 
 
+func hears() -> float: return 1500.0 if s.parts.has("ear") else HEARS
 func busy() -> bool: return t >= 0.0 or not raising.is_empty()
 func left() -> Array: return all.filter(func(f: Dictionary) -> bool: return not f.got)
 
@@ -105,7 +110,7 @@ func again(d: Variant) -> void:
 func strength() -> int:
 	var best := 0
 	for f: Dictionary in left():
-		var far := MAST if f.kind == "mast" else HEARS
+		var far := MAST if f.kind == "mast" else hears()
 		var d: float = f.pos.distance_to(g.pos)
 		if d < far: best = maxi(best, 1 + int(4.99 * pow(1.0 - d / far, 1.4)))
 	return best
@@ -120,7 +125,7 @@ func listen() -> void:                                       # (L)
 		s.rolls.tell("Nothing calls here any more" if all.size() else "Nothing calls here")
 		return
 	if strength() == 0:
-		s.rolls.tell("Only noise. Nothing calls within %d m" % HEARS)
+		s.rolls.tell("Only noise. Nothing calls within %d m" % hears())
 		return
 	t = 0.0
 	s.rolls.tell("It stands still and listens...")
@@ -129,10 +134,10 @@ func listen() -> void:                                       # (L)
 func _heard() -> void:
 	var n := 0
 	for f: Dictionary in left():
-		var far := MAST if f.kind == "mast" else HEARS
+		var far := MAST if f.kind == "mast" else hears()
 		var to: Vector2 = f.pos - g.pos
 		if to.length() > far or f.seen: continue
-		var wide := deg_to_rad(lerpf(SURE[0], SURE[1], to.length() / far))
+		var wide := deg_to_rad(lerpf(SURE[0], SURE[1], to.length() / far)) * (0.5 if s.parts.has("ear") else 1.0)
 		var luck := RandomNumberGenerator.new()                # (from the same place it errs the same way: one has to go elsewhere)
 		luck.seed = hash([f.id, Vector2i((g.pos / 40.0).floor())])
 		lines = lines.filter(func(l: Dictionary) -> bool: return l.id != f.id or (l.from as Vector2).distance_to(g.pos) > 60.0)

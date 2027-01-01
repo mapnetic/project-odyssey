@@ -774,6 +774,7 @@ func _vehicle() -> void:
 func _kept() -> void:
 	if auto > 0.0 or not OS.get_cmdline_user_args().is_empty() or get_tree().current_scene != self: return
 	plan.keeps = true
+	plan.bunker.again()
 	if plan.load_(plan.file):
 		spider.rolls.tell("As it was left. A new game: Tab, then N")
 		if plan.felled() == 0 and wide.houses.timber <= 0.0: plan.gate()       # (nothing begun: by the parcels)
@@ -1307,7 +1308,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther   ·   G: roads, houses whole\nQ: on wheels, on legs   ·   F: empty, it glides down a hill   ·   U: its new look, the first   ·   B: a container set down   ·   V: a full one taken up again   ·   Y: four full ones\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built out of a container near it   ·   K: clouds   ·   F10: empty, to a hilltop, to glide   ·   M: sound   ·   L: listen   ·   E: look\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: the map at 20 cm, at 10   ·   O: the river rises, falls   ·   F8: to the river, back   ·   F9: to the dam, to the village   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther   ·   G: roads, houses whole\nQ: on wheels, on legs   ·   F: empty, it glides down a hill   ·   U: its new look, the first   ·   B: a container set down   ·   V: a full one taken up again   ·   Y: four full ones\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built out of a container near it   ·   K: clouds   ·   F10: empty, to a hilltop, to glide   ·   M: sound   ·   L: listen   ·   E: look\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: 20, 10 cm   ·   O: the river rises, falls   ·   F8: the river   ·   F9: the dam, the village   ·   F11: the bunker   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	load_l = Label.new()
 	dress.call(load_l, 18)

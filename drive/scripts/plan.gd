@@ -7,6 +7,7 @@ extends RefCounted
 
 const Scout := preload("res://scripts/scout.gd")
 const Finds := preload("res://scripts/finds.gd")
+const Bunker := preload("res://scripts/bunker.gd")
 const REACH := 130.0                     # m from the machine to a parcel its drones can go to
 const SHED := 12.0                       # m2, a quarter of its ground: smaller ones are sheds
 const FILE := "user://magura.save"
@@ -17,6 +18,7 @@ var g: Node
 var s: RefCounted                        # spider.gd
 var place: RefCounted                    # wide.gd
 var scout: RefCounted
+var bunker: Bunker                       # where the machine is given its parts
 var finds: Finds                         # what lies about, to be found
 var file := FILE                         # where this place is kept
 var known := {}                          # a house of spider.gd -> when it was found (s)
@@ -64,12 +66,13 @@ func _init(game: Node) -> void:
 	total = place.wood.parcels.size()
 	if not g.place_dir.contains("magura"): file = "user://%s.save" % g.place_dir.get_file()
 	finds = Finds.new(self, layer)
+	bunker = Bunker.new(self, layer)
 
 
 # --- the census
 
 func found(h: int) -> void:
-	if known.has(h) or s.homes[h * 6 + 2] * s.homes[h * 6 + 3] < SHED and not of.has(h): return
+	if h == s.bunker or known.has(h) or s.homes[h * 6 + 2] * s.homes[h * 6 + 3] < SHED and not of.has(h): return
 	known[h] = clock
 	if of.has(h): for o: Variant in place.houses.all[of[h]].homes: known[int(o)] = clock
 
@@ -151,6 +154,7 @@ func step(dt: float) -> void:
 	clock += dt
 	scout.step(dt)
 	finds.step(dt)
+	bunker.step(dt)
 	since += dt
 	if since < 0.5: return
 	since = 0.0
@@ -204,6 +208,9 @@ func _chimney(h: int) -> CPUParticles3D:
 
 # --- kept
 
+func _homes() -> int: return s.homes.size() - (6 if bunker.here else 0)      # (the bunker is not of the map)
+
+
 func save(file: String) -> bool:
 	var f := FileAccess.open(file + ".new", FileAccess.WRITE)
 	if f == null: return false
@@ -211,7 +218,7 @@ func save(file: String) -> bool:
 	for k: Vector2i in place.done: roads[k] = place.done[k][0].get_data()
 	f.store_var({"v": 1, "trees": place.wood.count, "up": place.wood.up.compress(FileAccess.COMPRESSION_DEFLATE), "roads": roads, "stages": place.houses.all.map(func(h: Dictionary) -> int: return h.stage),
 		"names": place.houses.all.map(func(h: Dictionary) -> String: return h.name), "timber": place.houses.timber, "known": known.keys(), "been": scout.been.keys(), "first": first, "on": on,
-		"pos": g.pos, "yaw": g.yaw, "freight": g.freight, "boxes": s.crates.kept(), "got": place.houses.all.map(func(h: Dictionary) -> float: return h.got), "homes": s.homes.size(), "finds": finds.kept()})
+		"pos": g.pos, "yaw": g.yaw, "freight": g.freight, "boxes": s.crates.kept(), "got": place.houses.all.map(func(h: Dictionary) -> float: return h.got), "homes": _homes(), "finds": finds.kept()})
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(file + ".new"), ProjectSettings.globalize_path(file)) == OK
 
@@ -221,7 +228,7 @@ func load_(file: String) -> bool:
 	if not FileAccess.file_exists(file): return false
 	var f := FileAccess.open(file, FileAccess.READ)
 	var d: Variant = f.get_var()
-	if not d is Dictionary or d.get("v") != 1 or d.trees != place.wood.count or d.homes != s.homes.size() or d.names != place.houses.all.map(func(h: Dictionary) -> String: return h.name): return false
+	if not d is Dictionary or d.get("v") != 1 or d.trees != place.wood.count or d.homes != _homes() or d.names != place.houses.all.map(func(h: Dictionary) -> String: return h.name): return false
 	if place.wood.count: place.wood.restore(d.up.decompress(place.wood.count, FileAccess.COMPRESSION_DEFLATE))
 	place.done.clear()
 	for k: Vector2i in d.roads:
@@ -264,6 +271,7 @@ func anew() -> void:
 	s.crates.only()
 	s.crates.fill(s.crates.MOST)
 	finds.forget()
+	bunker.forget()
 	place.again()
 	forget()
 
@@ -305,6 +313,7 @@ func forget() -> void:
 # --- what is shown
 
 func key(k: int) -> bool:                                    # (drive.gd: is it one of these?)
+	if bunker.key(k): return true
 	match k:
 		KEY_Z: scout.change()
 		KEY_L: finds.listen()
@@ -313,6 +322,7 @@ func key(k: int) -> bool:                                    # (drive.gd: is it 
 		KEY_TAB:
 			map.visible = not map.visible
 			finds.card.visible = false
+			bunker._close()
 		KEY_N:
 			if not map.visible: return false
 			if clock - asked < 4.0:
@@ -330,6 +340,7 @@ func key(k: int) -> bool:                                    # (drive.gd: is it 
 func draw() -> void:
 	scout.draw()
 	finds.draw()
+	bunker.draw()
 	var c := census()
 	var say := PackedStringArray()
 	if scout.now != Scout.IN: say.append("Scout: %d m left" % maxf(scout.left, 0.0) if scout.now == Scout.OUT else "Scout: on its way back")
@@ -380,6 +391,7 @@ func _marks() -> void:
 	for b: Dictionary in s.crates.standing():                # (what is left in a container)
 		if b.has > 0.0: _text(marks, pt.call(b.pos, place.z_at(b.pos) + 5.5), "%.1f t" % b.has, 15, AMBER, true)
 	finds.marks(marks, pt)
+	bunker.marks(marks, pt)
 
 
 func _text(on_: Control, p: Vector2, t: String, size: int, col: Color, mid := false) -> void:
@@ -458,6 +470,7 @@ func _map() -> void:
 	for b: Dictionary in s.balls.balls: if b.now != s.balls.IN: map.draw_circle(_on_map(f, b.pos), 4.0, Color(1.0, 0.62, 0.10))
 	if scout.now != Scout.IN: map.draw_circle(_on_map(f, scout.pos), 5.0, Color(1, 1, 1))
 	finds.on_map(map, f)
+	bunker.on_map(map, f)
 	# beside it
 	var x := r.end.x + 28.0
 	var y := r.position.y + 22.0

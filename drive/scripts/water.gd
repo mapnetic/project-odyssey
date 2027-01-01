@@ -9,6 +9,8 @@ const RISE := 24.0                       # s from low water to the flood, at one
 const FRONT := 28.0                      # m/s: how fast the change goes down the valley
 const AWAY := Vector4(0, 0, 0, 0)
 
+var ford := FORD                         # (more with its knees sealed: parts.gd)
+var deep := DEEP
 var place: RefCounted
 var box := AWAY                          # of the map: the west and north edge, its width and height (m)
 var cell := 2.0
@@ -153,4 +155,4 @@ func run(p: Vector2) -> Vector2:
 
 
 ## what it leaves of the machine's pace
-func pace(d: float) -> float: return lerpf(1.0, 0.18, smoothstep(FORD, DEEP, d))
+func pace(d: float) -> float: return lerpf(1.0, 0.18, smoothstep(ford, deep, d))

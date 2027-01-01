@@ -392,3 +392,10 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - Gliding: a skin stretched between its legs, folded under its belly. Could it be? Its feet span some 38 m, so about 1,000 m2; if it weighed 25 t empty (a guess), 25 kg a square metre, as a light glider: it would hold at some 70 km/h. Hard: legs that keep the skin taut, and landing at that speed. Loaded it would have to fly faster still: so, only empty. Down from a ridge into the valley, never up.
 - What it gives the game: loaded one goes down on foot and with care, empty one glides home.
 - Made the same day (Adrian: "Make the gliding"): `F`, empty, on a slope. In the trials from a ridge some 1,250 m in a minute, 200 m lower. Over the village the houses are seen from the air, which may serve the census later.
+
+## 28. The bunker, and the parts (made, 1 Jan 2027)
+
+- Adrian: "the parts that change the machine will be at the bunker", then: "make the bunker with parts".
+- One bunker in each place: by the forest's edge at the village, and in the body of the dam. Six parts, two at a time: so the choice is made by the way one means to go (the mud, the rock, the river, the hill, the search, the load).
+- The fins that open underground are Adrian's own idea of 30 December; until now they were only told, now they are a part. All six can be had from the start, to be tried.
+- Open: whether the parts are to be earned (each thing found on the way opens one), and whether full containers are had only here (key Y still gives them anywhere, for trying).

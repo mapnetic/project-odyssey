@@ -1655,6 +1655,11 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   (one that is begun stays, and emptied it folds up and is gone); `Y`: four full
   ones, for trying things. `I` by a ruin with a container within 70 m: the round drones carry from it until the house stands, a container a house (`NEEDS` in
   `houses.gd`); roads take from the nearest within 120 m or from those on board. Kept with the game, marked on the map. `trials/crates.tscn`; `--felled` for films.
+  **The bunker and the parts** (1 Jan 2027: "the parts that change the machine will be at the bunker"; `scripts/bunker.gd`, `scripts/parts.gd`; where it stands: `data/<place>/bunker.json`).
+  `F11`: before its doors, to try it at once; on foot, within 62 m of it, `E` opens it, `1` to `6` choose, `E` fits them (3.6 s, the machine crouches). Six parts, two worn at a time: tip fins
+  (they open underground: it sinks half as deep), rock hooks (far fewer slips), sealed knees (fords 2.6 m, not 1.2), a larger skin (1,900 m from the hilltop, not 1,300, and with one
+  container as far as without the part empty), a long aerial (hears from 1,500 m, not 900), strong motors (the load slows it half as much). Each is seen on the machine. What it wears goes with it from place to
+  place (`user://machine.save`); a new game takes it off. `trials/bunker.tscn`, also with `-- --place res://data/pecineagu`.
   **Things to find** (1 Jan 2027: "it would be nice to find things on the road to collect"; `scripts/finds.gd`; what lies where, and its words: `data/<place>/finds.json`, six at
   the dam, four round the village). Each calls by its own letter in Morse. `L`: the machine stands still 2.2 s and learns from which side each call comes (3 to 11 degrees to
   each side, the nearer the surer; 900 m at most, a mast 1,600); listened to from a second place, the lines cross on the map (`Tab`). Within 45 m `E` opens it: a lost container is one more to

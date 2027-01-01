@@ -65,7 +65,7 @@ func change() -> void:                                       # (F)
 
 
 func why() -> String:
-	if g.tons > 0.01: return "Too heavy to glide: set down the %d container%s first (B)" % [s.crates.aboard().size(), "" if s.crates.aboard().size() == 1 else "s"]
+	if g.tons > (4.0 if s.parts.has("sail") else 0.01): return "Too heavy to glide: set down the %d container%s first (B)" % [s.crates.aboard().size(), "" if s.crates.aboard().size() == 1 else "s"]
 	if s.crates.busy(): return "The container first"
 	if not s.rolls.up() or s.rolls.ask: return "Up on its legs first (Q)"
 	if s.deep > 0.4: return "The trees hold its legs: it cannot leap here"
@@ -159,6 +159,7 @@ func _fly(dt: float, gas: float, brk: float, turn: float) -> void:
 	v += dv * dt
 	var sink := 2.9 + 0.036 * pow(v - 17.0, 2)               # (what it pays in height for its speed, and for gaining more)
 	sink *= 1.0 + 1.2 * bank * bank
+	if s.parts.has("sail"): sink *= 0.66 * (1.0 + 0.5 * clampf(g.tons / 3.5, 0.0, 1.0))
 	var to := clampf(-sink - v * dv / 9.81, -13.0, 1.5)
 	s.vz -= 9.81 * (1.0 - open) * dt
 	s.vz = maxf(lerpf(s.vz, to, 1.0 - exp(-dt * 1.9 * open)), -17.0)

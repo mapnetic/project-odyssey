@@ -13,6 +13,7 @@ const Look := preload("res://scripts/skin.gd")
 const Soil := preload("res://scripts/soil.gd")
 const Crates := preload("res://scripts/crates.gd")
 const Glide := preload("res://scripts/glide.gd")
+const Parts := preload("res://scripts/parts.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -52,6 +53,10 @@ var plain := []                          # its nodes: [node, the mesh built in c
 var rolls: Rolls                         # its wheels
 var glide: Glide                         # down from a hill, its legs spread, a skin between them
 var crates: Crates                       # the containers it carries
+var parts: Parts                         # what it was given to wear at the bunker
+var bunker := -1                         # (that one among the houses)
+var sag := 0.0                           # m: it crouches, to be worked on
+var pull := 0.3                          # its load, as its motors feel it
 var balls: Balls                         # its two round drones, that clear and mend the old roads
 var run: Sprint                          # on four, each of two legs
 var bank := Vector2(-15, 985)         # by the stream
@@ -105,6 +110,7 @@ func _init(game: Node) -> void:
 	ground_ = Soil.new(place, place.d.dir)
 	crates = Crates.new(self)
 	glide = Glide.new(self)
+	parts = Parts.new(self)
 	if skin.on:
 		tip_mat = skin.leg_mat.duplicate()
 		tip_mat.set_shader_parameter("tips", 1.0)
@@ -404,7 +410,7 @@ func _push(n: Vector2, by: float, h: int) -> void:
 	speed *= 0.3
 	tip_v += Vector2(vn * 0.10 * n.dot(fwd), 0)
 	told.hits += 1
-	if h >= 0:
+	if h >= 0 and h != bunker:
 		hurt[h] = hurt.get(h, 0.0) - vn
 		_rubble(g.pos - n * 5.0, n)
 		tell.text = "Houses damaged: %d" % hurt.size()
@@ -436,7 +442,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	_look()
 	_bear(dt)
 	crates.step(dt)
-	if crates.busy() or g.plan and g.plan.finds.busy(): stay = true
+	if crates.busy() or g.plan and (g.plan.finds.busy() or g.plan.bunker.busy()): stay = true
 	rolls.live(dt)
 	glide.live(dt)
 	if glide.on():
@@ -451,7 +457,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	if rolls.ask: stay = true
 	var fwd := Vector2.from_angle(g.yaw)
 	var up: float = (place.slope_at(g.pos) as Vector2).dot(fwd) * (1.0 if gas >= brk else -1.0)
-	var most: float = by_load(run.FAST if run.on else FAST) * clampf(1.0 - maxf(up, 0.0) * lerpf(0.6, 1.5, heavy) - maxf(-up, 0.0) * 0.4, 0.15, 1.0)
+	var most: float = by_load(run.FAST if run.on else FAST) * clampf(1.0 - maxf(up, 0.0) * lerpf(0.6, 1.5, pull) - maxf(-up, 0.0) * 0.4, 0.15, 1.0)
 	var want := 0.0 if stay else gas * most - brk * most * 0.55
 	var long := 0.0                                          # (a leg stretched to its end holds it back)
 	for l: Dictionary in legs:
@@ -466,7 +472,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	for l: Dictionary in legs:
 		if l.slide >= 0.0 or l.tries > 0 and l.t >= 0.0: want *= 0.35; break
 	want *= 1.0 - 0.9 * smoothstep(1.0, 5.0, _need() - z)      # (it lifts itself first, then goes on over)
-	speed = move_toward(speed, want, dt * (6.0 * lerpf(1.1, 0.85, heavy) if run.want else 3.8 * lerpf(1.12, 0.45, heavy) if absf(want) > absf(speed) else 5.0 * lerpf(1.1, 0.5, heavy) + 25.0 * smoothstep(29.0, 31.5, long)))
+	speed = move_toward(speed, want, dt * (6.0 * lerpf(1.1, 0.85, pull) if run.want else 3.8 * lerpf(1.12, 0.45, pull) if absf(want) > absf(speed) else 5.0 * lerpf(1.1, 0.5, heavy) + 25.0 * smoothstep(29.0, 31.5, long)))
 	spin = move_toward(spin, turn * lerpf(0.50, 0.28, minf(absf(speed) / FAST[0], 1.35)), dt * lerpf(1.15, 0.45, heavy))
 	g.yaw = wrapf(g.yaw + spin * dt, -PI, PI)
 	fwd = Vector2.from_angle(g.yaw)
@@ -502,9 +508,9 @@ func _wade(dt: float) -> void:
 	var w: RefCounted = place.water
 	if not w: return
 	wet = move_toward(wet, w.depth(g.pos), dt * 2.0)
-	if wet > w.FORD: g.pos += (w.run(g.pos) as Vector2).limit_length(4.0) * lerpf(0.36, 0.14, heavy) * smoothstep(w.FORD, w.DEEP, wet) * dt      # (the heavier, the better it stands)
-	if wet > w.FORD and not wet_told: rolls.tell("The river: %.1f m deep here, it pushes" % wet)
-	wet_told = wet > w.FORD or wet_told and wet > 0.2
+	if wet > w.ford: g.pos += (w.run(g.pos) as Vector2).limit_length(4.0) * lerpf(0.36, 0.14, heavy) * smoothstep(w.ford, w.deep, wet) * dt      # (the heavier, the better it stands)
+	if wet > w.ford and not wet_told: rolls.tell("The river: %.1f m deep here, it pushes" % wet)
+	wet_told = wet > w.ford or wet_told and wet > 0.2
 
 
 ## to the stream, and back where it was (a trial's key: the way there is long)
@@ -730,12 +736,13 @@ func _weigh(dt: float) -> void:
 func _bear(dt: float) -> void:
 	heavy = move_toward(heavy, clampf(g.tons / 14.0, 0.0, 1.0), dt * 0.7)
 	ground_.load_ = heavy
+	pull = parts.pull(heavy)
 	mired = lerpf(mired, smoothstep(0.9, 5.0, _in()), 1.0 - exp(-dt * 2.0)) if rolls.t <= 0.0 else lerpf(mired, ground_.mud_at(g.pos) * lerpf(0.4, 1.0, heavy), 1.0 - exp(-dt * 2.0))
 
 
 ## a list by the load (empty, 4 t, 8 t), at the load there is; on beyond the last
 func by_load(a: Array) -> float:
-	var t := heavy * 14.0 / 4.0
+	var t := pull * 14.0 / 4.0
 	if t <= 1.0: return lerpf(a[0], a[1], t)
 	if t <= 2.0: return lerpf(a[1], a[2], t - 1.0)
 	return lerpf(a[2], a[2] * 0.68, (t - 2.0) / 1.5)
@@ -767,7 +774,7 @@ func footing() -> String:
 func _over() -> float:                                       # where the hull hangs: over its feet, and never close to the ground
 	var s := 0.0
 	for l: Dictionary in legs: s += place.z_at(Vector2(l.foot.x, l.foot.y))
-	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH - 1.8 * loose + run.RISE * run.hard - 1.7 * heavy - 0.55 * _in(), _need()) - glide.dip
+	return maxf(lerpf(s / 8.0, place.z_at(g.pos), 0.35) + HIGH - 1.8 * loose + run.RISE * run.hard - 1.7 * heavy - 0.55 * _in(), _need()) - glide.dip - sag
 
 
 ## how high the hull must hang for what is under it and just ahead: the ground, the roofs, the thick of the trees' crowns (their tips it brushes)
@@ -841,7 +848,9 @@ func draw() -> void:
 		drawn[i] = [hip, knee, toe]
 		var on := [_along(hip, knee), _along(knee, toe)]
 		for a: Array in leg_m: a[0].set_instance_transform(i, on[a[1]].translated_local(Vector3(-a[2] * k, 0, 0)))
+		parts.leg(i, on[1], k)
 	rolls.draw(b, at)
+	parts.draw(g.get_process_delta_time())
 	balls.draw()
 	crates.draw()
 	glide.draw()
@@ -913,7 +922,7 @@ func _sink() -> void:
 			l["in"] = move_toward(l["in"], 0.0, dt * 6.0)
 			continue
 		if l.deep < 0.0: l.deep = ground_.deep_at(Vector2(l.foot.x, l.foot.y))
-		else: l.deep = minf(l.deep + dt * 0.10 * heavy * ground_.mud_at(Vector2(l.foot.x, l.foot.y)), 5.5)      # (in mud, standing still, it goes on sinking)
+		else: l.deep = minf(l.deep + dt * 0.10 * ground_.wide * heavy * ground_.mud_at(Vector2(l.foot.x, l.foot.y)), 5.5 * ground_.wide)      # (in mud, standing still, it goes on sinking)
 		l["in"] = lerpf(l["in"], l.deep, 1.0 - exp(-dt * lerpf(9.0, 4.0, heavy)))
 
 
