@@ -98,7 +98,7 @@ func _ready() -> void:
 	say(p.census()[0] == 0 and h.stage == 0 and not w.up.has(0) and p.felled() == 0 and g.wide.done.is_empty(), "a new game: nothing known, all the trees stand")
 	g.pos = Vector2(0, 0)
 	say(p.load_(KEPT), "read again")
-	say(g.spider.crates.aboard().size() == 3 and box.slot == -1 and box.has < 0.01, "its containers too")
+	say(g.spider.crates.aboard().size() == 3 and box.slot == -2, "its containers too")
 	say(w.up == up and h.stage == 4 and p.census() == [c[0], c[1], 1] and p.scout.been.size() == been and g.pos == at and p.first == pick and p.felled() >= 3 and g.wide.done.size() > 0, "all of it as it was: %s" % [p.census()])
 	p.gate()
 	var near := INF

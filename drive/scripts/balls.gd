@@ -317,7 +317,7 @@ func _carry(b: Dictionary) -> void:
 		return
 	b.ring = PackedVector2Array()                            # (nothing more for it to carry)
 	if balls[1 - b.n].load <= 0.0:
-		if hs.all[job.build].stage < hs.DONE: s.rolls.tell("The container is empty: this house: %s. Another one is needed" % hs.STAGES[hs.all[job.build].stage])
+		if hs.all[job.build].stage < hs.DONE: s.rolls.tell("The container is used up. This house: %s; it needs another one" % hs.STAGES[hs.all[job.build].stage])
 		job = {}
 		for o in balls: o.ring = PackedVector2Array()
 	_home(b)

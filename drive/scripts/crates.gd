@@ -2,7 +2,8 @@ extends RefCounted
 ## What the walking machine carries: four containers on its back (Adrian, 1 Jan 2027: "the materials in containers... and we leave one at a time and it
 ## empties bit by bit?"). B: the hindmost slides off behind it and is let down on two cables; V: one that stands near is taken up again. What is in one
 ## on the ground the two round drones build the houses near it with (balls.gd, houses.gd); the old roads are mended from the nearest, or from those on
-## board. Each that is set down makes the machine lighter: its weight is what g.tons says.
+## board. Each that is set down makes the machine lighter: its weight is what g.tons says. They are used once (Adrian: "for good, of a single use... and
+## they disappear after they are emptied"): one that is begun stays where it is, and emptied it folds up and is gone; V takes up only a full one.
 
 const MOST := 4
 const FULL := 3.0                        # t of materials in one
@@ -13,6 +14,7 @@ const UP := 0.56
 const AFT := -4.35                       # where it hangs when it is let down
 const SLIDES := 1.3                      # s along the bed; down to the ground:
 const DOWN := 2.4
+const FOLDS := 2.6                       # s: an empty one, until it is gone
 const NEAR := 30.0                       # m from the machine to one it can take up
 const SERVES := 70.0                     # m from one to a house built out of it
 const ROADS := 120.0                     # m from one to a road mended out of it
@@ -21,7 +23,7 @@ const HALF := Vector2(1.7, 3.6)          # m: half its length, its width
 
 var s: RefCounted                        # spider.gd
 var g: Node
-var all := []                            # {has (t), slot (-1: on the ground), pos, yaw, look, nodes..}
+var all := []                            # {has (t), slot (-1: on the ground, -2: gone), fold (s since it was emptied), pos, yaw, look, nodes..}
 var moves := {}                          # {box, down, t}
 var root := Node3D.new()
 var cables := []
@@ -34,7 +36,7 @@ func _init(spider: RefCounted) -> void:
 	g = s.g
 	g.add_child(root)
 	for k in MOST:
-		var b := {"has": FULL, "slot": k, "pos": Vector2.ZERO, "yaw": 0.0, "look": k, "on": [], "mats": []}
+		var b := {"has": FULL, "slot": k, "fold": 0.0, "pos": Vector2.ZERO, "yaw": 0.0, "look": k, "on": [], "mats": []}
 		var mesh: Mesh = s.skin.mesh.get("box%d" % k) if s.skin.on else null
 		for i in 2:                                          # on board: itself, what throws its shadow
 			var n := MeshInstance3D.new()
@@ -77,6 +79,7 @@ func fill(n: int) -> void:
 	moves = {}
 	for k in MOST:
 		all[k].has = FULL
+		all[k].fold = 0.0
 		all[k].slot = k if k < n else -2
 	_weigh()
 	_show()
@@ -111,9 +114,11 @@ func up() -> void:                                           # (V)
 	if not moves.is_empty(): return
 	var on := aboard()
 	var best := {}
-	for b in standing(): if b.pos.distance_to(g.pos) < NEAR and (best.is_empty() or b.pos.distance_to(_behind()) < best.pos.distance_to(_behind())): best = b
+	var begun := false
+	for b in standing(): if b.pos.distance_to(g.pos) < NEAR and b.has < FULL - 0.001: begun = true
+	for b in standing(): if b.pos.distance_to(g.pos) < NEAR and b.has >= FULL - 0.001 and (best.is_empty() or b.pos.distance_to(_behind()) < best.pos.distance_to(_behind())): best = b
 	if best.is_empty():
-		s.rolls.tell("No container within %d m" % NEAR)
+		s.rolls.tell("It is begun: it stays here" if begun else "No container within %d m" % NEAR)
 		return
 	if s.balls.job.has("build") and is_same(s.balls.job.box, best):
 		s.rolls.tell("The drones are building out of it")
@@ -157,7 +162,27 @@ func _spot() -> Variant:
 	return no
 
 
+func _fold(dt: float) -> void:                               # (an empty one: its roof and its walls laid down, then gone)
+	for b: Dictionary in all:
+		if b.has > 0.0 or b.slot < -1: continue
+		b.fold += dt
+		if b.fold >= FOLDS:
+			b.slot = -2
+			_weigh()
+			_show()
+			continue
+		var k := 1.0 - 0.97 * smoothstep(0.0, 0.8, b.fold / FOLDS)
+		if b.slot >= 0: for n: MeshInstance3D in b.on: n.scale.y = k
+		elif b.has("node"):
+			b.node.transform = _stands(b).scaled_local(Vector3(1, k, 1))
+			b.shadow.visible = b.fold < FOLDS * 0.3
+			if s.since > 0.25 and b.fold < FOLDS * 0.8:
+				s.since = 0.0
+				g.dust.position = g._w(b.pos, s.place.z_at(b.pos) + 0.3)
+
+
 func step(dt: float) -> void:
+	_fold(dt)
 	if moves.is_empty() or absf(s.speed) > 0.25: return      # (the machine stops first)
 	var b: Dictionary = moves.box
 	if b.slot != -3:                                         # (on its way: neither on board nor on the ground)
@@ -259,7 +284,7 @@ func again(a: Variant) -> void:
 	if not a is Array or a.size() != MOST: return
 	for k in MOST:
 		all[k].has = a[k][0]
-		all[k].slot = a[k][1]
+		all[k].slot = a[k][1] if a[k][0] > 0.0 else -2
 		all[k].pos = a[k][2]
 		all[k].yaw = a[k][3]
 		if all[k].slot == -1: _shadow(all[k])
@@ -276,6 +301,7 @@ func _show() -> void:
 	for b in all:
 		for n: MeshInstance3D in b.on:
 			n.visible = b.slot >= 0 and s.skin.on
+			n.scale = Vector3.ONE
 			if b.slot >= 0: n.position = _slot(b.slot)
 		if b.has("node"):
 			b.node.visible = b.slot in [-1, -3]

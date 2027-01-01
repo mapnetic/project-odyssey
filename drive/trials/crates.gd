@@ -20,8 +20,8 @@ func press(k: int) -> void:
 
 
 func until(f: Callable, sec: float) -> float:
-	for i in int(sec * 60):
-		if f.call(): return i / 60.0
+	for i in int(sec * Engine.physics_ticks_per_second):
+		if f.call(): return i / float(Engine.physics_ticks_per_second)
 		await get_tree().physics_frame
 	return sec
 
@@ -82,6 +82,20 @@ func _ready() -> void:
 	say(c.busy(), "V: taken up")
 	await until(func() -> bool: return not c.busy(), 10.0)
 	say(c.all[3].slot == 0 and absf(g.tons - 3.5) < 0.01, "on board in the first place, %.1f t" % g.tons)
+	# begun, it stays; emptied, it is gone
+	var b2: Dictionary = c.all[2]
+	await put(b2.pos + Vector2(12, 3), 0.0)
+	for b: Dictionary in c.standing(): c.take(b, 0.5)        # (a full one near by it would take)
+	await press(KEY_V)
+	say(not c.busy(), "one that is begun is not taken up: " + s.rolls.said)
+	var b1: Dictionary = c.all[1]
+	c.take(b1, 9.0)
+	say(b1.slot == -1, "emptied, it folds up")
+	await until(func() -> bool: return b1.slot == -2, 5.0)
+	say(b1.slot == -2 and not b1.node.visible and not c.touches(b1.pos), "and is gone: %s" % [[b1.slot, b1.fold, b1.has, b1.node.visible, c.touches(b1.pos)]])
+	s.crates.take(c.all[3], 9.0)
+	await until(func() -> bool: return c.all[3].slot == -2, 5.0)
+	say(c.aboard().is_empty() and g.tons == 0.0, "on board too: %s, %.2f t" % [c.all.map(func(b: Dictionary) -> Array: return [b.slot, b.has]), g.tons])
 	# on wheels it stops at one
 	await put(c.all[2].pos + Vector2(-32, 0), 0.0)
 	s.rolls.change()

@@ -364,7 +364,7 @@ func _marks() -> void:
 		marks.draw_polyline(box, Color(col, a), 2.2, true)
 		if mine: _text(marks, pt.call(Vector2(s.homes[h * 6], s.homes[h * 6 + 1]), place.z_at(Vector2(s.homes[h * 6], s.homes[h * 6 + 1])) + 14.0), "first", 15, Color(col, a), true)
 	for b: Dictionary in s.crates.standing():                # (what is left in a container)
-		_text(marks, pt.call(b.pos, place.z_at(b.pos) + 5.5), "%.1f t" % b.has if b.has > 0.0 else "empty", 15, AMBER if b.has > 0.0 else Color(PALE, 0.7), true)
+		if b.has > 0.0: _text(marks, pt.call(b.pos, place.z_at(b.pos) + 5.5), "%.1f t" % b.has, 15, AMBER, true)
 
 
 func _text(on_: Control, p: Vector2, t: String, size: int, col: Color, mid := false) -> void:
@@ -437,7 +437,7 @@ func _map() -> void:
 	var me := _on_map(f, g.pos)
 	var to := (_on_map(f, g.pos + Vector2.from_angle(g.yaw) * 10.0) - me).normalized()
 	map.draw_colored_polygon(PackedVector2Array([me + to * 13, me - to * 8 + to.orthogonal() * 8, me - to * 8 - to.orthogonal() * 8]), Color(1.0, 0.45, 0.12))
-	for b: Dictionary in s.crates.standing(): map.draw_rect(Rect2(_on_map(f, b.pos) - Vector2(5, 4), Vector2(10, 8)), AMBER if b.has > 0.0 else Color(PALE, 0.6))
+	for b: Dictionary in s.crates.standing(): map.draw_rect(Rect2(_on_map(f, b.pos) - Vector2(5, 4), Vector2(10, 8)), AMBER)
 	for b: Dictionary in s.balls.balls: if b.now != s.balls.IN: map.draw_circle(_on_map(f, b.pos), 4.0, Color(1.0, 0.62, 0.10))
 	if scout.now != Scout.IN: map.draw_circle(_on_map(f, scout.pos), 5.0, Color(1, 1, 1))
 	# beside it

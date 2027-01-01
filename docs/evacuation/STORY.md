@@ -385,5 +385,6 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 
 - Adrian: "the materials in containers... we leave one at a time and it empties bit by bit... and when it is without any container, perhaps it flies?", and before: "only without cargo... to have wings like the flying squirrels, to let itself down from the hill and land?"
 - Claude's proposal: four containers of 3.5 t, together the 14 t it can bear. One is set down where it is needed and stays on the map, emptied as the round drones build from it; with each the machine grows lighter, sinks less, goes faster.
+- Adrian, later: "for good, of a single use... and they disappear after they are emptied". So they are.
 - Gliding: a skin stretched between its legs, folded under its belly. Could it be? Its feet span some 38 m, so about 1,000 m2; if it weighed 25 t empty (a guess), 25 kg a square metre, as a light glider: it would hold at some 70 km/h. Hard: legs that keep the skin taut, and landing at that speed. Loaded it would have to fly faster still: so, only empty. Down from a ridge into the valley, never up.
 - What it gives the game: loaded one goes down on foot and with care, empty one glides home.

@@ -1651,7 +1651,8 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   2.6 m; the mud a river leaves, `mud_at` in `soil.gd`, up to 5.5, and on as it stands), the lower it hangs, the slower it starts, turns, climbs and draws its feet out, the sooner and
   farther it slips; the river pushes it less. Mud stays on its legs, dries, is washed off. The line at the top left tells it. `trials/load.tscn`.
   **Its containers** (1 Jan 2027: "the materials in containers... we leave one at a time and it empties bit by bit"; `scripts/crates.gd`, modelled by `tools/machine.py`
-  as `cover`): four of 3.5 t (3 of materials). `B`: the hindmost is let down behind it, in the nearest free place; `V`: one within 30 m is taken up; `Y`: four full
+  as `cover`): four of 3.5 t (3 of materials). `B`: the hindmost is let down behind it, in the nearest free place; `V`: a full one within 30 m is taken up again
+  (one that is begun stays, and emptied it folds up and is gone); `Y`: four full
   ones, for trying things. `I` by a ruin with a container within 70 m: the round drones carry from it until the house stands, a container a house (`NEEDS` in
   `houses.gd`); roads take from the nearest within 120 m or from those on board. Kept with the game, marked on the map. `trials/crates.tscn`; `--felled` for films.
   Q: on wheels, on legs (a trial; `scripts/rolls.gd`): standing still, the hull comes down on six wheels in 1.7 s, its legs lift off one by one, slide into themselves

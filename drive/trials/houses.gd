@@ -88,7 +88,9 @@ func _ready() -> void:
 			var s := 0
 			var sum := func() -> int: return h.all.reduce(func(a: int, c: Dictionary) -> int: return a + c.stage, 0)
 			if n % 4 == 1: stood = sum.call()
-			box.has = maxf(box.has, 2.0)
+			box.has = maxf(box.has, 2.0)                     # (one that does not run out)
+			box.slot = -1
+			box.fold = 0.0
 			while sum.call() < stood + n % 4 and s < 90 * 60:
 				await get_tree().physics_frame
 				s += 1
