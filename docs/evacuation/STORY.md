@@ -356,3 +356,9 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - Why it matters (Claude): the corporation's plan reckons everything to the millimetre, so whatever goes against the plan is a story by itself.
 - Claude's proposals, not decided. Small and often: a tree falls across a road just opened; a round drone gets stuck or stops answering and has to be fetched; rain softens a slope and the machine slides; fog comes down and the scout has to turn back. Seldom and remembered: the census says a house is empty, and there is smoke from its chimney; a yard is found already mown; a house that is on no map; the scout comes back with a picture that does not match the archive's; the plan changes overnight and nobody says why.
 - Two rules proposed: it never destroys what the player has built, it only asks for another decision; and it is not drawn by lot alone, but comes of the place, the weather and what the player has done, so that it surprises and still makes sense.
+
+## 23. The land as what stands against one (Adrian, 1 Jan 2027; the forces of nature not made yet)
+
+- Adrian: "I want it to have to cross rivers, get stuck in the bog, slide on the rocks... to have to reckon its route... what if we make it bigger? and the ground at a lower resolution, so that we can zoom out and cover more of it?", then "yes... we can put in the forces of nature too".
+- Claude's view: the machine stays as large as it is (the larger, the more easily it walks over everything), the camera goes farther. A river is crossed where it is shallow, and after rain the ford is gone; in a bog it sinks bit by bit, faster when loaded; on a steep rock its feet slide, worse when wet; the scout shows the land ahead, but not all of it, and the operator sets the points of the route.
+- The resolution: 20 cm a dot against 10, a quarter of the dots. At 1080p, 384 m across, hardly a difference is seen (key F7). To be judged by Adrian on his own screen.

@@ -53,5 +53,13 @@ func _ready() -> void:
 	var shown := 0
 	for c in g.wide.holder.get_children(): shown += int(c != g.wide.fell.show_ and c != g.wide.mid and c.is_inside_tree() and not c.is_queued_for_deletion())
 	say(n >= 0 and shown == g.wide.laid.size() + 1, "to and fro: %d pictures for %d squares" % [shown - 1, g.wide.laid.size()])
+	await wheel(MOUSE_BUTTON_WHEEL_UP, 15)
+	for w: int in [384, 768]:
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_F7
+		e.pressed = true
+		Input.parse_input_event(e)
+		n = await settled(w)
+		say(n >= 0, "F7: from near, squares of %d dots after %.1f s" % [w, n])
 	print("bad: ", bad)
 	get_tree().quit(bad)

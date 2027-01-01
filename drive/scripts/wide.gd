@@ -32,6 +32,7 @@ var lost := false                        # the roads are gone under the grass (t
 var done := {}                           # Vector2i: a square's [picture of it: red mended, green cleared; its texture]
 const DONE := 64                         # dots a side of it
 var most := 1 << 14                       # dots a side of a square, no more: from afar they are read smaller
+var coarser := false                     # a trial, key F7: 0.2 m a dot from near too (Adrian, 1 Jan 2027: "the ground at a lower resolution... so that we cover more of it")
 var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
 var below := []                          # the materials of what lies under the squares: the place at 0.4 m a dot (tools/mid.py), and all the land
@@ -168,6 +169,7 @@ func live(at: Vector2, half: Vector2, go: Vector2, car_uv: Vector2, pos: Vector2
 	var see := Rect2(at - half, half * 2.0)
 	# (384 m across is 0.1 m a dot on a 4K screen, 768 a dot of 0.2; back to the finer ones a little sooner)
 	var need := 1 << 14 if half.x < 150.0 else 768 if half.x < (370.0 if most < 768 else 400.0) else 384
+	if coarser: need = mini(need, 384)
 	if need != most:
 		most = need
 		_again()

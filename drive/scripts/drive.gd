@@ -543,7 +543,7 @@ func _pace(dt: float) -> void:
 	var fps: float = pace.n / pace.t
 	var card := RenderingServer.get_video_adapter_name()
 	var seat := lidar and lidar.visible
-	meter.tell(fps, pace.worst * 1000.0, "%s, detail %d of 3 (F4): %d px\n%.1f ms on the card\n%s" % ["from the seat" if seat else "%d m across%s" % [roundi(width), ", 10 cm a dot" if wide and wide.at_ten else ""], 3 - less,
+	meter.tell(fps, pace.worst * 1000.0, "%s, detail %d of 3 (F4): %d px\n%.1f ms on the card\n%s" % ["from the seat" if seat else "%d m across%s" % [roundi(width), ", map %d cm" % (20 if wide.most < 768 else 10) if wide else ""], 3 - less,
 		lidar.view.size.x if seat else drawn_px,
 		_cost(lidar.view if seat else get_viewport()), card])
 	pace.t = 0.0; pace.n = 0; pace.worst = 0.0
@@ -1270,7 +1270,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built (with materials)   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built (with materials)   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: the map at 20 cm, at 10   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1366,6 +1366,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_K: if clouds: clouds.on = not clouds.on                   # (their shadows: with, without)
 			KEY_F6: meter.visible = not meter.visible
+			KEY_F7:                                                       # (the map at 0.2 m a dot, at 0.1)
+				if wide:
+					wide.coarser = not wide.coarser
+					meter.visible = true
 			KEY_F5: fps_test.go()
 			KEY_F4:                                                       # (the detail, by hand alone)
 				less = (less + 1) % 3
