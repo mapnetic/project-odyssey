@@ -920,6 +920,9 @@ func _physics_process(dt: float) -> void:
 	if not motor.running and vel.length() < 0.15:            # (left in gear: it does not roll)
 		gas = 0.0; brk = 0.0
 	if walks:
+		if plan and auto_t == 0.0 and OS.get_cmdline_user_args().has("--felled"):      # (for a film: the woods round it gone, the houses ruins)
+			for k: Vector2i in wide.wood.parcels: if ((Vector2(k) + Vector2(0.5, 0.5)) * wide.wood.PARCEL).distance_to(pos) < 130.0: wide.wood.clear_(k)
+			for i in wide.houses.all.size(): wide.houses.put(i, 1)
 		if from_gate and plan:
 			from_gate = false
 			plan.gate(true)
@@ -1303,7 +1306,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built (with materials)   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: the map at 20 cm, at 10   ·   O: the river rises, falls   ·   F8: to the river, back   ·   F9: to the dam, to the village   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: a container set down   ·   V: taken up   ·   Y: four full ones   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built out of a container near it   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: the map at 20 cm, at 10   ·   O: the river rises, falls   ·   F8: to the river, back   ·   F9: to the dam, to the village   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	load_l = Label.new()
 	dress.call(load_l, 18)
@@ -1360,7 +1363,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE: get_tree().quit()
 			KEY_R: _to_road() if not (goal and goal.over) else goal.again()
 			KEY_J: if goal: goal.unfold()
-			KEY_V, KEY_TAB: if not drone: _change()
+			KEY_V, KEY_TAB:
+				if walks: spider.crates.up()                              # (a container taken up again)
+				elif not drone: _change()
 			KEY_L: if lidar and lidar.visible: lidar.next()
 			KEY_E: if whole and motor.running and vel.length() < 1.0 and crew.me.seat == 0: motor.stop()
 			KEY_F:
@@ -1396,13 +1401,14 @@ func _unhandled_input(e: InputEvent) -> void:
 					wide.again()
 			KEY_I: if wide and walks: spider.rolls.tell(wide.houses.build(pos))       # (the nearest house, one stage on)
 			KEY_B:                                                        # (what is on it)
-				if truck:
-					if walks and freight == 2 and tons < Truck.MOST: tons = Truck.MOST
-					else: freight = (freight + 1) % Truck.LOADS.size()
+				if walks: spider.crates.down()                            # (a container set down)
+				elif truck:
+					freight = (freight + 1) % Truck.LOADS.size()
 					_vehicle()
-					if walks:
-						spider.load_()
-						spider.rolls.tell("Under its cover: " + (["nothing", "provisions", "materials"][freight] as String) + (", %d t" % tons if freight else ""))
+			KEY_Y:                                                        # (for trying things: four full ones on board)
+				if walks:
+					if not spider.balls.job.has("build"): spider.crates.fill(4)
+					spider.rolls.tell("Four full containers on board")
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_K: if clouds: clouds.on = not clouds.on                   # (their shadows: with, without)
 			KEY_O: if wide and wide.water and walks: spider.rolls.tell(wide.water.change())      # (the river: up, down)

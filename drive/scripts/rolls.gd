@@ -225,6 +225,11 @@ func _touches(more := 0.0) -> Array:
 		q.x -= clampf(q.x, -long, long)
 		var d := wide + 0.2 - q.length()
 		if d > 0.0 and (got.is_empty() or d > got[1]): got = [(-q.normalized()).rotated(g.yaw) if q != Vector2.ZERO else Vector2.RIGHT, d, -1]
+	for b: Dictionary in s.crates.standing():                # (a container: as a thick trunk)
+		var q: Vector2 = (b.pos - g.pos).rotated(-g.yaw)
+		q.x -= clampf(q.x, -long, long)
+		var d := wide + 2.6 - q.length()
+		if d > 0.0 and (got.is_empty() or d > got[1]): got = [(-q.normalized()).rotated(g.yaw) if q != Vector2.ZERO else Vector2.RIGHT, d, -2]
 	for h: int in s.round_[0]:
 		if Vector2(s.homes[h * 6], s.homes[h * 6 + 1]).distance_to(g.pos) > 11.5 + s.homes[h * 6 + 2] + s.homes[h * 6 + 3]: continue
 		for k in 9:

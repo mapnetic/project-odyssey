@@ -35,6 +35,7 @@ MATS = {
     'stripe': ((.50, .30, .03), .3, 1.0, .5), 'lamp': ((.80, .76, .62), .9, 0, .1),
     'shell': ((.285, .28, .25), .35, .45, .45), 'shell2': ((.235, .235, .215), .35, .45, .4), 'cell': ((.012, .020, .042), .8, 0, .25)}
 NAMES = list(MATS)
+BOX = 1.082                              # a container's length (four of them, .03 apart, in the bed from .93 to -3.52)
 
 
 def material(name):
@@ -415,57 +416,50 @@ def wheel():
     return s.done('wheel')
 
 
-def cover():
-    """the bed's cover: a closed cargo module of rigid panels (Adrian: "too much of a spider; something more modern"); always on, the load is never seen"""
-    s = Shape()
-    X0, X1 = .93, -3.52
-    P = ((1.150, .56), (1.150, 1.10), (.80, 1.52), (-.80, 1.52), (-1.150, 1.10), (-1.150, .56))      # its section: upright, a wide chamfer, flat on top
-
-    def shell(xs, mat, off=0.0, cut=.018):
-        """closed, through sections: [x, how far its top comes down there]"""
+def boxes():
+    """what it carries: four containers of rigid panels that together close its bed (Adrian: "too much of a spider; something more modern", then: "the
+    materials in containers... we leave one at a time"); each round its own middle, its bottom at 0"""
+    P = ((1.150, .0), (1.150, .54), (.80, .96), (-.80, .96), (-1.150, .54), (-1.150, .0))      # its section: upright, a wide chamfer, flat on top
+    h, got = BOX / 2, []
+    for k in range(4):
+        s = Shape()
         b = bmesh.new()
-        rows = [[b.verts.new((x, y - math.copysign(off, y), min(z, 1.60 - d) - (off if z > .6 else 0))) for y, z in P] for x, d in xs]
-        for u, v in zip(rows, rows[1:]):
-            for i in range(6):
-                b.faces.new((u[i], u[(i + 1) % 6], v[(i + 1) % 6], v[i]))
+        rows = [[b.verts.new((x, y, z)) for y, z in P] for x in (h, -h)]
+        for i in range(6):
+            b.faces.new((rows[0][i], rows[0][(i + 1) % 6], rows[1][(i + 1) % 6], rows[1][i]))
         b.faces.new(rows[0])
-        b.faces.new(rows[-1])
-        s.add(b, mat, cut)
-    shell([(X0 - .02, .0), (X1 + .06, .0)], 'dark', .035, 0)                               # the frame, seen in the joints
-    n, gap = 4, .030
-    long = (X0 - X1) / n
-    for k in range(n):
-        a, b = X0 - k * long - gap / 2, X0 - (k + 1) * long + gap / 2
-        shell([(a, .0), (b, .0)], 'shell' if k != n - 1 else 'shell2')
-        m = (a + b) / 2
+        b.faces.new(rows[1])
+        s.add(b, 'shell' if k != 3 else 'shell2', .018)
         for y in (1, -1):
-            s.block([m - .40, m + .40, .012, .66], [m - .40, m + .40, .012, 1.03], 'shell2', 1.150 * y, .008)                  # a panel on its side, its latches
+            s.block([-.40, .40, .012, .10], [-.40, .40, .012, .47], 'shell2', 1.150 * y, .008)      # a panel on its side, its latches
             for x in (-.28, .28):
-                s.block([m + x - .035, m + x + .035, .014, .69], [m + x - .035, m + x + .035, .014, .75], 'dark', 1.160 * y, .004)
-            s.block([a - .10, a - .05, .02, .56], [a - .10, a - .05, .02, .62], 'steel', 1.155 * y, .004)
-        if k in (0, 2):                                                 # on its roof: a hatch, solar panels, a cooler
+                s.block([x - .035, x + .035, .014, .13], [x - .035, x + .035, .014, .19], 'dark', 1.160 * y, .004)
+            s.block([-h + .02, h - .02, .006, .025], [-h + .02, h - .02, .006, .065], 'paint', 1.152 * y, 0)      # a stripe along it, lights, the corners it is lifted by
+            for x in (h - .05, -h + .05):
+                s.block([x - .045, x + .045, .03, .0], [x - .045, x + .045, .03, .07], 'iron', 1.140 * y, .006)
+                s.block([x - .035, x + .035, .05, .945], [x - .035, x + .035, .05, .985], 'iron', .70 * y, .006)
+            s.block([h - .11, h - .05, .02, .46], [h - .11, h - .05, .02, .51], 'amber', 1.155 * y, .004)
+            for e in (1, -1):                                          # its ends: doors, their bars
+                s.block([h * e - .012, h * e + .012, .47, .06], [h * e - .012, h * e + .012, .47, .50], 'shell2', .52 * y, .006)
+                for d in (.22, .78):
+                    s.rod((h * e + .014 * e, d * y, .05), (h * e + .014 * e, d * y, .52), .012, 'steel', 6)
+            s.block([-h - .014, -h + .01, .05, .58], [-h - .014, -h + .01, .05, .64], 'red', .72 * y, .004)
+        s.block([-h - .012, -h + .01, .62, .68], [-h - .012, -h + .01, .52, .84], 'stripe', 0, .004)
+        if k in (0, 2):                                                # on its roof: solar panels, a hatch, a cooler
             for y in (.40, -.40):
-                s.block([m - .44, m + .44, .34, 1.515], [m - .44, m + .44, .34, 1.545], 'iron', y, .006)
+                s.block([-.44, .44, .34, .955], [-.44, .44, .34, .985], 'iron', y, .006)
                 for i in range(4):
-                    s.block([m - .42 + i * .212, m - .42 + i * .212 + .20, .322, 1.545], [m - .42 + i * .212, m - .42 + i * .212 + .20, .322, 1.550], 'cell', y, 0)
+                    s.block([-.42 + i * .212, -.22 + i * .212, .322, .985], [-.42 + i * .212, -.22 + i * .212, .322, .990], 'cell', y, 0)
         elif k == 1:
-            s.block([m - .30, m + .30, .36, 1.51], [m - .28, m + .28, .34, 1.57], 'shell2', 0, .015)
-            s.rod((m + .20, -.12, 1.585), (m + .20, .12, 1.585), .014, 'steel', 6)
+            s.block([-.30, .30, .36, .95], [-.28, .28, .34, 1.01], 'shell2', 0, .015)
+            s.rod((.20, -.12, 1.025), (.20, .12, 1.025), .014, 'steel', 6)
         else:
-            s.block([m - .32, m + .32, .52, 1.51], [m - .28, m + .28, .48, 1.66], 'iron', 0, .02)
+            s.block([-.32, .32, .52, .95], [-.28, .28, .48, 1.10], 'iron', 0, .02)
             for y in (.24, -.24):
-                s.rod((m, y, 1.655), (m, y, 1.675), .20, 'dark', 18)
-                s.rod((m, y, 1.67), (m, y, 1.69), .05, 'steel', 8)
-    for y in (1, -1):                                                   # a stripe along it, lights at its corners
-        s.block([X1 + .10, X0 - .10, .006, .585], [X1 + .10, X0 - .10, .006, .625], 'paint', 1.152 * y, 0)
-        for x in (X0 - .06, X1 + .10):
-            s.block([x - .03, x + .03, .02, 1.02], [x - .03, x + .03, .02, 1.07], 'amber', 1.155 * y, .004)
-        s.block([X1 - .02, X1 + .02, .47, .62], [X1 - .02, X1 + .02, .47, 1.08], 'shell', .52 * y, .010)                          # its doors, their bars
-        for d in (.22, .78):
-            s.rod((X1 - .035, d * y, .60), (X1 - .035, d * y, 1.10), .014, 'steel', 6)
-        s.block([X1 - .02, X1 + .02, .05, 1.14], [X1 - .02, X1 + .02, .05, 1.20], 'red', .72 * y, .006)
-    s.block([X1 - .015, X1 + .02, .62, 1.24], [X1 - .015, X1 + .02, .52, 1.40], 'stripe', 0, .006)
-    return s.done('cover')
+                s.rod((0, y, 1.095), (0, y, 1.115), .20, 'dark', 18)
+                s.rod((0, y, 1.11), (0, y, 1.13), .05, 'steel', 8)
+        got.append(s.done('box%d' % k))
+    return got
 
 
 def arm():
@@ -594,7 +588,7 @@ def put(ob, at, buf):
     return {'name': ob.name, 'from': at, 'n': len(a)}
 
 
-GROUPS = {'hull': (lambda: [hull()], 1024), 'leg': (lambda: legs() + [wheel(), arm()], 512), 'cover': (lambda: [cover()], 512), 'ball': (ball, 512)}
+GROUPS = {'hull': (lambda: [hull()], 1024), 'leg': (lambda: legs() + [wheel(), arm()], 512), 'cover': (boxes, 1024), 'ball': (ball, 512)}
 for g in only:
     obs = GROUPS[g][0]()
     for ob in obs:

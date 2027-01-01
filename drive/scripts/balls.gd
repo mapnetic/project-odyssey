@@ -1,8 +1,8 @@
 extends RefCounted
 ## The walking machine's two round drones (Adrian, 30 Dec 2026: "the machine is wide and big... it doesn't clear the road itself... it lets out two small
 ## drones, like balls maybe, and they follow the plan of the roads and do the job"). X lets them fall from under the hull: they roll to the nearest lost
-## road and along it, by the map's lines. Without materials both clear it to bare earth; with materials on the machine the second one lays the road behind
-## the first. I beside a house under the woods sends them round it, to clear it. A charge is good for some 300 m; then they come back under the machine, are lifted in, charged, and go out again while there is work in reach.
+## road and along it, by the map's lines. Without materials both clear it to bare earth; with a container that is not empty (crates.gd) the second one lays the road behind
+## the first. I beside a house, a container set down near it: they carry from one to the other until it stands. I beside a house under the woods sends them round it, to clear it. A charge is good for some 300 m; then they come back under the machine, are lifted in, charged, and go out again while there is work in reach.
 
 const Mesh_ := preload("res://scripts/spider_mesh.gd")
 const R := 1.2                           # m
@@ -11,6 +11,7 @@ const WORKS := 5.0                       # m/s
 const ROLLS := 9.0
 const NEAR := 120.0                      # m: so far from the machine they look for a road
 const MAP := 520.0                       # m round the machine: the roads they know
+const LOAD := 0.25                       # t it carries at once to a house being built
 const STEP := 3.0                        # m between two points of a road
 enum {IN, FALL, GO, HOME, LIFT, CUT}
 
@@ -49,7 +50,7 @@ func _init(spider: RefCounted) -> void:
 	flat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	for n in 2:
 		var b := {"n": n, "now": IN, "pos": Vector2.ZERO, "z": 0.0, "vz": 0.0, "yaw": 0.0, "v": 0.0, "roll": 0.0, "left": CHARGE, "way": PackedInt32Array(),
-			"node": -1, "hop": 0.0, "slow": 0.0, "since": 0.0, "wait": 0.0, "busy": false, "ring": PackedVector2Array(), "on": false, "late": 0.0, "node3": Node3D.new(), "mats": []}
+			"node": -1, "load": 0.0, "hop": 0.0, "slow": 0.0, "since": 0.0, "wait": 0.0, "busy": false, "ring": PackedVector2Array(), "on": false, "late": 0.0, "node3": Node3D.new(), "mats": []}
 		var mat: ShaderMaterial = _own("car")
 		mat.set_shader_parameter("paint", Color(0.50, 0.21, 0.07))
 		var dark: ShaderMaterial = _own("mark")
@@ -178,7 +179,7 @@ func _what(n: int) -> int:
 	return is_[n]
 
 
-func _lays(b: Dictionary) -> bool: return b.n == 1 and g.freight == 2
+func _lays(b: Dictionary) -> bool: return b.n == 1 and not s.crates.for_roads().is_empty()
 
 
 func _wants(b: Dictionary, n: int) -> bool:
@@ -232,7 +233,7 @@ func change() -> void:                                       # (X)
 		return
 	if balls.all(func(b: Dictionary) -> bool: return b.now == IN) or middle == Vector2.INF: _map()
 	for b in balls: b.pos = g.pos if b.now == IN else b.pos
-	if _first(balls[0]) < 0 and not (g.freight == 2 and _first(balls[1]) >= 0):
+	if _first(balls[0]) < 0 and not (_lays(balls[1]) and _first(balls[1]) >= 0):
 		s.rolls.tell("No old road within %d m" % NEAR)
 		return
 	out = true
@@ -270,6 +271,58 @@ func cut(i: int) -> String:
 	return "The drones clear the woods from this house"
 
 
+## a house built out of a container near it: the two carry from one to the other until it stands, or the container is empty
+func build(i: int, box: Dictionary) -> void:
+	var h: Dictionary = s.place.houses.all[i]
+	job = {"build": i, "box": box, "at": h.at, "homes": h.homes}
+	for b in balls:
+		b.load = 0.0
+		b.ring = PackedVector2Array([s.crates.beside(box, h.at)])
+		b.on = false
+		b.late = 0.0
+		if b.now in [GO, HOME, LIFT]:
+			b.now = CUT
+			b.way = PackedInt32Array()
+			b.node = -1
+		b.wait = 1.2 * b.n
+
+
+## where it unloads: by the house, each on its own side of the way from the container
+func _site(b: Dictionary) -> Vector2:
+	var from: Vector2 = job.box.pos
+	var way: Vector2 = (from - job.at as Vector2).normalized().rotated((0.5 if b.n else -0.5) + randf_range(-0.25, 0.25))
+	var p: Vector2 = job.at
+	for k in 80:
+		var least := INF
+		for w: Variant in job.homes: least = minf(least, s._wall(int(w), p)[0])
+		if least > 2.2: break
+		p += way * 0.5
+	return p
+
+
+func _carry(b: Dictionary) -> void:
+	if b.pos.distance_to(b.ring[0]) > 1.2 and b.late < 14.0: return
+	b.late = 0.0
+	var hs: RefCounted = s.place.houses
+	if b.load > 0.0:
+		hs.give(job.build, b.load)
+		s.crates.told.built += b.load
+		b.load = 0.0
+	if hs.all[job.build].stage < hs.DONE and b.pos.distance_to(job.box.pos) < 8.0: b.load = s.crates.take(job.box, minf(LOAD, hs.needs(job.build) - balls[1 - b.n].load))
+	if b.load > 0.0:
+		b.ring = PackedVector2Array([_site(b)])
+		return
+	if hs.all[job.build].stage < hs.DONE and job.box.has > 0.0 and hs.needs(job.build) - balls[1 - b.n].load > 0.001:
+		b.ring = PackedVector2Array([s.crates.beside(job.box, job.at)])
+		return
+	b.ring = PackedVector2Array()                            # (nothing more for it to carry)
+	if balls[1 - b.n].load <= 0.0:
+		if hs.all[job.build].stage < hs.DONE: s.rolls.tell("The container is empty: this house: %s. Another one is needed" % hs.STAGES[hs.all[job.build].stage])
+		job = {}
+		for o in balls: o.ring = PackedVector2Array()
+	_home(b)
+
+
 ## a parcel of the clearing plan: the two go over it in strips, half of them each
 func parcel(k: Vector2i) -> void:
 	var size: float = s.place.wood.PARCEL
@@ -289,6 +342,7 @@ func parcel(k: Vector2i) -> void:
 func leave() -> void:                                        # (the house is not to be cleared any more)
 	job = {}
 	for b in balls:
+		b.load = 0.0
 		b.ring = PackedVector2Array()
 		b.on = false
 		if b.now == CUT: _home(b)
@@ -299,6 +353,7 @@ func reset() -> void:                                        # (the machine set 
 	job = {}
 	for b in balls:
 		b.now = IN
+		b.load = 0.0
 		b.left = CHARGE
 		b.busy = false
 		b.ring = PackedVector2Array()
@@ -392,6 +447,7 @@ func _step(b: Dictionary, dt: float) -> void:
 	var to: Vector2 = g.pos
 	var by_road := false
 	b.busy = false
+	if b.now == CUT and b.ring.is_empty(): _home(b)          # (the other one ended the work)
 	if b.now == CUT:
 		to = b.ring[0]
 		b.busy = b.on
@@ -411,6 +467,7 @@ func _step(b: Dictionary, dt: float) -> void:
 			_home(b)
 			return
 	var most := WORKS if b.busy else ROLLS
+	if b.now == CUT and job.has("build"): most = clampf(b.pos.distance_to(to) * 1.6, 2.0, ROLLS * (0.75 if b.load > 0.0 else 1.0))      # (it brakes, loads, sets off again)
 	if b.busy and b.now == GO and _lays(b) and b.pos.distance_to(balls[0].pos) < 6.0 and balls[0].now == GO: most = 1.5
 	if b.now == HOME and b.way.is_empty(): most = minf(ROLLS + 4.0, maxf(1.5, b.pos.distance_to(to) * 1.2 + absf(s.speed)))
 	var o: Vector2 = to - b.pos
@@ -448,6 +505,7 @@ func _step(b: Dictionary, dt: float) -> void:
 			s.place.mark(at[b.node], 5.0, 0 if _lays(b) else 1)
 			is_[b.node] = 3 if _lays(b) else 2
 			told["laid" if _lays(b) else "cleared"] += 1
+			if _lays(b): s.crates.road()
 		if b.now == GO and b.way.is_empty() and not _on(b):
 			if _lays(b) and balls[0].now == GO: b.wait = 1.0
 			else: _home(b)
@@ -459,6 +517,9 @@ func _cut(b: Dictionary, dt: float) -> void:
 		_home(b)
 		return
 	b.late += dt
+	if job.has("build"):
+		_carry(b)
+		return
 	var fell: RefCounted = s.place.fell
 	if b.on and job.has("parcel"):
 		b.since += dt
@@ -511,7 +572,7 @@ func draw() -> void:
 		b.lamp.visible = there and fmod(clock + b.n * 0.4, 0.9) < 0.45
 		b.dust.emitting = there and b.busy and b.v > 0.5
 		b.chips.emitting = b.dust.emitting and (b.now == CUT or not _lays(b))
-		if there: say.append("%d: %s, %d m left" % [b.n + 1, ("clearing the woods" if b.now == CUT else "laying the road" if _lays(b) else "clearing") if b.busy else "clearing the woods" if b.now == CUT else "back to the machine" if b.now in [HOME, LIFT] else "waiting" if b.wait > 0.0 else "on its way", maxf(b.left, 0.0)])
+		if there: say.append("%d: %s, %d m left" % [b.n + 1, ("clearing the woods" if b.now == CUT else "laying the road" if _lays(b) else "clearing") if b.busy else ("building" if job.has("build") else "clearing the woods") if b.now == CUT else "back to the machine" if b.now in [HOME, LIFT] else "waiting" if b.wait > 0.0 else "on its way", maxf(b.left, 0.0)])
 		elif out: say.append("%d: charging" % (b.n + 1))
 		if not there: continue
 		_paint(b)

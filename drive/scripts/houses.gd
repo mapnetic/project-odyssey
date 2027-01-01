@@ -6,6 +6,7 @@ extends RefCounted
 const STAGES := ["under the woods", "a ruin", "cleared, its foundation laid", "its walls and roof up", "finished"]
 const HIGH := [1.3, 0.7, 0.12, 1.0, 1.0]      # how high it stands then, of its whole height (for the walking machine)
 const NEAR := 32.0                       # m from the machine to a house it can build
+const NEEDS := [0.0, 1.0, 1.25, 0.75, 0.0]      # t of materials from each stage to the next: a container builds a house
 
 var wide: RefCounted                     # wide.gd
 var all := []                            # [{name, at, homes, stage, wood}]
@@ -21,7 +22,7 @@ func _init(w: RefCounted, dir: String) -> void:
 	wide = w
 	var js: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + "/h/houses.json")) if FileAccess.file_exists(dir + "/h/houses.json") else null
 	if js == null: return
-	for h: Dictionary in js.houses: all.append({"name": h.name, "at": Vector2(h.at[0], h.at[1]), "homes": h.homes, "stage": DONE, "wood": float(h.get("wood", 0.0))})
+	for h: Dictionary in js.houses: all.append({"name": h.name, "at": Vector2(h.at[0], h.at[1]), "homes": h.homes, "stage": DONE, "got": 0.0, "wood": float(h.get("wood", 0.0))})
 	for p: Dictionary in js.patches:
 		var k := Vector2i(int(p.square[0]), int(p.square[1]))
 		if not patches.has(k): patches[k] = []
@@ -52,6 +53,7 @@ func lay(k: Vector2i, pic: Image, hide: Image) -> void:
 
 
 func put(i: int, stage: int) -> void:
+	all[i].got = 0.0
 	if all[i].stage == stage: return
 	all[i].stage = stage
 	if spider: _height(i)
@@ -88,7 +90,23 @@ func cleared(i: int) -> void:            # (balls.gd: the woods over it are gone
 	spider.rolls.tell("The woods are gone from it: %d m3 of timber, %d in all" % [roundi(all[i].wood), roundi(timber)])
 
 
-## the nearest house not yet finished, one stage on; what to tell of it
+## how much more it needs until it is finished, t
+func needs(i: int) -> float:
+	var t: float = -all[i].got
+	for k in range(all[i].stage, DONE): t += NEEDS[k]
+	return maxf(t, 0.0)
+
+
+func give(i: int, t: float) -> void:     # (balls.gd: so much brought to it)
+	all[i].got += t
+	while all[i].stage in [1, 2, 3] and all[i].got >= NEEDS[all[i].stage] - 0.001:
+		var more: float = all[i].got - NEEDS[all[i].stage]
+		put(i, all[i].stage + 1)
+		all[i].got = maxf(more, 0.0)
+		spider.rolls.tell("This house: " + STAGES[all[i].stage])
+
+
+## the nearest house not yet finished: its woods cleared, or built out of the container near it; what to tell of it
 func build(p: Vector2) -> String:
 	var best := -1
 	var near := false
@@ -96,9 +114,10 @@ func build(p: Vector2) -> String:
 		if p.distance_to(all[i].at) > NEAR: continue
 		near = true
 		if all[i].stage < DONE and (best < 0 or p.distance_to(all[i].at) < p.distance_to(all[best].at)): best = i
-	if not wide.fell.now.is_empty(): return "The drones are still at a house"
+	if not wide.fell.now.is_empty() or not spider.balls.job.is_empty(): return "The drones are still at a house"
 	if best < 0: return "The houses here are finished" if near else "No house to build here"
 	if all[best].stage == 0: return spider.balls.cut(best)
-	if spider.g.freight != 2: return "It needs materials: B, until the machine carries them"
-	put(best, all[best].stage + 1)
-	return "This house: " + STAGES[all[best].stage]
+	var box: Dictionary = spider.crates.near(all[best].at, spider.crates.SERVES)
+	if box.is_empty(): return "It needs materials: set a container down near it (B)" if spider.crates.aboard().any(func(b: Dictionary) -> bool: return b.has > 0.0) else "It needs materials: a full container"
+	spider.balls.build(best, box)
+	return "The drones build this house: %.1f t more" % needs(best)

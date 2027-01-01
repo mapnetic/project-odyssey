@@ -66,6 +66,7 @@ func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
 	for i in 20: await get_tree().process_frame
+	if g.spider: g.spider.crates.fill(1)                      # (lightly laden)
 	var s = g.spider
 	say(g.walks and s != null and s.node.visible and not g.body.visible, "it is the spider, the truck is not seen")
 	var reach: float = (s.Mesh_.A + s.Mesh_.LOW) * s.K

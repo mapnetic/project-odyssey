@@ -85,7 +85,7 @@ func _pair(i: int) -> int: return (0 if i % 4 < 2 else 1) + (0 if i < 4 else 2)
 
 
 func _off(i: int) -> float:                                  # when it comes down (the pair's second foot a breath later)
-	return (TROT if g.freight == 2 else GALLOP)[_pair(i)] + (0.0 if i % 2 == 0 else 0.018)
+	return (TROT if g.tons > 6.0 else GALLOP)[_pair(i)] + (0.0 if i % 2 == 0 else 0.018)
 
 
 ## its feet in pairs, or nearly: does it start to gallop? (from its walk: a foot in the air ends its step first)
@@ -184,8 +184,8 @@ func _clear(i: int, f: float) -> Vector2:
 
 
 ## its back: up when no foot is down, its nose up as the hind ones push and down as the fore ones catch it
-func bob() -> float: return hard * (0.45 * cos(TAU * 2.0 * (ph - 0.42)) if g.freight == 2 else 1.25 * cos(TAU * (ph - 0.93)))
-func nod() -> float: return hard * (0.02 * sin(TAU * 2.0 * ph) if g.freight == 2 else 0.13 * cos(TAU * (ph - 0.27)))
+func bob() -> float: return hard * (0.45 * cos(TAU * 2.0 * (ph - 0.42)) if g.tons > 6.0 else 1.25 * cos(TAU * (ph - 0.93)))
+func nod() -> float: return hard * (0.02 * sin(TAU * 2.0 * ph) if g.tons > 6.0 else 0.13 * cos(TAU * (ph - 0.27)))
 
 
 ## which way a knee bends: up on eight legs; running, out to the side and away from the hull's middle

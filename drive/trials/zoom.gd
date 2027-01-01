@@ -35,6 +35,7 @@ func settled(most: int) -> float:
 func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
+	if g.spider: g.spider.crates.fill(1)                     # (lightly laden)
 	var n := await settled(768)
 	say(n >= 0 and absf(g.want_width - g.WIDE_NEAR) < 0.1, "it opens at %.0f m across, %d squares after %.1f s" % [g.want_width, g.wide.laid.size(), n])
 	await wheel(MOUSE_BUTTON_WHEEL_UP, 3)

@@ -36,6 +36,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
+	if g.spider: g.spider.crates.fill(1)                     # (lightly laden)
 	await settled()
 	var w = g.wide.wood
 	var mid := Vector2(w.round_.x, w.round_.y)

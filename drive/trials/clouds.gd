@@ -12,6 +12,7 @@ func say(ok: bool, t: String) -> void:
 func _ready() -> void:
 	var g: Node = load("res://main.tscn").instantiate()
 	add_child(g)
+	if g.spider: g.spider.crates.fill(1)                     # (lightly laden)
 	for i in 30: await get_tree().process_frame
 	var c = g.clouds
 	var n := 0

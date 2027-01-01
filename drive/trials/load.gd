@@ -49,6 +49,7 @@ func _open(p: Vector2) -> bool:                              # (no tree, for the
 func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
+	if g.spider: g.spider.crates.fill(1)                     # (lightly laden)
 	for i in 20: await get_tree().process_frame
 	g.set_physics_process(false)
 	var s = g.spider

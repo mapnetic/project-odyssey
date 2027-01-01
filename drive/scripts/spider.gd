@@ -11,6 +11,7 @@ const Wood_ := preload("res://scripts/wood.gd")
 const Birds := preload("res://scripts/birds.gd")
 const Look := preload("res://scripts/skin.gd")
 const Soil := preload("res://scripts/soil.gd")
+const Crates := preload("res://scripts/crates.gd")
 const K := 3.0                           # how much larger than it was first built (Adrian: "I want it larger... to pass over the houses")
 const HIGH := 13.3                       # m, the hull over the ground; over a taller house or a wood it lifts itself, so much at most:
 const HIGHEST := 23.0
@@ -48,6 +49,7 @@ var leg_m := []                          # its legs' pieces: [a MultiMesh of 8, 
 var skin: Look                           # it as Blender made it
 var plain := []                          # its nodes: [node, the mesh built in code, the skin's, its material built in code, the skin's]
 var rolls: Rolls                         # its wheels
+var crates: Crates                       # the containers it carries
 var balls: Balls                         # its two round drones, that clear and mend the old roads
 var run: Sprint                          # on four, each of two legs
 var bank := Vector2(-15, 985)         # by the stream
@@ -99,6 +101,7 @@ func _init(game: Node) -> void:
 	birds = Birds.new(self)
 	run = Sprint.new(self)
 	ground_ = Soil.new(place, place.d.dir)
+	crates = Crates.new(self)
 	if skin.on:
 		tip_mat = skin.leg_mat.duplicate()
 		tip_mat.set_shader_parameter("tips", 1.0)
@@ -109,8 +112,6 @@ func _init(game: Node) -> void:
 		hull.add_child(b)
 		hull.add_child(freight_n[k])
 		var all: Array = [b, freight_n[k]]
-		var cover := MeshInstance3D.new()                    # (the bed's cover: only as Blender made it)
-		hull.add_child(cover)
 		for m: MultiMesh in leg_m.map(func(a: Array) -> MultiMesh: return a[0]) + [rolls.wheel_m, rolls.arm_m]:
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = m
@@ -125,11 +126,6 @@ func _init(game: Node) -> void:
 			n.material_override = shade if k else g.car_mat
 			n.layers = LAYER if k else 1
 			n.extra_cull_margin = 60.0
-		if skin.on:
-			cover.material_override = shade if k else skin.cover_mat
-			cover.layers = LAYER if k else 1
-			cover.extra_cull_margin = 60.0
-			plain.append([cover, null, skin.mesh.cover, null, null])
 	freight_n[0].scale = Vector3.ONE / K                     # (the load is as large as it is: many a truck's)
 	freight_n[1].scale = Vector3.ONE / K
 	node.add_child(hull)
@@ -232,11 +228,12 @@ func wear(new: bool) -> void:                                # (U: as Blender ma
 		else: a[0].mesh = a[2 if new else 1]
 		if a[3] != null: a[0].material_override = a[4 if new else 3]
 	load_()
+	if crates: crates._show()
 
 
 func load_() -> void:
 	for n: MeshInstance3D in freight_n:
-		n.mesh = Mesh_.new().cargo(g.freight, K) if g.freight > 0 and not skin.on else null          # (else under its cover: never seen)
+		n.mesh = Mesh_.new().cargo(2, K) if g.tons > 0.0 and not skin.on else null          # (else its containers: crates.gd)
 
 
 ## all its feet at once, where it stands
@@ -351,6 +348,7 @@ func _fits(p: Vector2, hip: Vector2, over: float, hs: Array, ts: PackedVector2Ar
 		if t.distance_squared_to(p) < 1.2: return false
 	for h: int in hs:
 		if (_wall(h, p)[0] as float) < 1.1: return false
+	if crates.touches(p, 0.9): return false
 	if hs.is_empty(): return true
 	var foot := Vector3(p.x, p.y, place.z_at(p))
 	var from := Vector3(hip.x, hip.y, over)
@@ -433,6 +431,8 @@ func _rubble(p: Vector2, n: Vector2) -> void:                # what falls off a 
 func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	_look()
 	_bear(dt)
+	crates.step(dt)
+	if crates.busy(): stay = true
 	rolls.live(dt)
 	run.live(dt, g.sprints, gas)
 	_forest(dt)
@@ -729,7 +729,7 @@ func _in() -> float:
 
 ## a line for the screen: the load, and how the ground bears it
 func footing() -> String:
-	var t := "Load: %d t" % roundi(g.tons)
+	var t := crates.line()
 	if rolls.t > 0.0: return t + ("   ·   Mud" if mired > 0.3 else "")
 	var w := "holds"
 	if loose > 0.25: w = "slippery"
@@ -817,6 +817,7 @@ func draw() -> void:
 		for a: Array in leg_m: a[0].set_instance_transform(i, on[a[1]].translated_local(Vector3(-a[2] * k, 0, 0)))
 	rolls.draw(b, at)
 	balls.draw()
+	crates.draw()
 	birds.draw()
 	g.car_mat.set_shader_parameter("stand", ground)
 	if skin.on:

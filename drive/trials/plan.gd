@@ -70,14 +70,21 @@ func _ready() -> void:
 	t = await until(func() -> bool: return p.felled() >= 3, 120.0)
 	say(p.felled() >= 3, "and the next parcels: %d of %d" % [p.felled(), p.total])
 	# built, of materials
-	g.freight = 0
+	g.spider.crates.fill(0)
 	await press(KEY_P)
 	await until(func() -> bool: return g.wide.fell.now.is_empty() and g.spider.balls.job.is_empty(), 30.0)
 	await press(KEY_I)
 	say(h.stage == 1, "without materials nothing is built: " + g.spider.rolls.said)
-	g.freight = 2
-	g.pos = h.at + Vector2(10, 8)
-	for i in 3: await press(KEY_I)
+	await until(func() -> bool: return g.spider.balls.balls.all(func(b: Dictionary) -> bool: return b.now == g.spider.balls.IN), 60.0)
+	g.spider.crates.fill(4)
+	var box: Dictionary = g.spider.crates.all[3]
+	box.slot = -1
+	box.pos = h.at + Vector2(24, -10)
+	g.spider.crates._shadow(box)
+	g.spider.crates._show()
+	await press(KEY_I)
+	t = await until(func() -> bool: return h.stage == 4, 120.0)
+	say(absf(box.has) < 0.01, "a container builds it in %.0f s, %.2f t left: %s" % [t, box.has, g.spider.rolls.said])
 	for i in 90: await get_tree().physics_frame
 	say(h.stage == 4 and p.smoke.has(pick) and p.smoke[pick].emitting, "built, and smoke rises from it")
 	# kept
@@ -87,9 +94,11 @@ func _ready() -> void:
 	var been: int = p.scout.been.size()
 	var at: Vector2 = g.pos
 	p.anew()
+	say(g.spider.crates.aboard().size() == 4, "four containers on board again")
 	say(p.census()[0] == 0 and h.stage == 0 and not w.up.has(0) and p.felled() == 0 and g.wide.done.is_empty(), "a new game: nothing known, all the trees stand")
 	g.pos = Vector2(0, 0)
 	say(p.load_(KEPT), "read again")
+	say(g.spider.crates.aboard().size() == 3 and box.slot == -1 and box.has < 0.01, "its containers too")
 	say(w.up == up and h.stage == 4 and p.census() == [c[0], c[1], 1] and p.scout.been.size() == been and g.pos == at and p.first == pick and p.felled() >= 3 and g.wide.done.size() > 0, "all of it as it was: %s" % [p.census()])
 	p.gate()
 	var near := INF

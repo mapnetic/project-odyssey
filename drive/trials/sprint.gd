@@ -54,7 +54,9 @@ func go(at: Vector2, way: float, a: float, b: float, sec: float) -> Dictionary:
 func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
+	if g.spider: g.spider.crates.fill(1)                     # (lightly laden)
 	for i in 20: await get_tree().process_frame
+	if g.spider: g.spider.crates.fill(1)                      # (lightly laden)
 	g.set_physics_process(false)
 	var s = g.spider
 	var reach: float = (s.Mesh_.A + s.Mesh_.LOW) * s.K

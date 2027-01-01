@@ -1643,13 +1643,17 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   building materials: the heavier, the slower and the longer to stop. `--car` (the old off-road car, asleep), `--load 0..2` for the trials; `trials/truck.tscn` checks the keys.
 - **The walking machine** (30 Dec; it is the game's vehicle since: "we go on with the spider". Adrian: "a machine with eight spider's legs, much larger...
   that walks over the ground like a spider", then "I want it larger... to pass over the houses"; `scripts/spider.gd`, `spider_mesh.gd`): some 40 m across its
-  feet, the hull 13 m up and lifting itself over what is taller (23 m at most), nine truck loads on its back (B); on its wheels wider than the village's lanes (4.1 m): it rolls on the grass beside them too. W S: on, back; A D: it turns on the spot;
+  feet, the hull 13 m up and lifting itself over what is taller (23 m at most), four containers on its back (B); on its wheels wider than the village's lanes (4.1 m): it rolls on the grass beside them too. W S: on, back; A D: it turns on the spot;
   54 km/h empty, 47 with provisions, 36 with materials. No road is needed: two sets of four legs step in turn, each foot finds its own place, never on a house or a trunk, and a leg
   goes over a roof, not through it. A roof met with its belly stops it and is counted ("Houses damaged"), with rubble. Houses and trees come from `stand.bin`
   (`tools/squares.py`); its shadow is a small picture of its own (`shaders/walk_shade.gdshader`), on the ground only, not on roofs. `K` in `spider.gd` is its size.
-  **Its load** (1 Jan 2027: "you take more, but you slip and sink more easily"; B: 0, 4, 8, 14 t; `--tons`): the heavier, the deeper its feet go in (a meadow 0.4 to
+  **Its load** (1 Jan 2027: "you take more, but you slip and sink more easily"; `--tons`): the heavier, the deeper its feet go in (a meadow 0.4 to
   2.6 m; the mud a river leaves, `mud_at` in `soil.gd`, up to 5.5, and on as it stands), the lower it hangs, the slower it starts, turns, climbs and draws its feet out, the sooner and
   farther it slips; the river pushes it less. Mud stays on its legs, dries, is washed off. The line at the top left tells it. `trials/load.tscn`.
+  **Its containers** (1 Jan 2027: "the materials in containers... we leave one at a time and it empties bit by bit"; `scripts/crates.gd`, modelled by `tools/machine.py`
+  as `cover`): four of 3.5 t (3 of materials). `B`: the hindmost is let down behind it, in the nearest free place; `V`: one within 30 m is taken up; `Y`: four full
+  ones, for trying things. `I` by a ruin with a container within 70 m: the round drones carry from it until the house stands, a container a house (`NEEDS` in
+  `houses.gd`); roads take from the nearest within 120 m or from those on board. Kept with the game, marked on the map. `trials/crates.tscn`; `--felled` for films.
   Q: on wheels, on legs (a trial; `scripts/rolls.gd`): standing still, the hull comes down on six wheels in 1.7 s, its legs lift off one by one, slide into themselves
   as a crane's do (33 m to 18) and lie along its sides, 4.2 s in all (`folds`: low; fins, steeper, is the other; `--rolling <fold> --yaw <deg>` for a picture); Q again: up. On wheels 90 km/h empty, 79 with provisions, 65 with materials, on grass half of it (slower than on its legs), and a third of the battery's use; houses
   and tall trees stop it, hedges and fences pass under it. It comes down only where there is room and no more than 45% of slope. `trials/rolls.tscn` checks it.

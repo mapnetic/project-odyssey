@@ -205,7 +205,7 @@ func save(file: String) -> bool:
 	for k: Vector2i in place.done: roads[k] = place.done[k][0].get_data()
 	f.store_var({"v": 1, "trees": place.wood.count, "up": place.wood.up.compress(FileAccess.COMPRESSION_DEFLATE), "roads": roads, "stages": place.houses.all.map(func(h: Dictionary) -> int: return h.stage),
 		"names": place.houses.all.map(func(h: Dictionary) -> String: return h.name), "timber": place.houses.timber, "known": known.keys(), "been": scout.been.keys(), "first": first, "on": on,
-		"pos": g.pos, "yaw": g.yaw, "freight": g.freight, "tons": g.tons, "homes": s.homes.size()})
+		"pos": g.pos, "yaw": g.yaw, "freight": g.freight, "boxes": s.crates.kept(), "got": place.houses.all.map(func(h: Dictionary) -> float: return h.got), "homes": s.homes.size()})
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(file + ".new"), ProjectSettings.globalize_path(file)) == OK
 
@@ -223,6 +223,7 @@ func load_(file: String) -> bool:
 		place.done[k] = [im, ImageTexture.create_from_image(im)]
 		if place.laid.get(k) != null: place.laid[k].mat.set_shader_parameter("done_t", place.done[k][1])
 	for i in d.stages.size(): place.houses.put(i, d.stages[i])
+	if d.has("got"): for i in d.got.size(): place.houses.all[i].got = d.got[i]
 	place.houses.timber = d.timber
 	known.clear()
 	for h: int in d.known: known[h] = -99.0
@@ -235,7 +236,7 @@ func load_(file: String) -> bool:
 	g.yaw = d.yaw
 	g.vel = Vector2.ZERO
 	g.freight = d.freight
-	g.tons = d.get("tons", g.tons)
+	s.crates.again(d.get("boxes"))
 	s.load_()
 	s.balls.reset()
 	s.balls.middle = Vector2.INF
@@ -253,6 +254,7 @@ func anew() -> void:
 	place.lose(true)
 	place.wood.stand(true)
 	place.houses.ruin(true)
+	s.crates.fill(s.crates.MOST)
 	place.again()
 	forget()
 
@@ -361,6 +363,8 @@ func _marks() -> void:
 		marks.draw_polyline(box, Color(0, 0, 0, a * 0.5), 5.0, true)
 		marks.draw_polyline(box, Color(col, a), 2.2, true)
 		if mine: _text(marks, pt.call(Vector2(s.homes[h * 6], s.homes[h * 6 + 1]), place.z_at(Vector2(s.homes[h * 6], s.homes[h * 6 + 1])) + 14.0), "first", 15, Color(col, a), true)
+	for b: Dictionary in s.crates.standing():                # (what is left in a container)
+		_text(marks, pt.call(b.pos, place.z_at(b.pos) + 5.5), "%.1f t" % b.has if b.has > 0.0 else "empty", 15, AMBER if b.has > 0.0 else Color(PALE, 0.7), true)
 
 
 func _text(on_: Control, p: Vector2, t: String, size: int, col: Color, mid := false) -> void:
@@ -433,6 +437,7 @@ func _map() -> void:
 	var me := _on_map(f, g.pos)
 	var to := (_on_map(f, g.pos + Vector2.from_angle(g.yaw) * 10.0) - me).normalized()
 	map.draw_colored_polygon(PackedVector2Array([me + to * 13, me - to * 8 + to.orthogonal() * 8, me - to * 8 - to.orthogonal() * 8]), Color(1.0, 0.45, 0.12))
+	for b: Dictionary in s.crates.standing(): map.draw_rect(Rect2(_on_map(f, b.pos) - Vector2(5, 4), Vector2(10, 8)), AMBER if b.has > 0.0 else Color(PALE, 0.6))
 	for b: Dictionary in s.balls.balls: if b.now != s.balls.IN: map.draw_circle(_on_map(f, b.pos), 4.0, Color(1.0, 0.62, 0.10))
 	if scout.now != Scout.IN: map.draw_circle(_on_map(f, scout.pos), 5.0, Color(1, 1, 1))
 	# beside it

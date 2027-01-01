@@ -48,7 +48,10 @@ func _ready() -> void:
 	g.spider.round_at = Vector2.INF
 	g.spider.put()
 	for i in 30: await get_tree().process_frame
-	g.freight = 2                                            # (they are built of what it carries)
+	var box: Dictionary = g.spider.crates.all[3]             # (they are built out of a container near them)
+	box.slot = -1
+	box.pos = Vector2(168, -285)
+	g.spider.crates._show()
 	say(h.all.size() == 6 and h.all.all(func(a: Dictionary) -> bool: return a.stage == 0), "%d houses, all under the woods at first" % h.all.size())
 	var ruins := await shown(k)
 	var low: float = g.spider.homes[int(h.all[1].homes[0]) * 6 + 5]
@@ -65,6 +68,7 @@ func _ready() -> void:
 	await press(KEY_G)
 	await shown(k)
 	var was := ruins
+	var stood := 0
 	for n in 8:                                              # (the two in reach: four stages each)
 		var wild: bool = h.all.filter(func(a: Dictionary) -> bool: return a.stage == 0 and a.at.distance_to(g.pos) < h.NEAR).size() == 2 - n / 4 and n % 4 == 0
 		await press(KEY_I)
@@ -79,6 +83,19 @@ func _ready() -> void:
 				await get_tree().physics_frame
 				s += 1
 			say(b.balls.all(func(a: Dictionary) -> bool: return a.now == b.IN), "and are back in after %d s" % [s / 60])
+		elif n % 4 != 0:                                     # (a stage of it: until the drones have brought enough)
+			var b: RefCounted = g.spider.balls
+			var s := 0
+			var sum := func() -> int: return h.all.reduce(func(a: int, c: Dictionary) -> int: return a + c.stage, 0)
+			if n % 4 == 1: stood = sum.call()
+			box.has = maxf(box.has, 2.0)
+			while sum.call() < stood + n % 4 and s < 90 * 60:
+				await get_tree().physics_frame
+				s += 1
+			say(sum.call() >= stood + n % 4, "built on after %d s" % [s / 60])
+			while n % 4 == 3 and not (b.job.is_empty() and b.balls.all(func(a: Dictionary) -> bool: return a.now == b.IN)) and s < 180 * 60:
+				await get_tree().physics_frame
+				s += 1
 		var t := Time.get_ticks_msec()
 		var q := await shown(Vector2i(2 if n < 4 else 1, 8))
 		if n >= 4: say(differ(was, q) > 20, "a stage is seen: %d dots differ, %d ms" % [differ(was, q), Time.get_ticks_msec() - t])

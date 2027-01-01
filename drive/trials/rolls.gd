@@ -60,7 +60,9 @@ func way(pts: PackedVector2Array, sec: float) -> Dictionary:
 func _ready() -> void:
 	g = load("res://main.tscn").instantiate()
 	add_child(g)
+	if g.spider: g.spider.crates.fill(1)                     # (lightly laden)
 	for i in 20: await get_tree().process_frame
+	if g.spider: g.spider.crates.fill(1)                      # (lightly laden)
 	s = g.spider
 	g.place.wood.stand(false)                                # (wheels on open ground; the forest: trials/wood.gd)
 	var w = s.rolls

@@ -58,6 +58,7 @@ func _ready() -> void:
 	add_child(g)
 	for i in 20: await get_tree().process_frame
 	s = g.spider
+	s.crates.fill(0)
 	b = s.balls
 	await put(Vector2(130, -262))
 	var t := Time.get_ticks_usec()
@@ -74,7 +75,7 @@ func _ready() -> void:
 	await x()
 	r = await watch(60.0)
 	say(not b.out and b.balls.all(func(a: Dictionary) -> bool: return a.now == b.IN), "X again: both back in after %.0f s" % r[0])
-	g.freight = 2
+	s.crates.fill(1)
 	await x()
 	r = await watch(100.0)
 	say(b.told.laid > 30 and count(3) > 20, "with materials the second one lays the road: %d points, %d there again" % [b.told.laid, count(3)])
