@@ -12,7 +12,7 @@ One version of painted-map (`decay-houses`) for everything, so that the grass, t
 | What | Pieces | Time on the cloud's 4 cores |
 |---|---|---|
 | The map's data prepared again (it was not kept) | the whole | done, 17 min |
-| The map as it is at the end, every house finished | 612 squares, 102 windows | about 21 h (measured: some 12.5 min a window; the whole map would take some 152 h) |
+| The map as it is at the end, every house finished | 612 squares, 102 windows | about 21 h (measured: some 12.5 min a window; the whole map would take some 152 h). **The middle, 174 squares, is in the game (1 Jan)** |
 | The houses' other four stages, the middle 1 km2 | about 100 squares x 4 | about 14 h |
 
 Beyond it the map stays as it is now; the demo's edge is a forest one cannot enter (Claude's proposal).

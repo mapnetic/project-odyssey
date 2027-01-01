@@ -1626,7 +1626,8 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   over it. From above alone: no LiDAR, drone or archive there yet.
   Its data: `looks/road_plan.py` (which squares), `looks/road.py` (Blender; some days for all 1178, of use at any stop), then `tools/squares.py` ->
   `drive/data/magura_sat/`, run again whenever more are rendered: only the new ones are packed.
-  A trial (30 Dec): 17 squares in the middle of the village also at 10 cm a dot (`s10/`): **X** changes between the two.
+  The demo's zone is rendered anew (from 31 Dec) with painted-map's `decay-houses`, whose tall grass is the same as the ruins': the village's middle, 174 squares, first; the rest of the 612 follow, then `lost.py` and `mid.py` again.
+  Grass less than 1 m tall hides nothing of the machine (`TALL` in `tools/squares.py`).
   The nearest zoom there is 384 m across the screen, dot for dot on a 4K screen; the farthest 1200 m (F6 tells the metres; WIDE_NEAR, WIDE_FAR). From some 800 m on the squares are
   read at half their size (`most` in `scripts/wide.gd`), so that five times as many take little more memory. `trials/zoom.tscn` checks it.
 - **The truck** (30 Dec; the game's vehicle for a few hours: "we stay with the truck"; now `--truck`. Adrian: "if we made the car larger... a utility truck that can carry materials and provisions?"; `scripts/truck_mesh.gd`,
