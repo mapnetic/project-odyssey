@@ -362,3 +362,10 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - Adrian: "I want it to have to cross rivers, get stuck in the bog, slide on the rocks... to have to reckon its route... what if we make it bigger? and the ground at a lower resolution, so that we can zoom out and cover more of it?", then "yes... we can put in the forces of nature too".
 - Claude's view: the machine stays as large as it is (the larger, the more easily it walks over everything), the camera goes farther. A river is crossed where it is shallow, and after rain the ford is gone; in a bog it sinks bit by bit, faster when loaded; on a steep rock its feet slide, worse when wet; the scout shows the land ahead, but not all of it, and the operator sets the points of the route.
 - The resolution: 20 cm a dot against 10, a quarter of the dots. At 1080p, 384 m across, hardly a difference is seen (key F7). To be judged by Adrian on his own screen.
+
+## 24. The route (Adrian and Claude, 1 Jan 2027; some 45 km, distances from memory, to be checked on the map)
+
+- Round Piatra Craiului. Adrian: "I would start from Pecineagu and go towards Zarnesti, Zarnesti to be the endgame."
+- 1 the Pecineagu dam, the bunker there, and the Dambovita's valley: deep forest, no village, some 15 km; 2 Satic, Podu Dambovitei: the first houses, the large river, fords, bog; 3 the Dambovicioara gorge: rock, the stream crossed again and again; 4 Fundata, Sirnea: open ridges, fog, weather; 5 Pestera, Magura: the villages, the largest of them so far; 6 the Zarnesti gorge, and out of it the town.
+- Claude's view: it goes from wild to inhabited, from one alone to a whole town, so each stage brings more people's traces than the last; and the dam, set going again at the start, is why there is light in the villages later.
+- How it is rendered: a strip 1 km wide, 20 cm a dot (Adrian, of the sharpness: "I wouldn't say it is game breaking"); the empty land once, the trees, the houses (ruined, finished) and the water's movement laid over it. Measured: a window of 460 x 307 m in 12.5 min, against some 54 at 10 cm.
