@@ -61,8 +61,8 @@ void fragment() {
 	col *= mix(0.70, 1.0, smoothstep(0.0, 1.6, up));             // (the grass closes in on its feet)
 	if (tips > 0.5) col *= mix(0.72, 1.0, smoothstep(0.0, 0.8, p.z - floor_));        // (the grass's shade on it)
 	if (water_box.z > 0.0) {                                                // (what of it stands in the stream)
-		float d = water_at(p.xy) - p.z, mud = smoothstep(0.4, 2.2, flow);
-		col = mix(col, mix(vec3(0.040, 0.075, 0.070), vec3(0.172, 0.150, 0.100), mud), (1.0 - exp(-max(d, 0.0) * mix(1.6, 5.0, mud))) * 0.97);
+		float d = water_at(p.xy) - p.z, mud = smoothstep(0.4, 2.2, flow_at(water_uv(p.xy)));
+		col = mix(col, mix(vec3(0.040, 0.075, 0.070), vec3(0.152, 0.141, 0.104), mud), (1.0 - exp(-max(d, 0.0) * mix(1.6, 5.0, mud))) * 0.97);
 		col += vec3(0.16, 0.17, 0.16) * (1.0 - smoothstep(0.0, 0.16, abs(d)));       // (its line round it)
 	}
 	ALBEDO = col;

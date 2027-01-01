@@ -5,7 +5,8 @@ extends RefCounted
 
 const FORD := 1.2                        # m of water it does not mind
 const DEEP := 4.5                        # m: here it hardly moves
-const RISE := 24.0                       # s from low water to the flood
+const RISE := 24.0                       # s from low water to the flood, at one place
+const FRONT := 28.0                      # m/s: how fast the change goes down the valley
 const AWAY := Vector4(0, 0, 0, 0)
 
 var place: RefCounted
@@ -17,13 +18,19 @@ var levels: Image                        # the height over `floor_` at the four 
 var runs: Image
 var level_t: ImageTexture
 var run_t: ImageTexture
-var now := 0.0                           # which flow it is, 0..3
+var now := 0.0                           # which flow it is where it comes in, 0..3
 var to := 0.0
+var from := 0.0                          # what it was before it began to change
+var since := 1e4                         # s since then
+var gates := Vector2.INF                # the house the dam's gates are worked from (place.json), if it is a dam's
+var linked := false                      # it was there once: from then on by radio
+var long := 0.0                          # m of it
 var wet := 0.0                           # m of water the machine stands in
 
 
 func open(place_: RefCounted, dir: String) -> bool:
 	place = place_
+	if place.d.has("gates"): gates = Vector2(place.d.gates[0], place.d.gates[1])
 	for f: String in DirAccess.get_files_at(dir + "/f") if DirAccess.dir_exists_absolute(dir + "/f") else PackedStringArray():
 		if not f.ends_with(".json"): continue
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/f/" + f))
@@ -32,22 +39,62 @@ func open(place_: RefCounted, dir: String) -> bool:
 		floor_ = d.floor
 		box = Vector4(d.at[0], d.at[1], size.x * cell, size.y * cell)
 		var n := size.x * size.y
-		var b := FileAccess.get_file_as_bytes(dir + "/f/" + f.get_basename() + ".bin").decompress(n * 12, FileAccess.COMPRESSION_DEFLATE)
+		var b := FileAccess.get_file_as_bytes(dir + "/f/" + f.get_basename() + ".bin").decompress(n * 16, FileAccess.COMPRESSION_DEFLATE)
 		levels = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBAH, b.slice(0, n * 8))
-		runs = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGH, b.slice(n * 8))
+		runs = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBAH, b.slice(n * 8))
 		level_t = ImageTexture.create_from_image(levels)
 		run_t = ImageTexture.create_from_image(runs)
+		for i in range(0, n, 7): long = maxf(long, runs.get_pixel(i % size.x, i / size.x).b)
 		return true
 	return false
 
 
 ## to the flood, or back
 func change() -> String:
+	if gates != Vector2.INF and not linked: return "The gates do not answer: go to the house by the dam first"
+	if busy(): return "The river is still changing below"
+	from = to
 	to = 0.0 if to > 1.5 else 3.0
+	since = 0.0
+	if gates != Vector2.INF: return "The gates open. The water goes down the valley" if to > 1.5 else "The gates close"
 	return "The river is rising" if to > 1.5 else "The river is falling"
 
 
-func live(dt: float) -> void: now = move_toward(now, to, dt * 3.0 / RISE)
+## the machine is at p: near the gates' house it joins them to the net. Anything to say?
+func met(p: Vector2) -> String:
+	if linked or gates.distance_to(p) > 45.0: return ""
+	linked = true
+	return "The gates answer. O: open them, close them"
+
+
+## a line for the screen; f: the ford
+func line(f: Vector2) -> String:
+	var g := "Gates: no answer" if not linked else "Gates: " + ("opening" if to > 1.5 and now < 3.0 else "open" if to > 1.5 else "closing" if now > 0.0 else "shut")
+	return g + "   ·   The ford: %.1f m of water" % across(f)
+
+
+## at once, everywhere
+func put(f: float) -> void:
+	from = f
+	to = f
+	now = f
+	since = 1e4
+
+
+func busy() -> bool: return since < long / FRONT + RISE
+
+
+func live(dt: float) -> void:
+	since += dt
+	now = at(0.0)
+
+
+## which flow it is so far down it
+func at(away: float) -> float: return move_toward(from, to, maxf(since - away / FRONT, 0.0) * 3.0 / RISE)
+
+
+## for the shaders
+func told() -> Vector4: return Vector4(from, to, since, FRONT)
 
 
 func give(m: ShaderMaterial) -> void:
@@ -75,12 +122,20 @@ func depth(p: Vector2) -> float:
 	var q := _cell(p)
 	if q.x < 0: return 0.0
 	var c := levels.get_pixelv(q)
-	var i := clampi(int(now), 0, 2)
+	var f := at(runs.get_pixelv(q).b)
+	var i := clampi(int(f), 0, 2)
 	var a: float = c[i]
 	var b: float = c[i + 1]
 	if b < -50.0: return 0.0
 	if a < -50.0: a = b - 2.0
-	return maxf(floor_ + lerpf(a, b, now - i) - place.z_at(p), 0.0)
+	return maxf(floor_ + lerpf(a, b, f - i) - place.z_at(p), 0.0)
+
+
+## the deepest within 16 m of f: what one has to wade there
+func across(f: Vector2) -> float:
+	var most := 0.0
+	for i in 24: most = maxf(most, depth(f + Vector2.from_angle(i * TAU / 8.0) * (4.0 + 6.0 * (i / 8))))
+	return most
 
 
 ## how it runs at p, m/s
@@ -88,7 +143,7 @@ func run(p: Vector2) -> Vector2:
 	var q := _cell(p)
 	if q.x < 0: return Vector2.ZERO
 	var c := runs.get_pixelv(q)
-	return Vector2(c.r, c.g) * lerpf(0.5, 1.2, now / 3.0)
+	return Vector2(c.r, c.g) * lerpf(0.5, 1.2, at(c.b) / 3.0)
 
 
 ## what it leaves of the machine's pace

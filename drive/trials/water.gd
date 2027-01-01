@@ -24,14 +24,14 @@ func _ready() -> void:
 		await get_tree().process_frame
 		OS.delay_msec(4)
 		if i > 200 and not g.wide.laid.values().has(null) and g.wide.jobs.is_empty(): break
-	say(g.pos.distance_to(g.spider.BANK) < 25.0, "F8 sets it by the stream")
+	say(g.pos.distance_to(g.spider.bank) < 25.0, "F8 sets it by the stream")
 	# how much of the land lies under it, and how deep, as it rises
 	var was := 0
 	var most := Vector2.ZERO
 	var depth := 0.0
 	var wide_ := []
 	for f in 7:
-		w.now = f * 0.5
+		w.put(f * 0.5)
 		var n := 0
 		for y in range(0, w.size.y, 2):
 			for x in range(0, w.size.x, 2):
@@ -45,17 +45,30 @@ func _ready() -> void:
 		was = n
 		wide_.append(n)
 	say(wide_[6] > wide_[0] * 1.3, "the flood is wider than low water: %.1f times" % (float(wide_[6]) / maxf(wide_[0], 1.0)))
-	w.now = 0.0
-	w.to = 0.0
+	if w.gates != Vector2.INF:
+		w.linked = false
+		w.put(0.0)
+		w.change()
+		say(w.to == 0.0, "the gates do not answer from afar")
+		say(w.met(w.gates + Vector2(200, 0)) == "" and w.met(w.gates + Vector2(20, 0)) != "", "but near their house, then from anywhere")
+		var f := Vector2(g.place.d.ford[0], g.place.d.ford[1])
+		var low: float = w.across(f)
+		w.put(3.0)
+		say(low < w.FORD and w.across(f) > w.FORD + 0.8, "the ford: %.1f m, with the gates open %.1f" % [low, w.across(f)])
+	w.put(0.0)
 	w.change()
 	for i in 60: await get_tree().process_frame
 	say(w.now > 0.05 and w.now < 0.3, "O: it rises, slowly")
+	say(w.at(0.0) > 0.0 and w.at(w.long) == 0.0, "at its lower end nothing is seen of it yet (%.0f m down)" % w.long)
 	w.change()
-	for i in 300: await get_tree().process_frame
-	say(w.now == 0.0, "O again: it falls")
+	say(w.to == 3.0, "no turning back before it has come all the way")
+	w.live(200.0)
+	say(w.at(w.long) == 3.0 and not w.busy(), "then it is a flood everywhere")
+	w.change()
+	w.live(200.0)
+	say(w.now == 0.0 and w.at(w.long) == 0.0, "O again: it falls")
 	# in the deep of it the machine is slow and is pushed
-	w.now = 3.0
-	w.to = 3.0
+	w.put(3.0)
 	g.pos = most
 	g.vel = Vector2.ZERO
 	g.spider.put()
@@ -72,7 +85,7 @@ func _ready() -> void:
 		if i > 60 and not g.wide.laid.values().has(null) and g.wide.jobs.is_empty(): break
 	var told := 0
 	for q: Variant in g.wide.laid.values():
-		if q != null and q.mat.get_shader_parameter("water_t") != null: told += int(q.mat.get_shader_parameter("flow") == w.now)
+		if q != null and q.mat.get_shader_parameter("water_t") != null: told += int(q.mat.get_shader_parameter("flow") == w.told())
 	say(told > 2, "%d squares show it" % told)
 	g.spider.to_water()
 	for i in 5: await get_tree().process_frame

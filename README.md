@@ -1633,7 +1633,11 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
 - **The river** (1 Jan 2027, a trial in the gorge below the village): `O` makes it rise to a flood in 24 s, or fall; `F8` sets the machine by it, and back.
   Its physics is reckoned once, outside the game (`tools/flood.py`: the shallow water equations on the render's own ground, at 2, 20, 70 and 160 m3/s; 90 KB);
   the game passes between the four (`scripts/water.gd`) and the squares draw it where it stands over the ground in the picture, behind the trees too
-  (`watered` in `shaders/square.gdshader`). Over 1.2 m deep it slows the machine and pushes it along. `trials/water.tscn` checks it; `--flow 0..3`, `--rise` for films.
+  (`watered` in `shaders/square.gdshader`). Over 1.2 m deep it slows the machine and pushes it along; a change goes down the valley at 28 m/s. `trials/water.tscn` checks it; `--flow 0..3`, `--rise <s>` for films.
+- **The dam** (1 Jan 2027, where the demo is to begin): `F9` goes there from the village, and back. Pecineagu, 96 squares at 20 cm a dot, from the dam to the ford
+  1.3 km below it, with the real forest in the render (`data/pecineagu`, 31 MB). The gates answer once the machine has been by the house at the dam's end;
+  then `O` opens or closes them from anywhere, and some 45 s later the ford, 0.1 m deep, is 3.1 (`gates`, `ford` in its `place.json`). What lies round the
+  squares is drawn without Blender (`tools/faraway.py`). `trials/two.tscn` tries F9; `water.tscn` takes `-- --place res://data/pecineagu`.
 - **The truck** (30 Dec; the game's vehicle for a few hours: "we stay with the truck"; now `--truck`. Adrian: "if we made the car larger... a utility truck that can carry materials and provisions?"; `scripts/truck_mesh.gd`,
   `truck()` in `hold.gd`): 6.9 x 2.3 m, 4x4, electric, no driver, an open bed. **B**: its bed empty, with provisions, with
   building materials: the heavier, the slower and the longer to stop. `--car` (the old off-road car, asleep), `--load 0..2` for the trials; `trials/truck.tscn` checks the keys.

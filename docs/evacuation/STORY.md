@@ -371,3 +371,12 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - Claude's view: it goes from wild to inhabited, from one alone to a whole town, so each stage brings more people's traces than the last; and the dam, set going again at the start, is why there is light in the villages later.
 - How it is rendered: a strip 1 km wide, 20 cm a dot (Adrian, of the sharpness: "I wouldn't say it is game breaking"); the empty land once, the trees, the houses (ruined, finished) and the water's movement laid over it. Measured: a window of 460 x 307 m in 12.5 min, against some 54 at 10 cm.
 - **The demo begins at the dam** (Adrian: "demo from the dam"). Checked on OpenStreetMap: the dam stands at 45.565 N, 25.094 E, an earth slope some 250 m long facing south-east, so the picture from the south shows it; a road goes down the valley beside the Dambovita, 12.6 km to the first houses, then on to Satic with its own small lake and dam. A bend with hairpins some 1 km below the dam.
+
+## 25. Things to find on the way (Adrian, 1 Jan 2027; not made yet)
+
+- Adrian: "it is nice to walk with the spider... but it would be nice to find things on the road to collect... to give more engagement".
+- Claude's proposal, not decided: few things, each with a use: materials from left machines and huts; parts that better the machine (tips that hold on rock); logs and recordings that tell what happened here. The best of them where it is risky: across the river, to be reached only with the gates shut. To be made after the dam's gates work.
+
+## 26. A drowned valley (Adrian asked, Claude's answer, 1 Jan 2027; not decided)
+
+- Adrian: "what if we make the map with Piatra Craiului and flood the area more? would the game be nicer?" Claude: in places, not all of it; water over everything would hide the roads, the villages and the woods, each its own. One valley stopped up by a landslide or by driftwood (the Dambovicioara gorge?): a lake with roofs and treetops standing out; opened, the water falls and the village comes up, in mud, and what runs down may spoil a ford below.

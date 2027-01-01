@@ -2,7 +2,7 @@
 advection, Bates et al. 2010, on the place's own ground), so that the game only reads it (Adrian, 1 Jan 2027: "if we put the physics of fluids into the map, the water to rise and fall").
     python tools/flood.py <place folder> <name> <x0,y0,x1,y1> <where it comes in: x,y> [m3/s: 2,20,70,160] [m a cell: 2] --scene <scene.npz> [--under <the renders' folder>] [--see <png>]
 <place>/f/: <name>.json, <name>.bin (deflated, rows from the north: 4 half floats a cell, the water's height over `floor` at each flow, carried a little over the dry
-ground beside it so that its edge can be drawn by the ground's own form, DRY where there is none; then 2 half floats, its speed in m/s at the third flow)"""
+ground beside it so that its edge can be drawn by the ground's own form, DRY where there is none; then 4 half floats: its speed in m/s at the third flow, how far along its bed the place is from where the water comes in (m), 0)"""
 import heapq
 import json
 import sys
@@ -77,7 +77,9 @@ while way[-1] in to:
 bed = np.minimum.accumulate([Z[q] for q in way])
 bed = np.minimum(bed, np.interp(np.arange(len(bed)), [0, len(bed) - 1], [bed[0], bed[-1]]) + 6) - .6
 cut, line = np.full((h, w), 1e9), np.ones((h, w), bool)
-for q, z in zip(way, bed):
+mark = np.zeros((h, w), int)
+for k, (q, z) in enumerate(zip(way, bed)):
+    mark[q] = k
     line[q] = False
     cut[q] = min(cut[q], z)
 off, at = ndi.distance_transform_edt(line, return_indices=True)
@@ -89,8 +91,10 @@ H, qx, qy = np.zeros((h, w)), np.zeros((h, w + 1)), np.zeros((h + 1, w))
 Ws, floor, t0 = [], float(np.floor(Z.min())), time.time()
 for n, Q_ in enumerate(flows):
     t = 0.0
-    while t < (1100 if n == 0 else 420):
-        Q = 60.0 if n == 0 and t < 450 else Q_              # (a flood first, which then falls: its pools are full)
+    if n == 0:
+        H[off * DX < 3.5] = .35                             # (its bed is wet from the first: it need not fill every hollow)
+    while t < (900 if n == 0 else 480):
+        Q = Q_
         dt = min(.6 * DX / np.sqrt(G * max(H.max(), .05)), 1.0)
         S = Z + H
         for q, ax in ((qx, 1), (qy, 0)):
@@ -125,10 +129,11 @@ for n, Q_ in enumerate(flows):
         V = [ndi.gaussian_filter(v, 1.2) for v in ((qx[:, :-1] + qx[:, 1:]) / 2 / hm, -(qy[:-1] + qy[1:]) / 2 / hm)]
         V = [v[tuple(ndi.distance_transform_edt(~wet, return_distances=False, return_indices=True))] for v in V]
     print('%5.0f m3/s: %.1f ha, %.1f m deep at most, %.2f m in the middle, %.0f s' % (Q_, wet.sum() * DX * DX / 1e4, H.max(), np.median(H[wet]), time.time() - t0), flush=True)
+away = ndi.gaussian_filter(np.array([k for k in range(len(way))])[mark[tuple(at)]] * DX, 2.0)          # m from where it comes in, along its bed
 for n in (1, 2, 3):
     Ws[n] = np.maximum(Ws[n], Ws[n - 1])
 (out / 'f').mkdir(exist_ok=True)
-b = np.stack(Ws, -1).astype('<f2').tobytes() + np.stack(V, -1).astype('<f2').tobytes()
+b = np.stack(Ws, -1).astype('<f2').tobytes() + np.stack(V + [away, away * 0], -1).astype('<f2').tobytes()
 (out / 'f' / f'{name}.bin').write_bytes(zlib.compress(b, 9))
 (out / 'f' / f'{name}.json').write_text(json.dumps(dict(at=[x0, y1], cell=DX, size=[w, h], floor=floor, flows=flows)))
 if '--see' in sys.argv:

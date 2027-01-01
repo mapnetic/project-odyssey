@@ -50,7 +50,7 @@ var plain := []                          # its nodes: [node, the mesh built in c
 var rolls: Rolls                         # its wheels
 var balls: Balls                         # its two round drones, that clear and mend the old roads
 var run: Sprint                          # on four, each of two legs
-const BANK := Vector2(-15, 985)         # by the stream
+var bank := Vector2(-15, 985)         # by the stream
 var wet := 0.0                           # m of water it stands in
 var wet_told := false
 var came_from := Vector2.INF             # where it was before it was set by the stream
@@ -499,7 +499,8 @@ func _wade(dt: float) -> void:
 func to_water() -> void:
 	if not place.water: return
 	var there := came_from == Vector2.INF
-	var p := BANK if there else came_from
+	if place.d.has("ford"): bank = Vector2(place.d.ford[0], place.d.ford[1])
+	var p := bank if there else came_from
 	came_from = g.pos if there else Vector2.INF
 	g.pos = p
 	g.vel = Vector2.ZERO

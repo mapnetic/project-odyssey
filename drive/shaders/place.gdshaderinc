@@ -39,14 +39,18 @@ uniform sampler2D water_t : filter_linear, repeat_disable;   // its height over 
 uniform sampler2D run_t : filter_linear, repeat_disable;     // how it runs, m/s
 uniform vec4 water_box = vec4(0.0);      // of the map: the west and north edge, its width and height; 0: no water
 uniform float water_floor = 0.0;
-uniform float flow = 0.0;                // which flow it is now, 0..3
+uniform vec4 flow = vec4(0.0, 0.0, 1e4, 28.0);      // from which flow to which (0..3), s since it began to change, m/s at which the change goes down
 vec2 water_uv(vec2 q) { return vec2(q.x - water_box.x, water_box.y - q.y) / water_box.zw; }
+float flow_at(vec2 uv) {                 // which flow it is there (scripts/water.gd: at)
+	float d = flow.y - flow.x;
+	return flow.x + clamp(max(flow.z - textureLod(run_t, uv, 0.0).z / flow.w, 0.0) * 0.125, 0.0, abs(d)) * sign(d);
+}
 float water_at(vec2 q) {                 // its height over the sea
 	vec2 uv = water_uv(q);
 	if (water_box.z <= 0.0 || min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)) < 0.0) return -1e5;
 	vec4 w = textureLod(water_t, uv, 0.0);
-	float a = flow < 1.0 ? w.x : flow < 2.0 ? w.y : w.z, b = flow < 1.0 ? w.y : flow < 2.0 ? w.z : w.w;
-	return water_floor + mix(max(a, b - 2.0), b, flow - clamp(floor(flow), 0.0, 2.0));
+	float f = flow_at(uv), a = f < 1.0 ? w.x : f < 2.0 ? w.y : w.z, b = f < 1.0 ? w.y : f < 2.0 ? w.z : w.w;
+	return water_floor + mix(max(a, b - 2.0), b, f - clamp(floor(f), 0.0, 2.0));
 }
 
 // the shadows of clouds (scripts/clouds.gd), at a point of the picture (u, v)

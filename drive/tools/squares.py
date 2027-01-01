@@ -163,6 +163,12 @@ for k, w, m in roads:
         for x, y in p[inside(p)]:
             blocks |= {(math.floor((x + a) / SIDE), math.floor((y + b) / SIDE)) for a in (-45, 0, 45) for b in (-45, 0, 45)}
 
+if json.load(open(plan)).get('ground'):                                     # (a place one walks all over, not along its roads: the ground of every square)
+    for i, j, *_ in wanted:
+        if ready(i, j):
+            ys = np.load(src / f'{i}_{j}_under.npy')[::16, ::16]
+            blocks |= {(i, b) for b in range(math.floor(float(ys.min()) / SIDE), math.floor(float(ys.max()) / SIDE) + 1)}
+
 # --- the ground, block by block
 FLOOR = math.floor(Z.min()) - 20.0
 under = {}
@@ -314,8 +320,11 @@ from scipy.sparse.csgraph import dijkstra  # noqa: E402
 from scipy.spatial import cKDTree  # noqa: E402
 
 pts, link = [], []
+MAIN = ('primary', 'secondary', 'tertiary')
+if not any(k in MAIN and inside(m).any() for k, _, m in roads):            # (a valley with a forest road alone)
+    MAIN = CAR
 for k, w, m in roads:
-    if k in ('primary', 'secondary', 'tertiary'):
+    if k in MAIN:
         p = along(m, 2.0)
         n = len(pts)
         pts += list(p)
@@ -352,5 +361,5 @@ gate = {'gate': int(np.hypot(*(way - was['loop'][was['gate']]).T).argmin())} if 
 (out / 'place.json').write_text(json.dumps(dict(
     side=SIDE, hide_step=HIDE, low=LOW, heights=HN, fine=FN, floor=FLOOR, sun=[float(z['sun_az']), float(z['sun_alt'])], far=far, middle=list(map(float, mid)),
     land=[float(gx[0]), float(gy[-1]), 8.0, gw, gh], start=start, loop=r2(way), roads=[r2(m) for k, _, m in roads if k in CAR], squares=squares, **gate,
-    blocks=[list(q) for q in sorted(blocks)])))
+    blocks=[list(q) for q in sorted(blocks)], **{k: was[k] for k in ('gates', 'ford') if k in was})))
 print('%.1f MB' % (sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) / 1e6))
