@@ -6,7 +6,8 @@
 <i>_<j>.png: the picture, <i>_<j>_under.png: half as fine, the ground alone in the shade of what stands on it (shown round the car where something hides it).
 <i>_<j>.npy, <i>_<j>_under.npy: the y (north, the project's metres, float32) of what is seen at each dot, every 0.1 m: what hides the car; the ground's shape.
 Painted-map's own light, unfinished (ortho.finish comes when they are packed). ROAD_WINDOWS=0,1: these windows only. ROAD_MAX=1300: only the windows with
-a road within so many metres of the plan's middle.
+a road within so many metres of the plan's middle. ROAD_ONLY=<json: [[i, j], ...]>: these squares only. ROAD_UNDER=0: without the ground alone (the houses'
+stages, tools/stages.py).
 """
 import json
 import math
@@ -17,6 +18,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+UNDER = ('',) if os.environ.get('ROAD_UNDER') == '0' else ('', '_under')
 
 
 def window(w, side, out, blend, spp):
@@ -43,7 +45,7 @@ def window(w, side, out, blend, spp):
     fo.directory, fo.file_name = out + os.sep, 'pos_'
     top = w['v0'] + w['size'] * math.sin(math.radians(35))
     over = 24                                             # dots more on each side, for the denoiser
-    for under in (False, True):
+    for under in (False, True)[:len(UNDER)]:
         if under:
             for o in sc.collection.all_objects:
                 if o.type in ('MESH', 'CURVE', 'CURVES', 'POINTCLOUD') and o.name.split('.')[0] not in ('ground', 'rock', 'roadbed') and 'water' not in o.name:
@@ -52,6 +54,9 @@ def window(w, side, out, blend, spp):
         lack = {(q[0], q[1]): q[2] for q in w['squares'] if not os.path.exists(name(q[0], q[1]))}
         # in one piece where they fill a rectangle at one fineness (each render has its own start to pay for), else one by one
         I, J = sorted({k[0] for k in lack}), sorted({k[1] for k in lack})
+        box = [(i, j) for i in range(I[0], I[-1] + 1) for j in range(J[0], J[-1] + 1)] if lack else []
+        if len(set(lack.values())) == 1 and len(lack) > len(box) / 2:       # (the one or two that lack to a rectangle come along)
+            lack = {k: px for k in box for px in [next(iter(lack.values()))]}
         whole = len(lack) > 1 and len(set(lack.values())) == 1 and len(lack) == (I[-1] - I[0] + 1) * (J[-1] - J[0] + 1)
         for some in [sorted(lack)] if whole else [[k] for k in lack]:
             t = time.time()
@@ -105,12 +110,13 @@ if __name__ == '__main__':
     cy = float(np.load(os.path.join(pm, 'projects', project, 'maptiles', 'chunks', '0_0', 'scene.npz'))['cy'])
     os.makedirs(out, exist_ok=True)
     only = os.environ.get('ROAD_WINDOWS')
+    some = {tuple(q) for q in json.load(open(os.environ['ROAD_ONLY']))} if os.environ.get('ROAD_ONLY') else None
     for k, w in enumerate(p['windows']):
         if only and str(k) not in only.split(','):
             continue
         if min(q[4] for q in w['squares']) > float(os.environ.get('ROAD_MAX', 'inf')):
             continue
-        lack = [q for q in w['squares'] if not all(os.path.exists(os.path.join(out, '%d_%d%s.png' % (q[0], q[1], s))) for s in ('', '_under'))]
+        lack = [q for q in w['squares'] if (not some or (q[0], q[1]) in some) and not all(os.path.exists(os.path.join(out, '%d_%d%s.png' % (q[0], q[1], s))) for s in UNDER)]
         if not lack:
             continue
         t = time.time()
@@ -118,8 +124,14 @@ if __name__ == '__main__':
         blend = os.path.join(tmp, 'scene.blend')
         log = open(os.path.join(out, 'log_%d.txt' % k), 'a')
         if not os.path.exists(blend + '.ok'):
+            env = dict(os.environ, DRIVE_PARTS='scene')
+            if env.get('DIORAMA_DECAY_FILE'):             # (only the houses that can be seen there, or shade it: a ruin takes long to build, and the map has thousands)
+                d = json.load(open(env['DIORAMA_DECAY_FILE']))
+                d['houses'] = [q for q in d['houses'] if -70 < q['see'][0] - w['u0'] < w['size'] + 70 and -70 < q['see'][1] - w['v0'] < w['size'] * math.sin(math.radians(35)) + 70]
+                env['DIORAMA_DECAY_FILE'] = os.path.abspath(tmp) + '.json'
+                json.dump(d, open(env['DIORAMA_DECAY_FILE'], 'w'))
             subprocess.run([sys.executable, '-u', os.path.join(HERE, '..', 'tools', 'render.py'), pm, os.path.join(pm, 'projects', project, 'maptiles', 'chunks', '0_0'),
-                            tmp, str(w['u0']), str(w['v0']), str(w['size']), str(round(w['size'] / .05)), spp], env=dict(os.environ, DRIVE_PARTS='scene'), stdout=log, stderr=log)
+                            tmp, str(w['u0']), str(w['v0']), str(w['size']), str(round(w['size'] / .05)), spp], env=env, stdout=log, stderr=log)
             if not os.path.exists(blend):
                 print('WINDOW %d: no scene, see log_%d.txt' % (k, k), flush=True)
                 continue
