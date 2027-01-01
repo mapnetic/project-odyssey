@@ -12,8 +12,9 @@ One version of painted-map (`decay-houses`) for everything, so that the grass, t
 | What | Pieces | Time on the cloud's 4 cores |
 |---|---|---|
 | The map's data prepared again (it was not kept) | the whole | done, 17 min |
-| The map as it is at the end, every house finished | 612 squares, 102 windows | about 21 h (measured: some 12.5 min a window; the whole map would take some 152 h). **The middle, 174 squares, is in the game (1 Jan)** |
-| The houses' other four stages, the middle 1 km2 | about 100 squares x 4 | about 14 h |
+| The map as it is at the end, every house finished | 612 squares, 102 windows | some 12 min a window. **408 squares are in the game (1 Jan)**, 1.6 km across the picture; the ring round them was stopped (Adrian: "do we have a decent zone for a demo now, so as not to render for nothing?") |
+| The houses' other four stages, the middle 1 km2 | 240 houses, 112 squares in 27 windows, x 4 | the ruins first, being rendered (1 Jan), some 4 to 6 h a stage |
+| ... and the rest of the rendered zone | 168 houses more, 21 windows x 4 | not decided |
 
 Beyond it the map stays as it is now; the demo's edge is a forest one cannot enter (Claude's proposal).
 painted-map's style is `homes` ("Photo, clean houses", its studio's default): without it the houses come out with drawn walls and roofs.
