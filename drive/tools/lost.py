@@ -143,6 +143,18 @@ def find(k):
     return got
 
 
+def light(un, li, r, there):
+    """The sun on the ground, 0..1, each dot against the brightest grass near it: squares.py's own takes the pale road for that, and the grass beside it for shade"""
+    lum, off = un @ np.array((.2126, .7152, .0722), np.float32), (r > -2.0) | ~there
+    if off.all() or not off.any():
+        return li
+    at = ndi.distance_transform_edt(off, return_distances=False, return_indices=True)
+    lum = g(lum, 1.5)[tuple(at)]                                                # (across the road: as at its edges)
+    low = lum[::8, ::8]
+    top = ndi.zoom(g(ndi.percentile_filter(low, 85, 25), 4), W / len(low), order=1, grid_mode=True, mode='nearest')
+    return ndi.grey_closing(np.clip((lum / np.maximum(top, .1) - .45) / .35, 0, 1), (13, 13))     # (a tuft's own shade is none of it)
+
+
 def square(k):
     f = out / 's' / ('%d_%d.webp' % k)
     to = f.with_name(f.stem + '_lost.webp')
@@ -157,19 +169,22 @@ def square(k):
     wob = noise(k, 1.7, 1) - .5
     region = smooth(-.95, -.35, r + wob * .5)                                   # what is to be covered: the road and its worn edge
     clean = (r < -1.2) & there
-    lit = np.clip(g(li, 2), 0, 1)
+    lit = np.clip(g(light(un, li, r, there), 2), 0, 1)
     full = SHADE + (1 - SHADE) * lit[..., None]
-    w = clean * (.02 + smooth(.9, 1., lit)) * np.where(h > .3, .05, 1.)
-    flat = un / full
+    near = ndi.binary_dilation(h > .3, iterations=12)                           # a house, a tree, a fence: no grass to be had from their feet
+    w = clean * (.02 + smooth(.9, 1., lit)) * np.where(near, .02, 1.)
+    flat = im / full                                                            # (the picture itself: the ground alone has no tall grass on it)
     base, sure = 0, 1e-6
     for s, a in ((18, 1.), (45, .05), (110, .002)):                             # the meadow's colour, from near by if there is any
         base, sure = base + a * g(flat * w[..., None], s), sure + a * g(w, s)[..., None]
     base = base / sure
     # the grass itself: from a few metres off, one place passing into another
-    good = clean & (lit > .97) & (h < .1)
+    good = clean & (lit > .97) & ~near
     good = ndi.binary_erosion(good, iterations=3)
-    own = g(np.where(good[..., None], un, 0), 14) / np.maximum(g(good.astype(np.float32), 14), 1e-3)[..., None]
-    fine = np.where(good[..., None], un / np.maximum(own, .02), 1.)
+    own = g(np.where(good[..., None], im, 0), 14) / np.maximum(g(good.astype(np.float32), 14), 1e-3)[..., None]
+    odd = g(im, .8).mean(2) < .58 * own.mean(2)                                 # (a low fence, a post, a stump: lower than squares.py tells of)
+    good &= ~ndi.binary_dilation(ndi.binary_opening(odd, iterations=1), iterations=5)
+    fine = np.where(good[..., None], im / np.maximum(own, .02), 1.)
     rng = np.random.default_rng(5)
     best, blade = np.full((W, W), 1e-4, np.float32), np.ones((W, W, 3), np.float32)
     for n in range(40):
@@ -188,13 +203,17 @@ def square(k):
     ref = (g(grey * lw[..., None], 25) + first * .02) / (g(lw, 25) + .02)[..., None]
     rel = np.clip(grey / ref, .22, 1.).mean(2)
     dark = smooth(.90, .66, rel)
-    inside = smooth(-.1, .4, r)
+    inside = smooth(.1, .5, r)
+    edge = r < .7                                                               # (the dark of the verge, its tall grass's own foot, is no shadow: as it is further in)
+    if not edge.all():
+        at = ndi.distance_transform_edt(edge, return_distances=False, return_indices=True)
+        rel, dark = rel[tuple(at)], dark[tuple(at)]
     sh = SHADE + (1 - SHADE) * (1 - smooth(.95, .45, rel) * dark)[..., None]
     sh = sh * inside[..., None] + full * (1 - inside[..., None])
     # wilder than the meadow: taller, in patches, two old ruts, some gravel left
     tall, big = noise(k, .45, 2) * .6 + noise(k, .2, 12) * .4, noise(k, 4.5, 3)
     t = smooth(.42, .80, tall * .65 + big * .45)[..., None]
-    grass = base * blade * (1 - t * np.array([.24, .13, .28])) * (.96 + .10 * noise(k, .35, 4)[..., None])
+    grass = base * blade * (1 - t * np.array([.14, .08, .16])) * (.96 + .10 * noise(k, .35, 4)[..., None])
     rut = smooth(.30, .12, abs(c - .52)) * smooth(.40, .70, noise(k, 2.2, 6) * .6 + noise(k, .5, 7) * .5)
     bare = np.clip(rut * .55 + .5 * smooth(.76, .92, noise(k, 1.1, 8) * .6 + noise(k, .4, 9) * .5), 0, .65)[..., None] * inside[..., None]
     grass = grass * (1 - bare) + first * np.array([.86, .84, .78]) * bare

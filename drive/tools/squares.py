@@ -34,6 +34,7 @@ import widths  # noqa: E402
 
 Image.MAX_IMAGE_PIXELS = None
 SIDE, HIDE, LOW, HN, FN = 76.8, 0.2, 192, 128, 256
+TALL = 1.0                                               # m to the south: less than this is only the tall grass (as tools/houses.py)
 SP, CP = math.sin(math.radians(35)), math.cos(math.radians(35))
 src, out = Path(src), Path(out)
 for d in ('s', 'g'):
@@ -83,7 +84,8 @@ def square(i, j):
     g = ndi.gaussian_filter(ndi.median_filter(g, 3), 1.0, mode='nearest')
     f = np.load(src / f'{i}_{j}.npy').astype(np.float64)
     d = np.nan_to_num(g - f, nan=0.0, posinf=0.0, neginf=0.0)
-    hide = np.clip(np.round(np.where(d < 0.35, 0, d) / HIDE), 0, 255).astype(np.uint8)
+    lab, _ = ndi.label(d >= TALL, np.ones((3, 3)))           # (the tall grass hides nothing, nor a tuft that stands out by itself)
+    hide = np.clip(np.round(np.where((d < TALL) | (np.bincount(lab.ravel())[lab] < 25), 0, d) / HIDE), 0, 255).astype(np.uint8)
     Image.fromarray(hide).save(out / 's' / f'{i}_{j}.png', optimize=True)
     at = (np.arange(LOW) + .5) * n / LOW - .5
     low = ndi.map_coordinates(g, np.meshgrid(at, at, indexing='ij'), order=1, mode='nearest')
