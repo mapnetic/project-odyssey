@@ -97,6 +97,7 @@ def square(i, j):
 
 
 squares, new = {}, set()
+was = json.loads((out / 'place.json').read_text()) if (out / 'place.json').exists() else {}
 wanted = [q for w in json.load(open(plan))['windows'] for q in w['squares']]
 for i, j, px, *_ in wanted:
     if ready(i, j):
@@ -107,6 +108,8 @@ for i, j, px, *_ in wanted:
         squares[f'{i}_{j}'] = px
     elif (out / 's' / f'{i}_{j}.bin').exists():                             # (rendered once, the render itself gone)
         squares[f'{i}_{j}'] = px
+    elif (out / 's' / f'{i}_{j}.webp').exists() and f'{i}_{j}' in was.get('squares', {}):          # (the glider's, from before)
+        squares[f'{i}_{j}'] = was['squares'][f'{i}_{j}']
 if pieces:                                                                  # meanwhile the glider's, 0.4 m: the picture alone
     m = json.load(open(pieces + '/meta.json'))
     n, wide, got = round(SIDE / m['px']), m['n'] * m['px'], {}
@@ -275,7 +278,21 @@ def touched(a, b):
     return any((math.floor(u / SIDE), math.floor((w + o) / SIDE)) in new for u, w in zip(xs.ravel(), v.ravel()) for o in (-5, 5))
 
 
+def homes():
+    b = zlib.decompress((out / 'stand.bin').read_bytes())
+    return np.frombuffer(b[12:12 + np.frombuffer(b[:4], '<i4')[0] * 24], '<f4').reshape(-1, 6)
+
+
+old = homes() if (out / 'stand.bin').exists() else None
 stand()
+if old is not None and (out / 'h' / 'houses.json').exists():              # (the trial's houses are known by their number: the map prepared again may count otherwise)
+    h, now = json.loads((out / 'h' / 'houses.json').read_text()), homes()
+    for q in h['houses']:
+        for n, k in enumerate(q['homes']):
+            d = np.hypot(*(now[:, :2] - old[k, :2]).T)
+            assert d.min() < 1, (q['name'], d.min())
+            q['homes'][n] = int(d.argmin())
+    (out / 'h' / 'houses.json').write_text(json.dumps(h))
 redo = [q for q in sorted(blocks) if touched(*q)]
 for q in redo:
     block(*q)
@@ -329,8 +346,9 @@ q = np.arange(0, t[-1], 2.0)
 start, way = int(t[start] / 2), np.c_[np.interp(q, t, way[:, 0]), np.interp(q, t, way[:, 1])]
 print('the way: %.0f m, from %.0f' % (t[-1], start * 2))
 r2 = lambda m: [[round(float(x), 1), round(float(y), 1)] for x, y in m]
+gate = {'gate': int(np.hypot(*(way - was['loop'][was['gate']]).T).argmin())} if 'gate' in was else {}
 (out / 'place.json').write_text(json.dumps(dict(
     side=SIDE, hide_step=HIDE, low=LOW, heights=HN, fine=FN, floor=FLOOR, sun=[float(z['sun_az']), float(z['sun_alt'])], far=far, middle=list(map(float, mid)),
-    land=[float(gx[0]), float(gy[-1]), 8.0, gw, gh], start=start, loop=r2(way), roads=[r2(m) for k, _, m in roads if k in CAR], squares=squares,
+    land=[float(gx[0]), float(gy[-1]), 8.0, gw, gh], start=start, loop=r2(way), roads=[r2(m) for k, _, m in roads if k in CAR], squares=squares, **gate,
     blocks=[list(q) for q in sorted(blocks)])))
 print('%.1f MB' % (sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) / 1e6))
