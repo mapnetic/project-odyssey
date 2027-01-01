@@ -34,6 +34,21 @@ float dabs(vec2 q) {         // a soft noise, 0..1
 	return mix(mix(dab(i), dab(i + vec2(1.0, 0.0)), f.x), mix(dab(i + vec2(0.0, 1.0)), dab(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// the water of a stream that rises and falls (scripts/water.gd)
+uniform sampler2D water_t : filter_linear, repeat_disable;   // its height over water_floor at four flows; -100: none near
+uniform sampler2D run_t : filter_linear, repeat_disable;     // how it runs, m/s
+uniform vec4 water_box = vec4(0.0);      // of the map: the west and north edge, its width and height; 0: no water
+uniform float water_floor = 0.0;
+uniform float flow = 0.0;                // which flow it is now, 0..3
+vec2 water_uv(vec2 q) { return vec2(q.x - water_box.x, water_box.y - q.y) / water_box.zw; }
+float water_at(vec2 q) {                 // its height over the sea
+	vec2 uv = water_uv(q);
+	if (water_box.z <= 0.0 || min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)) < 0.0) return -1e5;
+	vec4 w = textureLod(water_t, uv, 0.0);
+	float a = flow < 1.0 ? w.x : flow < 2.0 ? w.y : w.z, b = flow < 1.0 ? w.y : flow < 2.0 ? w.z : w.w;
+	return water_floor + mix(max(a, b - 2.0), b, flow - clamp(floor(flow), 0.0, 2.0));
+}
+
 // the shadows of clouds (scripts/clouds.gd), at a point of the picture (u, v)
 uniform sampler2D sky_t : hint_default_black, filter_linear, repeat_enable;
 uniform vec4 sky_at = vec4(0.0);         // how far they have come, a tile's share a metre; how strong

@@ -17,7 +17,33 @@ uniform vec3 cut_at = vec3(0.0);                                   // the woods 
 uniform vec4 cut = vec4(0.0);                                      // each drone's way round it: where it began, how far it is
 uniform float wooded = 0.0;                                        // the forest stands in it (scripts/wood.gd) ...
 uniform sampler2D wood_shade_t : hint_default_black, filter_linear, repeat_disable;      // ... its shade on the ground
+uniform float water_time = 0.0;
 varying vec3 wp;
+
+float ripple(vec2 q) { return dabs(q * vec2(0.9, 0.9)) * 0.55 + dabs(q * 2.3 + 17.0) * 0.45; }
+
+// the stream over what the picture shows at v: the thing seen there stands at (x, y, z)
+vec3 watered(vec3 c, vec3 s, float v, float cloud, float shore) {
+	float top = water_at(s.xy), d = top - s.z;
+	if (d < 0.0) return c;
+	vec2 q = vec2(s.x, (v - top * CP) / SP);                                // (where the water itself is seen)
+	vec2 go = textureLod(run_t, water_uv(q), 0.0).rg * mix(0.5, 1.2, flow / 3.0);
+	float fast = length(go);
+	// its waves go with it: two looks at them, each begun anew while the other is seen
+	float t = water_time * 0.5, a = fract(t), b = fract(t + 0.5);
+	vec2 w = vec2(1.0, 1.0);
+	float wa = ripple((q - go * (a - 0.5) * 2.0) * w), wb = ripple((q - go * (b - 0.5) * 2.0) * w + 41.0);
+	float wave = mix(wa, wb, abs(1.0 - 2.0 * a));
+	float mud = smoothstep(0.4, 2.2, flow);
+	vec3 deep = mix(vec3(0.030, 0.062, 0.058), vec3(0.172, 0.150, 0.100), mud);      // (clear and dark; in the flood brown)
+	float cover = 1.0 - exp(-d * mix(1.1, 3.2, mud));
+	vec3 o = mix(c * mix(vec3(0.62, 0.72, 0.70), vec3(0.58, 0.52, 0.40), mud), deep, cover);
+	o *= 0.62 + 0.80 * wave;
+	o += vec3(0.085, 0.105, 0.120) * smoothstep(0.52, 0.80, wave) * (0.35 + 0.65 * cover) * (1.0 - 0.6 * cloud);           // (the sky on them)
+	float white = smoothstep(1.4, 4.2, fast) * smoothstep(0.60, 0.74, wave) + shore * (1.0 - smoothstep(0.03, 0.22, d)) * smoothstep(0.42, 0.62, wave) * smoothstep(0.3, 1.5, fast) * 0.7;
+	o = mix(o, mix(vec3(0.46, 0.49, 0.48), vec3(0.42, 0.37, 0.28), mud), clamp(white, 0.0, 1.0) * 0.75);
+	return mix(c, o, smoothstep(0.0, 0.10, d));
+}
 
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
@@ -58,6 +84,11 @@ void fragment() {
 		}
 	}
 	float cloud = cloud_at(vec2(p.x, p.y * SP + p.z * CP));
+	float v_ = p.y * SP + p.z * CP;
+	if (water_box.z > 0.0 && fine > 0.5) {
+		float h_ = textureLod(hide_t, uv, 0.0).r * hide_m, y_ = textureLod(ground_y_t, uv, 0.0).r - h_;
+		col = watered(col, vec3(p.x, y_, (v_ - y_ * SP) / CP), v_, cloud, 1.0 - step(0.15, h_));       // (no foam round the crowns)
+	}
 	vec2 far = vec2(p.x - car.x, p.y * SP + p.z * CP - (car.y * SP + car.z * CP));
 	vec2 on_way = way_at(p);
 	if (on_way.x > 0.001 || dot(far, far) < (walk.z > 0.0 ? walk.z * walk.z * 0.5 : 200.0) || open_at(p) > 0.001) {
@@ -66,7 +97,11 @@ void fragment() {
 		vec3 g = vec3(p.x, gy, (win.y + (1.0 - uv.y) * win.w - gy * SP) / CP);
 		float k = max(open_at(p) * smoothstep(-1.0, 0.5, who.y - (gy - h)), on_way.x * smoothstep(-1.0, 0.5, on_way.y - (gy - h)));
 		k *= 0.9 * step(0.3, h);
-		if (k > 0.001) col = mix(col, mix(textureLod(under_t, uv, 0.0).rgb, gone_.rgb, gone_.a), k);
+		if (k > 0.001) {
+			vec3 below = mix(textureLod(under_t, uv, 0.0).rgb, gone_.rgb, gone_.a);
+			if (water_box.z > 0.0 && fine > 0.5) below = watered(below, vec3(g.xy, (v_ - g.y * SP) / CP), v_, cloud, 1.0);
+			col = mix(col, below, k);
+		}
 		vec2 r = g.xy - car.xy;
 		if (walk.z > 0.0) {
 			vec2 q = (vec2(p.x, p.y * SP + p.z * CP) - walk.xy) / walk.z;

@@ -50,6 +50,10 @@ var plain := []                          # its nodes: [node, the mesh built in c
 var rolls: Rolls                         # its wheels
 var balls: Balls                         # its two round drones, that clear and mend the old roads
 var run: Sprint                          # on four, each of two legs
+const BANK := Vector2(-15, 985)         # by the stream
+var wet := 0.0                           # m of water it stands in
+var wet_told := false
+var came_from := Vector2.INF             # where it was before it was set by the stream
 var deep := 0.0                          # how deep in the forest it stands, 0..1
 var warned := false
 var birds: Birds                         # those that fly up from the trees
@@ -429,6 +433,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 	rolls.live(dt)
 	run.live(dt, g.sprints, gas)
 	_forest(dt)
+	_wade(dt)
 	if rolls.want or rolls.t > 0.0:
 		rolls.go(dt, gas, brk, turn, stay)
 		return
@@ -444,6 +449,7 @@ func step(dt: float, gas: float, brk: float, turn: float, stay: bool) -> void:
 		if l.t < 0.0: long = maxf(long, l.len)
 	want *= 1.0 - 0.95 * smoothstep(29.0, 31.5, long)
 	want *= 1.0 - 0.35 * loose                               # (carefully, where its feet do not hold; it waits for one that slipped)
+	if place.water: want *= place.water.pace(wet)
 	want *= 1.0 - (1.0 - Wood_.SLOW) * deep                  # (through the forest: over the crowns, leg by leg)
 	for l: Dictionary in legs:
 		if l.slide >= 0.0 or l.tries > 0 and l.t >= 0.0: want *= 0.35; break
@@ -477,6 +483,28 @@ func _forest(dt: float) -> void:
 	deep = move_toward(deep, place.wood.depth(g.pos), dt * 1.5)
 	if deep > 0.5 and not warned: rolls.tell("The forest: slow going. X: the drones clear the old road")
 	warned = deep > 0.5 or warned and deep > 0.05
+
+
+## in the stream: over a ford it walks on, deeper it is slowed, and the water takes it along
+func _wade(dt: float) -> void:
+	var w: RefCounted = place.water
+	if not w: return
+	wet = move_toward(wet, w.depth(g.pos), dt * 2.0)
+	if wet > w.FORD: g.pos += (w.run(g.pos) as Vector2).limit_length(4.0) * 0.30 * smoothstep(w.FORD, w.DEEP, wet) * dt
+	if wet > w.FORD and not wet_told: rolls.tell("The river: %.1f m deep here, it pushes" % wet)
+	wet_told = wet > w.FORD or wet_told and wet > 0.2
+
+
+## to the stream, and back where it was (a trial's key: the way there is long)
+func to_water() -> void:
+	if not place.water: return
+	var there := came_from == Vector2.INF
+	var p := BANK if there else came_from
+	came_from = g.pos if there else Vector2.INF
+	g.pos = p
+	g.vel = Vector2.ZERO
+	g.at = Vector2(p.x, p.y * 0.573576436 + place.z_at(p) * 0.819152044)
+	put()
 
 
 func _legs(dt: float) -> void:

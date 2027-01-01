@@ -46,6 +46,7 @@ var walk_to := []                        # (--walk <x,y x,y ...>: where it goes 
 var rubble_mat: ShaderMaterial
 var sprints := false                     # (Shift, held; --sprint)
 var auto_sprint := Vector2(-1, -1)       # (--sprint <from>,<to>: when, s)
+var clock_w := 0.0                       # s, for the water's waves
 var clouds: Clouds                       # their shadows over the large place
 var sun_dir := Vector3.UP
 var freight := 1                         # what is on its bed (B; Truck.LOADS)
@@ -166,6 +167,8 @@ var auto_ram := false                    # (--ram: the gas down and no steering,
 var auto_in := 0.0                       # the deepest a corner of it got into something
 var auto_i := 0
 var auto_t := 0.0
+var flow_ := 0.0
+var rise_ := false
 var auto_at := Vector2.INF                 # (--at <x,y>: standing there: what hides it, how it opens)
 var auto_log := {"top": 0.0, "hits": 0, "hidden": 0.0, "off": 0.0, "laps": 0, "stuck": 0.0, "at": []}
 
@@ -206,6 +209,8 @@ func _ready() -> void:
 		if a[i] == "--yaw": yaw_ = deg_to_rad(float(a[i + 1]))
 		if a[i] == "--load": freight = int(a[i + 1])
 		if a[i] == "--roads": roads_lost = a[i + 1] != "whole"
+		if a[i] == "--flow": flow_ = float(a[i + 1])         # (the river at this flow, 0..3; "0>3": rising)
+		if a[i] == "--rise": rise_ = true
 		if a[i] == "--houses": houses_at = int(a[i + 1])     # (all of the trial's at this stage: 0 under the woods, 1 ruins .. 4 finished)
 		if a[i] == "--from": auto_i = int(a[i + 1])
 		if a[i] == "--at": auto_at = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
@@ -250,6 +255,9 @@ func _ready() -> void:
 		if not roads_lost or OS.get_cmdline_user_args().has("--bare"): wide.wood.stand(false)
 		if auto_i == int(place.d.start): auto_i = wide.wood.edge(place.loop, auto_i)
 		for i in wide.houses.all.size(): wide.houses.put(i, houses_at if houses_at >= 0 else 0 if roads_lost else wide.houses.DONE)
+		if wide.water:
+			wide.water.now = flow_
+			wide.water.to = 3.0 if rise_ else flow_
 		wide.show_in(self, func(n: String) -> ShaderMaterial:
 			var sm := _mat(n, to_sun)
 			mats.erase(sm)
@@ -1089,6 +1097,7 @@ func _process(dt: float) -> void:
 	if way_mat: road_way.give(way_mat)
 	var on_all := mats
 	if clouds: clouds.live(dt)
+	clock_w += dt
 	if wide:                                                 # (its squares' own, and what is drawn on them: their small window)
 		for m in mats: m.set_shader_parameter("win", wide.win)
 		on_all = mats.duplicate()
@@ -1098,7 +1107,12 @@ func _process(dt: float) -> void:
 				on_all.append(s_.mat)
 				road_way.give(s_.mat)
 	var sky := clouds.told() if clouds else Vector4.ZERO
+	var stream: RefCounted = wide.water if wide else null
+	if stream: stream.live(dt)
 	for m in on_all:
+		if stream:
+			m.set_shader_parameter("flow", stream.now)
+			m.set_shader_parameter("water_time", fmod(clock_w, 4000.0))
 		m.set_shader_parameter("sky_at", sky)
 		m.set_shader_parameter("car", Vector4(pos.x, pos.y, z, yaw))
 		m.set_shader_parameter("xray", xray)
@@ -1270,7 +1284,7 @@ func _hud() -> void:
 	if not whole:
 		help_l.position.x = 24
 		help_l.text = "W A S D or the arrows: drive   ·   Space: handbrake   ·   F, stopped: the drone   ·   C: LiDAR, from behind, from its nose\nthe drone: W A S D, Space: the parcel, F: back; through its camera (C): the mouse turns it, W A S D, Space Ctrl: up, down, left button: the parcel\nthe wheel: nearer, farther   ·   R: back on the road   ·   P: the archive's map, all of what is there   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   H: hide this   ·   Esc: quit"
-		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built (with materials)   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: the map at 20 cm, at 10   ·   H: hide this   ·   Esc: quit"
+		if wide: help_l.text = "W A S D or the arrows: drive   ·   Shift, held: sprint   ·   Space: handbrake   ·   R: back on the road   ·   the wheel: nearer, farther\nQ: on wheels, on legs   ·   U: its new look, the first   ·   B: its bed empty, with provisions, with materials   ·   G: the roads and houses lost, whole\nZ: the scout, to find the houses   ·   Tab: the map   ·   P: the clearing plan   ·   X: the round drones clear the old roads (with materials: mend them)\nI: the house near it: cleared, then built (with materials)   ·   K: clouds   ·   M: sound\nF3: 4K, 1080p   ·   F4: detail   ·   F5: where the time goes   ·   F6: FPS   ·   F7: the map at 20 cm, at 10   ·   O: the river rises, falls   ·   F8: to the river, back   ·   H: hide this   ·   Esc: quit"
 	fps_test.g = self
 	var over := CanvasLayer.new()
 	over.layer = 5
@@ -1365,6 +1379,8 @@ func _unhandled_input(e: InputEvent) -> void:
 						spider.rolls.tell("Under its cover: " + ["nothing", "provisions", "materials"][freight])
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_K: if clouds: clouds.on = not clouds.on                   # (their shadows: with, without)
+			KEY_O: if wide and wide.water and walks: spider.rolls.tell(wide.water.change())      # (the river: up, down)
+			KEY_F8: if walks: spider.to_water()                           # (to it, and back)
 			KEY_F6: meter.visible = not meter.visible
 			KEY_F7:                                                       # (the map at 0.2 m a dot, at 0.1)
 				if wide:

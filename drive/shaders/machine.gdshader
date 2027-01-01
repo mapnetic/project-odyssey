@@ -60,6 +60,11 @@ void fragment() {
 	col += pow(max(dot(n, hv), 0.0), mix(12.0, 70.0, t.a)) * lit * t.a * vec3(1.0, 0.88, 0.68) * 0.22;
 	col *= mix(0.70, 1.0, smoothstep(0.0, 1.6, up));             // (the grass closes in on its feet)
 	if (tips > 0.5) col *= mix(0.72, 1.0, smoothstep(0.0, 0.8, p.z - floor_));        // (the grass's shade on it)
+	if (water_box.z > 0.0) {                                                // (what of it stands in the stream)
+		float d = water_at(p.xy) - p.z, mud = smoothstep(0.4, 2.2, flow);
+		col = mix(col, mix(vec3(0.040, 0.075, 0.070), vec3(0.172, 0.150, 0.100), mud), (1.0 - exp(-max(d, 0.0) * mix(1.6, 5.0, mud))) * 0.97);
+		col += vec3(0.16, 0.17, 0.16) * (1.0 - smoothstep(0.0, 0.16, abs(d)));       // (its line round it)
+	}
 	ALBEDO = col;
 	ALPHA = seen(p);
 	if (floor_ > -1e5) {           // (in the ground: it is lost softly among the grass, a little more behind some blades than others)

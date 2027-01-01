@@ -3,13 +3,14 @@ extends "res://scripts/place.gd"
 ## picture round the screen, and those the car is coming to, are read on other threads and laid one a frame; those left behind are let go. The ground
 ## the same, in its own blocks. Where no square is rendered yet the whole is seen, from far, soft.
 
-const ALL := ["sky_at", "car", "who", "xray", "open_k", "walk", "walk_t", "way_t", "way_box", "way_y"]      # what every square is told each frame
+const ALL := ["sky_at", "car", "who", "xray", "open_k", "walk", "walk_t", "way_t", "way_box", "way_y", "flow", "water_time"]      # what every square is told each frame
 const AHEAD := 2.6                       # s: what will be on the screen then is asked for now
 const ROUND := 26.0                      # m more on each side
 const BLOCKS := 160                      # of ground, kept
 const Houses := preload("res://scripts/houses.gd")
 const Wood := preload("res://scripts/wood.gd")
 const Fell := preload("res://scripts/fell.gd")
+const Water := preload("res://scripts/water.gd")
 const NEAR := 2                          # squares a side of the small window the car's own shaders read
 
 var side := 76.8
@@ -32,6 +33,7 @@ var lost := false                        # the roads are gone under the grass (t
 var done := {}                           # Vector2i: a square's [picture of it: red mended, green cleared; its texture]
 const DONE := 64                         # dots a side of it
 var most := 1 << 14                       # dots a side of a square, no more: from afar they are read smaller
+var water: RefCounted                    # water.gd, where a stream is reckoned
 var coarser := false                     # a trial, key F7: 0.2 m a dot from near too (Adrian, 1 Jan 2027: "the ground at a lower resolution... so that we cover more of it")
 var over := false                        # (the game closes: read no more)
 var holder := Node3D.new()
@@ -74,6 +76,8 @@ func open(dir: String) -> bool:
 	houses = Houses.new(self, dir)
 	fell = Fell.new(self, dir)
 	wood = Wood.new(self, dir)
+	var w := Water.new()
+	if w.open(self, dir): water = w
 	none.hide = Image.create_empty(768, 768, false, Image.FORMAT_R8)
 	none.gy = Image.create_empty(low, low, false, Image.FORMAT_RF)
 	none.light = Image.create_empty(low, low, false, Image.FORMAT_R8)
@@ -301,6 +305,7 @@ func _lay(r: Dictionary) -> void:
 	for n: Array in [["hide_t", r.hide], ["ground_y_t", r.gy], ["light_t", r.light]]:
 		m.set_shader_parameter(n[0], ImageTexture.create_from_image(n[1]) if fine else null)
 	m.set_shader_parameter("fine", 1.0 if fine else 0.0)
+	if water and fine and water.near(Vector2(k) * side, side): water.give(m)
 	m.set_shader_parameter("wooded", 1.0 if r.has("shade") else 0.0)
 	if r.has("shade"): m.set_shader_parameter("wood_shade_t", ImageTexture.create_from_image(r.shade))
 	if fine and r.has("pic_lost"): m.set_shader_parameter("lost_t", ImageTexture.create_from_image(r.pic_lost))

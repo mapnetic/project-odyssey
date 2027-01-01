@@ -362,6 +362,7 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - Adrian: "I want it to have to cross rivers, get stuck in the bog, slide on the rocks... to have to reckon its route... what if we make it bigger? and the ground at a lower resolution, so that we can zoom out and cover more of it?", then "yes... we can put in the forces of nature too".
 - Claude's view: the machine stays as large as it is (the larger, the more easily it walks over everything), the camera goes farther. A river is crossed where it is shallow, and after rain the ford is gone; in a bog it sinks bit by bit, faster when loaded; on a steep rock its feet slide, worse when wet; the scout shows the land ahead, but not all of it, and the operator sets the points of the route.
 - The resolution: 20 cm a dot against 10, a quarter of the dots. At 1080p, 384 m across, hardly a difference is seen (key F7). To be judged by Adrian on his own screen.
+- The first of them tried (1 Jan 2027): a river that rises and falls, in the gorge below Magura (keys O, F8). Reckoned beforehand, so it costs the game next to nothing; the same can be done for the Dambovita, and for the dam's gates: what one lets out above is what floods the ford below.
 
 ## 24. The route (Adrian and Claude, 1 Jan 2027; some 45 km, distances from memory, to be checked on the map)
 
