@@ -803,19 +803,25 @@ var need := 0.0
 var need_at := -1.0
 
 
-func _lean() -> Vector2:
+func _lean() -> Vector2:                                     # the plane its feet stand on, a little flatter
 	var fwd := Vector2.from_angle(g.yaw)
 	var left := Vector2(-fwd.y, fwd.x)
-	var a := Vector2.ZERO
-	var n := Vector2.ZERO
+	var mid := Vector3.ZERO                                  # (from their own middle: walking, the feet are left behind the hull, and that is no slope)
+	var at: Array[Vector3] = []
 	for l: Dictionary in legs:
 		var o: Vector2 = Vector2(l.foot.x, l.foot.y) - g.pos
 		var h: float = place.z_at(Vector2(l.foot.x, l.foot.y)) - z
-		a += Vector2(o.dot(fwd), o.dot(left)) * h
-		n += Vector2(o.dot(fwd) * o.dot(fwd), o.dot(left) * o.dot(left))
-		if l.slide >= 0.0: a -= Vector2(o.dot(fwd), o.dot(left)) * 3.2          # (and more to one that slips)
-		elif l.t >= 0.0: a -= Vector2(o.dot(fwd), o.dot(left)) * 0.30      # (it sinks a little to where no leg stands)
-	return (a / n * 0.85).clampf(-0.55, 0.55)
+		if l.slide >= 0.0: h -= 3.2                          # (it leans to one that slips)
+		elif l.t >= 0.0: h -= 0.30                           # (and sinks a little to where no leg stands)
+		at.append(Vector3(o.dot(fwd), o.dot(left), h))
+		mid += at[-1] / 8.0
+	var a := Vector2.ZERO
+	var n := Vector2(0.01, 0.01)
+	for q in at:
+		var d := q - mid
+		a += Vector2(d.x, d.y) * d.z
+		n += Vector2(d.x * d.x, d.y * d.y)
+	return (a / n * 0.7).clampf(-0.42, 0.42)
 
 
 # --- how it is drawn
