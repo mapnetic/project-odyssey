@@ -25,6 +25,8 @@ import os
 import sys
 import time
 
+if '--' in sys.argv:                                      # (run inside Blender: blender -b -P render.py -- ...)
+    sys.argv = [__file__] + sys.argv[sys.argv.index('--') + 1:]
 pm, work, out, u0, v0, size, px = sys.argv[1:8]
 spp = int(sys.argv[8]) if len(sys.argv) > 8 else 16
 u0, v0, size, px = float(u0), float(v0), float(size), int(px)

@@ -323,6 +323,10 @@ pts, link = [], []
 MAIN = ('primary', 'secondary', 'tertiary')
 if not any(k in MAIN and inside(m).any() for k, _, m in roads):            # (a valley with a forest road alone)
     MAIN = CAR
+if not any(k in MAIN and inside(m).any() for k, _, m in roads):            # (nor that: its tracks)
+    MAIN = tuple(KINDS)
+if not any(k in MAIN and inside(m).any() for k, _, m in roads):            # (nothing at all: a line over the land, for the machine walks anywhere)
+    roads, MAIN = roads + [('none', 4.0, mid + np.array([[-60.0, 0], [60.0, 0]]))], ('none',)
 for k, w, m in roads:
     if k in MAIN:
         p = along(m, 2.0)

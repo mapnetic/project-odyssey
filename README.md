@@ -1631,7 +1631,12 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   Its physics is reckoned once, outside the game (`tools/flood.py`: the shallow water equations on the render's own ground, at 2, 20, 70 and 160 m3/s; 90 KB);
   the game passes between the four (`scripts/water.gd`) and the squares draw it where it stands over the ground in the picture, behind the trees too
   (`watered` in `shaders/square.gdshader`). Over 1.2 m deep it slows the machine and pushes it along; a change goes down the valley at 28 m/s. `trials/water.tscn` checks it; `--flow 0..3`, `--rise <s>` for films.
-- **The dam** (1 Jan 2027, where the demo is to begin): `F9` goes there from the village, and back. Pecineagu, 96 squares at 20 cm a dot, from the dam to the ford
+- **A place of one's own** (2 Jan 2027, Adrian: "make the ruins and the button"): the studio's tab Game map (painted-map, `studio.bat`) has **Render for the game**: the ground between the
+  map's two corners (10 km a side at most), its houses as they stand, in ruin, or under forty years of wood, at 0.2 or 0.1 m a dot. It runs `tools/for_game.py`: the land prepared by
+  painted-map, the squares rendered window by window (`looks/road.py`; on Windows inside painted-map's portable Blender), all packed into `harta\game\<name>` beside the clone. Stopped, it goes on where it was;
+  after the first window the place can be opened already. In the game `F9` goes round: the village, the dam, then these. They have no bunker, river, finds, nor houses to build.
+  Measured on 4 cores: 340 x 340 m (13 squares) at 0.2 m in 19 min: the land in 2, then some 4 min a window of up to 6 squares; some 6 GB of memory (the land of 6 x 7.5 km took 15 min). `trials/made.tscn -- --harta <folder>`.
+- **The dam** (1 Jan 2027, where the demo is to begin): `F9` goes there from the village. Pecineagu, 96 squares at 20 cm a dot, from the dam to the ford
   1.3 km below it, with the real forest in the render (`data/pecineagu`, 31 MB). The gates answer once the machine has been by the house at the dam's end;
   then `O` opens or closes them from anywhere, and some 45 s later the ford, 0.1 m deep, is 3.1 (`gates`, `ford` in its `place.json`). What lies round the
   squares is drawn without Blender (`tools/faraway.py`). `trials/two.tscn` tries F9; `water.tscn` takes `-- --place res://data/pecineagu`.

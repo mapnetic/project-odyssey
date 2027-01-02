@@ -64,7 +64,7 @@ func _init(game: Node) -> void:
 	line.add_theme_constant_override("outline_size", 6)
 	layer.add_child(line)
 	total = place.wood.parcels.size()
-	if not g.place_dir.contains("magura"): file = "user://%s.save" % g.place_dir.get_file()
+	if g.place_dir.get_file() != "magura_sat": file = "user://%s.save" % g.place_dir.get_file()
 	finds = Finds.new(self, layer)
 	bunker = Bunker.new(self, layer)
 

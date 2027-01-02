@@ -18,6 +18,24 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if '--' in sys.argv:                                      # (run inside Blender: blender -b -P road.py -- ...)
+    sys.argv = [__file__] + sys.argv[sys.argv.index('--') + 1:]
+
+
+def python(pm):
+    """how a script is run that needs Blender: this Python where it has bpy, else painted-map's own portable Blender (on Windows, the first time got by it)"""
+    import importlib.util
+    if importlib.util.find_spec('bpy') and not os.environ.get('DIORAMA_BLENDER'):
+        return lambda f: [sys.executable, '-u', f]
+    sys.path[:0] = [os.path.join(pm, 'engine'), os.path.join(pm, 'map3d', 'diorama')]
+    import diorama
+    exe = diorama.find_blender() or diorama.get_blender()
+    if not exe:
+        raise SystemExit('stopped: there is no Blender to render with')
+    diorama.blender_libs(exe)
+    return lambda f: [exe, '-b', '--factory-startup', '--python-exit-code', '3', '-P', f, '--']
+
+
 UNDER = ('',) if os.environ.get('ROAD_UNDER') == '0' else ('', '_under')
 
 
@@ -98,7 +116,8 @@ def window(w, side, out, blend, spp):
 
 if __name__ == '__main__':
     if sys.argv[1] == '--window':
-        open('/proc/self/oom_score_adj', 'w').write('900')        # (short of memory, this one goes, and is begun again: not what looks after it)
+        if os.path.exists('/proc/self/oom_score_adj'):
+            open('/proc/self/oom_score_adj', 'w').write('900')    # (short of memory, this one goes, and is begun again: not what looks after it)
         w = json.loads(sys.argv[2])
         window(w, float(sys.argv[3]), sys.argv[4], sys.argv[5], int(sys.argv[6]))
         sys.stdout.flush()
@@ -106,6 +125,7 @@ if __name__ == '__main__':
     pm, project, plan, out = sys.argv[1:5]
     spp = sys.argv[5] if len(sys.argv) > 5 else "6"
     p = json.load(open(plan))
+    run = python(pm)
     import numpy as np
     cy = float(np.load(os.path.join(pm, 'projects', project, 'maptiles', 'chunks', '0_0', 'scene.npz'))['cy'])
     os.makedirs(out, exist_ok=True)
@@ -130,7 +150,7 @@ if __name__ == '__main__':
                 d['houses'] = [q for q in d['houses'] if -70 < q['see'][0] - w['u0'] < w['size'] + 70 and -70 < q['see'][1] - w['v0'] < w['size'] * math.sin(math.radians(35)) + 70]
                 env['DIORAMA_DECAY_FILE'] = os.path.abspath(tmp) + '.json'
                 json.dump(d, open(env['DIORAMA_DECAY_FILE'], 'w'))
-            subprocess.run([sys.executable, '-u', os.path.join(HERE, '..', 'tools', 'render.py'), pm, os.path.join(pm, 'projects', project, 'maptiles', 'chunks', '0_0'),
+            subprocess.run(run(os.path.abspath(os.path.join(HERE, '..', 'tools', 'render.py'))) + [pm, os.path.join(pm, 'projects', project, 'maptiles', 'chunks', '0_0'),
                             tmp, str(w['u0']), str(w['v0']), str(w['size']), str(round(w['size'] / (min(q[2] for q in w['squares']) / 2))), spp], env=env, stdout=log, stderr=log)
             if not os.path.exists(blend):
                 print('WINDOW %d: no scene, see log_%d.txt' % (k, k), flush=True)
@@ -138,7 +158,7 @@ if __name__ == '__main__':
             open(blend + '.ok', 'w').close()
         print('WINDOW %d of %d: scene %.0f s, %d squares' % (k, len(p['windows']), time.time() - t, len(lack)), flush=True)
         for go in range(4):                               # (killed for want of memory: once more, from where it was)
-            c = subprocess.run([sys.executable, '-u', os.path.abspath(__file__), '--window', json.dumps(dict(w, squares=lack, cy=cy)), str(p['side']), out, blend, spp], stdout=log, stderr=log).returncode
+            c = subprocess.run(run(os.path.abspath(__file__)) + ['--window', json.dumps(dict(w, squares=lack, cy=cy)), str(p['side']), out, blend, spp], stdout=log, stderr=log).returncode
             if c == 0:
                 break
             print('WINDOW %d: ended with %d, again' % (k, c), flush=True)

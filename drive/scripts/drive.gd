@@ -1415,10 +1415,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_P: if archive: archive.show_it(not archive.on)
 			KEY_K: if clouds: clouds.on = not clouds.on                   # (their shadows: with, without)
 			KEY_O: if wide and wide.water and walks: spider.rolls.tell(wide.water.change())      # (the river: up, down)
-			KEY_F9:                                                       # (to the dam, to the village)
+			KEY_F9:                                                       # (to the dam, the places made in the studio, the village)
 				if wide:
 					if plan and plan.keeps: plan.save(plan.file); plan.bunker.keep()
-					carried = {"dir": "res://data/" + ("magura_sat" if place_dir.contains("pecineagu") else "pecineagu")}
+					var all := places()
+					carried = {"dir": all[(all.find(place_dir) + 1) % all.size()]}
 					get_tree().reload_current_scene()
 			KEY_F10: if walks: spider.to_hill()                           # (empty, to try the gliding)
 			KEY_F8: if walks: spider.to_water()                           # (to it, and back)
@@ -1583,6 +1584,19 @@ func _auto_pictures(dt: float) -> void:
 		if wide: auto_log["squares"] = wide.told
 		print("AUTO ", auto_log)
 		get_tree().quit()
+
+
+## the places there are: the village, the dam, and those made by the studio's "Render for the game" (the folder harta beside the game's; tools/for_game.py)
+func places() -> PackedStringArray:
+	var l := PackedStringArray(["res://data/magura_sat", "res://data/pecineagu"])
+	var a := OS.get_cmdline_user_args()
+	var from := ProjectSettings.globalize_path("res://").path_join("../../harta").simplify_path()
+	if a.find("--harta") >= 0: from = a[a.find("--harta") + 1]
+	from = from.path_join("game")
+	if DirAccess.dir_exists_absolute(from):
+		for n: String in DirAccess.get_directories_at(from):
+			if FileAccess.file_exists(from.path_join(n).path_join("place.json")): l.append(from.path_join(n))
+	return l
 
 
 func _exit_tree() -> void:

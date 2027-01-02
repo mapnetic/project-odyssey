@@ -529,7 +529,7 @@ func to_water() -> void:
 ## to a hilltop, empty: to try the gliding at once (a trial's key)
 func to_hill() -> void:
 	if balls.job.has("build") or crates.busy(): return
-	if not g.place_dir.contains("magura"):
+	if g.place_dir.get_file() != "magura_sat":
 		rolls.tell("That hilltop is at the village: F9 first")
 		return
 	crates.fill(0)
