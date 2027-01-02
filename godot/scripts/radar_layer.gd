@@ -1,6 +1,6 @@
 extends Node2D
-## The Mother's radar on the map (Adrian, 13 Dec 2026: "put the radar tiles in the game"): the tiles harta.bat
-## renders (tools/harta: the radar layer, on the game's fixed grid, rrr-ccc.jpg and their 1/8 copies rrr-ccc_s.jpg),
+## The Mother's radar on the map (Adrian, 13 Dec 2026: "put the radar tiles in the game"): the tiles the studio's Game map
+## renders (painted-map's gamemap/: the radar layer, on the game's fixed grid, rrr-ccc.jpg and their 1/8 copies rrr-ccc_s.jpg),
 ## laid on the map where the ground truly is, and shown only where the Mother has scanned, as she flies (DESIGN.md:
 ## the Mother maps the sector from zero with her radar). A synthetic-aperture radar looks to one side (Adrian, 14 Dec
 ## 2026: "draw the radar's swath on the map"): it scanned a swath beside her way, from LOOK_NEAR to LOOK_FAR degrees
@@ -13,7 +13,7 @@ extends Node2D
 ## The tiles are read from the map tool's folder beside the game's clone (harta\tiles\radar\v<N>\<T>km_<mpp>m\, the
 ## newest look; `-- --harta <folder>`: another), their small copies at first, the full ones in the background for
 ## the tiles in view when the view is near (at most FULL_MOST at once).
-## The two frames: the grid's picture plane (tools/harta/geo.py: local metres round ORIGIN, a parallel camera from
+## The two frames: the grid's picture plane (painted-map's gamemap/geo.py: local metres round ORIGIN, a parallel camera from
 ## the south PITCH degrees down: u = x, v = y sin + z cos) and the map's (rts_map.gd: the scene's local metres round
 ## its own origin, the same camera). One goes to the other by a scale and a shift, scene.json's "grid" (tools/hide.py:
 ## no latitude or longitude in the game): x_grid = SX x + OX, and v_grid = v + OY sin (the scale in y: left out).
@@ -184,14 +184,14 @@ func tile_rect(r: int, c: int, t_m: float, info: Dictionary) -> Rect2:
 func _find_folder() -> String:
 	var radar := harta_root().path_join("tiles/radar")
 	if not DirAccess.dir_exists_absolute(radar):
-		why = "no radar yet: harta.bat renders it (%s)" % radar
+		why = "no radar yet: the studio's Game map renders it (%s)" % radar
 		return ""
 	var best := -1
 	for v in DirAccess.get_directories_at(radar):
 		if v.begins_with("v") and v.substr(1).is_valid_int():
 			best = maxi(best, int(v.substr(1)))
 	if best < 0:
-		why = "no radar yet: harta.bat renders it (%s)" % radar
+		why = "no radar yet: the studio's Game map renders it (%s)" % radar
 		return ""
 	var vdir := radar.path_join("v%d" % best)
 	var sizes := Array(DirAccess.get_directories_at(vdir))

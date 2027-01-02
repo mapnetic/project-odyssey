@@ -8,7 +8,7 @@ was made from) is kept here, beside the tools, in tools/scenes/<scene>.json, nev
 
     python tools/hide.py godot/data/<scene>          # (each export tool does it itself when it is done)
 
-In scene.json the origin becomes "grid": the scene's place on the map tool's fixed grid (tools/harta/geo.py) in
+In scene.json the origin becomes "grid": the scene's place on the map tool's fixed grid (painted-map's gamemap/geo.py) in
 metres, [sx, ox, oy]: x_grid = sx x + ox, y_grid = y + oy (radar_layer.gd), all the game needs to lay the map tool's
 tiles and products (written in the grid's metres too) on its land.
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PRIVATE = HERE / 'scenes'
-GRID_ORIGIN = (45.5, 25.4)              # tools/harta/geo.py's ORIGIN (kept in the tools only)
+GRID_ORIGIN = (45.5, 25.4)              # painted-map's gamemap/geo.py's ORIGIN (kept in the tools only)
 CODE = 'SECTOR 01'                      # the name the game shows (DESIGN.md: cold codes)
 DROP = ('source', 'project', 'title', 'geo', 'origin')   # (keys naming the place or where it was made)
 

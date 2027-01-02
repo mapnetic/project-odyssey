@@ -909,7 +909,7 @@ func _switch_sight(style := false) -> void:
 		else:
 			_set_lidar(not cockpit.lidar_on, cockpit.lidar.calm if cockpit.lidar.loaded else true)
 	elif cockpit.radar == null:
-		_say("No radar picture: harta.bat renders the radar's tiles.", false)
+		_say("No radar picture: the studio's Game map renders the radar's tiles.", false)
 	else:                               # (Adrian, 13 Dec 2026: "under her with the 360 camera you can see strictly
 		cockpit.radar_wanted = not cockpit.radar_wanted   # what you have scanned")
 		_say("The Mother's camera: %s." % ("her radar's picture (SAR): what she has scanned, black elsewhere"

@@ -1,5 +1,5 @@
 extends RefCounted
-## A trial of the Mother's radar on the map (radar_layer.gd): the tiles harta.bat rendered (`--harta <folder>`: the
+## A trial of the Mother's radar on the map (radar_layer.gd): the tiles the studio's Game map rendered (`--harta <folder>`: the
 ## map tool's data folder; without it, the one beside the game's clone) laid over the map where the ground is, shown
 ## only where she has scanned: nothing far from her at the start, a swath along the way she flies, kept; H hides it and
 ## shows it again; near, the full tiles read in the background and laid instead of the small copies. It prints the

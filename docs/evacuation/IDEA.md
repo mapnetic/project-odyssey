@@ -130,7 +130,7 @@ valleys the air turns bad; the cars were left neatly parked; some people never g
 
 | Needed | Today |
 |---|---|
-| The map to travel on | The painted tiles of the map tool (`harta.bat`), for small areas only |
+| The map to travel on | The painted tiles of the map tool (`the studio's Game map`), for small areas only |
 | A whole country of it | Missing. A 1 km tile at 0.5 m a pixel takes about 10 minutes on Adrian's laptop: a corridor along a route, or a coarser map, not all of Romania |
 | The roads | Their lines (Overture / OpenStreetMap), used to draw them |
 | Turning at any junction | Missing: a network made from those lines (which road meets which, bridges that only cross) |

@@ -111,9 +111,9 @@ round the houses, and week by week a village is born that nobody drew. The paint
 ## 7. What we have already (from project-odyssey and painted-map)
 
 - The relief of the area, fine (2 m round the eye in the game), every tree with its place and height, the buildings,
-  roads, rivers (`tools/harta`, the game's data).
+  roads, rivers (`painted-map's gamemap/`, the game's data).
 - The painted renders, tile by tile on a fixed grid; the grid knows where any point falls in the oblique picture, and
-  what is hidden behind a hill or the forest (`tools/harta/geo.py`, the game).
+  what is hidden behind a hill or the forest (`painted-map's gamemap/geo.py`, the game).
 - People walking on paths, deer and wolves living by rules, a day cycle (the game: `people.gd`, `fauna.gd`).
 - painted-map's poster editor (studio), for the posters of a village.
 

@@ -5,7 +5,7 @@ extends Node2D
 ## time to compute (more the more ground is scanned), then it is drawn as a layer of its own over the map, only over
 ## the ground scanned when it was computed (a copy of the radar's mask), and stays (between games too). Computed again
 ## later, it covers what has been scanned since. The data they are made of comes from the map tool
-## (tools/harta/products.py, harta\products\: "Prepare the data").
+## (painted-map's gamemap/products.py, harta\products\: "Prepare the data").
 ## - Roads and railways ("da, fa drumurile si caile ferate ca strat AI"): Overture Maps' main roads and railways
 ##   (OpenStreetMap's). The AI is not perfect: it misses some (KINDS' miss: by class, the same ones every time), and
 ##   says how sure it is. Drawn here, on the screen's pixels (crisp at every zoom), clipped by ai_lines.gdshader.
@@ -29,7 +29,7 @@ const RadarLayer := preload("res://scripts/radar_layer.gd")
 ## no place is named (Adrian, 20 Dec 2026: "we will have to take all the names off the map... I don't want us to
 ## have names of anything... let where the action happens be a mystery"): the settlements' places marked, unnamed
 const NAMED := false
-const OLD_DATA := "old data (in degrees): harta.bat, \"Prepare the data\" again"
+const OLD_DATA := "old data (in degrees): the studio's Game map, \"Prepare the data\" again"
 
 const KINDS := {                        # each road class: its colour, its width (screen px), the share the AI misses
 	motorway = {c = Color(1.0, 0.72, 0.28), w = 3.2, miss = 0.0},
@@ -231,7 +231,7 @@ func _read_roads() -> void:
 	var path := RadarLayer.harta_root().path_join("products/roads_rails.json")
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	if not (doc is Dictionary) or not doc.has("lines"):
-		roads.why = "no data: harta.bat, \"Prepare the data\""
+		roads.why = "no data: the studio's Game map, \"Prepare the data\""
 		return
 	if doc.get("frame", "") != "grid":
 		roads.why = OLD_DATA
@@ -281,7 +281,7 @@ func _read_contours() -> void:
 	var data := FileAccess.get_file_as_bytes(root.path_join("contours.bin")) \
 			if FileAccess.file_exists(root.path_join("contours.bin")) else PackedByteArray()
 	if not (doc is Dictionary) or not doc.has("levels") or data.size() != int(doc.segments) * 16:
-		contours.why = "no data: harta.bat, \"Prepare the data\""
+		contours.why = "no data: the studio's Game map, \"Prepare the data\""
 		return
 	var info: Dictionary = map.info
 	var mpp := float(info.mpp)
@@ -316,7 +316,7 @@ func _read_water() -> void:
 	var path := RadarLayer.harta_root().path_join("products/water.json")
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	if not (doc is Dictionary) or not doc.has("lines"):
-		water.why = "no data: harta.bat, \"Prepare the data\""
+		water.why = "no data: the studio's Game map, \"Prepare the data\""
 		return
 	if doc.get("frame", "") != "grid":
 		water.why = OLD_DATA
@@ -367,7 +367,7 @@ func _read_forest() -> void:
 	ftiles = _read_tiles("forest", true)
 	forest.ok = not ftiles.is_empty()
 	if not forest.ok:
-		forest.why = "no data: harta.bat, \"Prepare the data\""
+		forest.why = "no data: the studio's Game map, \"Prepare the data\""
 
 
 ## A product's tiles (the map tool's tiles/<what>/: the newest version's, those over the land).
@@ -408,7 +408,7 @@ func _read_settlements() -> void:
 	var path := RadarLayer.harta_root().path_join("products/settlements.json")
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	if stiles.is_empty() or not (doc is Dictionary) or not doc.has("places"):
-		settlements.why = "no data: harta.bat, \"Prepare the data\""
+		settlements.why = "no data: the studio's Game map, \"Prepare the data\""
 		return
 	if doc.get("frame", "") != "grid":
 		settlements.why = OLD_DATA

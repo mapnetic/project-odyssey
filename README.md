@@ -646,7 +646,7 @@ it opens).
   picture would be the ridge's in front, stretched. Worked out once from the relief (20 m), in the background, when
   the radar is laid. The quadcopter's camera and the LiDAR are as before.
 - **The Mother's radar on the map** (13 Dec 2026, Adrian: "put the radar tiles in the game"; `radar_layer.gd`,
-  `shaders/radar_tile.gdshader`): the radar tiles the map tool renders (`harta.bat`, below), read from its folder
+  `shaders/radar_tile.gdshader`): the radar tiles the map tool renders (painted-map's Game map, below), read from its folder
   beside the game's clone (`harta\tiles\radar\v<newest>\4km_1m\`; `-- --harta <folder>`: another), laid over
   the map where the ground truly is (the grid's local metres and the scene's go one to the other by a scale and a
   shift: both linear in latitude and longitude; checked to 0.1 m), and **shown only where the Mother has scanned**:
@@ -677,7 +677,7 @@ it opens).
   `user://ai_roads_<scene>.png`); **Compute again** covers what was scanned since; "shown" turns it off and on. The
   first product: **the main roads** (motorway to secondary, amber, wider the bigger) **and the railways** (white,
   dark dashes near), from the map tool's data (`harta\products\roads_rails.json`, "Prepare the data" in
-  `harta.bat`). The AI is not perfect: it misses a share of each class (secondary roads 10%, primary 4%, trunk 2%,
+  the studio's Game map). The AI is not perfect: it misses a share of each class (secondary roads 10%, primary 4%, trunk 2%,
   railways 3%; the same lines every time) and says how sure it is (ROADS 93% CONFIDENCE). Without the data the menu
   says so. The second: **the contours** (Adrian: "make the contours as an AI product"), every 50 m, the major ones
   every 250 m brighter, from Copernicus GLO-30 (the heights a radar measures by interferometry; the menu says
@@ -1227,15 +1227,12 @@ python tools/export_area.py ../painted-map <project> <area name> 1920 30
 It writes `game/data/<area name>/` (the photo and `area.js`); add the area to `game/data/areas.js` (the first one opens
 by default; `v1.html?area=<name>` opens another).
 
-## The game's map tool (`harta.bat`, `tools/harta/`; 13 Dec 2026)
+## The game's map tool (the studio's tab Game map; 13 Dec 2026)
 
-The game's own map tool, apart from painted-map's studio (the map's details are the game's alone). On Windows:
-`harta.bat` appears by itself beside `odyssey.bat` the next time the game starts (the game's `start.bat` copies it
-there from the clone, and copies it again whenever it changes); double-click it: it updates the
-game's clone (`project-odyssey`, the same one the game uses), then `tools/harta/start.bat` installs numpy and pillow
-the first time and starts `tools/harta/harta.py`, a small server on http://127.0.0.1:8741/, and opens the browser.
-Its maps and its cache go into `harta` beside the clone (`--data` for another folder). By hand:
-`python tools/harta/harta.py [--data <folder>] [--port 8741] [--no-browser]`.
+It is in painted-map: start `studio.bat`, second tab, **Game map** (`gamemap/`, its page `studio/web/game/`). It was the game's own
+tool here (`harta.bat`, `tools/harta/`) until 2 Jan 2027, when Adrian had the copy taken away: painted-map makes the maps, this repository
+is the game. Its maps stay where they were, in the folder `harta` beside the clone, found by the tab by itself (or chosen on its page),
+and the game reads them as before. What follows tells how it works and what it writes.
 
 Step 1 (now): the area and its tiles. Two white corners dragged over the relief (base: relief, topographic,
 satellite); the tool shows the tiles the area needs. **The grid is fixed for good** (Adrian, 13 Dec 2026): one
@@ -1257,14 +1254,14 @@ about 420 MB as JPEG. "Save the plan" writes `harta/<name>/plan.json` (with the 
 brings one back. The sun's hour (09:30 by default: 37 degrees up, from 96 degrees, in July) and the season are kept
 for the renders: like the grid, they should not change once tiles are rendered.
 
-The geometry (`tools/harta/geo.py`) is painted-map's `map3d/diorama/ortho.py`'s (the local metres, `Local`; the
+The geometry (`gamemap/geo.py`) is painted-map's `map3d/diorama/ortho.py`'s (the local metres, `Local`; the
 picture plane u = x, v = y sin 35 + z cos 35), with the grid fixed instead of made round each area's middle: the
 engine will be given a tile's box of u and v. The relief here is AWS Terrain Tiles (zoom 11, cached in
 `harta/cache/dem`); a ray is followed through 0-2700 m whatever the area, so a tile's outline is the same in every
 plan. The API: `GET /api/maps`, `GET /api/map/<slug>`, `POST /api/plan` (the tiles for some settings),
-`POST /api/save`. The page is `tools/harta/web/` (MapLibre GL 5.24.1, in `vendor/`, BSD-3).
+`POST /api/save`. The page is `studio/web/game/` (MapLibre GL 5.24.1, in `vendor/`, BSD-3).
 
-Step 2: **the radar layer** (`tools/harta/radar.py`, `sources.py`): the Mother's SAR map, drawn here with no
+Step 2: **the radar layer** (`gamemap/radar.py`, `sources.py`): the Mother's SAR map, drawn here with no
 Blender, about 2.5 s a tile (the first area, 130 tiles: 5.5 min, 280 MB). "Render the radar" renders, in the
 background, the map's tiles not rendered yet (green on the map); "Stop" stops after the tile it is on, and "Render"
 again goes on with the rest; "Again" deletes this map's radar tiles and renders them anew. When `radar.py` draws
@@ -1342,7 +1339,7 @@ settlement), laid by the radar's camera as tiles like the forest's (`tiles\settl
 localities: city, town, village, hamlet; with their ground and whether a ridge hides them) into `settlements.json`:
 41 for the first area. The game's AI menu draws them (above).
 
-Step 3 (16 Dec 2026): **the final layer** (`tools/harta/final.py`; Adrian: "add the final render to the tool with
+Step 3 (16 Dec 2026): **the final layer** (`gamemap/final.py`; Adrian: "add the final render to the tool with
 the grid, to see what the final map looks like"): the realistic map, painted-map's look (its Blender, through
 `tools/map_render.py`: the land tree by tree, fields, roads, water, rock; the sun at 09:30, Sentinel-2's gain 8.23
 for one colour everywhere), seen exactly as the radar, on the same tiles. "Render the final map" does it in two
@@ -1366,7 +1363,7 @@ painted-map's folder (the one `studio.bat` made) is found by itself where it usu
 or one folder down in the home folder, the desktop, the documents, the downloads), else the page asks for it once;
 it is kept in `harta/settings.json` (`--painted-map <folder>`: another). Blender: as painted-map's `diorama.py`, a
 Blender of its own (on Windows the portable one painted-map downloads once), else `bpy` in this Python. The tiles:
-`harta/tiles/final/v1/4km_1m/<id>.jpg` (and `_s.jpg`). By hand: `python tools/harta/final.py <data> <painted-map>
+`harta/tiles/final/v1/4km_1m/<id>.jpg` (and `_s.jpg`). By hand: `python gamemap/final.py <data> <painted-map>
 where|cut|render <id>...`. Here, now: the four RTS blocks round Piatra Craiului and Zarnesti give 25 tiles (2 whole
 at 1 m, 23 drafts), and 101-097 was rendered whole as a test of the second way: 21 min (3.5 the preparation,
 17.5 Blender's square), joining its neighbour cut out of a block with no seam.

@@ -1377,7 +1377,7 @@ func set_radar(r: Node2D, info: Dictionary) -> void:
 
 ## The radar's shadow (Adrian, 13 Dec 2026: "do the radar shadow on the slopes too"), on the ground's grid, in the
 ## background: 0 where no echo comes back to her, 1 where it does. Two shadows: the ground the ridges hide from her
-## (she looks from the west, RADAR_LOOK_EL up, as tools/harta/radar.py draws her), and the ground the map's slanting
+## (she looks from the west, RADAR_LOOK_EL up, as painted-map's gamemap/radar.py draws her), and the ground the map's slanting
 ## view does not see (from the south, its pitch down: the radar's picture there is the ridge's in front, stretched).
 func _radar_shadow(pitch: float) -> void:
 	var nx := scene.g_nx

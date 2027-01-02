@@ -122,7 +122,7 @@ func _draw_marks() -> void:
 		if radar != null and radar.why != "":
 			why += ": " + radar.why
 		_write(Vector2(w / 2.0, h / 2.0), why, 12, HORIZONTAL_ALIGNMENT_CENTER, DIM)
-		_write(Vector2(w / 2.0, h / 2.0 + 18.0), "harta.bat renders the radar's tiles", 11, HORIZONTAL_ALIGNMENT_CENTER, DIM)
+		_write(Vector2(w / 2.0, h / 2.0 + 18.0), "the studio's Game map renders the radar's tiles", 11, HORIZONTAL_ALIGNMENT_CENTER, DIM)
 		return
 	var side := radar.side
 	var r := _reach()
