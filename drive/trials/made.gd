@@ -1,5 +1,5 @@
 extends Node
-## A place made by tools/for_game.py, tried: F9 reaches it, the machine walks over it, its houses and pictures are there, F9 goes on to the village:
+## A place made by tools/game_tiles.py, tried: F9 reaches it, the machine walks over it, its houses and pictures are there, F9 goes on to the village:
 ## --headless --path drive --fixed-fps 60 res://trials/made.tscn -- --harta <folder> (exit code: what went wrong)
 
 var bad := 0

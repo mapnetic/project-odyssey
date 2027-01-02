@@ -1631,15 +1631,15 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   Its physics is reckoned once, outside the game (`tools/flood.py`: the shallow water equations on the render's own ground, at 2, 20, 70 and 160 m3/s; 90 KB);
   the game passes between the four (`scripts/water.gd`) and the squares draw it where it stands over the ground in the picture, behind the trees too
   (`watered` in `shaders/square.gdshader`). Over 1.2 m deep it slows the machine and pushes it along; a change goes down the valley at 28 m/s. `trials/water.tscn` checks it; `--flow 0..3`, `--rise <s>` for films.
-- **A place of one's own** (2 Jan 2027, Adrian: "make the ruins and the button"): the studio's tab Game map (painted-map, `studio.bat`) has **Render for the game**: the ground between the
-  map's two corners (10 km a side at most), its houses as they stand, in ruin, or under forty years of wood, at 0.2 or 0.1 m a dot. It runs `tools/for_game.py`: the land prepared by
+- **A place of one's own** (2 Jan 2027, Adrian: "make the ruins and the button"): the studio's tab Game map (painted-map, `studio.bat`) has **Render for the game**: the tiles of 1 km
+  chosen on the map (the next point), their houses as they stand, in ruin, or under forty years of wood, at 0.2 or 0.1 m a dot. It runs `tools/game_tiles.py`: the land prepared by
   painted-map, the squares rendered window by window (`looks/road.py`; on Windows inside painted-map's portable Blender), all packed into `harta\game\<name>` beside the clone. Stopped, it goes on where it was;
   after the first window the place can be opened already. In the game `F9` goes round: the village, the dam, then these. They have no bunker, river, finds, nor houses to build.
   The same tab lists all the game's maps: entered (`--place`), shown, deleted; the village and the dam hidden (`harta\game\hidden.json`, read by `places()` in `drive.gd`). Made anew after deleting, a place begins a new game (`born` in `made.json`).
   `data/<place>/where.json` (`tools/where.py`): the name and the corners of the two that come with the game.
   Measured on 4 cores: 340 x 340 m (13 squares) at 0.2 m in 19 min: the land in 2, then some 4 min a window of up to 6 squares; some 6 GB of memory (the land of 6 x 7.5 km took 15 min). `trials/made.tscn -- --harta <folder>`. (`trials/lean.tscn`: the hull leans with the hill, no steeper.)
-- **A map made tile by tile** (2 Jan 2027, Adrian: "I want to be able to do it by tiles... an unlimited number... each tile rendered separately"; waits for the studio's button on painted-map's main, which
-  still runs `tools/for_game.py`): `tools/game_tiles.py <painted-map> <harta> <name> --tiles <row>-<column>,...` renders tiles of 1 km, each by itself, and `tools/join.py` joins all there are
+- **A map made tile by tile** (2 Jan 2027, Adrian: "I want to be able to do it by tiles... an unlimited number... each tile rendered separately";
+  the studio's tab Game map, "For the game": tiles chosen on the map, more added while it works): `tools/game_tiles.py <painted-map> <harta> <name> --tiles <row>-<column>,...` renders tiles of 1 km, each by itself, and `tools/join.py` joins all there are
   into one place after each, in `harta\game\<name>`, so the map grows for as long as tiles are added. All share one origin, sun, colours and measures (`<name>/common`); painted-map throws its chance by
   the place on the map for them (`DIORAMA_FIT`). Two tiles of 250 m made so: the same houses on both sides of the join, the ground within 0.3 m, a few bushes different. A game kept goes on when tiles are
   added (`trials/grown.tscn`). Not tried yet: a tile of a whole kilometre, Windows.

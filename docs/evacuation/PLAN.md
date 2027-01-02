@@ -51,4 +51,4 @@ themselves, night, the dam, Pestera and Sirnea.
 - **Woods where nobody walks: put off** (Adrian, the same day: "don't complicate it with that for now, we render everything end to end and see afterwards"). The idea, kept: on the final map there are zones no machine and no drone reaches: only forest there, made fast. Proposed: one draws on the map the zone that is
   walked; only that is rendered in Blender, the rest is filled with forest drawn without it, as round the dam (`tools/faraway.py`). The gain is in the rendering time and the space,
   not in the FPS, for the game reads only the squares around the machine. How much time: to be measured.
-- **The map by tiles of 1 km, an unlimited number, each rendered by itself** ("I want to be able to do it by tiles"): built and tried on two small tiles; the studio's page waits for painted-map's main.
+- **The map by tiles of 1 km, an unlimited number, each rendered by itself** ("I want to be able to do it by tiles"): made, 2 Jan 2027, tried on two small tiles; a whole kilometre and Windows still to be tried.
