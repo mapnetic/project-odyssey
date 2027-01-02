@@ -1417,6 +1417,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_O: if wide and wide.water and walks: spider.rolls.tell(wide.water.change())      # (the river: up, down)
 			KEY_F9:                                                       # (to the dam, to the village)
 				if wide:
+					if plan and plan.keeps: plan.save(plan.file); plan.bunker.keep()
 					carried = {"dir": "res://data/" + ("magura_sat" if place_dir.contains("pecineagu") else "pecineagu")}
 					get_tree().reload_current_scene()
 			KEY_F10: if walks: spider.to_hill()                           # (empty, to try the gliding)
@@ -1585,5 +1586,7 @@ func _auto_pictures(dt: float) -> void:
 
 
 func _exit_tree() -> void:
-	if plan and plan.keeps: plan.save(plan.file)
+	if plan and plan.keeps:
+		plan.save(plan.file)
+		plan.bunker.keep()
 	if wide: wide.close()

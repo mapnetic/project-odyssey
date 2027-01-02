@@ -398,7 +398,8 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - Adrian: "the parts that change the machine will be at the bunker", then: "make the bunker with parts".
 - One bunker in each place: by the forest's edge at the village, and in the body of the dam. Six parts, two at a time: so the choice is made by the way one means to go (the mud, the rock, the river, the hill, the search, the load).
 - The fins that open underground are Adrian's own idea of 30 December; until now they were only told, now they are a part. All six can be had from the start, to be tried.
-- Open: whether the parts are to be earned (each thing found on the way opens one), and whether full containers are had only here (key Y still gives them anywhere, for trying).
+- Adrian, 2 Jan 2027: "the parts are upgrades that you make in the bunker... as you advance with the progress." Made so, and switched off for now: "you can leave them free, for testing."
+- Open: whether full containers are had only here (key Y still gives them anywhere, for trying).
 
 ## 29. Current from the dam (Adrian, 2 Jan 2027; a note, nothing made yet)
 

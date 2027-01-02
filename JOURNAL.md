@@ -5428,3 +5428,4 @@ some 65-70 hours more. The game side (loading, opening, the ground) does not cha
 ## 2 January 2027
 
 - Adrian, for the notes: carry poles from the hydroelectric plant, plant them along the road, give current; "though I prefer to put the current under the ground". Written down as STORY.md section 29, with Claude's view: buried costs more in reality, less in the game, and suits the machine and its drones. Nothing made yet.
+- Adrian: "The parts are upgrades that you make in the bunker... as you advance with the progress", then: "for now you can leave them free, for testing." Made: progress (things found, houses built, parcels cleared, in both places together) lets one more part be made, and one chooses which; one switch (`FREE` in `bunker.gd`) leaves them all free for now.

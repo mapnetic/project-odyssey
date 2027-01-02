@@ -61,16 +61,34 @@ func _ready() -> void:
 	await press(KEY_E)
 	await wait(1.8)
 	say(b.asking and b.card.visible and b.open == 1.0, "E: it asks, the doors open")
-	for k: int in [KEY_1, KEY_2, KEY_3]: await press(k)
+	for k: int in [KEY_1, KEY_2]: await press(k)
+	say(b.free_ and b.want == ["fins", "hooks"] and b._new(b.want).is_empty(), "free, for testing: any two at once")
+	b.want = []
+	b.free_ = false                                           # (from here on by the progress)
+	var f_: RefCounted = g.plan.finds
+	await press(KEY_1)
+	say(b.progress() == 0 and b.want.is_empty(), "at first none can be made: " + s.rolls.said)
+	for i in 2: f_.all[i].got = true
+	await press(KEY_1)
+	await press(KEY_2)
+	await press(KEY_3)
+	say(b.can() == 2 and b.want == ["fins", "hooks"], "two things found: two parts, no third")
+	b.places = {"elsewhere": 2}
+	say(b.progress() == 4 and b.can() == 3, "what was done in the other place counts too")
+	await press(KEY_3)
 	say(b.want == ["hooks", "seals"], "the third takes the first one's place: %s" % [b.want])
 	await press(KEY_2)
 	await press(KEY_5)
+	await press(KEY_1)
+	say(b.want == ["seals", "ear"] if b.can() - 2 == 0 else b.want == ["ear", "fins"], "chosen: %s" % [b.want])
+	b.want = ["seals", "ear"]
 	var z: float = s.z
 	await press(KEY_E)
 	await wait(1.5)
 	say(b.busy() and s.z < z - 2.5, "it crouches: %.1f m lower" % (z - s.z))
 	await wait(2.8)
 	say(not b.busy() and not b.card.visible and s.parts.on == ["seals", "ear"], "fitted: " + s.rolls.said)
+	say(b.made == ["seals", "ear"], "those two are made, and stay: %s" % [b.made])
 	say(s.parts.leg_n.seals[1][0].visible and s.parts.hull_n.ear[0].visible and not s.parts.hull_n.sail[0].visible, "those and no others are seen")
 	await wait(3.0)
 	say(absf(s.z - z) < 0.8 and b.open == 0.0, "it stands again, the doors are shut")
@@ -111,7 +129,7 @@ func _ready() -> void:
 	b.keep("user://trial_machine.save")
 	s.parts.wear([])
 	b.again("user://trial_machine.save")
-	say(s.parts.on == ["sail", "motors"], "kept, and worn again")
+	say(s.parts.on == ["sail", "motors"] and b.made == ["seals", "ear"] and b.places.has("elsewhere"), "kept, and worn again")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://trial_machine.save"))
 	say(g.plan.save("user://trial_b.save") and g.plan.load_("user://trial_b.save"), "the place is kept as before")
 	var f := FileAccess.open("user://trial_b.save", FileAccess.READ)
@@ -119,7 +137,7 @@ func _ready() -> void:
 	f.close()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://trial_b.save"))
 	b.forget()
-	say(s.parts.on.is_empty(), "a new game: it wears nothing")
+	say(s.parts.on.is_empty() and b.made.is_empty(), "a new game: it wears nothing")
 	# it cannot be walked through
 	put(b._at(70.0, 0.0), b.yaw + PI)
 	s.crates.fill(0)

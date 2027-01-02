@@ -163,6 +163,7 @@ func step(dt: float) -> void:
 	if keeps and clock - kept > 15.0:
 		kept = clock
 		save(file)
+		bunker.keep()
 
 
 # --- life comes back

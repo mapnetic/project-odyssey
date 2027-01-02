@@ -1659,7 +1659,8 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   `F11`: before its doors, to try it at once; on foot, within 62 m of it, `E` opens it, `1` to `6` choose, `E` fits them (3.6 s, the machine crouches). Six parts, two worn at a time: tip fins
   (they open underground: it sinks half as deep), rock hooks (far fewer slips), sealed knees (fords 2.6 m, not 1.2), a larger skin (1,900 m from the hilltop, not 1,300, and with one
   container as far as without the part empty), a long aerial (hears from 1,500 m, not 900), strong motors (the load slows it half as much). Each is seen on the machine. What it wears goes with it from place to
-  place (`user://machine.save`); a new game takes it off. `trials/bunker.tscn`, also with `-- --place res://data/pecineagu`.
+  place (`user://machine.save`); a new game takes it off. The parts are upgrades
+  made there as the game goes on (one more at progress 1, 2, 4, 6, 9, 12: a thing found 1, a house built 2, 8 parcels cleared 1, both places together); for testing all are free now: `FREE` in `bunker.gd`. `trials/bunker.tscn`, also with `-- --place res://data/pecineagu`.
   **Things to find** (1 Jan 2027: "it would be nice to find things on the road to collect"; `scripts/finds.gd`; what lies where, and its words: `data/<place>/finds.json`, six at
   the dam, four round the village). Each calls by its own letter in Morse. `L`: the machine stands still 2.2 s and learns from which side each call comes (3 to 11 degrees to
   each side, the nearer the surer; 900 m at most, a mast 1,600); listened to from a second place, the lines cross on the map (`Tab`). Within 45 m `E` opens it: a lost container is one more to

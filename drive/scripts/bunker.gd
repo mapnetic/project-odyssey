@@ -1,5 +1,7 @@
 extends RefCounted
 ## The bunker: concrete, half in the ground, its steel doors. In front of it, E: the machine is given the parts it is to wear (parts.gd), two at a time.
+## They are made there, as the game goes on (Adrian, 2 Jan 2027: "the parts are upgrades that you make in the bunker... as you advance with the progress"):
+## what is found, built and cleared, in both places together, lets one more be made, and one chooses which.
 ## Where it stands: data/<place>/bunker.json. The machine is one and the same in both places: what it wears is kept in a file of its own.
 
 const CarMesh := preload("res://scripts/car_mesh.gd")
@@ -9,6 +11,10 @@ const HALF := Vector2(7.5, 13.4)         # m, its depth and its width, halved; i
 const TALL := 9.0
 const DOOR := Vector2(6.3, 6.9)
 const NEAR := 62.0                       # m from it: one can ask
+const FREE := true                       # all the parts can be had at once (Adrian, 2 Jan 2027: "for now you can leave them free, for testing"); false: by the progress
+const STEPS := [1, 2, 4, 6, 9, 12]       # the progress at which the first part can be made, the second...
+const HOUSE := 2                         # a house finished counts so much, a thing found 1, so many parcels felled 1:
+const PARCELS := 8
 const WORKS := 3.6                       # s: the fitting
 const AMBER := Color(1.0, 0.72, 0.25)
 
@@ -26,7 +32,12 @@ var mats := []
 var open := 0.0                          # its doors, 0..1
 var asking := false
 var t := -1.0                            # >= 0: it is being fitted
+var free_ := FREE
 var want := []
+var made := []                           # the parts there are
+var places := {}                         # the progress in the other places, as it was left there
+var knew := -1                           # how many could be made when last told
+var since := 0.0
 var card := PanelContainer.new()
 var words := RichTextLabel.new()
 var often := 0
@@ -115,11 +126,40 @@ func key(k: int) -> bool:
 	if asking and t < 0.0 and k >= KEY_1 and k <= KEY_6:
 		var id: String = Parts.ALL[k - KEY_1].id
 		if id in want: want.erase(id)
+		elif not free_ and id not in made and _new(want).size() + made.size() >= can():
+			s.rolls.tell(_next())
+			return true
 		elif want.size() >= Parts.MOST: want = [want[1], id]      # (the one chosen first gives way)
 		else: want.append(id)
 		_say()
 		return true
 	return false
+
+
+## how far the game has come, in this place and in the others
+func here_() -> int:
+	var n: int = plan.finds.all.size() - plan.finds.left().size()
+	if s.place.lost:
+		for h: Dictionary in s.place.houses.all: n += HOUSE * int(h.stage == s.place.houses.DONE)
+		n += plan.felled() / PARCELS
+	return n
+
+
+func progress() -> int:
+	var n := here_()
+	for k: String in places: if k != _place(): n += places[k]
+	return n
+
+
+func _place() -> String: return g.place_dir.get_file()
+func can() -> int: return STEPS.filter(func(a: int) -> bool: return a <= progress()).size()      # so many parts, all together
+func _new(a: Array) -> Array: return [] if free_ else a.filter(func(id: String) -> bool: return id not in made)
+
+
+func _next() -> String:
+	var n := maxi(can(), made.size())
+	if n >= STEPS.size(): return "All the parts can be made"
+	return "The next part can be made at progress %d; it is %d now" % [STEPS[n], progress()]
 
 
 func _beside() -> void:                                      # (the card on the side where the bunker is not; clear of the dials, of the lines above)
@@ -139,13 +179,19 @@ func _close() -> void:
 
 
 func _say() -> void:
-	var l := PackedStringArray(["[color=#ffb840]THE BUNKER[/color]", "[b]What shall it wear?[/b]", "Two parts at a time. Keys 1 to 6.", ""])
+	var free := maxi(can() - made.size() - _new(want).size(), 0)
+	var l := PackedStringArray(["[color=#ffb840]THE BUNKER[/color]", "[b]What shall it wear?[/b]", "It wears two parts at a time. Keys 1 to 6."])
+	if not free_:
+		l.append("[color=#9aa3aa]Progress %d: a thing found 1, a house built %d, %d parcels cleared 1[/color]" % [progress(), HOUSE, PARCELS])
+		l.append("[color=#ffb840]%d new part%s can be made[/color]" % [free, "" if free == 1 else "s"] if free > 0 else "[color=#9aa3aa]%s[/color]" % _next())
+	l.append("")
 	for i in Parts.ALL.size():
 		var a: Dictionary = Parts.ALL[i]
 		var mine: bool = a.id in want
-		l.append("[color=%s]%d   %s %s[/color]\n[color=#9aa3aa]       %s[/color]" % ["#ffb840" if mine else "#e8e8e4", i + 1, "■" if mine else "□", a.name, a.what])
+		var there: bool = free_ or a.id in made
+		l.append("[color=%s]%d   %s %s[/color]\n[color=#9aa3aa]       %s[/color]" % ["#ffb840" if mine else "#e8e8e4" if there or free > 0 else "#70787c", i + 1, "■" if mine else "□", a.name + ("" if there else "   (to be made)" if mine or free > 0 else "   (not yet)"), a.what])
 	l.append("")
-	l.append("[color=#9aa3aa]%s[/color]" % ("It is being fitted..." if t >= 0.0 else "E: close" if want == s.parts.on else "E: fit them"))
+	l.append("[color=#9aa3aa]%s[/color]" % ("It is being fitted..." if t >= 0.0 else "E: close" if want == s.parts.on else "E: make and fit" if _new(want).size() else "E: fit them"))
 	words.text = "\n".join(l)
 
 
@@ -160,6 +206,11 @@ func _go() -> void:                                          # (F11: before its 
 
 func step(dt: float) -> void:
 	if not here: return
+	since += dt
+	if since > 0.7:
+		since = 0.0
+		if not free_ and knew >= 0 and can() > knew and made.size() < can(): s.rolls.tell("The bunker can make a new part")
+		knew = can()
 	open = move_toward(open, 1.0 if asking or t >= 0.0 else 0.0, dt / 1.6)
 	if asking and t < 0.0 and (not near() or s.glide.now != 0): _close()
 	if t < 0.0:
@@ -169,6 +220,7 @@ func step(dt: float) -> void:
 	t += dt
 	s.sag = 4.2 * smoothstep(0.0, 1.4, t)                    # (it crouches to be worked on)
 	if was < 1.7 and t >= 1.7:
+		made.append_array(_new(want))
 		s.parts.wear(want)
 		s.parts.new_ = 0.0
 		s.since = 0.0
@@ -185,18 +237,25 @@ func step(dt: float) -> void:
 
 func keep(file := FILE) -> void:
 	var f := FileAccess.open(file, FileAccess.WRITE)
-	if f: f.store_var({"v": 1, "parts": s.parts.on})
+	places[_place()] = here_()
+	if f: f.store_var({"v": 1, "parts": s.parts.on, "made": made, "places": places})
 
 
 func again(file := FILE) -> void:
 	if not FileAccess.file_exists(file): return
 	var d: Variant = FileAccess.open(file, FileAccess.READ).get_var()
-	if d is Dictionary and d.get("parts") is Array: s.parts.wear(d.parts)
+	if d is Dictionary and d.get("parts") is Array:
+		made = d.get("made", d.parts.duplicate())
+		places = d.get("places", {})
+		s.parts.wear(d.parts)
 
 
 func forget() -> void:
 	t = -1.0
 	_close()
+	made = []
+	places = {}
+	knew = -1
 	s.parts.wear([])
 	if plan.keeps: keep()
 
