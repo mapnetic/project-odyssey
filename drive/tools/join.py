@@ -49,15 +49,15 @@ def near(t):
     return [q for q in tiles if q is not t and t.off(q.box[0] + np.clip(t.box[0] - q.box[0], 0, q.box[2]), q.box[1] + np.clip(t.box[1] - q.box[1], 0, q.box[3])) < 8000]
 
 
-def owns(t, x, y):
-    """which of these places (the map's metres) are this tile's to give"""
+def owns(t, x, y, out=np.inf):
+    """which of these places (the map's metres) are this tile's to give, and no farther than `out` from the tiles there are"""
     x, y = np.asarray(x, float), np.asarray(y, float)
     v = y * SP + t.high(x, y) * CP
     mine, ok = t.off(x, v), np.ones(len(x), bool)
     for q in near(t):
         o = q.off(x, v)
         ok &= mine < o if tiles.index(q) < tiles.index(t) else mine <= o
-    return ok
+    return ok & (mine <= out)
 
 
 def write(name, data):
@@ -186,8 +186,8 @@ for t in tiles:
     nh, nt, _ = np.frombuffer(b[:12], '<i4')
     h = np.frombuffer(b[12:12 + nh * 24], '<f4').reshape(-1, 6)
     r = np.frombuffer(b[12 + nh * 24:12 + nh * 24 + nt * 12], '<f4').reshape(-1, 3)
-    homes.append(h[owns(t, h[:, 0], h[:, 1])])
-    trees.append(r[owns(t, r[:, 0], r[:, 1])])
+    homes.append(h[owns(t, h[:, 0], h[:, 1], 30)])
+    trees.append(r[owns(t, r[:, 0], r[:, 1], 60)])
 homes, trees = np.vstack(homes), np.vstack(trees)
 at = np.c_[np.floor(trees[:, 0] / S), np.floor(trees[:, 1] / S)].astype(int)
 o = np.lexsort((at[:, 1], at[:, 0]))
@@ -224,7 +224,7 @@ for t in tiles:
         m = way_.along(np.array(m, float), 20.0) if len(m) > 1 else np.array(m, float)
         if len(m) < 2:
             continue
-        on = owns(t, m[:, 0], m[:, 1])
+        on = owns(t, m[:, 0], m[:, 1], 60)
         i = 0
         while i < len(m):
             if on[i]:

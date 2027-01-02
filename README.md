@@ -1638,6 +1638,11 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   The same tab lists all the game's maps: entered (`--place`), shown, deleted; the village and the dam hidden (`harta\game\hidden.json`, read by `places()` in `drive.gd`). Made anew after deleting, a place begins a new game (`born` in `made.json`).
   `data/<place>/where.json` (`tools/where.py`): the name and the corners of the two that come with the game.
   Measured on 4 cores: 340 x 340 m (13 squares) at 0.2 m in 19 min: the land in 2, then some 4 min a window of up to 6 squares; some 6 GB of memory (the land of 6 x 7.5 km took 15 min). `trials/made.tscn -- --harta <folder>`. (`trials/lean.tscn`: the hull leans with the hill, no steeper.)
+- **A map made tile by tile** (2 Jan 2027, Adrian: "I want to be able to do it by tiles... an unlimited number... each tile rendered separately"; waits for the studio's button on painted-map's main, which
+  still runs `tools/for_game.py`): `tools/game_tiles.py <painted-map> <harta> <name> --tiles <row>-<column>,...` renders tiles of 1 km, each by itself, and `tools/join.py` joins all there are
+  into one place after each, in `harta\game\<name>`, so the map grows for as long as tiles are added. All share one origin, sun, colours and measures (`<name>/common`); painted-map throws its chance by
+  the place on the map for them (`DIORAMA_FIT`). Two tiles of 250 m made so: the same houses on both sides of the join, the ground within 0.3 m, a few bushes different. A game kept goes on when tiles are
+  added (`trials/grown.tscn`). Not tried yet: a tile of a whole kilometre, Windows.
 - **The dam** (1 Jan 2027, where the demo is to begin): `F9` goes there from the village. Pecineagu, 96 squares at 20 cm a dot, from the dam to the ford
   1.3 km below it, with the real forest in the render (`data/pecineagu`, 31 MB). The gates answer once the machine has been by the house at the dam's end;
   then `O` opens or closes them from anywhere, and some 45 s later the ford, 0.1 m deep, is 3.1 (`gates`, `ford` in its `place.json`). What lies round the
