@@ -7,12 +7,13 @@ import numpy as np
 from PIL import Image
 
 out = Path(sys.argv[1])
-T = 192                                                  # dots a square
+T = 192                                                  # dots a square (fewer where there are very many)
 d = json.loads((out / 'place.json').read_text())
 ks = sorted(tuple(map(int, f.stem.split('_'))) for f in (out / 's').glob('*.webp') if f.stem.count('_') == 1)
 h = out / 'h' / 'houses.json'
 woods = [p for p in json.loads(h.read_text())['patches'] if p['stage'] == 0] if h.exists() else []
 n = int(np.ceil(np.sqrt(len(ks))))
+T = min(T, 8192 // n // 4 * 4)
 all_ = Image.new('RGB', (n * T, n * T))
 for i, k in enumerate(ks):
     f = out / 's' / ('%d_%d' % k)

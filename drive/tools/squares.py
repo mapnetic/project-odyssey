@@ -148,11 +148,7 @@ CAR = ('primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'livin
 roads = [(k, float(w), np.asarray(m, float)) for k, w, m, *_ in widths.lines(pm, project) if k in KINDS]
 
 
-def along(m, step):
-    t = np.r_[0, np.cumsum(np.hypot(*np.diff(m, axis=0).T))]
-    q = np.linspace(0, t[-1], max(2, int(t[-1] / step) + 1))
-    return np.c_[np.interp(q, t, m[:, 0]), np.interp(q, t, m[:, 1])]
-
+from way import along  # noqa: E402
 
 edge = 60.0
 inside = lambda p: (p[:, 0] > gx[0] + edge) & (p[:, 0] < gx[-1] - edge) & (p[:, 1] > gy[0] + edge) & (p[:, 1] < gy[-1] - edge)
@@ -315,50 +311,10 @@ else:
     far = json.loads((out / 'place.json').read_text())['far']
 gw, gh = int((gx[-1] - gx[0]) / 8) + 1, int((gy[-1] - gy[0]) / 8) + 1
 (out / 'land.bin').write_bytes(zlib.compress(np.round(high(*np.meshgrid(gx[0] + np.arange(gw) * 8.0, gy[-1] - np.arange(gh) * 8.0)), 2).astype('<f4').tobytes(), 9))
-from scipy.sparse import csr_matrix  # noqa: E402
-from scipy.sparse.csgraph import dijkstra  # noqa: E402
-from scipy.spatial import cKDTree  # noqa: E402
+import way as way_  # noqa: E402
 
-pts, link = [], []
-MAIN = ('primary', 'secondary', 'tertiary')
-if not any(k in MAIN and inside(m).any() for k, _, m in roads):            # (a valley with a forest road alone)
-    MAIN = CAR
-if not any(k in MAIN and inside(m).any() for k, _, m in roads):            # (nor that: its tracks)
-    MAIN = tuple(KINDS)
-if not any(k in MAIN and inside(m).any() for k, _, m in roads):            # (nothing at all: a line over the land, for the machine walks anywhere)
-    roads, MAIN = roads + [('none', 4.0, mid + np.array([[-60.0, 0], [60.0, 0]]))], ('none',)
-for k, w, m in roads:
-    if k in MAIN:
-        p = along(m, 2.0)
-        n = len(pts)
-        pts += list(p)
-        link += [(n + i, n + i + 1) for i in range(len(p) - 1)]
-pts = np.array(pts)
-link += list(cKDTree(pts).query_pairs(2.0))
-a, b = np.array(link).T
-wt = np.hypot(*(pts[a] - pts[b]).T) + .01
-gr = csr_matrix((np.r_[wt, wt], (np.r_[a, b], np.r_[b, a])), shape=(len(pts),) * 2)
-s = int(np.argmin(np.hypot(*(pts - mid).T)))
-dist, pre = dijkstra(gr, indices=s, return_predecessors=True)
-dist = np.where(np.isfinite(dist) & inside(pts), dist, -1)
-
-
-def back(e):
-    w = [e]
-    while w[-1] != s:
-        w.append(int(pre[w[-1]]))
-    return w
-
-
-one = back(int(np.argmax(dist)))                         # from the farthest to the middle
-first = {q: n for n, q in enumerate(one)}
-two = back(max((q for q in np.argsort(-dist)[:len(dist)] if dist[q] > 0 and (len(one) < 60 or not set(back(int(q))[-60:-20]) & set(one[-60:]))), key=lambda q: dist[q], default=s))
-way = np.array([pts[q] for q in one + two[::-1][1:]])
-start = len(one) - 1
-way = ndi.uniform_filter1d(way, 5, axis=0, mode='nearest')
+way, start = way_.way(roads, mid, inside)
 t = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]
-q = np.arange(0, t[-1], 2.0)
-start, way = int(t[start] / 2), np.c_[np.interp(q, t, way[:, 0]), np.interp(q, t, way[:, 1])]
 print('the way: %.0f m, from %.0f' % (t[-1], start * 2))
 r2 = lambda m: [[round(float(x), 1), round(float(y), 1)] for x, y in m]
 gate = {'gate': int(np.hypot(*(way - was['loop'][was['gate']]).T).argmin())} if 'gate' in was else {}
@@ -366,4 +322,5 @@ gate = {'gate': int(np.hypot(*(way - was['loop'][was['gate']]).T).argmin())} if 
     side=SIDE, hide_step=HIDE, low=LOW, heights=HN, fine=FN, floor=FLOOR, sun=[float(z['sun_az']), float(z['sun_alt'])], far=far, middle=list(map(float, mid)),
     land=[float(gx[0]), float(gy[-1]), 8.0, gw, gh], start=start, loop=r2(way), roads=[r2(m) for k, _, m in roads if k in CAR], squares=squares, **gate,
     blocks=[list(q) for q in sorted(blocks)], **{k: was[k] for k in ('gates', 'ford') if k in was})))
+(out / 'roads.json').write_text(json.dumps([[k, w, r2(m)] for k, w, m in roads])) if os.environ.get('SQUARES_ROADS') else None       # (join.py's)
 print('%.1f MB' % (sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) / 1e6))

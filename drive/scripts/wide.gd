@@ -68,7 +68,7 @@ func open(dir: String) -> bool:
 	for f: String in DirAccess.get_files_at(dir + "/s10") if DirAccess.dir_exists_absolute(dir + "/s10") else PackedStringArray():
 		var a := f.get_basename().split("_")
 		if f.ends_with(".bin"): coarse[Vector2i(int(a[0]), int(a[1]))] = true
-	for b: Array in d.blocks: solid_ground[Vector2i(int(b[0]), int(b[1]))] = true
+	for b: Array in d.blocks: solid_ground[Vector2i(int(b[0]), int(b[1]))] = b[2] if b.size() > 2 else floor_      # (each its own, where the place is joined of tiles)
 	land = FileAccess.get_file_as_bytes(dir + "/land.bin").decompress(int(d.land[3] * d.land[4]) * 4, FileAccess.COMPRESSION_DEFLATE).to_float32_array()
 	height = land                                        # (drive.gd: is there a place at all?)
 	zmin = z_at(middle)
@@ -374,7 +374,7 @@ func z_at(p: Vector2) -> float:
 	var x := int(q.x)
 	var y := int(q.y)
 	var o := (y * n + x) * 2
-	return floor_ + lerpf(lerpf(g.decode_u16(o), g.decode_u16(o + 2), q.x - x), lerpf(g.decode_u16(o + n * 2), g.decode_u16(o + n * 2 + 2), q.x - x), q.y - y) * 0.01
+	return solid_ground[k] + lerpf(lerpf(g.decode_u16(o), g.decode_u16(o + 2), q.x - x), lerpf(g.decode_u16(o + n * 2), g.decode_u16(o + n * 2 + 2), q.x - x), q.y - y) * 0.01
 
 
 func surface_at(p: Vector2) -> int:

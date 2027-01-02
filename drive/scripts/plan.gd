@@ -33,6 +33,7 @@ var since := 0.0
 var kept := 0.0
 var far_told := -99.0
 var smoke := {}                          # a house of houses.all -> its smoke
+var tiled := false                       # the place is made of tiles (tools/join.py): it grows
 var keeps := false                       # (saved by itself: only in the game played, not in a trial)
 var asked := -99.0                       # (N pressed once)
 var map := Control.new()
@@ -68,6 +69,7 @@ func _init(game: Node) -> void:
 	if FileAccess.file_exists(g.place_dir + "/made.json"):       # (a place made in the studio: deleted and made anew, it begins anew)
 		var made: Variant = JSON.parse_string(FileAccess.get_file_as_string(g.place_dir + "/made.json"))
 		if made is Dictionary and made.has("born"): file = "user://%s_%d.save" % [g.place_dir.get_file(), int(made.born)]
+		tiled = made is Dictionary and made.has("tiles")
 	finds = Finds.new(self, layer)
 	bunker = Bunker.new(self, layer)
 
@@ -221,10 +223,13 @@ func save(file: String) -> bool:
 	var roads := {}
 	for k: Vector2i in place.done: roads[k] = place.done[k][0].get_data()
 	f.store_var({"v": 1, "trees": place.wood.count, "up": place.wood.up.compress(FileAccess.COMPRESSION_DEFLATE), "roads": roads, "stages": place.houses.all.map(func(h: Dictionary) -> int: return h.stage),
-		"names": place.houses.all.map(func(h: Dictionary) -> String: return h.name), "timber": place.houses.timber, "known": known.keys(), "been": scout.been.keys(), "first": first, "on": on,
+		"names": place.houses.all.map(func(h: Dictionary) -> String: return h.name), "timber": place.houses.timber, "known": known.keys(), "known_at": known.keys().map(_at_home), "been": scout.been.keys(), "first": first, "on": on,
 		"pos": g.pos, "yaw": g.yaw, "freight": g.freight, "boxes": s.crates.kept(), "got": place.houses.all.map(func(h: Dictionary) -> float: return h.got), "homes": _homes(), "finds": finds.kept()})
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(file + ".new"), ProjectSettings.globalize_path(file)) == OK
+
+
+func _at_home(h: int) -> Vector2: return Vector2(s.homes[h * 6], s.homes[h * 6 + 1])
 
 
 ## as it was left; false: there is nothing kept, or it is of another map
@@ -232,7 +237,7 @@ func load_(file: String) -> bool:
 	if not FileAccess.file_exists(file): return false
 	var f := FileAccess.open(file, FileAccess.READ)
 	var d: Variant = f.get_var()
-	if not d is Dictionary or d.get("v") != 1 or d.trees != place.wood.count or d.homes != _homes() or d.names != place.houses.all.map(func(h: Dictionary) -> String: return h.name): return false
+	if not d is Dictionary or d.get("v") != 1 or d.trees != place.wood.count or d.homes != _homes() and not (tiled and d.has("known_at")) or d.names != place.houses.all.map(func(h: Dictionary) -> String: return h.name): return false
 	if place.wood.count: place.wood.restore(d.up.decompress(place.wood.count, FileAccess.COMPRESSION_DEFLATE))
 	place.done.clear()
 	for k: Vector2i in d.roads:
@@ -243,7 +248,14 @@ func load_(file: String) -> bool:
 	if d.has("got"): for i in d.got.size(): place.houses.all[i].got = d.got[i]
 	place.houses.timber = d.timber
 	known.clear()
-	for h: int in d.known: known[h] = -99.0
+	if d.homes == _homes():
+		for h: int in d.known: known[h] = -99.0
+	else:                                                        # (tiles came to the map since: the houses found, by where they stand)
+		var there := {}
+		for h in _homes() / 6: there[Vector2i((_at_home(h) * 4.0).round())] = h
+		for q: Vector2 in d.known_at:
+			var k := Vector2i((q * 4.0).round())
+			if there.has(k): known[there[k]] = -99.0
 	scout.been.clear()
 	for c: Vector2i in d.been: scout.been[c] = true
 	first = d.first
