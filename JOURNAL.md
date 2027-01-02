@@ -5424,3 +5424,7 @@ some 65-70 hours more. The game side (loading, opening, the ground) does not cha
 - Adrian: "What else can we add to make the game more interactive?" Claude proposed five: things to find, parts that change the machine, weather, a world that answers, a cable. Adrian: "the parts that change the machine will be at the bunker... do 1 for now." Made: ten things to find in the two places, heard by radio and found where two bearings cross (`scripts/finds.gd`).
 - Found on the way and mended: both places were kept in one file, so a game at the dam wrote over the one at the village. Each has its own now.
 - Adrian: "Make the bunker with parts." Made: a concrete bunker in both places, its doors open when asked (E), six parts of which the machine wears two; each answers one thing the land does (`scripts/bunker.gd`, `scripts/parts.gd`). Claude's view: two and not all six, so that it is a choice; they could later be earned by what is found on the way.
+
+## 2 January 2027
+
+- Adrian, for the notes: carry poles from the hydroelectric plant, plant them along the road, give current; "though I prefer to put the current under the ground". Written down as STORY.md section 29, with Claude's view: buried costs more in reality, less in the game, and suits the machine and its drones. Nothing made yet.

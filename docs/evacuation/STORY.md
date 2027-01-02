@@ -399,3 +399,11 @@ The road from Zarnesti up to Magura climbs in hairpins through the forest, on a 
 - One bunker in each place: by the forest's edge at the village, and in the body of the dam. Six parts, two at a time: so the choice is made by the way one means to go (the mud, the rock, the river, the hill, the search, the load).
 - The fins that open underground are Adrian's own idea of 30 December; until now they were only told, now they are a part. All six can be had from the start, to be tried.
 - Open: whether the parts are to be earned (each thing found on the way opens one), and whether full containers are had only here (key Y still gives them anywhere, for trying).
+
+## 29. Current from the dam (Adrian, 2 Jan 2027; a note, nothing made yet)
+
+- Adrian: "to be able to carry high-voltage poles from the hydroelectric plant, plant them at the roadside and give current... though I prefer to put the current under the ground, as it is cheaper, I think, and modern."
+- Claude: in the real world a buried line costs more than one on poles, mostly for the digging, but wind, snow and falling trees do not cut it. In the game it is the cheaper one: no poles and wires to draw, only a strip of turned earth along the road. And the machine suits it: a drum of cable on its back instead of a container, the round drones open the trench ahead and close it behind.
+- How it could go: the turbines at the dam are started, the cable is laid along the cleared road (a drum lasts so many metres, then another is fetched), a small transformer post at the village, and then the finished houses light their windows, one after another. Rock: no trench, there a few poles, or a way round. So the route matters.
+- It joins what there is: the dam, the gates, the roads cleared, the houses built; the keeper's "when you see the bulbs burn, I am still here" (section 25) gets its answer.
+- Open: the two places are not yet joined by a road one can drive; the lit windows need evening or night.
