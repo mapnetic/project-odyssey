@@ -206,7 +206,7 @@ def heights(x, y):
     return h
 
 
-hb = z['house']
+hb = z['house']                                          # (in the project's metres, not the chunk's as the trees and the fences)
 tx, ty, th = z['tree_x'] + cx, z['tree_y'] + cy, z['tree_h']
 big = th > 3.5
 tx, ty, th = tx[big], ty[big], th[big]
@@ -232,7 +232,7 @@ def stand():
     x, y, h, t = x[o], y[o], h[o], t[o]
     cut = np.r_[0, np.nonzero((np.diff(t, axis=0) != 0).any(1))[0] + 1, len(t)]
     tiles = np.c_[t[cut[:-1]], cut[:-1], cut[1:]]
-    homes = np.c_[hb[:, 0] + cx, hb[:, 1] + cy, hb[:, 2] / 2, hb[:, 3] / 2, hb[:, 6], hb[:, 4] + hb[:, 5]]
+    homes = np.c_[hb[:, 0], hb[:, 1], hb[:, 2] / 2, hb[:, 3] / 2, hb[:, 6], hb[:, 4] + hb[:, 5]]
     (out / 'stand.bin').write_bytes(zlib.compress(np.array([len(homes), len(x), len(tiles)], '<i4').tobytes() + np.round(homes, 2).astype('<f4').tobytes() +
                                                   np.round(np.c_[x, y, h], 1).astype('<f4').tobytes() + tiles.astype('<i4').tobytes(), 9))
 
@@ -256,9 +256,9 @@ def block(a, b):
     s = np.asarray(surf)
     hard, soft = Image.new('L', (n, n), 0), Image.new('L', (n, n), 0)
     dh, ds = ImageDraw.Draw(hard), ImageDraw.Draw(soft)
-    for x, y, L, W, _, _, an, *_ in hb[(np.abs(hb[:, 0] + cx - x0 - n * f / 2) < n * f / 2 + 30) & (np.abs(hb[:, 1] + cy - y0 - n * f / 2) < n * f / 2 + 30)]:
+    for x, y, L, W, _, _, an, *_ in hb[(np.abs(hb[:, 0] - x0 - n * f / 2) < n * f / 2 + 30) & (np.abs(hb[:, 1] - y0 - n * f / 2) < n * f / 2 + 30)]:
         co, si = math.cos(an), math.sin(an)
-        dh.polygon([px((x + cx + co * p * L / 2 - si * q * W / 2, y + cy + si * p * L / 2 + co * q * W / 2)) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=1)
+        dh.polygon([px((x + co * p * L / 2 - si * q * W / 2, y + si * p * L / 2 + co * q * W / 2)) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=1)
     k = (np.minimum(sticks[:, 0], sticks[:, 2]) < box[2]) & (np.maximum(sticks[:, 0], sticks[:, 2]) > box[0]) & \
         (np.minimum(sticks[:, 1], sticks[:, 3]) < box[3]) & (np.maximum(sticks[:, 1], sticks[:, 3]) > box[1])
     for p in sticks[k]:

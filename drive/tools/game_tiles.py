@@ -49,6 +49,7 @@ ap.add_argument('--px', type=float, default=0.2, choices=list(WINDOW)); ap.add_a
 ap.add_argument('--sun', default='09:30'); ap.add_argument('--season', default='summer'); ap.add_argument('--spp', type=int, default=6)
 ap.add_argument('--again', action='store_true', help='these tiles made anew, those ready too')
 ap.add_argument('--keep', action='store_true', help='the projects stay')
+ap.add_argument('--land', action='store_true', help='their land prepared, nothing rendered (for trials)')
 a = ap.parse_args()
 pm, harta = Path(a.pm).resolve(), Path(a.harta).resolve()
 name = ''.join(c if c.isalnum() else '_' for c in a.name.lower()).strip('_') or 'map'
@@ -113,8 +114,10 @@ def keep_made():
 
 keep_made()
 ortho.s2_area = lambda st: made['s2_area']
+os.environ['DIORAMA_FIT_FILE'] = str(out / 'common' / 'land.json')
 os.environ['DIORAMA_FIT'] = '1'                              # (painted-map: what it places, by its place on the map, so that tiles made apart meet)
 common = out / 'common'
+common.mkdir(exist_ok=True)
 
 
 class Made:
@@ -208,6 +211,8 @@ n = 0
 for k, t in enumerate(todo):
     say('tile %s (%d of %d)' % (t.id, k + 1, len(todo)))
     t.land()
+    if a.land:
+        continue
     t.shots.mkdir(parents=True, exist_ok=True)
     (t.shots / 'plan.json').write_text(json.dumps(dict(side=SIDE, ground=True, windows=t.wins), indent=1))
     env = {k_: v for k_, v in os.environ.items() if k_ not in ('DIORAMA_DECAY', 'DIORAMA_DECAY_FILE')}
