@@ -28,7 +28,7 @@ func _go() -> void:
 	t.change_scene_to_file("res://main.tscn")
 	for i in 60: await t.process_frame
 	var all: PackedStringArray = t.current_scene.places()
-	say(all.size() > 2, "places: %s" % [all])
+	say(not all.is_empty() and not all[-1].begins_with("res://"), "places: %s" % [all])
 	for n in all.size():
 		var g := t.current_scene
 		for i in 1500:
@@ -36,13 +36,13 @@ func _go() -> void:
 			await t.process_frame
 			OS.delay_msec(4)
 		say(g.place_dir == all[n] and g.walks and g.wide.known_at(g.pos), "in %s, at %s, %d squares" % [g.place_dir, g.pos.round(), g.wide.known.size()])
-		if n >= 2:
+		if not all[n].begins_with("res://"):
 			var at: Vector2 = g.pos
 			key(g, KEY_W)
 			for i in 600: await t.process_frame
 			key(g, KEY_W, false)
 			say(g.pos.distance_to(at) > 15.0 and is_finite(g.spider.z), "it walks: %.0f m in 10 s, %.1f m over the ground" % [g.pos.distance_to(at), g.spider.z - g.place.z_at(g.pos)])
-			say(g.spider.homes.size() / 6 > 0 and g.plan.file.contains(g.place_dir.get_file()), "%d houses stand in the way, kept in %s" % [g.spider.homes.size() / 6, g.plan.file])
+			say(g.spider.homes.size() / 6 > 0 and g.plan.file.contains(g.place_dir.get_file()) and not g.plan.file.contains("res:"), "%d houses stand in the way, kept in %s" % [g.spider.homes.size() / 6, g.plan.file])
 			for k: int in [KEY_F8, KEY_F10, KEY_F11, KEY_O, KEY_L, KEY_P, KEY_P, KEY_E, KEY_TAB, KEY_TAB]:          # (what is not here says so, and nothing breaks)
 				key(g, k)
 				for i in 5: await t.process_frame
@@ -53,7 +53,7 @@ func _go() -> void:
 		for i in 5: await t.process_frame
 		key(t.current_scene, KEY_F9, false)
 		for i in 60: await t.process_frame
-	say(t.current_scene.place_dir == all[0], "and the village again")
+	say(t.current_scene.place_dir == all[0], "and the first again")
 	for i in 10: await t.process_frame
 	print("bad ", bad)
 	t.quit(bad)

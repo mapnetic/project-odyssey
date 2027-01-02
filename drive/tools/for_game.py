@@ -17,6 +17,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -41,6 +42,7 @@ def run(cmd, env=None):
 ap = argparse.ArgumentParser()
 ap.add_argument('pm'); ap.add_argument('harta'); ap.add_argument('name'); ap.add_argument('rect')
 ap.add_argument('--px', type=float, default=0.2, choices=PX); ap.add_argument('--houses', default='today', choices=list(HOUSES))
+ap.add_argument('--title', default='', help='its name as written')
 ap.add_argument('--sun', default='09:30'); ap.add_argument('--season', default='summer'); ap.add_argument('--spp', type=int, default=6)
 ap.add_argument('--again', action='store_true', help='the squares rendered anew (the prepared ground is kept)')
 a = ap.parse_args()
@@ -62,7 +64,7 @@ if max(x1 - x0, y1 - y0) > MOST:
 # --- 1 the land
 mark, want = pr / 'for_game.json', dict(rect=[south, west, north, east], sun=a.sun, season=a.season)
 st = ortho.load(project) if (pr / 'maptiles' / 'state.json').exists() else None
-if st and mark.exists() and json.loads(mark.read_text()) != want:                 # (the corners or the sun changed: another land under the same name)
+if st and mark.exists() and {k: v for k, v in json.loads(mark.read_text()).items() if k in want} != want:                 # (the corners or the sun changed: another land under the same name)
     say('the corners, the sun or the season changed: this place is made anew')
     shutil.rmtree(pr)
     shutil.rmtree(harta / 'game' / name, ignore_errors=True)
@@ -72,7 +74,7 @@ if not st or not mark.exists():
     look = dict({k: v for k, v in ortho.ENV.items() if k in ortho.LOOK_KEYS}, DIORAMA_LOOK='homes')
     run([sys.executable, '-u', pm / 'map3d' / 'diorama' / 'ortho.py', 'new', project, '--name', a.name, '--rect=%.6f,%.6f,%.6f,%.6f' % (south, west, north, east),
          '--mpp', a.px, '--tile', 100, '--sun', a.sun, '--season', a.season, '--no-schematic', '--look', json.dumps(look)])
-    mark.write_text(json.dumps(want))
+    mark.write_text(json.dumps(dict(want, name=a.title or a.name)))
     st = ortho.load(project)
 work = pr / 'maptiles' / 'chunks' / '0_0'
 if st['chunks'].get('0_0', {}).get('state') != 'done' or not (work / 'scene.npz').exists():
@@ -118,6 +120,12 @@ ready = lambda w: all((shots / ('%d_%d%s' % (q[0], q[1], s))).exists() for q in 
 out = harta / 'game' / name
 
 
+try:
+    born = json.loads((out / 'made.json').read_text())['born']
+except (OSError, ValueError, KeyError):
+    born = int(time.time())
+
+
 def pack():
     """<harta>/game/<name> as the squares rendered so far have it"""
     out.mkdir(parents=True, exist_ok=True)
@@ -132,7 +140,8 @@ def pack():
     run([sys.executable, HERE / 'squares.py', pm, project, plan, shots, out, '%.1f,%.1f' % tuple(mid), shots])
     run([sys.executable, HERE / 'firm.py', pm, project, out])
     run([sys.executable, HERE / 'mid.py', out])
-    (out / 'made.json').write_text(json.dumps(dict(made, name=a.name, rect=want['rect'], squares=len(cells))))
+    # (born: the same as long as this place is; made anew from nothing, its game begins anew too: plan.gd)
+    (out / 'made.json').write_text(json.dumps(dict(made, name=a.title or a.name, rect=want['rect'], squares=len(cells), born=born)))
 
 
 pack.cleared = False

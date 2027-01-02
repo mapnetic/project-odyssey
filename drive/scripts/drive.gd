@@ -222,6 +222,7 @@ func _ready() -> void:
 		if a[i] == "--houses": houses_at = int(a[i + 1])     # (all of the trial's at this stage: 0 under the woods, 1 ruins .. 4 finished)
 		if a[i] == "--from": auto_i = int(a[i + 1])
 		if a[i] == "--at": auto_at = Vector2(float(a[i + 1].split(",")[0]), float(a[i + 1].split(",")[1]))
+	if not a.has("--place") and not places().has(dir): dir = places()[0]      # (the village hidden)
 	if carried.has("dir"): dir = carried.dir
 	place_dir = dir
 	if DirAccess.dir_exists_absolute(dir + "/s"):
@@ -1586,16 +1587,22 @@ func _auto_pictures(dt: float) -> void:
 		get_tree().quit()
 
 
-## the places there are: the village, the dam, and those made by the studio's "Render for the game" (the folder harta beside the game's; tools/for_game.py)
+## the places there are: the village, the dam, and those made by the studio's "Render for the game" (the folder harta beside the game's; tools/for_game.py);
+## but those hidden in the studio's list (harta/game/hidden.json)
 func places() -> PackedStringArray:
-	var l := PackedStringArray(["res://data/magura_sat", "res://data/pecineagu"])
+	var l := PackedStringArray()
 	var a := OS.get_cmdline_user_args()
 	var from := ProjectSettings.globalize_path("res://").path_join("../../harta").simplify_path()
 	if a.find("--harta") >= 0: from = a[a.find("--harta") + 1]
 	from = from.path_join("game")
+	var t := FileAccess.get_file_as_string(from.path_join("hidden.json")) if FileAccess.file_exists(from.path_join("hidden.json")) else ""
+	var hid: Variant = JSON.parse_string(t) if not t.is_empty() else null
+	for n: String in ["magura_sat", "pecineagu"]:
+		if not (hid is Array and hid.has(n)): l.append("res://data/" + n)
 	if DirAccess.dir_exists_absolute(from):
 		for n: String in DirAccess.get_directories_at(from):
 			if FileAccess.file_exists(from.path_join(n).path_join("place.json")): l.append(from.path_join(n))
+	if l.is_empty(): l.append("res://data/magura_sat")       # (all hidden: the game must open somewhere)
 	return l
 
 

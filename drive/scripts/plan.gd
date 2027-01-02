@@ -65,6 +65,9 @@ func _init(game: Node) -> void:
 	layer.add_child(line)
 	total = place.wood.parcels.size()
 	if g.place_dir.get_file() != "magura_sat": file = "user://%s.save" % g.place_dir.get_file()
+	if FileAccess.file_exists(g.place_dir + "/made.json"):       # (a place made in the studio: deleted and made anew, it begins anew)
+		var made: Variant = JSON.parse_string(FileAccess.get_file_as_string(g.place_dir + "/made.json"))
+		if made is Dictionary and made.has("born"): file = "user://%s_%d.save" % [g.place_dir.get_file(), int(made.born)]
 	finds = Finds.new(self, layer)
 	bunker = Bunker.new(self, layer)
 

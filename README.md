@@ -1635,6 +1635,8 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   map's two corners (10 km a side at most), its houses as they stand, in ruin, or under forty years of wood, at 0.2 or 0.1 m a dot. It runs `tools/for_game.py`: the land prepared by
   painted-map, the squares rendered window by window (`looks/road.py`; on Windows inside painted-map's portable Blender), all packed into `harta\game\<name>` beside the clone. Stopped, it goes on where it was;
   after the first window the place can be opened already. In the game `F9` goes round: the village, the dam, then these. They have no bunker, river, finds, nor houses to build.
+  The same tab lists all the game's maps: entered (`--place`), shown, deleted; the village and the dam hidden (`harta\game\hidden.json`, read by `places()` in `drive.gd`). Made anew after deleting, a place begins a new game (`born` in `made.json`).
+  `data/<place>/where.json` (`tools/where.py`): the name and the corners of the two that come with the game.
   Measured on 4 cores: 340 x 340 m (13 squares) at 0.2 m in 19 min: the land in 2, then some 4 min a window of up to 6 squares; some 6 GB of memory (the land of 6 x 7.5 km took 15 min). `trials/made.tscn -- --harta <folder>`.
 - **The dam** (1 Jan 2027, where the demo is to begin): `F9` goes there from the village. Pecineagu, 96 squares at 20 cm a dot, from the dam to the ford
   1.3 km below it, with the real forest in the render (`data/pecineagu`, 31 MB). The gates answer once the machine has been by the house at the dam's end;
