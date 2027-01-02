@@ -509,7 +509,7 @@ func _wade(dt: float) -> void:
 	if not w: return
 	wet = move_toward(wet, w.depth(g.pos), dt * 2.0)
 	if wet > w.ford: g.pos += (w.run(g.pos) as Vector2).limit_length(4.0) * lerpf(0.36, 0.14, heavy) * smoothstep(w.ford, w.deep, wet) * dt      # (the heavier, the better it stands)
-	if wet > w.ford and not wet_told: rolls.tell("The river: %.1f m deep here, it pushes" % wet)
+	if wet > w.ford and not wet_told: rolls.tell(("The river: %.1f m deep here, it pushes" if (w.run(g.pos) as Vector2).length() > 0.3 else "Deep water: %.1f m. It can hardly walk") % wet)
 	wet_told = wet > w.ford or wet_told and wet > 0.2
 
 

@@ -1643,6 +1643,9 @@ in pieces of 15 m (all of them were made anew each half metre, 12 ms at a time);
   into one place after each, in `harta\game\<name>`, so the map grows for as long as tiles are added. All share one origin, sun, colours and measures (`<name>/common`); painted-map throws its chance by
   the place on the map for them (`DIORAMA_FIT`). Two tiles of 250 m made so: the same houses on both sides of the join, the ground within 0.3 m, a few bushes different. A game kept goes on when tiles are
   added (`trials/grown.tscn`). Not tried yet: a tile of a whole kilometre, Windows.
+- **Such a map is a place to play in** (2 Jan 2027, Adrian: "make the maps playable"): `tools/streams.py` takes each tile's streams and lakes from painted-map's data (`water.json`), and `tools/life.py <the map's folder>`,
+  run by `join.py`, lays out the water at four flows (`f/`, in blocks; O makes it rise, F8 leads to it), the bunker with the parts near the beginning, and some five things to find a tile (`tools/tales.py`).
+  A game begins where the studio's "Start here" says (`begin.json`), else on the road in the middle of the first tile. `trials/life.tscn` checks it.
 - **The dam** (1 Jan 2027, where the demo is to begin): `F9` goes there from the village. Pecineagu, 96 squares at 20 cm a dot, from the dam to the ford
   1.3 km below it, with the real forest in the render (`data/pecineagu`, 31 MB). The gates answer once the machine has been by the house at the dam's end;
   then `O` opens or closes them from anywhere, and some 45 s later the ford, 0.1 m deep, is 3.1 (`gates`, `ford` in its `place.json`). What lies round the

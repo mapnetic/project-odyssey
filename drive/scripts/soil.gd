@@ -24,6 +24,8 @@ func _init(p: RefCounted, dir: String) -> void:
 
 ## how far a tip goes in at p (m): none on rock, scree or a road
 func deep_at(p: Vector2) -> float:
+	var bed: float = minf(place.water.bed(p), 6.0) if place.get("water") else 0.0                 # (in a lake it stands on its bottom)
+	if bed > 0.5: return bed
 	if place.surface_at(p) != 0: return 0.0
 	return lerpf(DEEP, MIRE, mud_at(p)) * lerpf(0.55, 3.2, pow(load_, 1.4)) * wide * (1.0 - smoothstep(0.15, 0.45, rock_at(p)))
 

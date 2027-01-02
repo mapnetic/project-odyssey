@@ -833,6 +833,9 @@ func _start() -> void:
 	pos = place.loop[auto_i] if place.loop.size() else Vector2(org.x, org.y)
 	if place.loop.size():
 		yaw = (place.loop[(auto_i + 2) % place.loop.size()] - pos).angle()
+	if wide and place.d.has("begin") and auto <= 0.0:           # (chosen in the studio: tools/life.py)
+		pos = Vector2(place.d.begin[0], place.d.begin[1])
+		yaw = place.d.begin[2]
 	vel = Vector2.ZERO
 	spin = 0.0
 	if carried.has("dir"):

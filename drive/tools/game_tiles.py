@@ -189,6 +189,7 @@ class Made:
         run([sys.executable, HERE / 'squares.py', pm, self.project, plan, self.shots, self.dir, '%.1f,%.1f' % ((g[0] + g[2]) / 2, (g[1] + g[3]) / 2), self.dir],
             env=dict(os.environ, SQUARES_ROADS='1'))
         run([sys.executable, HERE / 'firm.py', pm, self.project, self.dir])
+        run([sys.executable, HERE / 'streams.py', pm, self.project, self.dir])
         (s, w), (n, e) = LOC.ll(g[0], g[1]), LOC.ll(g[2], g[3])
         ring = next((q['ring'] for q in geo.plan((s, w, n, e), a.tile, 0.5, harta / 'cache' / 'dem')['tiles'] if (q['r'], q['c']) == (self.r, self.c)), None)
         (self.dir / 'made.json').write_text(json.dumps(dict(ring=ring, box=self.box, houses=a.houses, done=whole, squares=len(self.cells),

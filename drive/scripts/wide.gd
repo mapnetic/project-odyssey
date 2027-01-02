@@ -272,7 +272,7 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 		r["pic" + n] = im
 	if FileAccess.file_exists(f + ".bin"):
 		var by := FileAccess.get_file_as_bytes(f + ".bin").decompress(low * low * 5, FileAccess.COMPRESSION_DEFLATE)
-		r.gy = Image.create_from_data(low, low, false, Image.FORMAT_RF, by.slice(0, low * low * 4))
+		r.gy = Image.create_from_data(low, low, false, Image.FORMAT_RF, _edges(by.slice(0, low * low * 4)))
 		r.light = Image.create_from_data(low, low, false, Image.FORMAT_R8, by.slice(low * low * 4))
 		if not r.has("hide"):
 			r.hide = _image(f + ".png")
@@ -281,6 +281,18 @@ func _fetch(k: Vector2i) -> void:            # (on another thread)
 	gate.lock()
 	got.append(r)
 	gate.unlock()
+
+
+## The ground of a square was smoothed by itself, which flattened it in the last two rows at its north and south edges (0.7 m from one square to the next: a step
+## in the water's shore): there as the rows further in go on.
+func _edges(by: PackedByteArray) -> PackedByteArray:
+	for e: Array in [[0, 1], [low - 1, -1]]:
+		for x in low:
+			var a := by.decode_float(((e[0] + 2 * e[1]) * low + x) * 4)
+			var d := clampf((a - by.decode_float(((e[0] + 6 * e[1]) * low + x) * 4)) / 4.0, -0.7, 0.7)
+			by.encode_float(((e[0] + e[1]) * low + x) * 4, a + d)
+			by.encode_float((e[0] * low + x) * 4, a + d * 2.0)
+	return by
 
 
 func _lay(r: Dictionary) -> void:
@@ -305,7 +317,7 @@ func _lay(r: Dictionary) -> void:
 	for n: Array in [["hide_t", r.hide], ["ground_y_t", r.gy], ["light_t", r.light]]:
 		m.set_shader_parameter(n[0], ImageTexture.create_from_image(n[1]) if fine else null)
 	m.set_shader_parameter("fine", 1.0 if fine else 0.0)
-	if water and fine and water.near(Vector2(k) * side, side): water.give(m)
+	if water and fine and water.near(Vector2(k) * side, side): water.give(m, k)
 	m.set_shader_parameter("wooded", 1.0 if r.has("shade") else 0.0)
 	if r.has("shade"): m.set_shader_parameter("wood_shade_t", ImageTexture.create_from_image(r.shade))
 	if fine and r.has("pic_lost"): m.set_shader_parameter("lost_t", ImageTexture.create_from_image(r.pic_lost))

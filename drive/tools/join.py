@@ -257,4 +257,5 @@ for s in ('s', 'g'):                                         # (of a tile taken 
         if (s, f.name) not in keep:
             f.unlink()
 subprocess.run([sys.executable, str(Path(__file__).with_name('mid.py')), str(out)], check=True)
+subprocess.run([sys.executable, str(Path(__file__).with_name('life.py')), str(out)], check=True)      # (its water, its bunker, what is found there)
 print('joined: %d tiles, %d squares, %d blocks of ground (%d sewn of two), %d houses, %d trees, far %d x %d at %.1f m' % (len(tiles), len(squares), len(blocks), sew, len(homes), len(trees), FW, FH, px))

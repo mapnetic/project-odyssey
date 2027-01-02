@@ -420,6 +420,8 @@ func _shadow() -> ArrayMesh:                                 # its outline laid 
 		pts.append(p)
 	var hull := Geometry2D.convex_hull(pts)
 	hull.remove_at(hull.size() - 1)
+	var at := hull[0].floor()                                  # (cut near the origin: kilometres away the pieces came out with gaps)
+	for i in hull.size(): hull[i] -= at
 	var box := Rect2(hull[0], Vector2.ZERO)
 	for p in hull: box = box.expand(p)
 	var m := SurfaceTool.new()
@@ -431,5 +433,5 @@ func _shadow() -> ArrayMesh:                                 # its outline laid 
 		for j in ceili(box.size.y / 2.5):
 			var o := box.position + Vector2(i, j) * 2.5
 			for w: PackedVector2Array in Geometry2D.intersect_polygons(PackedVector2Array([o, o + Vector2(2.5, 0), o + Vector2(2.5, 2.5), o + Vector2(0, 2.5)]), hull):
-				for k: int in Geometry2D.triangulate_polygon(w): m.add_vertex(inv * (g._w(w[k], s.place.z_at(w[k]) + 0.12) as Vector3))
+				for k: int in Geometry2D.triangulate_polygon(w): m.add_vertex(inv * (g._w(w[k] + at, s.place.z_at(w[k] + at) + 0.12) as Vector3))
 	return m.commit()

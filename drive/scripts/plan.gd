@@ -300,6 +300,10 @@ func gate(far := false) -> void:
 		g.yaw = (place.loop[i - 6] - place.loop[i]).angle()
 		_set_down(place.loop[i])
 		return
+	if place.d.has("begin"):
+		g.yaw = place.d.begin[2]
+		_set_down(Vector2(place.d.begin[0], place.d.begin[1]))
+		return
 	var i: int = place.wood.edge(place.loop, int(place.d.start))
 	g.yaw = (place.loop[(i + 2) % place.loop.size()] - place.loop[i]).angle()
 	_set_down(place.loop[i])

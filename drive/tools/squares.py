@@ -81,7 +81,8 @@ def square(i, j):
     g = np.load(src / f'{i}_{j}_under.npy').astype(np.float64)
     n = len(g)
     assert np.isfinite(g).all() and np.abs(g).max() < 1e5, (i, j)
-    g = ndi.gaussian_filter(ndi.median_filter(g, 3), 1.0, mode='nearest')
+    ramp = np.linspace(.5, -.5, n)[:, None] * SIDE / .573576436          # (smoothed without its slope: else it is flattened at the edges, and the squares do not meet)
+    g = ndi.gaussian_filter(ndi.median_filter(g - ramp, 3), 1.0, mode='nearest') + ramp
     f = np.load(src / f'{i}_{j}.npy').astype(np.float64)
     d = np.nan_to_num(g - f, nan=0.0, posinf=0.0, neginf=0.0)
     lab, _ = ndi.label(d >= TALL, np.ones((3, 3)))           # (the tall grass hides nothing, nor a tuft that stands out by itself)

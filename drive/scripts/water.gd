@@ -1,6 +1,7 @@
 extends RefCounted
 ## A stream that rises and falls (Adrian, 1 Jan 2027: "if we put the physics of fluids into the map, the water to rise and fall, do we touch the FPS?").
 ## The physics was reckoned once (tools/flood.py: how high the water stands at each of four flows, and how it runs); the game only says which flow it is now.
+## (A map made tile by tile has all its streams instead, reckoned by the height over their beds, in blocks: tools/life.py. They rise and fall all at once.)
 ## Drawn by the squares themselves (shaders/square.gdshader), where the water stands over the ground in the picture. The machine wades, and is pushed.
 
 const FORD := 1.2                        # m of water it does not mind
@@ -28,11 +29,27 @@ var gates := Vector2.INF                # the house the dam's gates are worked f
 var linked := false                      # it was there once: from then on by radio
 var long := 0.0                          # m of it
 var wet := 0.0                           # m of water the machine stands in
+var blocks := ""                         # the folder of the blocks, where the place has them; their cells across; the squares it is seen in: [the first block up, the last]
+var n_ := 0
+var seen := {}
+var side := 76.8
+var held := {}                           # Vector2i -> [levels, runs] or null, as read
+var _l: Image                            # (what _find found: where to look, which cell)
+var _r: Image
+var _q := Vector2i.ZERO
 
 
 func open(place_: RefCounted, dir: String) -> bool:
 	place = place_
 	if place.d.has("gates"): gates = Vector2(place.d.gates[0], place.d.gates[1])
+	if FileAccess.file_exists(dir + "/f/blocks.json"):
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/f/blocks.json"))
+		blocks = dir + "/f/"
+		n_ = int(d.n)
+		cell = d.cell
+		side = place.side
+		for k: String in d.squares: seen[Vector2i(int(k.get_slice("_", 0)), int(k.get_slice("_", 1)))] = d.squares[k]
+		return true
 	for f: String in DirAccess.get_files_at(dir + "/f") if DirAccess.dir_exists_absolute(dir + "/f") else PackedStringArray():
 		if not f.ends_with(".json"): continue
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/f/" + f))
@@ -99,7 +116,10 @@ func at(away: float) -> float: return move_toward(from, to, maxf(since - away / 
 func told() -> Vector4: return Vector4(from, to, since, FRONT)
 
 
-func give(m: ShaderMaterial) -> void:
+func give(m: ShaderMaterial, k := Vector2i.ZERO) -> void:
+	if blocks != "":
+		_sheet(m, k)
+		return
 	m.set_shader_parameter("water_t", level_t)
 	m.set_shader_parameter("run_t", run_t)
 	m.set_shader_parameter("water_box", box)
@@ -108,10 +128,56 @@ func give(m: ShaderMaterial) -> void:
 
 ## does a piece of the picture have it: the square's corner and side (m)
 func near(at: Vector2, side: float) -> bool:
+	if blocks != "": return seen.has(Vector2i((at / side).round()))
 	var q := Rect2(at, Vector2(side, side))
 	var v0: float = (box.y - box.w) * 0.573576436 + (floor_ - 5.0) * 0.819152044
 	var v1: float = box.y * 0.573576436 + (floor_ + 70.0) * 0.819152044
 	return q.intersects(Rect2(box.x, v0, box.z, v1 - v0))
+
+
+## a block of it, read when first asked for; null: none there
+func _block(b: Vector2i) -> Variant:
+	if not held.has(b):
+		held[b] = null
+		var f := "%s%d_%d.bin" % [blocks, b.x, b.y]
+		if FileAccess.file_exists(f):
+			var by := FileAccess.get_file_as_bytes(f).decompress(n_ * n_ * 32, FileAccess.COMPRESSION_DEFLATE)
+			held[b] = [Image.create_from_data(n_, n_, false, Image.FORMAT_RGBAF, by.slice(0, n_ * n_ * 16)), Image.create_from_data(n_, n_, false, Image.FORMAT_RGBAF, by.slice(n_ * n_ * 16))]
+	return held[b]
+
+
+## the blocks one square of the picture shows, in one piece, a cell more to each side
+func _sheet(m: ShaderMaterial, k: Vector2i) -> void:
+	var from := int(seen[k][0])
+	var to_ := int(seen[k][1])
+	var tall := (to_ - from + 1) * n_
+	var a := Image.create_empty(n_ + 2, tall, false, Image.FORMAT_RGBAF)
+	a.fill(Color(-1000, -1000, -1000, -1000))
+	var b := Image.create_empty(n_ + 2, tall, false, Image.FORMAT_RGBAF)
+	for y in range(from, to_ + 1):
+		for x: Array in [[-1, n_ - 1, 1, 0], [0, 0, n_, 1], [1, 0, 1, n_ + 1]]:
+			var got: Variant = _block(Vector2i(k.x + x[0], y))
+			if got == null: continue
+			for i in 2: [a, b][i].blit_rect(got[i], Rect2i(x[1], 0, x[2], n_), Vector2i(x[3], (to_ - y) * n_))
+	m.set_shader_parameter("water_t", ImageTexture.create_from_image(a))
+	m.set_shader_parameter("run_t", ImageTexture.create_from_image(b))
+	m.set_shader_parameter("water_box", Vector4(k.x * side - cell, (to_ + 1) * side, (n_ + 2) * cell, tall * cell))
+	m.set_shader_parameter("water_floor", 0.0)
+
+
+func _find(p: Vector2) -> bool:
+	if blocks == "":
+		_q = _cell(p)
+		_l = levels
+		_r = runs
+		return _q.x >= 0
+	var b := Vector2i((p / side).floor())
+	var got: Variant = _block(b)
+	if got == null: return false
+	_l = got[0]
+	_r = got[1]
+	_q = Vector2i(clampi(int((p.x - b.x * side) / cell), 0, n_ - 1), clampi(int(((b.y + 1) * side - p.y) / cell), 0, n_ - 1))
+	return true
 
 
 func _cell(p: Vector2) -> Vector2i:
@@ -121,22 +187,25 @@ func _cell(p: Vector2) -> Vector2i:
 
 ## m of water over the ground at p; 0: none
 func depth(p: Vector2) -> float:
-	var q := _cell(p)
-	if q.x < 0: return 0.0
-	var c := levels.get_pixelv(q)
-	var f := at(runs.get_pixelv(q).b)
+	if not _find(p): return 0.0
+	var c := _l.get_pixelv(_q)
+	var e := _r.get_pixelv(_q)
+	var f := at(e.b)
 	var i := clampi(int(f), 0, 2)
 	var a: float = c[i]
 	var b: float = c[i + 1]
-	if b < -50.0: return 0.0
+	if b < -50.0: return e.a
 	if a < -50.0: a = b - 2.0
-	return maxf(floor_ + lerpf(a, b, f - i) - place.z_at(p), 0.0)
+	return maxf(floor_ + lerpf(a, b, f - i) - place.z_at(p), 0.0) + e.a
 
 
 ## how high the water stands there when it is highest (m over the sea), if it ever comes near; else far down
 func most(p: Vector2) -> float:
-	var q := _cell(p)
-	return -1e5 if q.x < 0 else floor_ + levels.get_pixelv(q).a
+	return -1e5 if not _find(p) else floor_ + _l.get_pixelv(_q).a
+
+
+## how deep the bed lies under the water the picture itself shows (a lake, a river; m)
+func bed(p: Vector2) -> float: return _r.get_pixelv(_q).a if _find(p) else 0.0
 
 
 ## the deepest within 16 m of f: what one has to wade there
@@ -148,9 +217,8 @@ func across(f: Vector2) -> float:
 
 ## how it runs at p, m/s
 func run(p: Vector2) -> Vector2:
-	var q := _cell(p)
-	if q.x < 0: return Vector2.ZERO
-	var c := runs.get_pixelv(q)
+	if not _find(p): return Vector2.ZERO
+	var c := _r.get_pixelv(_q)
 	return Vector2(c.r, c.g) * lerpf(0.5, 1.2, at(c.b) / 3.0)
 
 

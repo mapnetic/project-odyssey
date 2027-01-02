@@ -383,13 +383,14 @@ func _shadow(f: Dictionary) -> void:                         # its outline laid 
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
 	var hulls := []
+	var at: Vector2 = (f.pos as Vector2).floor()              # (cut near the origin: kilometres away the cutting fails)
 	for b: Array in f.solid:
 		var pts := PackedVector2Array()
 		for q: Vector3 in [Vector3(b[0], 0, b[2]), Vector3(b[1], 0, b[2]), Vector3(b[0], 0, -b[2]), Vector3(b[1], 0, -b[2]), Vector3(b[0], b[3], b[2]), Vector3(b[1], b[3], b[2]), Vector3(b[0], b[3], -b[2]), Vector3(b[1], b[3], -b[2])]:
 			var w: Vector3 = f.node.transform * q
 			var p := Vector2(w.x + g.org.x, -w.z + g.org.y)
 			for i in 2: p = Vector2(w.x + g.org.x, -w.z + g.org.y) - Vector2(sun.x, sun.y) / maxf(sun.z, 0.1) * maxf(w.y + g.org.z - s.place.z_at(p), 0.0)
-			pts.append(p)
+			pts.append(p - at)
 		var h := Geometry2D.convex_hull(pts)
 		if h.size() > 3: h.remove_at(h.size() - 1)
 		if Geometry2D.is_polygon_clockwise(h): h.reverse()
@@ -401,7 +402,7 @@ func _shadow(f: Dictionary) -> void:                         # its outline laid 
 		hulls.append_array(one)
 	for h: PackedVector2Array in hulls:
 		for i: int in Geometry2D.triangulate_polygon(h):
-			v.append(g._w(h[i], s.place.z_at(h[i]) + 0.05))
+			v.append(g._w(h[i] + at, s.place.z_at(h[i] + at) + 0.05))
 			uv.append(Vector2(0.5, 0.5))
 			col.append(Color(0.03, 0.04, 0.05, 0.60 if f.kind != "mast" else 0.42))
 	var m: ArrayMesh = ArrayMesh.new()
@@ -521,7 +522,10 @@ func spread() -> Array:
 	return got
 
 
-func _cut(a: PackedVector2Array, b: PackedVector2Array) -> Array: return Geometry2D.intersect_polygons(a, b)
+func _cut(a: PackedVector2Array, b: PackedVector2Array) -> Array:       # (near the origin, as the shadows)
+	if a.is_empty() or b.is_empty(): return []
+	var at := Transform2D(0.0, a[0].floor())
+	return Geometry2D.intersect_polygons(a * at, b * at).map(func(q: PackedVector2Array) -> PackedVector2Array: return at * q)
 
 
 func click(f: Array, p: Vector2) -> bool:                    # (on the map: what was found there, once more)
