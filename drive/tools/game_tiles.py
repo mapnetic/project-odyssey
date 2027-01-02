@@ -113,6 +113,7 @@ def keep_made():
 
 keep_made()
 ortho.s2_area = lambda st: made['s2_area']
+os.environ['DIORAMA_FIT'] = '1'                              # (painted-map: what it places, by its place on the map, so that tiles made apart meet)
 common = out / 'common'
 
 
@@ -137,6 +138,7 @@ class Made:
         self.wins = [dict(u0=round((i0 + k[0] * NU) * SIDE - (WIDE - NU * SIDE) / 2, 2), v0=round((j0 + k[1] * NV) * SIDE, 2), size=WIDE, squares=sorted(q, key=lambda s: s[4]))
                      for k, q in sorted(wins.items(), key=lambda w: min(s[4] for s in w[1]))]
         self.cells = cells
+        self.box = [round(q * SIDE, 1) for q in (i0, j0, max(q[0] for q in cells) + 1 - i0, max(q[1] for q in cells) + 1 - j0)]       # (as its squares have it: where the next tile's begin)
         self.shots = self.pr / 'game' / ('%gm_%s' % (a.px, a.houses)).replace('.', 'p')
 
     def done(self):
@@ -186,7 +188,7 @@ class Made:
         run([sys.executable, HERE / 'firm.py', pm, self.project, self.dir])
         (s, w), (n, e) = LOC.ll(g[0], g[1]), LOC.ll(g[2], g[3])
         ring = next((q['ring'] for q in geo.plan((s, w, n, e), a.tile, 0.5, harta / 'cache' / 'dem')['tiles'] if (q['r'], q['c']) == (self.r, self.c)), None)
-        (self.dir / 'made.json').write_text(json.dumps(dict(ring=ring, box=[self.u0, self.v0, T, R], houses=a.houses, done=whole, squares=len(self.cells),
+        (self.dir / 'made.json').write_text(json.dumps(dict(ring=ring, box=self.box, houses=a.houses, done=whole, squares=len(self.cells),
                                                             rect=[round(float(q), 6) for q in (s, w, n, e)])))
         run([sys.executable, HERE / 'join.py', out])
         keep_made()

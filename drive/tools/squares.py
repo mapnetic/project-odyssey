@@ -165,6 +165,11 @@ if json.load(open(plan)).get('ground'):                                     # (a
             ys = np.load(src / f'{i}_{j}_under.npy')[::16, ::16]
             blocks |= {(i, b) for b in range(math.floor(float(ys.min()) / SIDE), math.floor(float(ys.max()) / SIDE) + 1)}
 
+    if os.environ.get('SQUARES_ROADS'):                                     # (a tile of a map: the roads beyond it are the next tiles')
+        own = {(i, b) for i, j, *_ in wanted if ready(i, j) for ys in [np.load(src / f'{i}_{j}_under.npy')[::16, ::16]]
+               for b in range(math.floor(float(ys.min()) / SIDE), math.floor(float(ys.max()) / SIDE) + 1)}
+        blocks = {(i, b) for i, b in blocks if any((i + p, b + q) in own for p in (-1, 0, 1) for q in (-1, 0, 1))}
+
 # --- the ground, block by block
 FLOOR = math.floor(Z.min()) - 20.0
 under = {}

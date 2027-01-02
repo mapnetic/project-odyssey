@@ -94,9 +94,50 @@ for t in tiles:
     for (i, j), o in zip(b.astype(int).tolist(), on):
         if o or (i, j) not in blocks:
             blocks[i, j] = t, bool(o)
+HN, FN = tiles[0].d['heights'] + 2, tiles[0].d['fine'] + 2
+has = {}
+for t in tiles:
+    for b in t.d['blocks']:
+        has.setdefault((b[0], b[1]), []).append(t)
+
+
+def cells(i, j, n):
+    """the middles of a block's cells, one more on each side"""
+    c = S / (n - 2)
+    return np.meshgrid((np.arange(n) - .5) * c + i * S, (np.arange(n) - .5) * c + j * S)
+
+
+def sewn(i, j, ts):
+    """a block that the edge of two tiles goes through: each cell from the tile it is seen in (only there is the ground as it was drawn); or None"""
+    def split(n):
+        X, Y = cells(i, j, n)
+        o = np.array([t.off(X, Y * SP + t.high(X, Y) * CP) for t in ts])
+        return o.argmin(0), o.min(0)
+    a, far = split(HN)
+    if len(np.unique(a)) < 2 or far.min() > 0:
+        return None
+    b, _ = split(FN)
+    raw = [zlib.decompress((t.dir / 'g' / f'{i}_{j}.bin').read_bytes()) for t in ts]
+    low = min(t.d['floor'] for t in ts)
+    k = HN * HN * 2
+    h = np.choose(a, [np.frombuffer(r[:k], '<u2').reshape(HN, HN) + round((t.d['floor'] - low) * 100) for r, t in zip(raw, ts)])
+    fine = [np.choose(b, [np.frombuffer(r[k + q * FN * FN:k + (q + 1) * FN * FN], np.uint8).reshape(FN, FN) for r in raw]) for q in (0, 1)]
+    return low, zlib.compress(np.clip(h, 0, 65535).astype('<u2').tobytes() + fine[0].tobytes() + fine[1].tobytes(), 9)
+
+
+floors, sew = {}, 0
 for (i, j), (t, _) in blocks.items():
-    link(t.dir / 'g' / f'{i}_{j}.bin', out / 'g' / f'{i}_{j}.bin')
-    keep.add(('g', f'{i}_{j}.bin'))
+    f = out / 'g' / f'{i}_{j}.bin'
+    two = sewn(i, j, has[i, j]) if len(has[i, j]) > 1 else None
+    if two:
+        floors[i, j] = two[0]
+        f.unlink(missing_ok=True)                            # (it may be a link to a tile's own: never written through)
+        f.write_bytes(two[1])
+        sew += 1
+    else:
+        floors[i, j] = t.d['floor']
+        link(t.dir / 'g' / f'{i}_{j}.bin', f)
+    keep.add(('g', f.name))
 
 # --- the heights between and round them
 STEP = 8.0
@@ -210,10 +251,10 @@ write('place.json', json.dumps(dict(
     side=S, hide_step=d['hide_step'], low=d['low'], heights=d['heights'], fine=d['fine'], floor=min(t.d['floor'] for t in tiles), sun=d['sun'],
     far=[fu0, ft - FH * px, FW * px, FH * px], middle=mid.tolist(), land=[x0, y1, STEP, W, H], start=start, loop=r2(way),
     roads=[r2(m) for k, _, m in roads if k in way_.CAR], squares=squares,
-    blocks=[[i, j, t.d['floor']] for (i, j), (t, _) in sorted(blocks.items(), key=lambda q: q[0])])).encode())
+    blocks=[[i, j, floors[i, j]] for i, j in sorted(blocks)])).encode())
 for s in ('s', 'g'):                                         # (of a tile taken away, or made anew)
     for f in (out / s).iterdir():
         if (s, f.name) not in keep:
             f.unlink()
 subprocess.run([sys.executable, str(Path(__file__).with_name('mid.py')), str(out)], check=True)
-print('joined: %d tiles, %d squares, %d blocks of ground, %d houses, %d trees, far %d x %d at %.1f m' % (len(tiles), len(squares), len(blocks), len(homes), len(trees), FW, FH, px))
+print('joined: %d tiles, %d squares, %d blocks of ground (%d sewn of two), %d houses, %d trees, far %d x %d at %.1f m' % (len(tiles), len(squares), len(blocks), sew, len(homes), len(trees), FW, FH, px))
