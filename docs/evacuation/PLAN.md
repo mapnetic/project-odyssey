@@ -43,3 +43,11 @@ Each is shown to Adrian when it works, before the next.
 
 Missions. The battery (infinite, Adrian). Damage from the trees ("perhaps, we'll see"). Morse, the LiDAR view, the trailer, antennas, vehicles that drive
 themselves, night, the dam, Pestera and Sirnea.
+
+## 4. Next in the map tool (Adrian, 2 Jan 2027)
+
+- **Every map in one list**, those that exist already too (the village, the dam, the ones made with the button): opened, deleted, made anew from nothing exactly where one wants.
+  The village and the dam are in the game's repository, so there deleting has to mean more than a folder on one's own disk.
+- **Woods where nobody walks.** On the final map there are zones no machine and no drone reaches: only forest there, made fast. Proposed: one draws on the map the zone that is
+  walked; only that is rendered in Blender, the rest is filled with forest drawn without it, as round the dam (`tools/faraway.py`). The gain is in the rendering time and the space,
+  not in the FPS, for the game reads only the squares around the machine. How much time: to be measured.
